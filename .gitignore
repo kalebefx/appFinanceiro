@@ -14,3 +14,6 @@ desktop.ini
 
 # Referências provisórias de protótipo (vídeos de outros apps; ficam só no computador)
 referencias-prototipo/
+
+# Teste descartável do Meu Pluggy (etapa 4; lê dados reais, nunca no Git)
+teste-pluggy/
