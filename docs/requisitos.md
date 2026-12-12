@@ -53,13 +53,8 @@ Marcas: **[K]** = Kalebe pediu · **[P]** = proposta do Claude, ainda não confi
 - RF28 [K] A IA pergunta o que não entendeu (ex.: Pix para um nome de pessoa) e aprende com a resposta.
 - RF29 [P] Perguntar "cabe?" no chat e receber a resposta com o mês em que cabe.
 
-## Dashboard e retrospectiva
-- RF30 [K] Dashboard com quanto pode gastar, pendências e vencimentos.
-- RF31 [K] Retrospectiva do mês.
-
 ## Confiança nos dados (de `docs/principios.md`)
 - RF39 [K] Backup automático diário dos dados de cada pessoa, com restauração.
-- RF40 [K] Exportar todos os dados em planilha (CSV) a qualquer momento.
 - RF41 [K] Transferência entre contas próprias não conta como gasto nem como entrada.
 - RF42 [K] Pagamento da fatura não conta de novo as compras do cartão.
 - RF43 [K] Lançamento repetido vindo do banco é reconhecido e juntado.
@@ -69,21 +64,14 @@ Marcas: **[K]** = Kalebe pediu · **[P]** = proposta do Claude, ainda não confi
 ## Sem culpa e com saída (de `docs/principios.md`)
 - RF46 [K] A notificação da revisão diária só chega quando há algo para conferir (pagamento novo, dúvida ou entrada para confirmar). Dia sem nada novo não tem notificação.
 - RF47 [K] Mês negativo mostra uma saída em um toque, com Desfazer: mover um desejo para o primeiro mês em que cabe ou guardar a sobra de um mês anterior. Sem número ou texto em vermelho; o vermelho fica só no tracinho da fita.
-- RF48 [K] Primeira tela com um número: quanto dá para gastar hoje.
 - RF49 [K] Ao comprar um desejo, mostrar o efeito no mês e sugerir o próximo desejo.
-- RF50 [K] Depois de dias sem lançar, a IA oferece conferir em lote, sem cobrança.
 
 ## Começo e conversa (avaliação de 11/12/2026)
-- RF55 [K] Começo mínimo: salário, as 3 maiores contas fixas e 1 desejo bastam para os meses aparecerem. O resto a IA pergunta aos poucos, a partir do que o banco mostrar (ex.: "Vi um Pix de R$ 90 para ACADEMIA FORCA todo dia 8. É conta fixa?").
 - RF56 [K] No chat, quando a frase já diz a categoria ("gastei 30 no mercado"), a IA lança direto e mostra "Trocar categoria". Só pergunta quando não sabe, e lembra a resposta para a próxima vez.
 - RNF11 [K] Nunca falhar calado: se o banco ou a revisão não rodaram (computador desligado, conexão caída), o sistema avisa ao abrir e busca o que faltou.
 
 ## Contra o abandono (pesquisa complementar, 11/12/2026)
-- RF57 [K] Dashboard em camadas: primeiro "hoje dá para gastar", o próximo desejo e a revisão; o resto fica em "Ver o mês em detalhe".
 - RF58 [K] O próximo desejo aparece com quanto tempo falta ("faltam 27 dias").
-- RF59 [K] Avisar antes de a autorização do banco (Open Finance) vencer e renovar em um toque.
-- RF60 [K] Preferências: avisos (só quando há algo novo, ou nenhum) e jeito da IA falar (direto ou mais animado). Nenhuma opção zomba dos gastos.
-- RF61 [K] Apagar todos os dados, com confirmação, aviso de que não dá para desfazer e opção de baixar a planilha antes.
 - RF62 [K] Quando a IA não entende, ela diz que não entendeu e oferece o formulário.
 - RNF12 [K] No máximo 8 categorias de começo; a pessoa pode criar mais se quiser.
 
@@ -97,7 +85,21 @@ Marcas: **[K]** = Kalebe pediu · **[P]** = proposta do Claude, ainda não confi
 - RNF07 [K] Lançar pelo chat em menos de 10 segundos; a IA só pergunta quando a frase não basta.
 - RNF08 [K] Nenhuma função exige banco conectado; o manual sempre funciona.
 - RNF09 [P] Atualização nunca tira função ou dado sem migração.
+
+## Depois da v1 (enxugado em 11/12/2026)
+A v1 ficou só com o núcleo: meses com "cabe?" e desejos, chat, revisão e cadastros. Estes itens não foram descartados: voltam se fizerem falta no uso de verdade. O protótipo não mostra mais nenhum deles.
+- RF30 [K] Dashboard com quanto pode gastar, pendências e vencimentos.
+- RF31 [K] Retrospectiva do mês.
+- RF40 [K] Exportar todos os dados em planilha (CSV) a qualquer momento.
+- RF48 [K] Primeira tela com um número: quanto dá para gastar hoje.
+- RF50 [K] Depois de dias sem lançar, a IA oferece conferir em lote, sem cobrança.
+- RF55 [K] Começo mínimo: salário, as 3 maiores contas fixas e 1 desejo bastam para os meses aparecerem. O resto a IA pergunta aos poucos, a partir do que o banco mostrar (ex.: "Vi um Pix de R$ 90 para ACADEMIA FORCA todo dia 8. É conta fixa?").
+- RF57 [K] Dashboard em camadas: primeiro "hoje dá para gastar", o próximo desejo e a revisão; o resto fica em "Ver o mês em detalhe".
+- RF59 [K] Avisar antes de a autorização do banco (Open Finance) vencer e renovar em um toque.
+- RF60 [K] Preferências: avisos (só quando há algo novo, ou nenhum) e jeito da IA falar (direto ou mais animado). Nenhuma opção zomba dos gastos.
+- RF61 [K] Apagar todos os dados, com confirmação, aviso de que não dá para desfazer e opção de baixar a planilha antes.
 - RNF10 [K] Medir (no protótipo, em "Seus dados") tempo por lançamento, uso do chat x manual e correções de categoria da IA.
+- Observação: a retrospectiva (RF31) foi um pedido forte do Kalebe ("quero muito"). Saiu da v1 por decisão dele no enxugamento; é a primeira candidata a voltar.
 
 ## Fora da v1
 - Lançamento rápido em gaveta (botão +, teclado numérico, tela "Registrado", atalho da tela inicial do celular). Kalebe decidiu tirar em 11/12/2026; lançar fica pelo chat e pelos formulários.

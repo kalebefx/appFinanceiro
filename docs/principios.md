@@ -161,3 +161,13 @@ Estes vêm de blogs e relatórios de empresas, não de estudos independentes. Se
 | Tom que humilha (o "roast" da Cleo) | P8, 6.6 | Jeito da IA falar: direto ou mais animado; nenhum zomba |
 | IA que erra calada | 6.6, regra 7 | Quando não entende, diz e oferece o formulário |
 | Não conseguir sair e apagar os dados | Reclame Aqui (LGPD) | "Apagar todos os meus dados", com confirmação e opção de baixar a planilha antes |
+
+---
+
+## 9. Enxugamento (11/12/2026)
+
+Crítica honesta depois das seções 7 e 8: ao aplicar tudo o que as pesquisas sugeriam, o sistema virou o "app que tenta ser tudo" que a própria pesquisa condena (seção 4.5 do PDF global). A ideia original, ajudar quem tem dificuldade de gastar consigo mesmo a ver o que cabe em cada mês, ficou diluída. Várias funções serviam a um app vendido para milhares de pessoas, não a dois amigos rodando local, e algumas eram promessas que o protótipo só simulava.
+
+Decisão de Kalebe: **a v1 fica só com o núcleo** (meses, chat, revisão e cadastros). O resto foi para "Depois da v1" em `docs/requisitos.md`. As regras técnicas continuam valendo mesmo sem tela: cópia de segurança, não contar duas vezes e nunca falhar calado.
+
+Lição para as próximas rodadas: **cada função nova precisa responder "isso ajuda a saber se cabe?"**. Se não ajuda, vai para depois.
