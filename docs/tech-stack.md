@@ -102,7 +102,28 @@ Marcas: **✔️** = decidido · **[P]** = proposta do Claude, esperando "sim".
 | 12/12/2026 | Playwright para os testes de ponta a ponta, rodando no GitHub Actions | Só roteiro manual de teste, como no Orion |
 | 12/12/2026 | DevOps: Oracle ARM, Caddy, GitHub Actions, backup com rclone para o Google Drive, UptimeRobot | Nginx + Certbot (HTTPS dá mais trabalho); backup dentro da própria Oracle |
 
-## Em aberto
-- "Ok" do amigo para fechar a etapa.
-- Conferir os números de memória e as bibliotecas oficiais antes de fechar.
-- Conferir os termos do Groq (não usar os dados para treinar).
+## Conferências (12/12/2026)
+
+**Groq e os dados**
+- **Não treina com os dados.** O contrato de serviço do Groq (Services Agreement, seção 4.2) proíbe usar o que entra e o que sai da IA para treinar modelos, a não ser que o cliente autorize. Atende o item do `agente.md` (com dados reais, só fornecedor que não treine).
+- **Guarda pouco.** Por padrão não guarda as conversas. Só guarda por até 30 dias quando investiga erro ou abuso.
+- **Dá para zerar isso.** A opção "Zero Data Retention" fica em Data Controls (https://console.groq.com/settings/data-controls). **Ligar antes de usar dados reais.**
+- **Dois cuidados:** os termos não dizem nada à parte sobre a conta grátis (vale o mesmo contrato, mas não está escrito); e modelos em "beta" ficam fora do acordo de dados, então **não usar modelo beta com dados reais**.
+- Fontes: https://console.groq.com/docs/your-data e https://console.groq.com/docs/legal/services-agreement
+
+**Bibliotecas** (versões no npm em 12/12/2026, todas atualizadas no último mês)
+
+| Biblioteca | Versão | Observação |
+| --- | --- | --- |
+| `pluggy-sdk` (oficial) | 0.98 | Já usa o endereço novo de lançamentos (`fetchAllTransactions`, com `/v2/transactions`). O antigo está marcado como desativado |
+| `ai` + `@ai-sdk/groq` | 7.1 / 4.0 | Oficiais da Vercel |
+| `hono` + `@hono/node-server` | 5.0 / 2.1 | |
+| `drizzle-orm` | 0.45 | Ainda antes da versão 1.0: fixar a versão |
+| `better-sqlite3` | 13.2 | Parte nativa: precisa compilar no servidor ARM se não houver versão pronta. Alternativa: o SQLite que já vem no Node (`node:sqlite`) |
+| `web-push` | 4.0 | |
+| `zod` | 4.6 | |
+
+**Memória:** o Node vazio usa cerca de 31 MB (medido no Node 24). Com servidor, banco e IA, a estimativa de 60–120 MB continua de pé. Cabe com folga nos 12 GB do servidor grátis. Medir de novo com o app rodando (etapa 12).
+
+## Fechamento
+- **Etapa 6 fechada em 12/12/2026**, com o "ok" de Kalebe e do amigo.

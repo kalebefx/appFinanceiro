@@ -145,7 +145,7 @@ Como usar:
 | 3 | Comportamento do agente | ✔️ 12/12/2026 |
 | 4 | Teste do Meu Pluggy | ✔️ 12/12/2026 (conta corrente; cartão a confirmar quando houver um cartão com uso) |
 | 5 | Protótipo para celular | ✔️ 12/12/2026 |
-| 6 | Stack | Em andamento |
+| 6 | Stack | ✔️ 12/12/2026 |
 | 7 | Design doc | — |
 | 8 | Regras de negócio | — |
 | 9 | Modelo de dados | — |
