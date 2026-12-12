@@ -63,7 +63,7 @@ Como usar:
 - **Saída:** `docs/tech-stack.md`, com o motivo de cada escolha e o que foi descartado.
 - **Pronto quando:** Kalebe e o amigo concordaram.
 
-### 7. Design doc (superpowers)
+### 7. Design doc (superpowers) ✔️ (12/12/2026)
 - Juntar intenção, objetivos, o que não fazer, restrições, opções consideradas e decisões.
 - Um leitor de fora (subagente) confere se dá para construir a partir dele.
 - **Saída:** `docs/superpowers/specs/AAAA-MM-DD-v01-design.md`.
@@ -146,7 +146,7 @@ Como usar:
 | 4 | Teste do Meu Pluggy | ✔️ 12/12/2026 (conta corrente; cartão a confirmar quando houver um cartão com uso) |
 | 5 | Protótipo para celular | ✔️ 12/12/2026 |
 | 6 | Stack | ✔️ 12/12/2026 |
-| 7 | Design doc | — |
+| 7 | Design doc | ✔️ 12/12/2026 |
 | 8 | Regras de negócio | — |
 | 9 | Modelo de dados | — |
 | 10 | API e ferramentas da IA | — |
@@ -161,10 +161,11 @@ Como usar:
 
 ## Onde paramos e como continuar (12/12/2026)
 
-**Feito:** etapas 1 a 6.
+**Feito:** etapas 1 a 7.
 - Escopo e requisitos: `docs/requisitos.md`. Comportamento da IA: `docs/agente.md`. Teste do banco: `docs/referencias/teste-pluggy.md`. Protótipo: `prototipo/index.html` (decisões em `docs/alinhamento.md`, "Etapa 5"). Stack: `docs/tech-stack.md`.
 - Revisão das etapas 1 a 6 em 12/12/2026, com um leitor de fora: 9 decisões novas (seção "Revisão antes do design doc" no fim de `docs/requisitos.md`) e textos antigos corrigidos.
-- **Próxima: etapa 7 (design doc).**
+- Design doc da V01 aprovado: `docs/superpowers/specs/2026-12-12-v01-design.md`. Na etapa 7 entraram também: o código classifica antes da IA, conta fixa nova (RF67) e conta fixa ativa ou pausada (RF68).
+- **Próxima: etapa 8 (regras de negócio).**
 - **Lembretes com data:** em 27/12/2026, conferir se o acesso à Pluggy continua depois do trial do Dashboard. Antes da sprint do cartão, testar com um cartão com uso.
 - Histórico das decisões e dos motivos: `docs/alinhamento.md`.
 

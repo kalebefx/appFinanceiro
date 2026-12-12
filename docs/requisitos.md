@@ -52,7 +52,7 @@ Decidido por Kalebe:
 - RF54 [K] Parcela a receber marcada como recebida pela IA (quando o banco mostra um Pix daquela pessoa, avisando na revisão) ou à mão. (Aprovado em 12/12/2026.)
 
 ## Metas e desejos
-- RF21 [K] Blocos dos **próximos 12 meses**, a partir do mês atual e sempre andando, com a previsão do que sobra em cada um. Os meses que já passaram mostram o que aconteceu de verdade. (Revisado em 12/12/2026: antes era o ano de janeiro a dezembro, e um desejo para o ano seguinte não teria onde ficar.)
+- RF21 [K] Blocos dos **próximos 12 meses**, a partir do mês atual e sempre andando, com a previsão do que sobra em cada um. Os meses que já passaram saem do "Seu ano"; o que aconteceu de verdade fica em Lançamentos, escolhendo o mês. (Revisado em 12/12/2026: antes era o ano de janeiro a dezembro, e um desejo para o ano seguinte não teria onde ficar.)
 - RF22 [K] Adicionar um desejo num mês; o bloco fica verde quando cabe.
 - RF23 [K] Desejo parcelado ocupa todos os meses das parcelas e só "cabe" se couber em todos; quando não cabe, mostra qual mês aperta. (Aprovado em 12/12/2026.)
 - RF24 [K] Botão "Mudar de mês" no desejo, mostrando em quais meses ele cabe e o motivo quando não cabe. No PC, também dá para arrastar o desejo até outro mês. (Aprovado em 12/12/2026; o botão substitui o arrastar no celular.)
@@ -94,7 +94,7 @@ Decidido por Kalebe:
 ## Prioridade da V01 (12/12/2026)
 Se a V01 atrasar, sai primeiro o "Se der tempo", depois o "Importante".
 - **Essencial:** RNF13 (login) e servidor no ar; RF04, RF09, RF27, RF28, RF44, RF45, RF46, RF59 (banco e revisão); RF65, RF66 (várias conexões e horário da revisão); RF12, RF26, RF29, RF56, RF62 (chat); RF01–RF03, RF05–RF08, RF10, RF11, RF14, RF16 (cadastros); RF18, RF20 (dívidas); RF21–RF23, RF24 (botão "Mudar de mês"), RF25 (Seu ano e desejos); RF63 (valor do dia a dia, informado à mão); RF39, RF41–RF43, RNF05, RNF11 (confiança nos dados); RNF01, RNF03, RNF04, RNF06–RNF09, RNF12.
-- **Importante:** RF15 (contas futuras), RF17 (fatura prevista), RF47 (mês negativo com saída), RF52–RF54 (valores a receber), RF63 (sugestão automática do valor pela média), RF64 (Seu começo).
+- **Importante:** RF15 (contas futuras), RF17 (fatura prevista), RF47 (mês negativo com saída), RF52–RF54 (valores a receber), RF63 (sugestão automática do valor pela média), RF64 (Seu começo), RF67 (conta fixa nova), RF68 (conta fixa ativa ou pausada).
 - **Se der tempo:** RF19 e RF51 (juros), RF24 (arrastar no PC), RF49 (sugerir o próximo desejo), RF58 ("faltam 27 dias"), RNF02 (animações caprichadas).
 
 ## Requisitos gerais
@@ -132,6 +132,14 @@ Revisão das etapas 1 a 6 com um leitor de fora (skill superpowers). Kalebe pedi
 - RF64 [K] **Seu começo:** ao ligar o banco, a IA lê o histórico e sugere salário, valor do dia a dia e contas fixas; a pessoa confirma cada item com um toque ou ajusta. O que não for confirmado fica de fora. É a tela "Começo" do protótipo. O "começo mínimo" com perguntas aos poucos (RF55) continua depois da v1.
 - RF65 [K] **Várias conexões:** cada pessoa pode ligar mais de um banco (o Meu Pluggy aceita até 5). As contas próprias são reconhecidas sozinhas, sem cadastro à mão: toda conta das conexões da pessoa e o CPF dela. Isso alimenta o RF41.
 - RF66 [K] **Horário:** o servidor busca no banco depois da atualização diária da Pluggy. A notificação da revisão chega num horário que a pessoa escolhe (padrão 8h). No app, "Atualizar agora" busca de novo o que a Pluggy já tem.
+
+**Etapa 7, design doc (12/12/2026), decidido por Kalebe:**
+- **Quem classifica na revisão:** primeiro o código (o que a pessoa já ensinou e a categoria da Pluggy, traduzida para as nossas); a IA entra só no que sobrar e pergunta se ainda tiver dúvida.
+- RF67 [K] **Conta fixa nova:** quando o mesmo pagamento aparece 2 meses seguidos perto do mesmo dia, a revisão pergunta uma vez se é conta fixa (ex.: "Vi um Pix de R$ 90 para ACADEMIA todo dia 8. É conta fixa?").
+- RF68 [K] **Conta fixa ativa ou pausada:** cada conta fixa tem um status, **Ativa** ou **Pausada**, e guarda quando mudou. Pausada sai da sobra dos meses seguintes; o histórico continua na mesma conta, então dá para pausar e reativar quantas vezes quiser (ex.: academia que paga num mês e no outro não). Muda de três jeitos, sempre com Desfazer:
+  - **Na revisão:** se a conta não aparece no banco alguns dias depois do vencimento, a IA pergunta "[Pausei] [Paguei por fora] [Ainda vou pagar]". "Ainda vou pagar" volta a perguntar alguns dias depois.
+  - **Volta sozinha:** se aparece um pagamento de uma conta pausada, a revisão pergunta "[Reativar] [Foi só este mês]".
+  - **À mão:** botão "Pausar" ou "Reativar" no cadastro, além de editar e excluir.
 - **Cartão:** as compras e faturas de cartão que vierem do banco são tratadas na V01. As regras da etapa 8 seguem a documentação da Pluggy, marcadas "a confirmar com dados reais". O teste com um cartão de verdade não trava a etapa 8; precisa estar feito antes da sprint que programa o cartão. Até lá, cartões e parcelas cadastrados à mão (RF14, RF16) funcionam sem o banco.
 - **Pluggy depois do trial:** em 27/12/2026, conferir se o acesso continua depois do trial de 15 dias do Dashboard. Se parar, a V01 segue no manual (RNF08) até haver outra saída. Cada pessoa tem a própria conta no Dashboard.
 
