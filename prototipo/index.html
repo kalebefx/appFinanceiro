@@ -157,6 +157,15 @@ label.campo{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(
 .medidas span{font-size:12px;color:var(--muted)}
 button.avatar{cursor:pointer;font:inherit;font-weight:500}
 button.avatar:hover{background:var(--line)}
+.mais{grid-column:span 12}
+.mais summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:var(--accent-ink);padding:8px 0;min-height:40px}
+.mais summary::-webkit-details-marker{display:none}
+.mais summary::after{content:"";width:8px;height:8px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s var(--ease)}
+.mais[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
+.mais .dash{margin-top:8px}
+.opcoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.opcoes button{border:1px solid var(--line-2);background:var(--card);border-radius:var(--r-ctl);padding:4px 12px;min-height:36px;font-size:14px;color:var(--ink-2)}
+.opcoes button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent-ink);background:var(--accent-soft);font-weight:500}
 .vazio-mes{font-size:12px;color:var(--muted);margin-top:auto;border:1px dashed var(--line-2);border-radius:8px;padding:8px;text-align:center}
 .entra{animation:cascata .4s var(--ease) both;animation-delay:calc(min(var(--i,0),6)*40ms)}
 @keyframes cascata{from{opacity:0;transform:translateY(8px)}}
@@ -456,8 +465,8 @@ const EXEMPLO={
 };
 const CHAVE='financas-prototipo-v3';
 let S;try{S=JSON.parse(localStorage.getItem(CHAVE))||structuredClone(EXEMPLO)}catch{S=structuredClone(EXEMPLO)}
-const CONEX0=[{banco:'Nubank',ok:true,hora:'hoje às 07:12',desde:'1 de janeiro de 2027'},{banco:'Inter',ok:false,hora:'ontem às 07:10',desde:'1 de janeiro de 2027'}];
-if(!S.conexoes)S.conexoes=structuredClone(CONEX0);if(!S.comprados)S.comprados=[];
+const CONEX0=[{banco:'Nubank',ok:true,hora:'hoje às 07:12',desde:'1 de janeiro de 2027',vence:'15 de junho de 2027',venceDias:161},{banco:'Inter',ok:false,hora:'ontem às 07:10',desde:'1 de janeiro de 2027',vence:'17 de janeiro de 2027',venceDias:12}];
+if(!S.conexoes)S.conexoes=structuredClone(CONEX0);S.conexoes.forEach(c=>{const b=CONEX0.find(x=>x.banco===c.banco);if(b&&c.venceDias==null){c.vence=b.vence;c.venceDias=b.venceDias}});if(!S.comprados)S.comprados=[];if(!S.prefs)S.prefs={avisos:'novidade',tom:'neutro'};
 const BACKUP={quando:'hoje às 03:00',dados:structuredClone(S)};
 const salvar=()=>{try{localStorage.setItem(CHAVE,JSON.stringify(S))}catch{}};
 document.getElementById('btnRestaurar').onclick=()=>{localStorage.removeItem(CHAVE);location.reload()};
@@ -476,6 +485,9 @@ const livre=(m,ign)=>sobraBase(m)-desejosDoMes(m,ign).reduce((a,x)=>a+x.valor,0)
 const status=m=>{const l=livre(m);return l<0?'bad':l<100?'warn':'ok'};
 const SELO={ok:'cabe',warn:'apertado',bad:'ajustar'};
 const desejoCabe=d=>{for(let k=0;k<d.parcelas;k++){if(d.mes+k>11||livre(d.mes+k)<0)return false}return true};
+const DIAS_MES=[31,28,31,30,31,30,31,31,30,31,30,31];
+function diasAte(m){if(m<=HOJE)return 0;let d=DIAS_MES[HOJE]-5+1;for(let k=HOJE+1;k<m;k++)d+=DIAS_MES[k];return d}
+const quando=m=>m<=HOJE?'este mês':`faltam ${diasAte(m)} dias`;
 function saidaMes(m){
   const l=livre(m);if(l>=0||m<HOJE)return null;const falta=Math.ceil(-l);
   for(const x of desejosDoMes(m)){const s=sugerirMes(x.d.preco,x.d.parcelas,x.d.id);if(s>=0&&s!==x.d.mes)return{tipo:'mover',id:x.d.id,para:s,txt:`Mover ${x.d.nome} para ${MESES[s].toLowerCase()}`}}
@@ -615,7 +627,7 @@ function abrirDesejo(id){
   const d=S.desejos.find(x=>x.id===id);if(!d)return;const ok=desejoCabe(d),s=sugerirMes(d.preco,d.parcelas,d.id);
   abrirPainel(`<div style="display:flex;justify-content:space-between;align-items:center"><span class="tag t-${d.tipo}">${TIPOS[d.tipo]}</span><button class="btn peq" onclick="fecharPainel()">Fechar <kbd>Esc</kbd></button></div>
     <h1 style="font-size:24px;margin-top:12px">${d.nome}</h1>
-    <p class="sub num">${R(d.preco)}${d.parcelas>1?` em ${d.parcelas}x de ${R(d.preco/d.parcelas)}`:' à vista'} · ${MESES[d.mes]}</p>
+    <p class="sub num">${R(d.preco)}${d.parcelas>1?` em ${d.parcelas}x de ${R(d.preco/d.parcelas)}`:' à vista'} · ${MESES[d.mes]} · ${quando(d.mes)}</p>
     <p class="${ok?'ok':'bad'}"><span class="selo">${ok?'cabe':'não cabe'}</span></p>
     <p style="font-size:15px">${ok?'Em todos os meses desta compra ainda sobra dinheiro depois dela.':`Não cabe em algum dos meses. ${s>=0?'Pela previsão, cabe a partir de <b>'+MESES[s]+'</b>.':'Não cabe em 2027.'}`}</p>
     <label class="campo" style="margin-top:10px">Mover para<select id="moverSel">${MESES.map((n,m)=>m>=HOJE?`<option value="${m}" ${m===d.mes?'selected':''}>${n}${cabeEm(m,d.preco,d.parcelas,d.id)?' · cabe':''}</option>`:'').join('')}</select></label>
@@ -662,25 +674,31 @@ function renderDash(){
   const quebradas=S.conexoes.filter(c=>!c.ok);
   document.getElementById('dashSub').textContent=quebradas.length?`Nubank atualizado hoje às 07:12 · ${quebradas.map(c=>c.banco).join(', ')} não atualizou hoje`:'Bancos atualizados hoje às 07:12';
   document.getElementById('dashGrid').innerHTML=`
+    ${S.conexoes.filter(c=>c.ok&&c.venceDias<=30).map(c=>`<div class="aviso-banco c12 entra" style="--i:0"><span><b>A autorização do ${c.banco} vence em ${c.venceDias} dias.</b> Depois disso ele para de atualizar. Renovar leva um toque.</span><button class="btn peq" data-renovar="${c.banco}">Renovar</button></div>`).join('')}
     ${quebradas.map(c=>`<div class="aviso-banco c12 entra" style="--i:0"><span><b>${c.banco} não atualizou hoje.</b> O que entrou ou saiu por lá desde ${c.hora} pode estar faltando. Seus lançamentos manuais continuam valendo.</span><button class="btn peq" data-reconectar="${c.banco}">Reconectar ${c.banco}</button></div>`).join('')}
     <div class="card c12 entra hero" style="--i:0"><div><div class="rot">Hoje dá para gastar</div><div class="big num" data-k="hj" data-v="${hojeDa}"></div></div>
       <div class="rot num lado">${R(resta)} do dia a dia até 31 de janeiro<br>${dias} dias, contando hoje</div></div>
-    <div class="card c4 ${st0} entra" style="--i:0"><div class="rot">Livre para você em janeiro</div><div class="big num" data-k="l0" data-v="${livre(HOJE)}"></div><span class="selo">${SELO[st0]}</span></div>
-    <div class="card c4 ${st1} entra" style="--i:1"><div class="rot">Livre em fevereiro · mês que vem</div><div class="big num" data-k="l1" data-v="${livre(HOJE+1)}"></div><span class="selo">${SELO[st1]}</span></div>
-    <div class="card c4 entra" style="--i:2"><div class="rot">Dia a dia em janeiro</div><div class="big num" data-k="dd" data-v="${gasto}"></div>
+    ${(()=>{const d=S.desejos.filter(x=>x.mes>=HOJE).sort((a,b)=>a.mes-b.mes)[0];if(!d)return `<div class="aviso-banco c12 entra" style="--i:1"><span>Nenhum desejo na lista. O que você quer para os próximos meses?</span><button class="btn peq" onclick="irPara('metas')">Novo desejo</button></div>`;
+      return `<div class="card c12 entra hero" style="--i:1;cursor:pointer" onclick="abrirDesejo(${d.id})"><div><div class="rot">Próximo desejo</div><div style="font-size:22px;font-weight:500">${d.nome}</div><div class="rot num">${MESES[d.mes]} · ${quando(d.mes)} · ${R(d.preco)}${d.parcelas>1?` em ${d.parcelas}x`:''}</div></div>
+        <span class="${desejoCabe(d)?'ok':'bad'}"><span class="selo">${desejoCabe(d)?'cabe':'ajustar'}</span></span></div>`})()}
+    <div class="det card c4 ${st0} entra" style="--i:0"><div class="rot">Livre para você em janeiro</div><div class="big num" data-k="l0" data-v="${livre(HOJE)}"></div><span class="selo">${SELO[st0]}</span></div>
+    <div class="det card c4 ${st1} entra" style="--i:1"><div class="rot">Livre em fevereiro · mês que vem</div><div class="big num" data-k="l1" data-v="${livre(HOJE+1)}"></div><span class="selo">${SELO[st1]}</span></div>
+    <div class="det card c4 entra" style="--i:2"><div class="rot">Dia a dia em janeiro</div><div class="big num" data-k="dd" data-v="${gasto}"></div>
       ${fitaDiaADia()}<div class="fita-leg num"><span>sobram ${R(Math.max(0,S.diaADia-gasto))}</span><span>de ${R(S.diaADia)}</span></div></div>
-    <div class="card c6 entra" style="--i:3"><h3>Revisão de hoje</h3>
+    <div class="card c12 entra" style="--i:3"><h3>Revisão de hoje</h3>
       ${S.revisado?`<p style="margin:0 0 8px"><span class="ok"><span class="selo">conferida</span></span> Tudo certo por hoje</p><p class="rot" style="margin:0">A próxima revisão só chega quando o banco trouxer algo novo</p>`
       :`<ul class="lista"><li>Transporte R$ 230: dei baixa</li><li>Mercado R$ 62: Alimentação · veio 2 vezes, juntei</li><li>Cinema R$ 44: Lazer</li><li>R$ 200 do Nubank para o Inter: entre suas contas, não é gasto</li>${S.pendencias.length?`<li><b>${S.pendencias.length} ${S.pendencias.length>1?'dúvidas':'dúvida'}</b> esperando você</li>`:''}</ul>
       <button class="btn pri" onclick="abrirRevisao()">Abrir revisão no chat</button>`}</div>
-    <div class="card c6 entra" style="--i:4"><h3>Para onde foi em janeiro</h3>
+    <div class="det card c6 entra" style="--i:4"><h3>Para onde foi em janeiro</h3>
       ${tot?Object.entries(TIPOS).map(([k,n])=>`<div class="rot" style="display:flex;justify-content:space-between"><span>${n}</span><span class="num">${R(porTipo[k])} · ${Math.round(porTipo[k]/tot*100)}%</span></div><div class="barra t-${k}"><i style="width:0" data-w="${porTipo[k]/tot*100}"></i></div>`).join(''):'<p class="rot"><b>Sem gastos ainda</b> · conte para a IA o que gastou</p>'}
       <div class="rot" style="margin-top:8px">Categorias: ${cats.map(([c,v])=>`${c} <span class="num">${R(v)}</span>`).join(' · ')}</div></div>
-    <div class="card c12 entra" style="--i:5"><h3>Próximos dias e desejos</h3>
+    <div class="det card c12 entra" style="--i:5"><h3>Próximos dias e desejos</h3>
       <div class="linha"><span>Aluguel · vence dia 5</span><span class="num">${R(900)}</span></div>
       <div class="linha"><span>Faculdade · vence dia 10</span><span class="num">${R(450)}</span></div>
       <div class="linha"><span>Internet · vence dia 15</span><span class="num">${R(110)}</span></div>
       ${prox.map(d=>`<div class="linha"><span>${d.nome} · ${MESES[d.mes]}</span><span class="${desejoCabe(d)?'ok':'bad'}"><span class="selo">${desejoCabe(d)?'cabe':'não cabe'}</span></span></div>`).join('')}</div>`;
+  {const g=document.getElementById('dashGrid'),dets=g.querySelectorAll('.det');if(dets.length){const box=document.createElement('details');box.className='mais';box.open=!!S.dashAberto;box.innerHTML='<summary>Ver o mês em detalhe</summary><div class="dash"></div>';dets.forEach(x=>box.lastChild.appendChild(x));g.appendChild(box);box.ontoggle=()=>{S.dashAberto=box.open;salvar()}}}
+  document.querySelectorAll('#dashGrid [data-renovar]').forEach(b=>b.onclick=()=>renovar(b.dataset.renovar));
   document.querySelectorAll('#dashGrid [data-reconectar]').forEach(b=>b.onclick=()=>reconectar(b.dataset.reconectar));
   document.querySelectorAll('#dashGrid [data-k]').forEach(el=>{const k=el.dataset.k,v=+el.dataset.v;contar(el,v,R,antDash[k]??0);antDash[k]=v});
   requestAnimationFrame(()=>document.querySelectorAll('#dashGrid [data-w]').forEach(i=>i.style.width=i.dataset.w+'%'));
@@ -856,7 +874,7 @@ function responder(t){
     const chips=()=>{const r=el('div',{class:'rapidas',style:'margin-left:0'});
       Object.keys(CATEG).slice(0,6).forEach(c=>r.append(el('button',{on:{click:ev=>{g.cat=c;g.tipo=CATEG[c];S.aprendido=S.aprendido||{};S.aprendido[nome.toLowerCase()]=c;renderTudo();estouro(ev.clientX,ev.clientY,corTipo(g.tipo));r.replaceWith(el('div',{class:'resposta',style:'margin-left:0'},`✓ ${c} · vou lembrar`))}}},c)));return r};
     if(cat){
-      const box=el('div',{},`Lancei ${R(valor)} · ${nome} em ${cat}. Sobram ${R(sobra())} no dia a dia de janeiro.`);
+      const box=el('div',{},`Lancei ${R(valor)} · ${nome} em ${cat}. Sobram ${R(sobra())} no dia a dia de janeiro.${S.prefs.tom==='animado'?' Registrar na hora é o que deixa o mês certinho.':''}`);
       const tr=el('button',{class:'link',style:'display:block;font-size:13px;padding:4px 0 0',on:{click:()=>tr.replaceWith(chips())}},'Trocar categoria');
       box.append(tr);bolha('ia',box);return;
     }
@@ -874,7 +892,7 @@ function responder(t){
     iaFala(txt+(mes>=0?' Guardo nas suas metas?':''),mes>=0?[['Guardar como Evolução',ev=>guardar('evo',ev),true],['Guardar como Prazer',ev=>guardar('pra',ev)],['Agora não',()=>iaDigita(()=>iaFala('Ok, não guardei.'))]]:null);
     return;
   }
-  iaFala('Neste protótipo eu só entendo frases como "gastei 30 no lanche" ou "quero um tênis de 300 em 3x, cabe?".');
+  iaFala('Não entendi essa. Posso lançar se você escrever "gastei 30 no lanche", ou ver se algo cabe com "quero um tênis de 300 em 3x". Se preferir, lance pelo formulário.',[['Abrir Lançamentos',()=>irPara('desp')]]);
 }
 document.getElementById('formChat').onsubmit=e=>{e.preventDefault();const i=document.getElementById('txt'),v=i.value.trim();if(!v){tremer(i);return}bolha('eu',v);i.value='';iaDigita(()=>responder(v))};
 document.querySelectorAll('.dicas button:not(.sim)').forEach(b=>b.onclick=()=>{bolha('eu',b.textContent);iaDigita(()=>responder(b.textContent))});
@@ -882,11 +900,13 @@ document.querySelectorAll('.dicas button:not(.sim)').forEach(b=>b.onclick=()=>{b
 /* ================= Notificação ================= */
 const notif=document.getElementById('notif');let _nt;
 function temRevisao(){return !S.revisado}
-function atualizarSino(){const pt=document.querySelector('#btnNotif .ponto');if(pt)pt.style.display=temRevisao()?'':'none';
+const querAvisos=()=>S.prefs.avisos!=='abrir';
+function atualizarSino(){const pt=document.querySelector('#btnNotif .ponto');if(pt)pt.style.display=temRevisao()&&querAvisos()?'':'none';
   const n=S.pendencias.length;document.getElementById('notifTit').textContent=n?`${n} ${n>1?'dúvidas':'dúvida'} para você hoje`:'Conferi o que o banco trouxe';
   document.getElementById('notifTxt').textContent=`O salário entrou, dei baixa em 3 gastos e não contei 2 coisas duas vezes${n?'. Falta você dizer o que foram 2 Pix.':'.'}`.replace('2 Pix',n===1?'1 Pix':n+' Pix')}
 document.getElementById('btnNotif').onclick=()=>{
   if(!temRevisao()){toast('Nada novo do banco hoje · por isso não chega notificação');return}
+  if(!querAvisos()){toast('Você escolheu não receber avisos · a revisão espera você abrir o chat');return}
   atualizarSino();notif.classList.add('on');clearTimeout(_nt);_nt=setTimeout(()=>notif.classList.remove('on'),6000)};
 notif.onclick=()=>{notif.classList.remove('on');msgs.innerHTML='';abrirRevisao()};
 
@@ -982,6 +1002,20 @@ document.getElementById('btnComeco').onclick=abrirComeco;
 /* ================= Seus dados ================= */
 function reconectar(banco){const c=S.conexoes.find(x=>x.banco===banco);c.ok=true;c.hora='hoje às 07:12';salvar();renderTudo();if(document.getElementById('dash').classList.contains('on'))renderDash();
   if(painel.classList.contains('on')&&painel.querySelector('#painelDados'))abrirDados();toast(`${banco} reconectado · trouxe o que faltava, sem repetir nada`)}
+function renovar(banco){const c=S.conexoes.find(x=>x.banco===banco);c.venceDias=365;c.vence='5 de janeiro de 2028';salvar();renderTudo();if(document.getElementById('dash').classList.contains('on'))renderDash();
+  if(painel.classList.contains('on')&&painel.querySelector('#painelDados'))abrirDados();toast(`Autorização do ${banco} renovada até janeiro de 2028`)}
+function confirmarApagar(){
+  abrirPainel(`<h1 style="font-size:22px">Apagar todos os seus dados?</h1>
+    <p style="font-size:15px">Somem entradas, contas, gastos, dívidas, valores a receber, desejos e as cópias de segurança. As conexões com os bancos são desligadas. <b>Isso não dá para desfazer.</b></p>
+    <p class="rot">Se quiser guardar, baixe a planilha antes</p>
+    <div class="acoes-painel"><button class="btn" id="apCSV">Baixar planilha antes</button><button class="btn" onclick="abrirDados()">Voltar</button><button class="btn pri" id="apSim">Apagar tudo</button></div>`);
+  document.getElementById('apCSV').onclick=baixarCSV;
+  document.getElementById('apSim').onclick=()=>{
+    const novo=structuredClone(EXEMPLO);Object.assign(novo,{entradas:[],recebidos:{},fixas:[],parcelas:[],unicas:[],cartoes:[],dividas:[],desejos:[],avulsas:[],pendencias:[],revisado:true,aprendido:{},conexoes:[],comprados:[],prefs:S.prefs,tema:S.tema});
+    S=novo;BACKUP.dados=structuredClone(S);BACKUP.quando='agora (vazia)';renderTudo();fecharPainel();msgs.innerHTML='';
+    toast('Seus dados foram apagados');setTimeout(abrirComeco,400);
+  };
+}
 function baixarCSV(){
   const lin=[['tipo','nome','valor','categoria','para que','mes','pagamento']];
   S.entradas.forEach(e=>lin.push(['entrada',e.nome,e.valor,e.tipo,'',e.recorrente?'todo mês':MESES[e.mes],'']));
@@ -1007,7 +1041,7 @@ function abrirDados(){
     <div class="grupo">Levar seus dados</div>
     <div class="conexao"><span>Planilha com tudo o que está aqui<small>Entradas, contas, parcelas, gastos, dívidas e desejos · abre no Excel</small></span><button class="btn peq" id="btnCSV">Baixar planilha</button></div>
     <div class="grupo">Bancos conectados</div>
-    ${S.conexoes.map(c=>`<div class="conexao"><span>${c.banco} · ${c.ok?`atualizado ${c.hora}`:`<b>não atualizou hoje</b>`}<small>Trazendo lançamentos desde ${c.desde}</small></span>${c.ok?'<span class="ok"><span class="selo">ok</span></span>':`<button class="btn pri peq" data-reconectar="${c.banco}">Reconectar</button>`}</div>`).join('')}
+    ${S.conexoes.map(c=>`<div class="conexao"><span>${c.banco} · ${c.ok?`atualizado ${c.hora}`:`<b>não atualizou hoje</b>`}<small>Trazendo lançamentos desde ${c.desde} · autorização ${c.venceDias<=30?`<b>vence em ${c.venceDias} dias</b>`:`vale até ${c.vence}`}</small></span>${!c.ok?`<button class="btn pri peq" data-reconectar="${c.banco}">Reconectar</button>`:c.venceDias<=30?`<button class="btn pri peq" data-renovar="${c.banco}">Renovar</button>`:'<span class="ok"><span class="selo">ok</span></span>'}</div>`).join('')}
     <p class="rot" style="margin:8px 0 0">Sem banco conectado, tudo continua funcionando pelo chat e pelos formulários</p>
     <div class="grupo">Como o sistema está indo</div>
     <div class="medidas">
@@ -1015,7 +1049,18 @@ function abrirDados(){
       <div><b class="num">${Math.round(o.chat/tot*100)}%</b><span>dos gastos lançados pelo chat</span></div>
       <div><b class="num">${Math.round((o.banco||0)/tot*100)}%</b><span>vieram do banco sozinhos</span></div>
       <div><b class="num">${noPrazo} de ${S.comprados.length}</b><span>desejos comprados no mês planejado</span></div>
-    </div>`);
+    </div>
+    <div class="grupo">Preferências</div>
+    <div class="rot" style="margin:0">Avisos no celular</div>
+    <div class="opcoes" data-pref="avisos"><button data-v="novidade" aria-pressed="${S.prefs.avisos==='novidade'}">Só quando há algo novo</button><button data-v="abrir" aria-pressed="${S.prefs.avisos==='abrir'}">Nenhum · eu abro quando quiser</button></div>
+    <div class="rot" style="margin:12px 0 0">Jeito da IA falar</div>
+    <div class="opcoes" data-pref="tom"><button data-v="neutro" aria-pressed="${S.prefs.tom==='neutro'}">Direto</button><button data-v="animado" aria-pressed="${S.prefs.tom==='animado'}">Mais animado</button></div>
+    <p class="rot" style="margin:8px 0 0">Nenhum jeito da IA zomba dos seus gastos</p>
+    <div class="grupo">Sair de vez</div>
+    <div class="conexao" style="border:0"><span>Apagar todos os meus dados<small>Tudo some deste sistema, inclusive as cópias de segurança</small></span><button class="btn peq" id="btnApagar">Apagar</button></div>`);
+  painel.querySelectorAll('[data-pref]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{S.prefs[g.dataset.pref]=b.dataset.v;salvar();atualizarSino();g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));toast('Preferência salva')}));
+  painel.querySelectorAll('[data-renovar]').forEach(b=>b.onclick=()=>renovar(b.dataset.renovar));
+  document.getElementById('btnApagar').onclick=confirmarApagar;
   document.getElementById('btnVoltarCopia').onclick=restaurarBackup;
   document.getElementById('btnCSV').onclick=baixarCSV;
   painel.querySelectorAll('[data-reconectar]').forEach(b=>b.onclick=()=>reconectar(b.dataset.reconectar));

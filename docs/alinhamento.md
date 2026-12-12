@@ -356,3 +356,4 @@ Estes surgiram ao consolidar o documento. São sugestões do Claude ainda sem re
 - **Dívidas com juros que mudam todo mês: sim, opcional** (RF51).
 - **Valores a receber: sim**, junto com o que a pessoa deve (RF52–RF54).
 - Avaliação do sistema contra os princípios registrada em `docs/principios.md` (seção 7). Kalebe aprovou e o protótipo já mostra: começo mínimo em 3 passos ("Começar do zero", na faixa do topo) e chat que lança sem perguntar quando a frase basta (RF55, RF56). Regra nova para a stack: nunca falhar calado (RNF11).
+- Kalebe pediu para aplicar no sistema os motivos de abandono das pesquisas da Muse e de uma busca complementar do Claude. Aplicado no protótipo e registrado em `docs/principios.md` (seção 8) e RF57–RF62, RNF12.

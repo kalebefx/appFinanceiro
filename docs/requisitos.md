@@ -78,6 +78,15 @@ Marcas: **[K]** = Kalebe pediu · **[P]** = proposta do Claude, ainda não confi
 - RF56 [K] No chat, quando a frase já diz a categoria ("gastei 30 no mercado"), a IA lança direto e mostra "Trocar categoria". Só pergunta quando não sabe, e lembra a resposta para a próxima vez.
 - RNF11 [K] Nunca falhar calado: se o banco ou a revisão não rodaram (computador desligado, conexão caída), o sistema avisa ao abrir e busca o que faltou.
 
+## Contra o abandono (pesquisa complementar, 11/12/2026)
+- RF57 [K] Dashboard em camadas: primeiro "hoje dá para gastar", o próximo desejo e a revisão; o resto fica em "Ver o mês em detalhe".
+- RF58 [K] O próximo desejo aparece com quanto tempo falta ("faltam 27 dias").
+- RF59 [K] Avisar antes de a autorização do banco (Open Finance) vencer e renovar em um toque.
+- RF60 [K] Preferências: avisos (só quando há algo novo, ou nenhum) e jeito da IA falar (direto ou mais animado). Nenhuma opção zomba dos gastos.
+- RF61 [K] Apagar todos os dados, com confirmação, aviso de que não dá para desfazer e opção de baixar a planilha antes.
+- RF62 [K] Quando a IA não entende, ela diz que não entendeu e oferece o formulário.
+- RNF12 [K] No máximo 8 categorias de começo; a pessoa pode criar mais se quiser.
+
 ## Requisitos gerais
 - RNF01 [K] Funciona no navegador do PC e do celular.
 - RNF02 [K] Sensação dinâmica e "viciante": animações curtas, recompensa ao concluir, números que contam (ver essência do Orion em `docs/alinhamento.md`).

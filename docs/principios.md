@@ -136,3 +136,28 @@ Estas mexem em coisas já decididas ou acrescentam funções. Ordenadas da mais 
 6. **A aposta no chat não tem prova.** Usar as medidas de "Seus dados" para ver se o chat é mesmo o caminho mais usado.
 
 Ponto a favor: quem usa são os dois que constroem, então o risco de abandono é menor. Mesmo assim, os riscos que mais pesam para nós são os itens 1 e 2: virar um segundo emprego e falhar sem avisar.
+
+---
+
+## 8. Pesquisa complementar e o que mais foi aplicado (11/12/2026)
+
+Busca feita pelo Claude para completar as pesquisas da Muse:
+
+- **Autorização do Open Finance que vence calada.** O Banco Central flexibilizou em 2023 o limite de 12 meses e simplificou a renovação, mas ela ainda depende de o cliente confirmar. Um executivo do Bradesco citou **taxa de renovação de só 4%**. Ou seja, a conexão com o banco pode parar sozinha sem ninguém perceber, que é a reclamação número 1. Fontes: [Agência Gov](https://agenciagov.ebc.com.br/noticias/202310/bc-simplifica-renovacao-de-consentimentos-no-open-finance-e-amplia-prazo-de-validade-do-compartilhamento), [Mattos Filho](https://www.mattosfilho.com.br/unico/bcb-renovacao-open-finance/), [Finsiders](https://finsidersbrasil.com.br/opinioes-e-artigos-fintechs/desafio-ou-oportunidadepor-que-a-baixa-taxa-de-renovacao-do-open-finance-nao-e-um-problema-danillo-branco-finansystech/).
+- **Categorias demais deixam o lançamento lento.** A recomendação é de no máximo 8. Fonte: [Techload](https://techload.com.br/app-controle-financeiro/). Já temos 7.
+- **Cadastro complexo e excesso de passos** aparecem de novo como causa de abandono, e onboarding bom sozinho não segura ninguém se o valor não aparece. Fontes: [UserGuiding](https://userguiding.com/blog/fintech-onboarding), [Tink](https://tink.com:443/blog/open-banking/keeping-user-retention/), [Amplitude](https://www.amplitude.com/blog/financial-services-product-benchmarks).
+- **Medir comportamento financeiro, não aberturas.** Fonte: [AppsFlyer 2026](https://www.appsflyer.com/wp-content/uploads/2026/04/EXT-AppsFlyer-BFSI-Experience-2026-Impulse-Bites.pdf). Já está no "Seus dados".
+
+Estes vêm de blogs e relatórios de empresas, não de estudos independentes. Servem como direção, não como número exato.
+
+**Aplicado no protótipo:**
+
+| Motivo de abandono | De onde vem | O que o protótipo faz agora |
+|---|---|---|
+| Tela cheia, sem saber para onde olhar | P3 da pesquisa global | Dashboard em camadas: "hoje dá para gastar", próximo desejo e revisão; o resto em "Ver o mês em detalhe" |
+| Futuro abstrato perde para o agora | Viés do presente, P4 | Próximo desejo com "faltam 27 dias", também no detalhe de cada desejo |
+| Banco para de atualizar sem aviso | Reclame Aqui + busca do Open Finance | Aviso quando a autorização do banco vai vencer, com "Renovar" em um toque |
+| Notificação demais | P7 | Preferência de avisos: só quando há algo novo, ou nenhum |
+| Tom que humilha (o "roast" da Cleo) | P8, 6.6 | Jeito da IA falar: direto ou mais animado; nenhum zomba |
+| IA que erra calada | 6.6, regra 7 | Quando não entende, diz e oferece o formulário |
+| Não conseguir sair e apagar os dados | Reclame Aqui (LGPD) | "Apagar todos os meus dados", com confirmação e opção de baixar a planilha antes |
