@@ -1,6 +1,6 @@
-# Requisitos — rascunho (versão 1)
+# Requisitos da V01
 
-Rascunho vivo: cresce enquanto o protótipo (`prototipo/index.html`) é ajustado. Só vira definitivo quando Kalebe aprovar.
+Fechados na etapa 2 do `docs/engenharia.md` em 12/12/2026. Mudanças daqui em diante são registradas com data.
 
 Marcas: **[K]** = Kalebe pediu · **[P]** = proposta do Claude, ainda não confirmada.
 
@@ -21,49 +21,48 @@ Decidido por Kalebe:
 - RF02 [K] Entrada recorrente fica prevista todo mês numa janela de dias (ex.: salário do dia 1 ao 5).
 - RF03 [K] A pessoa confirma no sistema que a entrada do mês chegou.
 - RF04 [K] Quando o banco mostra o depósito, a IA marca a entrada do mês como recebida e avisa na revisão do dia.
-- RF05 [P] Entrada marcada como "incerta" (freela não garantido) não conta no cálculo do que sobra.
-- RF06 [P] Passou a janela e não chegou: aparece como "atrasado".
+- RF05 [K] Entrada marcada como "incerta" (freela não garantido) aparece no mês, mas não conta no cálculo do que sobra até o dinheiro cair. (Aprovado em 12/12/2026.)
+- RF06 [K] Passou a janela e não chegou: aparece como "atrasado", a IA avisa na revisão do dia e a entrada continua contando na sobra do mês. (Aprovado em 12/12/2026.)
 
 ## Despesas fixas
 - RF07 [K] Cadastrar, editar e excluir despesas fixas, com tipo (moradia, internet e telefone, assinaturas, educação, transporte, saúde, outro).
-- RF08 [P] Cada fixa guarda dia de vencimento, se o valor varia (luz, água) e como aparece no extrato.
+- RF08 [K] Cada fixa guarda dia de vencimento, se o valor varia (luz, água; nesse caso, um valor aproximado) e o nome que aparece no extrato, usado pela IA para dar baixa sozinha. (Aprovado em 12/12/2026.)
 - RF09 [K] A IA dá baixa sozinha quando um pagamento do banco bate com uma fixa cadastrada.
 
 ## Gastos avulsos
 - RF10 [K] Cadastrar, editar e excluir gastos avulsos, com categoria e tipo.
-- RF11 [P] Cada avulso guarda dia, forma de pagamento (Pix, débito, dinheiro ou um cartão) e de onde veio (banco, chat, tela).
+- RF11 [K] Cada avulso guarda dia, forma de pagamento (Pix, débito, dinheiro ou um cartão), de onde veio (banco, chat, tela) e se já foi conferido. (Aprovado em 12/12/2026.)
 - RF12 [K] Lançar avulso pelo chat, em linguagem natural.
-- RF13 [P] Além da categoria, cada gasto tem um "para quê": Necessidade, Evolução ou Prazer.
 
 ## Parcelas e contas futuras
-- RF14 [P] Cadastrar, editar e excluir compras parceladas (valor da parcela, primeira e última parcela, cartão).
+- RF14 [K] Cadastrar, editar e excluir compras parceladas (valor da parcela, primeira e última parcela, cartão), pela tela ou pelo chat ("comprei um fone de 300 em 3x no Nubank"). Cada parcela aparece no mês dela. (Aprovado em 12/12/2026.)
 - RF15 [K] Cadastrar contas únicas no futuro (IPVA, matrícula).
 
 ## Cartões
 - RF16 [K] Cadastrar, editar e excluir cartões: apelido, dia de fechamento, dia de vencimento e limite opcional. Nunca guardar o número do cartão.
-- RF17 [P] Mostrar a fatura prevista do mês de cada cartão.
+- RF17 [K] Mostrar a fatura prevista de cada mês para cada cartão (compras e parcelas que caem nela, pelo dia de fechamento). (Aprovado em 12/12/2026.)
 
 ## Dívidas (o que eu devo) e valores a receber (o que me devem)
 - RF18 [K] Cadastrar, editar e excluir dívidas: para quem deve, o que é, por que deve, quanto, em quantas parcelas e quando começa.
 - RF19 [K] Juros opcionais. Com juros, a pessoa informa a taxa ao mês e o sistema calcula a parcela e o total de juros.
-- RF20 [P] As parcelas das dívidas entram no cálculo de cada mês.
+- RF20 [K] As parcelas das dívidas saem da sobra de cada mês até acabar. (Aprovado em 12/12/2026.)
 - RF51 [K] Juros que mudam todo mês, opcional: a pessoa informa a taxa ou o valor da parcela de cada mês quando ele chega; até lá, o sistema usa a última taxa conhecida como previsão.
 - RF52 [K] Cadastrar, editar e excluir valores a receber: quem deve para você, o que é, por que deve, quanto, em quantas parcelas e quando começa.
-- RF53 [P] Valor a receber não conta como certo no cálculo dos meses até entrar, igual à entrada incerta. A pessoa pode marcar que conta como certo.
-- RF54 [P] Confirmar que recebeu uma parcela, à mão ou pela IA quando o banco mostrar o Pix daquela pessoa.
+- RF53 [K] Valor a receber aparece nos meses, mas não conta como certo na sobra até entrar, igual à entrada incerta. A pessoa pode marcar que conta como certo. (Aprovado em 12/12/2026.)
+- RF54 [K] Parcela a receber marcada como recebida pela IA (quando o banco mostra um Pix daquela pessoa, avisando na revisão) ou à mão. (Aprovado em 12/12/2026.)
 
 ## Metas e desejos
 - RF21 [K] Blocos de meses do ano com a previsão do que sobra em cada um.
 - RF22 [K] Adicionar um desejo num mês; o bloco fica verde quando cabe.
-- RF23 [P] Desejo parcelado ocupa todos os meses das parcelas e só "cabe" se couber em todos.
-- RF24 [P] Arrastar desejo entre meses, mostrando na hora se cabe e o motivo quando não cabe.
-- RF25 [P] Marcar desejo como comprado (vira gasto ou parcela) ou desistir.
+- RF23 [K] Desejo parcelado ocupa todos os meses das parcelas e só "cabe" se couber em todos; quando não cabe, mostra qual mês aperta. (Aprovado em 12/12/2026.)
+- RF24 [K] Botão "Mudar de mês" no desejo, mostrando em quais meses ele cabe e o motivo quando não cabe. No PC, também dá para arrastar o desejo até outro mês. (Aprovado em 12/12/2026; o botão substitui o arrastar no celular.)
+- RF25 [K] Marcar desejo como comprado (vira gasto ou parcelas no mês certo) ou desistir (sai da lista, sem bronca). (Aprovado em 12/12/2026.)
 
 ## Chat e revisão do dia
 - RF26 [K] O uso principal é conversar com a IA para lançar e alterar informações.
 - RF27 [K] Revisão diária pelo chat: chega notificação no celular, abre o navegador direto no chat, com botões de resposta rápida.
 - RF28 [K] A IA pergunta o que não entendeu (ex.: Pix para um nome de pessoa) e aprende com a resposta.
-- RF29 [P] Perguntar "cabe?" no chat e receber a resposta com o mês em que cabe.
+- RF29 [K] Perguntar "cabe?" no chat e receber se cabe neste mês ou, se não, o primeiro mês em que cabe, com a oferta de guardar como desejo. (Aprovado em 12/12/2026.)
 
 ## Confiança nos dados (de `docs/principios.md`)
 - RF39 [K] Backup automático diário dos dados de cada pessoa, com restauração.
@@ -87,16 +86,27 @@ Decidido por Kalebe:
 - RF62 [K] Quando a IA não entende, ela diz que não entendeu e oferece o formulário.
 - RNF12 [K] No máximo 8 categorias de começo; a pessoa pode criar mais se quiser.
 
+## Fechados na etapa 2 (12/12/2026)
+- RF63 [K] Valor do dia a dia: ao conectar o banco, trazer os últimos 3 meses; o app sugere o valor pela média dos gastos do dia a dia, a pessoa ajusta, e todo mês ele avisa se o valor ficou muito longe do gasto real.
+- RNF13 [K] Login: um usuário por servidor, senha forte, sessão que fica aberta no celular, bloqueio temporário depois de várias senhas erradas, só por HTTPS.
+- RF59 [K] Avisar alguns dias antes de a autorização do banco (Open Finance) vencer e renovar em um toque. (Voltou para a V01 em 12/12/2026, porque o banco entrou na V01.)
+
+## Prioridade da V01 (12/12/2026)
+Se a V01 atrasar, sai primeiro o "Se der tempo", depois o "Importante".
+- **Essencial:** RNF13 (login) e servidor no ar; RF04, RF09, RF27, RF28, RF44, RF45, RF46, RF59 (banco e revisão); RF12, RF26, RF29, RF56, RF62 (chat); RF01–RF03, RF05–RF08, RF10, RF11, RF14, RF16 (cadastros); RF18, RF20 (dívidas); RF21–RF23, RF24 (botão "Mudar de mês"), RF25 (Seu ano e desejos); RF63 (valor do dia a dia, informado à mão); RF39, RF41–RF43, RNF05, RNF11 (confiança nos dados); RNF01, RNF03, RNF04, RNF06–RNF09, RNF12.
+- **Importante:** RF15 (contas futuras), RF17 (fatura prevista), RF47 (mês negativo com saída), RF52–RF54 (valores a receber), RF63 (sugestão automática do valor pela média).
+- **Se der tempo:** RF19 e RF51 (juros), RF24 (arrastar no PC), RF49 (sugerir o próximo desejo), RF58 ("faltam 27 dias"), RNF02 (animações caprichadas).
+
 ## Requisitos gerais
 - RNF01 [K] Funciona no navegador do PC e do celular.
 - RNF02 [K] Sensação dinâmica e "viciante": animações curtas, recompensa ao concluir, números que contam (ver essência do Orion em `docs/alinhamento.md`).
-- RNF03 [P] As contas são feitas por código; a IA só interpreta e conversa.
-- RNF04 [P] Dados de cada pessoa ficam só com ela; credenciais fora do código; limite de gasto com a API da IA.
-- RNF05 [P] Excluir sempre oferece "Desfazer".
+- RNF03 [K] A IA é integrada de verdade (tipo Claude): vê todos os dados da pessoa, conversa livremente, é focada só em finanças e direta, e pode analisar e até rodar código para perguntas livres. Os números oficiais (sobra do mês e "cabe?") vêm sempre da mesma função do código que a tela usa, para chat e tela nunca divergirem. (Aprovado em 12/12/2026; substitui "a IA só interpreta e conversa".)
+- RNF04 [K] Dados de cada pessoa ficam no servidor dela; todos os dados vão para a IA (Anthropic) a cada conversa, com a chave de cada um; senhas e chaves fora do código e do GitHub; limite de gasto mensal com a IA, e ao chegar nele o app segue funcionando à mão e avisa. Custo e modelo: etapa 3. (Aprovado em 12/12/2026.)
+- RNF05 [K] Tudo o que a pessoa ou a IA lança, muda ou exclui mostra "Desfazer" na hora. Exceção: para apagar algo pelo chat, a IA confirma antes. (Aprovado em 12/12/2026.)
 - RNF06 [K] Visual pela direção do unslop e cor 60-30-10 (ver `docs/alinhamento.md`).
 - RNF07 [K] Lançar pelo chat em menos de 10 segundos; a IA só pergunta quando a frase não basta.
 - RNF08 [K] Nenhuma função exige banco conectado; o manual sempre funciona.
-- RNF09 [P] Atualização nunca tira função ou dado sem migração.
+- RNF09 [K] Atualização nunca tira função ou dado; mudança de formato converte os dados antigos (migração). (Aprovado em 12/12/2026.)
 
 ## Depois da v1 (enxugado em 11/12/2026)
 A v1 ficou só com o núcleo: meses com "cabe?" e desejos, chat, revisão e cadastros. Estes itens não foram descartados: voltam se fizerem falta no uso de verdade. O protótipo não mostra mais nenhum deles.
@@ -107,16 +117,15 @@ A v1 ficou só com o núcleo: meses com "cabe?" e desejos, chat, revisão e cada
 - RF50 [K] Depois de dias sem lançar, a IA oferece conferir em lote, sem cobrança.
 - RF55 [K] Começo mínimo: salário, as 3 maiores contas fixas e 1 desejo bastam para os meses aparecerem. O resto a IA pergunta aos poucos, a partir do que o banco mostrar (ex.: "Vi um Pix de R$ 90 para ACADEMIA FORCA todo dia 8. É conta fixa?").
 - RF57 [K] Dashboard em camadas: primeiro "hoje dá para gastar", o próximo desejo e a revisão; o resto fica em "Ver o mês em detalhe".
-- RF59 [K] Avisar antes de a autorização do banco (Open Finance) vencer e renovar em um toque.
 - RF60 [K] Preferências: avisos (só quando há algo novo, ou nenhum) e jeito da IA falar (direto ou mais animado). Nenhuma opção zomba dos gastos.
 - RF61 [K] Apagar todos os dados, com confirmação, aviso de que não dá para desfazer e opção de baixar a planilha antes.
 - RNF10 [K] Medir (no protótipo, em "Seus dados") tempo por lançamento, uso do chat x manual e correções de categoria da IA.
+- RF13 [K] Além da categoria, cada gasto tem um "para quê". Saiu da V01 em 12/12/2026 porque não ajuda a responder "cabe?". Kalebe achou estranho o nome "Prazer"; nomes escolhidos em 12/12/2026: **Essencial · Crescimento · Bem-estar · Para alguém** (pesquisa de 12/12/2026: o que mais pesa no bem-estar é a compra combinar com os objetivos da pessoa, mais do que ser coisa ou experiência).
 - Observação: a retrospectiva (RF31) foi um pedido forte do Kalebe ("quero muito"). Saiu da v1 por decisão dele no enxugamento; é a primeira candidata a voltar.
 
 ## Fora da v1
 - Lançamento rápido em gaveta (botão +, teclado numérico, tela "Registrado", atalho da tela inicial do celular). Kalebe decidiu tirar em 11/12/2026; lançar fica pelo chat e pelos formulários.
 
 ## Em aberto
-- Valor reservado para o dia a dia (como definir).
 - Tipo de app Android: PWA (site instalável) ou app nativo (Kotlin, Flutter ou React Native). Já decidido: é app, Android, no ar na Oracle (12/12/2026). A escolha fica para a etapa 6 (stack).
 - Como a notificação chega ao celular (depende do tipo de app). Etapa 6.

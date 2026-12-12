@@ -28,5 +28,6 @@ Dicas para explorar:
 
 - Começamos a engenharia em etapas, uma por vez: ver `docs/engenharia.md`.
 - Etapa 1 (escopo da V01) fechada: o sistema fica no ar num servidor grátis da Oracle, é usado principalmente como app no celular (Android) e já traz os gastos do banco (Meu Pluggy). Detalhes no topo de `docs/requisitos.md`.
-- Próxima: etapa 2, requisitos da V01 (passar os **[P]** um a um).
+- Etapa 2 (requisitos da V01) fechada: nenhuma proposta pendente e cada requisito com prioridade.
+- Próxima: etapa 3, comportamento do agente de IA.
 - Nada de código do produto antes do plano aprovado (etapa 16).

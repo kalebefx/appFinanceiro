@@ -17,7 +17,7 @@ Como usar:
 - **Saída:** seção "Escopo da V01" em `docs/requisitos.md`.
 - **Pronto quando:** está claro o que entra, o que fica fora e o que é "deu certo".
 
-### 2. Requisitos da V01
+### 2. Requisitos da V01 ✔️ (12/12/2026)
 - Passar um a um os itens **[P]** (aprovar, mudar ou tirar).
 - Tirar da lista o que não é da V01 e dar prioridade a cada requisito (Must, Should, Could).
 - Resolver o "Em aberto" que for de produto (valor do dia a dia).
@@ -137,8 +137,8 @@ Como usar:
 | # | Etapa | Status |
 |---|---|---|
 | 1 | Escopo da V01 | ✔️ 12/12/2026 |
-| 2 | Requisitos da V01 | Próxima |
-| 3 | Comportamento do agente | — |
+| 2 | Requisitos da V01 | ✔️ 12/12/2026 |
+| 3 | Comportamento do agente | Próxima |
 | 4 | Teste do Meu Pluggy | — |
 | 5 | Protótipo para celular | — |
 | 6 | Stack | — |
