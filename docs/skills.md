@@ -1,0 +1,13 @@
+# appFinanceiro — Skills do Claude Code
+
+Registro das skills que o Claude Code usou neste projeto. Começou em 12/12/2026.
+
+**Regra:** uma skill só entra aqui **depois de usada** no projeto, com a data, a tarefa em que foi usada e se ajudou. Skill instalada que ainda não foi usada não entra.
+
+As skills de marketing vêm do pacote `coreyhaines31/marketingskills` e ficam em `.claude/skills/`, dentro do repositório, para os dois terem as mesmas. O que foi instalado está anotado no `skills-lock.json`, na raiz. Para instalar outra do pacote, rode na raiz do repositório: `npx skills add coreyhaines31/marketingskills --agent claude-code`.
+
+## Usadas
+
+| Skill | Pacote | Primeiro uso | Para quê | Ajudou? |
+| --- | --- | --- | --- | --- |
+| — | — | — | — | — |

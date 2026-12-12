@@ -2,6 +2,11 @@
 Nova pasta/
 *.mp4
 
+# Chaves e configurações pessoais (nunca no Git)
+.env
+.env.*
+.claude/settings.local.json
+
 # Sistema
 Thumbs.db
 desktop.ini

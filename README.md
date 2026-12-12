@@ -13,8 +13,12 @@ Ainda estamos na fase de planejamento. Não há código do produto, só document
 | `docs/agente.md` | Como a IA se comporta: o que faz sozinha, o que sugere, como fala, modelo e custo |
 | `docs/requisitos.md` | Requisitos da primeira versão. **[K]** = Kalebe pediu; **[P]** = proposta, ainda não aprovada |
 | `docs/principios.md` | Princípios do produto, tirados das duas pesquisas em `docs/referencias/` |
-| `docs/referencias/` | Pesquisas: reclamações de apps de finanças no Reclame Aqui e por que as pessoas abandonam esses apps |
+| `docs/skills.md` | Skills do Claude Code usadas no projeto: cada uma entra só depois de usada |
+| `docs/tech-stack.md` | Ferramentas e tecnologias da V01 |
+| `docs/referencias/` | Pesquisas (reclamações no Reclame Aqui, abandono de apps de finanças, análise do Pierre) e o brief de marca (`brief-marca.md`) |
 | `prototipo/index.html` | Protótipo clicável, com dados fictícios e sem banco nem IA de verdade |
+| `CLAUDE.md` | Instruções para o Claude Code: estado do projeto e regras de trabalho |
+| `.claude/skills/` | Skills do Claude Code do projeto (lista em `skills-lock.json`) |
 
 ## Como abrir o protótipo
 
@@ -31,5 +35,9 @@ Dicas para explorar:
 - Etapa 1 (escopo da V01) fechada: o sistema fica no ar num servidor grátis da Oracle, é usado principalmente como app no celular (Android) e já traz os gastos do banco (Meu Pluggy). Detalhes no topo de `docs/requisitos.md`.
 - Etapa 2 (requisitos da V01) fechada: nenhuma proposta pendente e cada requisito com prioridade.
 - Etapa 3 (comportamento do agente) fechada: ver `docs/agente.md`. A IA começa com um modelo grátis, trocável por configuração.
-- Próxima: etapa 4, teste dos dados do banco no Meu Pluggy. O passo a passo e o jeito de trabalhar estão em "Onde paramos e como continuar", no fim de `docs/engenharia.md`.
+- Etapa 5 (protótipo para celular) fechada: `prototipo/index.html`.
+- Etapa 6 (stack) decidida em `docs/tech-stack.md`; falta o "ok" do amigo para fechar.
+- Etapa 4 (teste dos dados do banco no Meu Pluggy) corre em paralelo e precisa estar pronta antes da etapa 8.
+- Em paralelo: identidade da marca (nome, logo, cores), a partir de `docs/referencias/brief-marca.md`.
+- O passo a passo e o jeito de trabalhar estão em "Onde paramos e como continuar", no fim de `docs/engenharia.md`.
 - Nada de código do produto antes do plano aprovado (etapa 16).
