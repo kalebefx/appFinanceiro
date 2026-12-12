@@ -119,3 +119,20 @@ Estas mexem em coisas já decididas ou acrescentam funções. Ordenadas da mais 
 7. Não tirar uma função que funciona numa atualização sem migrar os dados e o costume.
 8. Não prometer sincronização que não podemos garantir.
 9. Não usar truque para prender a atenção. O sistema deve ser bom de abrir e fácil de fechar.
+
+---
+
+## 7. Avaliação do nosso sistema contra os princípios (11/12/2026)
+
+**Onde estamos bem:** "isso cabe?" e desejos nos meses (decidir antes de gastar, a lacuna do Pierre e do Organizze); sem culpa (sem vermelho de julgamento, mês negativo com saída, Prazer permitido, volta sem bronca); confiança nos dados (cópia de segurança, planilha, manual sempre, não contar duas vezes); o depois do desejo; notificação só quando há algo novo.
+
+**Onde ainda caímos nos erros:**
+
+1. **Começar dá trabalho demais.** Para os meses mostrarem algo verdadeiro, era preciso cadastrar quase tudo. A pesquisa pede valor em menos de 5 minutos (P1, N4). *Resolvido no protótipo com o começo mínimo (RF55).*
+2. **Computador desligado pode virar falha calada.** Banco ou revisão que param sem aviso é a reclamação número 1. Regra para a escolha da stack: **nunca falhar calado**. Ou uma parte fica na nuvem, ou o sistema mostra ao abrir: "fiquei 3 dias desligado, buscando o que chegou".
+3. **O chat perguntava demais.** "Gastei 30 no mercado" pedia a categoria (P2). *Resolvido no protótipo (RF56).*
+4. **Muita coisa na tela.** Cinco telas, seis abas de lançamentos e sete blocos no dashboard. Manter "uma pergunta por tela" como regra ao desenhar as telas de verdade (P3).
+5. **"Hoje dá para gastar R$ 3" pode doer.** O número depende do valor do dia a dia, que segue em aberto.
+6. **A aposta no chat não tem prova.** Usar as medidas de "Seus dados" para ver se o chat é mesmo o caminho mais usado.
+
+Ponto a favor: quem usa são os dois que constroem, então o risco de abandono é menor. Mesmo assim, os riscos que mais pesam para nós são os itens 1 e 2: virar um segundo emprego e falhar sem avisar.

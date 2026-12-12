@@ -355,3 +355,4 @@ Estes surgiram ao consolidar o documento. São sugestões do Claude ainda sem re
 - **O computador não fica sempre ligado.** Consequência: se o sistema rodar só no computador, a revisão e a notificação só acontecem quando ele estiver ligado. Para a revisão chegar no celular a qualquer hora, alguma parte precisa ficar num servidor sempre ligado (nuvem). Isso entra na escolha da stack.
 - **Dívidas com juros que mudam todo mês: sim, opcional** (RF51).
 - **Valores a receber: sim**, junto com o que a pessoa deve (RF52–RF54).
+- Avaliação do sistema contra os princípios registrada em `docs/principios.md` (seção 7). Kalebe aprovou e o protótipo já mostra: começo mínimo em 3 passos ("Começar do zero", na faixa do topo) e chat que lança sem perguntar quando a frase basta (RF55, RF56). Regra nova para a stack: nunca falhar calado (RNF11).

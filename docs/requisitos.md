@@ -73,6 +73,11 @@ Marcas: **[K]** = Kalebe pediu · **[P]** = proposta do Claude, ainda não confi
 - RF49 [K] Ao comprar um desejo, mostrar o efeito no mês e sugerir o próximo desejo.
 - RF50 [K] Depois de dias sem lançar, a IA oferece conferir em lote, sem cobrança.
 
+## Começo e conversa (avaliação de 11/12/2026)
+- RF55 [K] Começo mínimo: salário, as 3 maiores contas fixas e 1 desejo bastam para os meses aparecerem. O resto a IA pergunta aos poucos, a partir do que o banco mostrar (ex.: "Vi um Pix de R$ 90 para ACADEMIA FORCA todo dia 8. É conta fixa?").
+- RF56 [K] No chat, quando a frase já diz a categoria ("gastei 30 no mercado"), a IA lança direto e mostra "Trocar categoria". Só pergunta quando não sabe, e lembra a resposta para a próxima vez.
+- RNF11 [K] Nunca falhar calado: se o banco ou a revisão não rodaram (computador desligado, conexão caída), o sistema avisa ao abrir e busca o que faltou.
+
 ## Requisitos gerais
 - RNF01 [K] Funciona no navegador do PC e do celular.
 - RNF02 [K] Sensação dinâmica e "viciante": animações curtas, recompensa ao concluir, números que contam (ver essência do Orion em `docs/alinhamento.md`).

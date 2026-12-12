@@ -302,7 +302,7 @@ tr.linha-item:hover .mini,tr.linha-item:focus-within .mini{opacity:1}
 </style>
 </head>
 <body>
-<div class="aviso">Protótipo descartável · dados fictícios, sem banco nem IA de verdade · simulando hoje = 5 de janeiro de 2027 · <button id="btnRestaurar">Restaurar exemplo</button></div>
+<div class="aviso">Protótipo descartável · dados fictícios, sem banco nem IA de verdade · simulando hoje = 5 de janeiro de 2027 · <button id="btnRestaurar">Restaurar exemplo</button> · <button id="btnComeco">Começar do zero</button></div>
 
 <header>
   <div class="logo">
@@ -842,16 +842,26 @@ function mensagemRevisao(){
   bolha('ia',box);
 }
 function resolverPendencia(id,cat){const p=S.pendencias.find(x=>x.id===id);if(!p)return;S.aprendido=S.aprendido||{};S.aprendido[p.quem]=cat;S.pendencias=S.pendencias.filter(x=>x.id!==id);S.avulsas.push({id:S.nextId++,nome:p.quem,valor:p.valor,cat,tipo:CATEG[cat],pag:'Pix',dia:5,origem:'banco'});renderTudo()}
+const PALAVRAS={Alimentação:['mercado','café','cafe','lanche','almoço','almoco','janta','ifood','pizza','padaria','restaurante','açaí','acai','sorvete'],Transporte:['uber','99','ônibus','onibus','gasolina','metrô','metro','estacionamento','passagem'],Saúde:['farmácia','farmacia','remédio','remedio','consulta','dentista'],Estudos:['livro','curso','apostila'],Lazer:['cinema','jogo','show','bar','steam','ingresso'],Casa:['luz','água','agua','gás','gas','faxina']};
+function acharCat(nome){const t=nome.toLowerCase();const ap=S.aprendido||{};if(ap[t])return ap[t];
+  for(const[c,ws] of Object.entries(PALAVRAS))if(ws.some(w=>(' '+t+' ').includes(' '+w+' ')))return c;return null}
 const acharMes=t=>MESES.findIndex(n=>t.includes(n.toLowerCase()));
 function responder(t){
   t=t.toLowerCase().trim();let m;
   if(m=t.match(/gastei\s+(?:r\$\s*)?(\d+(?:[.,]\d+)?)\s*(?:reais\s*)?(?:no|na|em|com|de)?\s*(.*)/)){
     const valor=+m[1].replace(',','.'),nome=(m[2]||'gasto').replace(/^\w/,c=>c.toUpperCase());
-    const g={id:S.nextId++,nome,valor,cat:'Outro',tipo:'nec',pag:'Pix',dia:5,origem:'chat'};S.avulsas.push(g);renderTudo();
-    const box=el('div',{},`Lancei ${R(valor)} em "${nome}". Qual categoria?`);
-    const r=el('div',{class:'rapidas',style:'margin-left:0'});
-    Object.keys(CATEG).slice(0,6).forEach(c=>r.append(el('button',{on:{click:ev=>{g.cat=c;g.tipo=CATEG[c];renderTudo();estouro(ev.clientX,ev.clientY,corTipo(g.tipo));r.replaceWith(el('div',{class:'resposta',style:'margin-left:0'},`✓ ${c} · ${TIPOS[g.tipo]}`));toast(`${nome} · ${R(valor)} em ${c}`)}}},c)));
-    box.append(r);bolha('ia',box);return;
+    const cat=acharCat(nome);
+    const g={id:S.nextId++,nome,valor,cat:cat||'Outro',tipo:cat?CATEG[cat]:'nec',pag:'Pix',dia:5,origem:'chat'};S.avulsas.push(g);renderTudo();
+    const sobra=()=>Math.max(0,S.diaADia-gastoAvulso());
+    const chips=()=>{const r=el('div',{class:'rapidas',style:'margin-left:0'});
+      Object.keys(CATEG).slice(0,6).forEach(c=>r.append(el('button',{on:{click:ev=>{g.cat=c;g.tipo=CATEG[c];S.aprendido=S.aprendido||{};S.aprendido[nome.toLowerCase()]=c;renderTudo();estouro(ev.clientX,ev.clientY,corTipo(g.tipo));r.replaceWith(el('div',{class:'resposta',style:'margin-left:0'},`✓ ${c} · vou lembrar`))}}},c)));return r};
+    if(cat){
+      const box=el('div',{},`Lancei ${R(valor)} · ${nome} em ${cat}. Sobram ${R(sobra())} no dia a dia de janeiro.`);
+      const tr=el('button',{class:'link',style:'display:block;font-size:13px;padding:4px 0 0',on:{click:()=>tr.replaceWith(chips())}},'Trocar categoria');
+      box.append(tr);bolha('ia',box);return;
+    }
+    const box=el('div',{},`Lancei ${R(valor)} em "${nome}". Não sei a categoria: qual é?`);
+    box.append(chips());bolha('ia',box);return;
   }
   if(m=t.match(/(?:quero|comprar)\s+(?:um|uma|o|a)?\s*(.+?)\s+de\s+(?:r\$\s*)?(\d+)/)){
     const nome=m[1].replace(/^\w/,c=>c.toUpperCase()),preco=+m[2];
@@ -931,6 +941,44 @@ document.getElementById('simVolta').onclick=()=>iaDigita(()=>{
   box.append(a);bolha('ia',box);
 },600);
 
+/* ================= Começo mínimo ================= */
+function abrirComeco(){
+  const linha=(i,ph)=>`<label class="campo">Conta ${i}<input name="cn${i}" placeholder="${ph}" autocomplete="off"></label><label class="campo">Valor por mês<input name="cv${i}" type="number" inputmode="decimal" placeholder="R$"></label>`;
+  abrirPainel(`<div style="display:flex;justify-content:space-between;align-items:center"><span class="rot">Leva uns 2 minutos</span><button class="btn peq" onclick="fecharPainel()">Fechar <kbd>Esc</kbd></button></div>
+    <h1 style="font-size:24px;margin-top:8px">Três coisas e seus meses aparecem</h1>
+    <p class="sub">O resto eu vou perguntando aos poucos, conforme o banco mostrar</p>
+    <form id="formComeco" class="form-grid" novalidate>
+      <div class="grupo largo">1 · Quanto entra por mês</div>
+      <label class="campo largo">Salário ou o que entra todo mês<input name="sal" type="number" inputmode="decimal" placeholder="R$"></label>
+      <div class="grupo largo">2 · Suas 3 maiores contas fixas</div>
+      ${linha(1,'ex.: Aluguel')}${linha(2,'ex.: Faculdade')}${linha(3,'ex.: Internet')}
+      <div class="grupo largo">3 · Uma coisa que você quer</div>
+      <label class="campo">O quê<input name="dn" placeholder="ex.: saco de pancada" autocomplete="off"></label>
+      <label class="campo">Preço<input name="dp" type="number" inputmode="decimal" placeholder="R$"></label>
+      <label class="campo largo">Para quê<select name="dt"><option value="evo">Evolução</option><option value="pra">Prazer</option><option value="nec">Necessidade</option></select></label>
+      <div class="acoes-painel largo"><button class="btn pri">Ver meus meses</button></div>
+    </form>`);
+  const f=document.getElementById('formComeco');f.sal.focus();
+  f.onsubmit=e=>{e.preventDefault();
+    const sal=+f.sal.value;if(!(sal>0)){tremer(f);toast('Diga quanto entra por mês',{erro:true});f.sal.focus();return}
+    const novo=structuredClone(EXEMPLO);
+    Object.assign(novo,{entradas:[{id:101,nome:'Salário',tipo:'Salário',valor:sal,recorrente:true,mes:0,diaDe:1,diaAte:5,fixa:true}],recebidos:{},fixas:[],parcelas:[],unicas:[],cartoes:[],dividas:[],desejos:[],avulsas:[],pendencias:[],revisado:true,aprendido:{},conexoes:structuredClone(S.conexoes),comprados:[],tema:S.tema});
+    let id=1000;
+    [1,2,3].forEach(i=>{const n=f['cn'+i].value.trim(),v=+f['cv'+i].value;if(n&&v>0)novo.fixas.push({id:id++,nome:n,cat:'Outro',valor:v,dia:5,extrato:'',varia:false})});
+    const antes=S;S=novo;
+    const dn=f.dn.value.trim(),dp=+f.dp.value;
+    if(dn&&dp>0){const m=sugerirMes(dp,1);S.desejos.push({id:id++,nome:dn,preco:dp,parcelas:1,mes:m>=0?m:HOJE,tipo:f.dt.value})}
+    S.nextId=id+10;
+    fecharPainel();irPara('metas');renderTudo();
+    toast('Pronto, seus meses já aparecem');document.getElementById('toast').append(el('button',{on:{click:()=>{S=antes;renderTudo();toast('Desfeito')}}},'Desfazer'));
+    msgs.innerHTML='';
+    iaFala('Vi um Pix de R$ 90 para ACADEMIA FORCA no dia 8 dos últimos 3 meses. É uma conta fixa?',[
+      ['Sim, é a academia',()=>{S.fixas.push({id:S.nextId++,nome:'Academia',cat:'Saúde',valor:90,dia:8,extrato:'ACADEMIA FORCA',varia:false});renderTudo();iaDigita(()=>iaFala('Coloquei Academia nas contas fixas. Seus meses já foram recalculados.'))},true],
+      ['Não',()=>iaDigita(()=>iaFala('Certo, conto como gasto do dia a dia.'))]]);
+  };
+}
+document.getElementById('btnComeco').onclick=abrirComeco;
+
 /* ================= Seus dados ================= */
 function reconectar(banco){const c=S.conexoes.find(x=>x.banco===banco);c.ok=true;c.hora='hoje às 07:12';salvar();renderTudo();if(document.getElementById('dash').classList.contains('on'))renderDash();
   if(painel.classList.contains('on')&&painel.querySelector('#painelDados'))abrirDados();toast(`${banco} reconectado · trouxe o que faltava, sem repetir nada`)}
@@ -955,7 +1003,7 @@ function abrirDados(){
   const tot=S.avulsas.length||1,noPrazo=S.comprados.filter(c=>c.comprado<=c.planejado).length;
   abrirPainel(`<div id="painelDados" style="display:flex;justify-content:space-between;align-items:center"><h1 style="font-size:22px">Seus dados</h1><button class="btn peq" onclick="fecharPainel()">Fechar <kbd>Esc</kbd></button></div>
     <div class="grupo">Cópia de segurança</div>
-    <div class="conexao"><span>Automática, todo dia às 03:00<small>A última foi ${BACKUP.quando} · guarda os últimos 30 dias</small></span><button class="btn peq" id="btnRestaurar">Voltar para esta cópia</button></div>
+    <div class="conexao"><span>Automática, todo dia às 03:00<small>A última foi ${BACKUP.quando} · guarda os últimos 30 dias</small></span><button class="btn peq" id="btnVoltarCopia">Voltar para esta cópia</button></div>
     <div class="grupo">Levar seus dados</div>
     <div class="conexao"><span>Planilha com tudo o que está aqui<small>Entradas, contas, parcelas, gastos, dívidas e desejos · abre no Excel</small></span><button class="btn peq" id="btnCSV">Baixar planilha</button></div>
     <div class="grupo">Bancos conectados</div>
@@ -968,7 +1016,7 @@ function abrirDados(){
       <div><b class="num">${Math.round((o.banco||0)/tot*100)}%</b><span>vieram do banco sozinhos</span></div>
       <div><b class="num">${noPrazo} de ${S.comprados.length}</b><span>desejos comprados no mês planejado</span></div>
     </div>`);
-  document.getElementById('btnRestaurar').onclick=restaurarBackup;
+  document.getElementById('btnVoltarCopia').onclick=restaurarBackup;
   document.getElementById('btnCSV').onclick=baixarCSV;
   painel.querySelectorAll('[data-reconectar]').forEach(b=>b.onclick=()=>reconectar(b.dataset.reconectar));
 }
