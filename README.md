@@ -24,6 +24,13 @@ Dicas para explorar:
 - Teclas `1` a `5` trocam de tela, `/` abre o chat e `N` abre um novo desejo.
 - **Restaurar exemplo**, na faixa do topo, volta os dados do começo.
 
+## Onde paramos (11/12/2026)
+
+- Os requisitos da v1 estão em `docs/requisitos.md`. Os **[K]** estão decididos; os **[P]** e a lista "Em aberto" no fim do arquivo ainda precisam de conversa entre nós dois.
+- O protótipo já reflete os princípios das pesquisas: sem vermelho de julgamento, revisão só quando há algo novo, "hoje dá para gastar", cópia de segurança e planilha.
+- Ficou de fora da v1: lançamento rápido em gaveta (botão +, teclado numérico) e as ideias criativas listadas em `docs/alinhamento.md`.
+- As regras de trabalho do documento de alinhamento continuam valendo: nada de código do produto antes do design doc aprovado e do plano.
+
 ## Próximos passos
 
 1. Fechar os requisitos.

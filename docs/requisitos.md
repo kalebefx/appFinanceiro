@@ -87,3 +87,6 @@ Marcas: **[K]** = Kalebe pediu · **[P]** = proposta do Claude, ainda não confi
 ## Em aberto
 - Valor reservado para o dia a dia (como definir).
 - Acesso pelo celular fora de casa e notificação (decidir na escolha da stack).
+- O computador onde o sistema roda fica sempre ligado? Muda como a revisão diária e a notificação funcionam.
+- Dívidas com juros que mudam todo mês (hoje só há juros fixos).
+- Registrar quem deve para você (valores a receber), além do que você deve.
