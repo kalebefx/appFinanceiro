@@ -39,7 +39,7 @@ Dicas para explorar:
 - Etapa 4 (teste dos dados do banco) fechada: `docs/referencias/teste-pluggy.md`.
 - Etapa 6 (stack) fechada com o "ok" dos dois: `docs/tech-stack.md`.
 - Revisão das etapas 1 a 6 feita em 12/12/2026.
-- Etapa 7 (design doc) aprovada: `docs/superpowers/specs/2026-12-12-v01-design.md`. Próxima: etapa 8 (regras de negócio).
+- Etapa 7 (design doc) aprovada: `docs/superpowers/specs/2026-12-12-v01-design.md`. Etapa 8 (regras de negócio) em andamento: `docs/regras-de-negocio.md`.
 - Em paralelo: identidade da marca (nome, logo, cores), a partir de `docs/referencias/brief-marca.md`.
 - O passo a passo e o jeito de trabalhar estão em "Onde paramos e como continuar", no fim de `docs/engenharia.md`.
 - Nada de código do produto antes do plano aprovado (etapa 16).

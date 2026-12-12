@@ -22,7 +22,7 @@ Decidido por Kalebe:
 - RF03 [K] A pessoa confirma no sistema que a entrada do mês chegou.
 - RF04 [K] Quando o banco mostra o depósito, a IA marca a entrada do mês como recebida e avisa na revisão do dia.
 - RF05 [K] Entrada marcada como "incerta" (freela não garantido) aparece no mês, mas não conta no cálculo do que sobra até o dinheiro cair. (Aprovado em 12/12/2026.)
-- RF06 [K] Passou a janela e não chegou: aparece como "atrasado", a IA avisa na revisão do dia e a entrada continua contando na sobra do mês. (Aprovado em 12/12/2026.)
+- RF06 [K] Passou a janela e não chegou: aparece como "atrasado", a IA avisa na revisão do dia e a entrada continua contando na sobra do mês. (Aprovado em 12/12/2026.) A pessoa pode marcar "não vai vir" (sai da conta) ou informar uma data nova (deixa de aparecer como atrasada) (RN05, 12/12/2026).
 
 ## Despesas fixas
 - RF07 [K] Cadastrar, editar e excluir despesas fixas, com tipo (moradia, internet e telefone, assinaturas, educação, transporte, saúde, outro).

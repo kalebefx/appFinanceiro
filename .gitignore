@@ -17,3 +17,6 @@ referencias-prototipo/
 
 # Teste descartável do Meu Pluggy (etapa 4; lê dados reais, nunca no Git)
 teste-pluggy/
+
+# Caderno pessoal de Kalebe (aprendizados para entrevista; só local, nunca no Git)
+pessoal/

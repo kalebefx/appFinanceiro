@@ -36,6 +36,22 @@ Primeira versão deste arquivo em 12/12/2026, adiantada da etapa 15 do roteiro. 
 - Os documentos marcam o que é decidido e o que é proposta. Não tratar proposta como decisão.
 - Ao usar uma skill no projeto, anotar em `docs/skills.md` (só depois de usar).
 
+## Documentação viva (pedido de Kalebe em 12/12/2026)
+
+Manter os documentos em dia **sozinho, sem esperar pedido**, sempre que algo for decidido, mudar ou for aprendido. Ao terminar, dizer em uma linha o que foi atualizado.
+
+| Quando | O que atualizar |
+| --- | --- |
+| Uma decisão é tomada ou muda | O documento da etapa (com data e motivo) e, se for de produto, `docs/alinhamento.md` |
+| Um requisito nasce, muda ou sai | `docs/requisitos.md` (e a seção "Prioridade da V01") |
+| Muda o design, a arquitetura ou uma regra | O design doc em `docs/superpowers/specs/` e `docs/regras-de-negocio.md` |
+| Uma etapa avança ou fecha | A tabela de status e "Onde paramos" em `docs/engenharia.md`, e "Onde paramos" no `README.md` |
+| Um texto fica velho por causa de uma decisão nova | Corrigir ou marcar como histórico, nunca deixar contradição |
+| Uma skill é usada | `docs/skills.md` |
+| Uma dificuldade, travada ou aprendizado | O caderno pessoal de Kalebe em `pessoal/aprendizados-entrevista.md` (fora do Git): história na parte 3 e "Em que pé está" na parte 5 |
+
+Atualizar documento é automático; **commit e push continuam só quando Kalebe pedir**.
+
 ## Regras do produto que valem em tudo
 
 - **IA interpreta, código calcula.** Número que o usuário vê vem do código, nunca da IA.
