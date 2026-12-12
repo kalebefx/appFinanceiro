@@ -31,5 +31,5 @@ Dicas para explorar:
 - Etapa 1 (escopo da V01) fechada: o sistema fica no ar num servidor grátis da Oracle, é usado principalmente como app no celular (Android) e já traz os gastos do banco (Meu Pluggy). Detalhes no topo de `docs/requisitos.md`.
 - Etapa 2 (requisitos da V01) fechada: nenhuma proposta pendente e cada requisito com prioridade.
 - Etapa 3 (comportamento do agente) fechada: ver `docs/agente.md`. A IA começa com um modelo grátis, trocável por configuração.
-- Próxima: etapa 4, teste dos dados do banco no Meu Pluggy.
+- Próxima: etapa 4, teste dos dados do banco no Meu Pluggy. O passo a passo e o jeito de trabalhar estão em "Onde paramos e como continuar", no fim de `docs/engenharia.md`.
 - Nada de código do produto antes do plano aprovado (etapa 16).

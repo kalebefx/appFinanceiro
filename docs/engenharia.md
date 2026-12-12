@@ -152,3 +152,27 @@ Como usar:
 | 14 | Cronograma | — |
 | 15 | CLAUDE.md e skill de mentor | — |
 | 16 | Plano de implementação | — |
+
+---
+
+## Onde paramos e como continuar (12/12/2026)
+
+**Feito:** etapas 1 a 3.
+- Escopo e requisitos da V01: `docs/requisitos.md` (seção "Escopo da V01" no topo e "Prioridade da V01").
+- Comportamento da IA: `docs/agente.md`.
+- Histórico das decisões e dos motivos: `docs/alinhamento.md` (seção "Etapa 1 da engenharia" no fim).
+
+**Resumo da V01 em uma linha:** app Android (no PC também funciona), cada pessoa com o próprio servidor grátis na Oracle e o próprio Meu Pluggy; o banco traz os gastos, a IA organiza e conversa, e a tela "Seu ano" responde "cabe?" mês a mês.
+
+**Próxima: etapa 4, teste dos dados do banco (Meu Pluggy).**
+1. Quem for testar cria a conta no Meu Pluggy (https://www.pluggy.ai/meu-pluggy) e conecta o próprio banco.
+2. Pega o Client ID e o Client Secret (guia: https://meu.pluggy.ai/api-guide) e guarda num arquivo `.env` que **não vai para o Git**.
+3. Um script descartável lê os dados e anota só a conclusão em `docs/referencias/teste-pluggy.md`, **sem nenhum dado real**: chegam as compras da fatura aberta? As parcelas? O nome no Pix? Dá para reconhecer transferência entre contas próprias, pagamento de fatura e estorno? A cada quanto tempo atualiza?
+4. O que não vier como esperado volta para os requisitos ou para as regras (etapa 8).
+
+**Como estamos trabalhando com o Claude Code:**
+- Uma etapa por vez, na ordem desta lista. Dentro da etapa, as decisões vêm em blocos de 4 itens curtos, e cada item só fecha com um "sim".
+- Toda decisão vai para o arquivo da etapa, com a data. A etapa fechada ganha ✔️ na tabela de status e um commit próprio.
+- Nada de código do produto antes da etapa 16. Na fase de código, usar o modelo Opus.
+- Commits sem a linha de coautoria do Claude.
+- As etapas 6 (stack), 13 (processo) e 14 (cronograma) precisam do "ok" dos dois. Na stack, Kalebe propôs Go no backend.
