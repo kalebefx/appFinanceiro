@@ -1,0 +1,351 @@
+# Sistema financeiro com agente de IA
+
+Dec 10, 2026 · @kalebe
+
+Este é o alinhamento de um sistema financeiro em que o banco traz os gastos, a IA organiza e a pessoa confere. Nada foi construído; falta Kalebe confirmar a forma de construir.
+
+## Estado atual
+
+**Decidido por Kalebe**
+
+- Uso pessoal na primeira versão: ele e o amigo.
+- Gastos puxados do banco; a IA é o centro e o manual é apoio.
+- Revisão diária por notificação do próprio sistema.
+- Com a versão pronta, o amigo aplica o projeto nas contas dele e depois Kalebe nas suas.
+- Cada cópia roda local, com o próprio Meu Pluggy, sem vínculo entre os dois.
+
+**Esperando confirmação**
+
+- Opção A (Java com Spring Boot, PostgreSQL e React), rodando local, com o aviso no computador.
+
+## Como ler este documento
+
+Cada item tem um peso. Confundir proposta com decisão muda o projeto.
+
+| Marca | Significado |
+| --- | --- |
+| Decidido | Kalebe escolheu |
+| **Pedido** | Kalebe disse que quer |
+| **Proposta** | O Claude sugeriu na conversa; Kalebe ainda não confirmou |
+| **Aberto** | Ninguém decidiu |
+
+Para a IA que for continuar:
+
+- Conversar em português, em linguagem simples, com uma pergunta por vez.
+- Não tratar proposta como decisão, nem silenciar sobre um risco que perceber.
+- Não escrever código nem criar projeto antes destes passos: escolher a forma de construir, escrever o documento de design, ter esse documento aprovado e fazer o plano. O documento de design pode ficar na pasta docs do projeto.
+- Registrar o que mudar neste documento ou, sem acesso a ele, na cópia salva no projeto.
+- Os valores em reais dos exemplos são fictícios, e cada esboço usa números próprios.
+
+## Origem e problema
+
+Kalebe quer fazer um projeto extra com um amigo. Depois de uma lista de 100 ideias, escolheu um **sistema financeiro com chatbot de IA**, voltado para **organização**.
+
+A dor, nas palavras do caso dele:
+
+- Na hora de uma compra na internet, no cartão, ele não sabe se vai caber no orçamento do mês que vem.
+- Para descobrir, precisa somar de novo todas as dívidas e contas do próximo mês.
+- Ao adiar, muitas vezes esquece o que queria comprar.
+- Quer saber se dá para comprar no próximo mês ou deixar guardado para o futuro.
+
+## O que Kalebe pediu
+
+**Produto**
+
+- Não só um chatbot: chatbot **e** tela com dashboard.
+- Poucas funcionalidades e abas. Dashboard e uma aba de despesas, separadas em **fixas** e **avulsas** (compras, por exemplo).
+
+**Papel da IA (o coração do sistema)**
+
+- Um agente que funciona como alguém trabalhando para a pessoa dentro do sistema.
+- Puxar automaticamente do banco tudo o que a pessoa gasta e já lançar. Essa ideia surgiu de uma conversa com um amigo.
+- Adicionar informações pela IA, só falando, é o uso mais normal. O cadastro manual existe, mas é **secundário**.
+- Perguntar sobre o que não entendeu. Exemplo: uma comida que aparece no extrato com o nome de uma pessoa, e não de um mercado.
+- Fazer a revisão em um horário que a pessoa escolhe, por notificação ou pelo próprio chatbot.
+- Reconhecer contas repetidas e dar o check sozinho. Exemplo: R$ 250 de transporte da faculdade, sempre para a mesma conta.
+- Entregar um texto bem curto por dia com o que fez, para a pessoa conferir.
+
+**Experiência**
+
+- Dinâmica, prática, intuitiva e "viciante" de mexer.
+- Fácil de alimentar à mão e de corrigir quando a IA errar.
+- Dashboard com informações detalhadas, sem informação desnecessária. É onde ele quer investir.
+
+## Como o agente funciona
+
+O fluxo central é: o banco traz os gastos, a IA organiza e a pessoa só confere.
+
+```
+Resumo de hoje
+✔ Transporte R$ 250: marquei como pago
+✔ Mercado R$ 62: lancei em Alimentação
+? Pix de R$ 18 para João S.: foi o quê?
+   [Comida] [Transporte] [Outro]
+
+[Está certo]   [Corrigir]
+```
+
+**O que o agente faz por conversa (Proposta)**
+
+- **Registrar:** "gastei 40 no lanche", "comprei um fone em 3x no cartão".
+- **Alterar:** "a internet subiu para 120", "apaga o último gasto".
+- **Consultar:** "quanto sobra em janeiro?"
+- **Simular:** "e se eu parcelar o monitor em 6x?"
+- **Planejar:** "guarda esse tênis e me diz quando cabe".
+
+```
+Você:   quero um fone de R$ 300 em 3x
+Agente: Cabe. São R$ 100 por mês. A sobra vai de R$ 420 para R$ 320.
+
+Você:   e um monitor de R$ 900 à vista?
+Agente: Mês que vem não cabe (faltam R$ 480). Pela previsão, cabe em março.
+        Guardo na sua lista de desejos?
+```
+
+**Regras de comportamento (Proposta)**
+
+- O agente registra, mostra no resumo do dia e permite desfazer, sem pedir confirmação para tudo.
+- Ele aprende com as respostas: se João S. é a lanchonete, sugere isso na próxima vez.
+- Quando falta um dado, como o cartão usado, pergunta em vez de chutar.
+- O código faz as contas; a IA interpreta, classifica e conversa.
+- Chat e telas usam as mesmas regras no backend.
+- O agente organiza e simula. Não paga contas nem movimenta dinheiro.
+- Conversa por texto primeiro; áudio depois.
+
+## Telas e dashboard
+
+O dashboard mostra primeiro quanto dá para gastar, o que está pendente e o que vai vencer. O desenho abaixo é **Proposta**; Kalebe ainda não comentou.
+
+```
+┌ PODE GASTAR ESTE MÊS: R$ 70 ────────────────┐
+│ Entrou 2.000 | Saiu 1.240 | Falta pagar 440 │
+│ (reservado: dia a dia e folga)              │
+├ PENDÊNCIAS ─────────────────────────────────┤
+│ 2 gastos que a IA não entendeu   [Revisar]  │
+├ PRÓXIMOS DIAS ──────────┬ PARA ONDE FOI ────┤
+│ Internet, vence dia 15  │ Comida       38%  │
+│ Cartão, vence dia 20    │ Transporte   25%  │
+├ PRÓXIMOS 6 MESES ───────┴───────────────────┤
+│ gráfico: sobra prevista e parcelas          │
+├ DESEJOS ────────────────────────────────────┤
+│ Fone: cabe em janeiro | Monitor: em março   │
+└─────────────────────────────────────────────┘
+              Botão: Falar com o agente
+```
+
+- **Abas:** Dashboard e Despesas (**Pedido**); Desejos (**Proposta**).
+- **Sempre à vista:** quanto pode gastar, pendências e vencimentos.
+- **Com um clique:** gastos de cada categoria, parcelas e histórico.
+- **Aviso de dado velho:** mostrar "atualizado em tal dia".
+
+## Dados que o sistema pode guardar
+
+A lista é **Proposta**, feita a pedido de Kalebe, que quis muitas ideias.
+
+- **Entradas:** salário, freelas, extras e dia de cada recebimento.
+- **Despesas fixas:** aluguel, internet, assinaturas, faculdade, transporte e vencimentos.
+- **Avulsas:** valor, categoria, loja, data e forma de pagamento.
+- **Cartões:** limite, fechamento, vencimento e parcelas futuras.
+- **Dívidas:** credor, valor, parcelas restantes e juros.
+- **Desejos:** item, preço, link, prioridade e mês em que cabe.
+- **Metas:** valor mínimo para sobrar e reserva.
+
+## Formas de alimentar
+
+| Forma | Situação |
+| --- | --- |
+| Puxar do banco por Open Finance (Meu Pluggy) | Decidido: cada um usa o próprio Meu Pluggy |
+| Frase no chat | Pedido |
+| Formulário e correção na tela | Pedido, como apoio |
+| Check automático de contas recorrentes | Pedido |
+| Áudio no chat | Proposta: depois |
+| Importar OFX ou CSV | Proposta: alternativa se o sistema for aberto ao público |
+| Foto de cupom lida pela IA | Proposta: depois |
+| Botões de gasto rápido | Ideia |
+| Fatura em PDF | Ideia |
+| Print de compra ou carrinho | Ideia |
+| QR Code da nota fiscal | Ideia |
+| Código do boleto (valor e vencimento) | Ideia |
+| E-mails de cobrança e compra | Ideia |
+| Notificações do banco (exigiria app Android) | Ideia |
+| Link do produto para preencher nome e preço | Ideia |
+| Bot no Telegram | Não será o canal da revisão |
+| WhatsApp | Proposto deixar fora da primeira versão |
+
+## Regras de cálculo e cuidados
+
+O sistema só deve dizer "cabe" depois de descontar também os gastos do dia a dia e uma folga. Tudo nesta seção é **Proposta**.
+
+```
+Entradas                  2.000
+Fixas e parcelas        - 1.580
+Dia a dia (reservado)   -   250
+Folga mínima            -   100
+Pode gastar                  70
+```
+
+- **Dia a dia:** no começo a pessoa informa o valor, porque não há histórico para tirar média.
+- **Cartão:** guardar dia de fechamento e de vencimento, para saber em que mês a compra pesa.
+- **Pagamento da fatura:** não contar de novo, pois as compras já contaram.
+- **Transferência entre contas próprias:** não é gasto nem renda.
+- **Estorno ou devolução de um amigo:** reduz o gasto real.
+- **Duplicados:** se o mesmo gasto veio do chat e do banco, perguntar "juntar?".
+- **Privacidade:** cada cópia guarda só os dados do dono; credenciais ficam fora do código e do GitHub; enviar à IA apenas o necessário; não guardar número de cartão.
+- **Custo:** definir um limite de gasto com a API da IA.
+
+## Restrições pesquisadas
+
+A conexão automática é grátis apenas para uso pessoal. Pesquisa de 10/12/2026: só a página do Meu Pluggy foi aberta; o resto veio de resultados de busca e deve ser conferido.
+
+**Meu Pluggy** ([página oficial](https://www.pluggy.ai/meu-pluggy))
+
+- Grátis para uso pessoal, com saldos, extratos, cartões e investimentos pela API.
+- Até 5 conexões ativas, todas de contas do mesmo titular.
+- Atualiza as conexões a cada 24 horas; uma compra pode não aparecer na hora.
+- Atender terceiros ou uso comercial exige plano pago.
+- **Decidido:** com a primeira versão pronta, o amigo aplica o projeto nas contas dele e depois Kalebe nas suas. Cada cópia roda local, com Meu Pluggy, credenciais e dados próprios, sem vínculo entre os dois.
+
+**Outras fontes**
+
+- O Nubank envia o extrato da conta por e-mail em PDF, OFX ou CSV ([Tecnoblog](https://tecnoblog.net/responde/como-tirar-o-extrato-da-conta-nubank-no-aplicativo/)).
+- A exportação da fatura do cartão aparece ligada à fatura fechada, e o caminho varia entre site e app ([resposta do Nubank no Reclame Aqui](https://www.reclameaqui.com.br/nubank/extrato-cartao-de-credito_O4XU7vF8cQfq1PNF/)).
+- Goiás tem consulta pública da nota por QR Code ([SEFAZ-GO](https://goias.gov.br/economia/sefaz-disponibiliza-consulta-da-nota-fiscal-eletronica-do-consumidor-por-qr-code/)); não foi encontrada API oficial para puxar os itens.
+- A API de bots do Telegram não cobra por mensagem ([blog Tessera](https://tesseraai.cloud/blog/ia-en-whatsapp/)).
+- O WhatsApp restringe assistentes de IA genéricos ([blog Omago](https://www.omago.ai/blog/best-whatsapp-ai-chatbots-small-business)) e cobra respostas acima de 1.000 por mês ([blog eesel](https://www.eesel.ai/blog/whatsapp-business-api-pricing)).
+
+**Para programar a conexão:** o [guia de acesso via API do Meu Pluggy](https://meu.pluggy.ai/api-guide) usa Client ID e Client Secret para gerar uma chave e consultar contas e transações.
+
+## Custos estimados
+
+Rodando local, o custo previsto é só o da IA, cerca de R$ 2 por mês para cada um.
+
+| Item | Por mês |
+| --- | --- |
+| Meu Pluggy, uso pessoal | R$ 0 |
+| Servidor, rodando local | R$ 0 |
+| IA, estimada com Claude Haiku 5.5 (modelo não decidido) | cerca de R$ 2 por pessoa |
+| Servidor em São Paulo, só se for para a internet | R$ 29,99 ([KORE](https://korevps.com.br/)) a R$ 55 ([Nice Hosting](https://nicehosting.com.br/vps)) |
+| Domínio .com.br, opcional | [R$ 40 por ano](https://www.homehost.com.br/blog/registro-de-dominios/quanto-custa-um-dominio) |
+
+A estimativa da IA supõe 20 chamadas por pessoa ao dia, com cerca de 3 mil tokens de entrada e 500 de saída. Usa o [preço do Haiku 5.5](https://www.anthropic.com/claude/haiku) de US$ 0,10 e US$ 0,50 por milhão de tokens e dólar a R$ 5,73, sem impostos. Abrir para outras pessoas exigiria plano pago da Pluggy, [anunciado a partir de R$ 2.500 por mês](https://www.pluggy.ai/en/erp).
+
+## Formas de construir
+
+Kalebe ainda não confirmou a forma de construir. A recomendação é a **A**, organizada para poder ir à AWS depois. Como cada cópia roda local, a B, que é na nuvem, deixa de encaixar. Contexto: Kalebe busca carreira em backend Java e estuda AWS.
+
+| Opção | Como é | A favor | Contra |
+| --- | --- | --- | --- |
+| **A. Um sistema em Java** | Spring Boot, PostgreSQL e React; tarefa diária busca os gastos; regras resolvem o conhecido e a IA cuida das dúvidas e do chat | Mais simples para dois; treina backend Java | Rodando local, só funciona com o computador ligado |
+| **B. AWS sem servidor** | Funções sob demanda, agendamento e banco gerenciados | Pratica AWS | Mais peças para aprender; vigiar custo |
+| **C. Automação com IA (ex.: n8n)** | A ferramenta liga banco, IA e mensagens; a dupla faz o dashboard | Protótipo mais rápido | Menos código próprio, controle e portfólio |
+
+Em todas, as contas são feitas por código.
+
+**Rodando local (Proposta):** ao ligar o computador, o sistema busca o que chegou e mostra a revisão. Com ele desligado não há aviso; o aviso no celular fica para depois.
+
+**Ordem proposta**
+
+1. Puxar os gastos do banco.
+2. IA classificar e perguntar as dúvidas.
+3. Dashboard.
+4. Chat e desejos.
+
+## Escopo (Proposta)
+
+- **Primeira versão:** uso pessoal de Kalebe e do amigo (decidido). Conteúdo proposto: gastos automáticos, revisão diária, check de recorrentes, dashboard, chat, desejos e correção manual.
+- **Depois:** alerta de gasto fora do normal, assinaturas esquecidas ou mais caras, fechamento do mês em linguagem simples, metas, áudio, foto de cupom e aviso no celular.
+- **Fora por enquanto:** investimentos, pagamentos, WhatsApp e gráficos que não ajudam a decidir.
+- **Sucesso:** após um mês, responder "posso comprar isso?" sem fazer conta, gastando poucos minutos por dia na revisão.
+- **Dupla:** cada um pega um pouco de backend e de tela.
+- **Separado do Sistema de Autoevolução** de Kalebe, que também prevê finanças, porque este é em dupla e a IA é central.
+
+## Decisões em aberto
+
+A principal é confirmar a forma de construir.
+
+| Pergunta | Sugestão do Claude |
+| --- | --- |
+| Construir da forma A, B ou C? | A, rodando local |
+| Aviso só no computador serve na primeira versão? | Sim; celular depois |
+| Como definir o valor do dia a dia? | A pessoa informa; média depois |
+| O desenho do dashboard está bom? O que falta ou sobra? | Usar o desenho deste documento como ponto de partida |
+
+## Próximo passo
+
+1. Responder às perguntas acima, uma por vez, começando pela forma de construir.
+2. Escrever o documento de design: intenção, objetivos, o que não fazer, restrições, opções consideradas e decisões.
+3. Aprovar o documento.
+4. Fazer o plano de implementação e só então programar.
+
+## Ideias substituídas
+
+Estas propostas apareceram no meio da conversa e **não valem mais**.
+
+| Antes | Vale agora |
+| --- | --- |
+| Primeira versão com formulário e importação de arquivo, sem Open Finance | O automático do banco é o centro; manual é apoio |
+| Agente só responde quando chamado | Ele procura a pessoa na revisão do dia |
+| Pedir confirmação antes de gravar, alterar ou apagar | Registrar, mostrar no resumo e permitir desfazer |
+| Revisão pelo Telegram | Notificação do próprio sistema |
+| Um servidor para os dois, com login de cada um | Cópias locais separadas |
+
+## Pontos novos, ainda não discutidos
+
+Estes surgiram ao consolidar o documento. São sugestões do Claude ainda sem resposta de Kalebe.
+
+- **Testar os dados antes de construir:** conectar uma conta no Meu Pluggy e ver se compras de fatura aberta, parcelas e nomes no Pix chegam como o projeto precisa.
+- **Parcelado:** conferir se a parcela cabe em todos os meses, não só no próximo.
+- **Mês em destaque:** o desenho mostra "este mês", mas a dor é o mês que vem. Talvez mostrar os dois.
+- **Apagar pelo chat:** vale pedir confirmação só nesse caso, mesmo com a opção de desfazer.
+
+## Atualizações de 10/12/2026 (sessão no projeto)
+
+**Decidido por Kalebe**
+
+- O sistema roda no navegador e serve tanto para PC quanto para celular.
+- A pessoa cadastra o que já sabe (parcelas de tal mês até tal mês, contas fixas, contas do mês que vem). A IA não tenta adivinhar esses compromissos.
+- A IA monitora o que chega do banco. Quando um pagamento bate com algo que a pessoa já cadastrou (ex.: uma despesa fixa), ela dá baixa sozinha.
+
+**Conflito a resolver:** "cada cópia roda local" e "usar no celular" não combinam sozinhos. Ver decisão de acesso pelo celular.
+- No dia a dia, o uso principal é conversar com a IA: a pessoa conta o que gastou ou o que tem para pagar, e a IA lança no sistema. O cadastro pela tela continua como opção.
+- Próximo assunto: definir funcionalidades e requisitos da primeira versão.
+
+**Dados da primeira versão (aprovado por Kalebe)**
+
+- Entradas, marcadas como fixas ou incertas (freela não entra como garantido no "cabe?").
+- Despesas fixas, com o nome que aparece no extrato e valor estimado quando varia (luz, água).
+- Avulsas, com origem (chat, banco, tela) e se já foi conferida.
+- Cartões: apelido, fechamento, vencimento; limite opcional. Parcelas ligadas à compra.
+- Contas a pagar únicas no futuro (IPVA, matrícula).
+- Contas bancárias próprias (transferência entre elas não é gasto).
+- Categorias editáveis.
+- O que a IA aprendeu (ex.: "João S." = lanchonete).
+- Desejos. Metas não serão uma área separada: o desejo já cumpre esse papel.
+- Fora: orçamento por categoria.
+- **Aberto:** valor reservado para o dia a dia (ainda vamos trabalhar nele). Dívidas com juros (pergunta não respondida).
+
+**Novo objetivo (Kalebe):** além do controle, o sistema deve lidar com o lado emocional do gasto. Ex.: Kalebe tem dificuldade de comprar coisas para si; quer ter noção do que comprou e do que aquilo agrega (evolução x distração).
+
+**Protótipo (10/12/2026):** Kalebe aprovou o fluxo do protótipo descartável em `prototipo/index.html`: blocos de meses com desejos (verde/amarelo/vermelho), dashboard, despesas e chat. Os requisitos serão escritos a partir dele.
+- **Retrospectiva do mês entra na primeira versão** (Kalebe: "quero muito").
+- **Revisão diária pelo chat:** chega uma notificação no celular; ao tocar, abre o navegador direto no chat, com a revisão já ali e botões de resposta rápida (como os botões de escolha do Claude). Substitui a ideia de revisão numa tela separada.
+- **Consequência técnica (a decidir na escolha da stack):** notificação no celular pelo navegador exige o sistema acessível do celular por HTTPS (ex.: PC com acesso privado tipo Tailscale, ou servidor). No iPhone, o site precisa ser adicionado à tela inicial para receber notificações.
+- **Fora da versão 1 (por enquanto):** aviso antecipado de mês vermelho, juntar ou parcelar, permissão para comprar, galeria de conquistas, sequência de revisões, "e se...", aviso de queda de preço.
+- **Sequência combinada:** protótipos primeiro, Kalebe edita e ajusta, depois os requisitos saem do protótipo aprovado.
+- **Sensação dos protótipos (pedido de Kalebe, 11/12/2026):** mesma essência do Orion: resposta imediata, toasts, partículas ao concluir, números que contam, movimento com mola, dock com pílula deslizante que amplia no hover, arrastar e soltar, atalhos de teclado, estado salvo no navegador, estados vazios e de erro, tema escuro, celular. A identidade visual é própria deste projeto (azul de confiança + verde de sobra, sugestão da skill ui-ux-pro-max).
+
+**Visual e lançamento rápido (11/12/2026)**
+
+- Kalebe aprovou a direção do unslop: produto "organiza o dinheiro de quem tem pouca margem e responde 'isso cabe?' mês a mês"; caráter calmo, honesto, um pouco gentil; mundo do caderninho de contas e do envelope guardado; assinatura "fita da sobra" (reservado · desejos · livre).
+- Cor 60-30-10: 60% fundo neutro (#F5F7FA), 30% cards brancos e tinta escura (#111827), 10% azul cobalto (#2B4FB8). Verde, âmbar e vermelho só como sinal (cabe, apertado, não cabe).
+- Movimento: meio-termo aprovado. Fica: números que contam, partículas ao concluir, avisos com Desfazer, arrastar e soltar, pílula que desliza. Sai: mola com quique e ícones do dock que crescem.
+- Referência analisada: vídeo do app Trilha.ia (`Nova pasta/`). Aproveitado: lançar em poucos segundos, tela "Registrado", pendência que explica o porquê, fatura estimada com barra. Não copiado: a estátua, a pizza, as dez cores de categoria.
+- **Proposta:** abrir direto no lançamento a partir da tela inicial do celular (Android: toque longo no ícone do site instalado; iPhone: toque duplo nas costas via app Atalhos abrindo `/lancar`).
+
+**Pesquisas da Muse (11/12/2026)**
+
+- Duas pesquisas guardadas em `docs/referencias/`: reclamações no Reclame Aqui (Pierre, Mobills, Organizze, Minhas Economias) e por que as pessoas abandonam apps de finanças.
+- Análise e princípios em `docs/principios.md`. As mudanças propostas viraram RF39–RF50 e RNF07–RNF10 em `docs/requisitos.md`, todas como **[P]**, esperando aprovação.
+- Kalebe aprovou e o protótipo já mostra: revisão diária só quando há algo para conferir (RF46) e mês negativo com saída e sem vermelho (RF47). A saída nova "guardar a sobra de um mês anterior" segue a ideia do envelope guardado.
+- Kalebe decidiu tirar o lançamento rápido inteiro (inspirado no Trilha.ia): sem botão +, sem botão Lançar, sem teclado numérico, sem tela "Registrado" e sem atalho da tela inicial. Lançar fica pelo chat e pelos formulários. Os requisitos RF32–RF38 saíram.
+- Kalebe pediu para aplicar o restante de `docs/principios.md`. O protótipo agora tem: "Hoje dá para gastar" no topo do dashboard; aviso de banco que não atualizou, com Reconectar; revisão que junta repetidos e não conta transferência entre contas próprias nem pagamento de fatura; painel "Seus dados" (no K do topo) com cópia de segurança, planilha CSV, bancos conectados e medidas; tela depois de comprar um desejo com o próximo da lista; volta sem bronca no chat; retrospectiva terminando com uma decisão. RNF09 (atualização sem tirar função) segue como regra para o desenvolvimento.

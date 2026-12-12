@@ -1,0 +1,8 @@
+# Gravações de tela (pesadas e com conversas pessoais)
+Nova pasta/
+*.mp4
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store
