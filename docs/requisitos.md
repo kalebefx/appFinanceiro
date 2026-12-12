@@ -107,4 +107,5 @@ A v1 ficou só com o núcleo: meses com "cabe?" e desejos, chat, revisão e cada
 ## Em aberto
 - Valor reservado para o dia a dia (como definir).
 - Acesso pelo celular fora de casa e notificação (decidir na escolha da stack).
+- Formato no celular: PWA (site instalável) ou app de loja (Kotlin só Android, Flutter ou React Native). Kalebe ainda em dúvida (12/12/2026). Em qualquer caso, uma parte precisa rodar num servidor na nuvem. Depende de quem usa iPhone.
 - Como a revisão diária chega ao celular com o computador desligado (ver decisão de 11/12/2026 em `docs/alinhamento.md`). Decidir na escolha da stack.
