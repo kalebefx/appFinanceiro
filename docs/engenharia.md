@@ -140,7 +140,7 @@ Como usar:
 | 2 | Requisitos da V01 | ✔️ 12/12/2026 |
 | 3 | Comportamento do agente | ✔️ 12/12/2026 |
 | 4 | Teste do Meu Pluggy | Em paralelo (prazo: antes da etapa 8) |
-| 5 | Protótipo para celular | Em andamento |
+| 5 | Protótipo para celular | ✔️ 12/12/2026 |
 | 6 | Stack | — |
 | 7 | Design doc | — |
 | 8 | Regras de negócio | — |
@@ -157,9 +157,11 @@ Como usar:
 
 ## Onde paramos e como continuar (12/12/2026)
 
-**Feito:** etapas 1 a 3.
+**Feito:** etapas 1 a 3 e 5.
 - Escopo e requisitos da V01: `docs/requisitos.md` (seção "Escopo da V01" no topo e "Prioridade da V01").
 - Comportamento da IA: `docs/agente.md`.
+- Protótipo aprovado: `prototipo/index.html` (celular e PC no mesmo arquivo; `prototipo/celular.html` mostra no tamanho de celular). Decisões em `docs/alinhamento.md`, seção "Etapa 5 da engenharia". Análise do Pierre em `docs/referencias/analise-pierre.md`.
+- Próxima: etapa 6 (stack), que precisa do "ok" dos dois.
 - Histórico das decisões e dos motivos: `docs/alinhamento.md` (seção "Etapa 1 da engenharia" no fim).
 
 **Resumo da V01 em uma linha:** app Android (no PC também funciona), cada pessoa com o próprio servidor grátis na Oracle e o próprio Meu Pluggy; o banco traz os gastos, a IA organiza e conversa, e a tela "Seu ano" responde "cabe?" mês a mês.

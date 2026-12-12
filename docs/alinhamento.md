@@ -371,3 +371,17 @@ Estes surgiram ao consolidar o documento. São sugestões do Claude ainda sem re
 - Com o servidor no ar, a revisão com notificação no celular (RF27) fica na V01.
 - **Proposta de Kalebe para a etapa 6 (stack):** usar Go no backend desta vez. Será comparado com outras opções, levando em conta o que o amigo sabe.
 - A Opção A (Java, rodando local) deixa de valer como recomendação; a stack será escolhida do zero na etapa 6.
+
+**Etapa 5 da engenharia: protótipo (12/12/2026)**
+
+- Referência analisada: vídeo do app Pierre (pasta local fora do Git). O que foi aproveitado e o que ficou de fora está em `docs/referencias/analise-pierre.md`.
+- **Decidido:** barra de baixo com 4 abas: Chat · Seu ano · Lançamentos · Mais. No PC, a mesma barra fica na lateral esquerda.
+- **Decidido:** o app abre no Chat, com uma linha no topo: "Janeiro: sobram R$ 320 · ver o ano".
+- **Decidido:** telas novas antes do app: Entrar, Ligar o banco (escolhendo desde quando trazer) e Começo (a IA sugere salário, dia a dia e contas fixas para a pessoa conferir).
+- **Decidido:** um protótipo só para celular e PC (`prototipo/index.html`), com só o que a V01 precisa. Conferido contra `docs/requisitos.md`; o que só existe fora da tela (notificação, aviso mensal do dia a dia, servidor) fica para o app de verdade.
+- **Decidido:** cor em 60/30/10, com claro e escuro. Paleta escolhida, para começar: **A · Caderno**. Substitui a cor de 11/12/2026 acima.
+  - Claro: 60% fundo #F5F7FB · 30% cards, menus e barras #E3E9F4 · 10% botões, links e seleção #2B4FB8.
+  - Escuro: 60% #0D1119 · 30% #19212F · 10% #8AA4F5.
+  - Texto e sinais (cabe, apertado, falta) ficam fora da conta. As outras opções eram B · Envelope (papel, verde-água, petróleo) e C · Argila (creme, bege, terracota).
+- **Decidido:** sem cores em degradê, nem no celular nem no PC. Tudo em cor lisa; o "carregando" pisca devagar.
+- **Decidido:** Chat minimalista: sem saudação, sem card no topo, revisão como lista simples, mensagens da pessoa na cor das superfícies; a cor de destaque fica só no botão de enviar e na resposta principal.

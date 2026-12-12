@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Protótipo V01 · celular</title>
+<style>
+  :root{color-scheme:light dark;--fundo:light-dark(#E3E9F4,#0D1119);--borda:light-dark(#111827,#000);--txt:light-dark(#111827,#EEF1F7)}
+  html,body{margin:0;height:100%;background:var(--fundo);font:14px system-ui,sans-serif;color:var(--txt)}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;box-sizing:border-box}
+  .moldura{width:390px;height:min(844px,calc(100vh - 80px));border:10px solid var(--borda);border-radius:44px;overflow:hidden;background:var(--borda)}
+  iframe{width:100%;height:100%;border:0;display:block;border-radius:34px}
+  a{color:inherit}
+  @media (max-width:500px){body{padding:0}.moldura{width:100%;height:100vh;border:0;border-radius:0}iframe{border-radius:0}p{display:none}}
+</style>
+</head>
+<body>
+  <div class="moldura"><iframe src="index.html" title="Protótipo do app no tamanho de celular"></iframe></div>
+  <p>Tamanho de celular · <a href="index.html">abrir a versão de PC</a></p>
+</body>
+</html>
