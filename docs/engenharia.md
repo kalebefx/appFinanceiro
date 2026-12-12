@@ -165,6 +165,7 @@ Como usar:
 - Escopo e requisitos: `docs/requisitos.md`. Comportamento da IA: `docs/agente.md`. Teste do banco: `docs/referencias/teste-pluggy.md`. Protótipo: `prototipo/index.html` (decisões em `docs/alinhamento.md`, "Etapa 5"). Stack: `docs/tech-stack.md`.
 - Revisão das etapas 1 a 6 em 12/12/2026, com um leitor de fora: 9 decisões novas (seção "Revisão antes do design doc" no fim de `docs/requisitos.md`) e textos antigos corrigidos.
 - Design doc da V01 aprovado: `docs/superpowers/specs/2026-12-12-v01-design.md`. Na etapa 7 entraram também: o código classifica antes da IA, conta fixa nova (RF67) e conta fixa ativa ou pausada (RF68).
+- Depois da aprovação, o design ganhou as regras da sobra (folga, Guardado, mês atual) e a arquitetura por dentro (seção 5.7), conferidas por um revisor de fora.
 - **Próxima: etapa 8 (regras de negócio).**
 - **Lembretes com data:** em 27/12/2026, conferir se o acesso à Pluggy continua depois do trial do Dashboard. Antes da sprint do cartão, testar com um cartão com uso.
 - Histórico das decisões e dos motivos: `docs/alinhamento.md`.

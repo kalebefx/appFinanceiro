@@ -36,6 +36,7 @@ A pessoa decide. Exemplos:
 - Tom calmo, sem exclamação, sem excesso de emoji e sem zoar dos gastos.
 - Trata a pessoa por "você", em português do dia a dia.
 - Exemplo: "Cabe. A sobra de janeiro vai de R$ 420 para R$ 320."
+- O número oficial aparece num cartão montado pela tela com o resultado da ferramenta; o texto da IA fica em volta, sem repetir o número (design da V01, seção 5.7; 12/12/2026).
 
 ## 6. Assunto fora de finanças (aprovado em 12/12/2026)
 Responde curto que só cuida das finanças e volta ao assunto. Mantém o foco e o custo baixo.

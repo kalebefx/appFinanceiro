@@ -129,7 +129,7 @@ A v1 ficou só com o núcleo: meses com "cabe?" e desejos, chat, revisão e cada
 ## Revisão antes do design doc (12/12/2026)
 Revisão das etapas 1 a 6 com um leitor de fora (skill superpowers). Kalebe pediu que o Claude decidisse os pontos em aberto e só resumisse ("vc mesmo faz o ajuste"). Decidido pelo Claude, com essa autorização:
 - RF21, RF45, RF63, RNF03 e RNF11 revisados (ver acima).
-- RF64 [K] **Seu começo:** ao ligar o banco, a IA lê o histórico e sugere salário, valor do dia a dia e contas fixas; a pessoa confirma cada item com um toque ou ajusta. O que não for confirmado fica de fora. É a tela "Começo" do protótipo. O "começo mínimo" com perguntas aos poucos (RF55) continua depois da v1.
+- RF64 [K] **Seu começo:** ao ligar o banco, a IA lê o histórico e sugere salário, valor do dia a dia, contas fixas e o Guardado inicial (pelos saldos das contas); a pessoa confirma cada item com um toque ou ajusta. O que não for confirmado fica de fora. É a tela "Começo" do protótipo. O "começo mínimo" com perguntas aos poucos (RF55) continua depois da v1.
 - RF65 [K] **Várias conexões:** cada pessoa pode ligar mais de um banco (o Meu Pluggy aceita até 5). As contas próprias são reconhecidas sozinhas, sem cadastro à mão: toda conta das conexões da pessoa e o CPF dela. Isso alimenta o RF41.
 - RF66 [K] **Horário:** o servidor busca no banco depois da atualização diária da Pluggy. A notificação da revisão chega num horário que a pessoa escolhe (padrão 8h). No app, "Atualizar agora" busca de novo o que a Pluggy já tem.
 
