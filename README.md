@@ -8,6 +8,7 @@ Ainda estamos na fase de planejamento. Não há código do produto, só document
 
 | Pasta / arquivo | O que é |
 |---|---|
+| `docs/engenharia.md` | **Roteiro da engenharia em 16 etapas**, com o status de cada uma. Comece por aqui |
 | `docs/alinhamento.md` | Documento de alinhamento entre nós dois, com as decisões tomadas e a data de cada uma |
 | `docs/requisitos.md` | Requisitos da primeira versão. **[K]** = Kalebe pediu; **[P]** = proposta, ainda não aprovada |
 | `docs/principios.md` | Princípios do produto, tirados das duas pesquisas em `docs/referencias/` |
@@ -23,16 +24,9 @@ Dicas para explorar:
 - Teclas `1` a `3` trocam de tela, `/` abre o chat e `N` abre um novo desejo.
 - **Restaurar exemplo**, na faixa do topo, volta os dados do começo.
 
-## Onde paramos (11/12/2026)
+## Onde paramos (12/12/2026)
 
-- Os requisitos da v1 estão em `docs/requisitos.md`. Os **[K]** estão decididos; os **[P]** e a lista "Em aberto" no fim do arquivo ainda precisam de conversa entre nós dois.
-- A v1 foi enxugada para o núcleo: **meses** (com "isso cabe?", desejos e saída quando um mês aperta), **chat** (lançar e perguntar), **revisão** e **cadastros**. Dashboard, retrospectiva, "Seus dados" e o resto estão em "Depois da v1" no fim de `docs/requisitos.md`.
-- Ficou de fora da v1: lançamento rápido em gaveta (botão +, teclado numérico) e as ideias criativas listadas em `docs/alinhamento.md`.
-- As regras de trabalho do documento de alinhamento continuam valendo: nada de código do produto antes do design doc aprovado e do plano.
-
-## Próximos passos
-
-1. Fechar os requisitos.
-2. Escrever o design doc.
-3. Escolher a stack.
-4. Fazer o plano de desenvolvimento.
+- Começamos a engenharia em etapas, uma por vez: ver `docs/engenharia.md`.
+- Etapa 1 (escopo da V01) fechada: o sistema fica no ar num servidor grátis da Oracle, é usado principalmente como app no celular (Android) e já traz os gastos do banco (Meu Pluggy). Detalhes no topo de `docs/requisitos.md`.
+- Próxima: etapa 2, requisitos da V01 (passar os **[P]** um a um).
+- Nada de código do produto antes do plano aprovado (etapa 16).

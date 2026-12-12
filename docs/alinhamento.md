@@ -12,11 +12,12 @@ Este é o alinhamento de um sistema financeiro em que o banco traz os gastos, a 
 - Gastos puxados do banco; a IA é o centro e o manual é apoio.
 - Revisão diária por notificação do próprio sistema.
 - Com a versão pronta, o amigo aplica o projeto nas contas dele e depois Kalebe nas suas.
-- Cada cópia roda local, com o próprio Meu Pluggy, sem vínculo entre os dois.
+- Cada pessoa tem o próprio servidor no ar (Oracle Always Free) e o próprio Meu Pluggy, sem vínculo entre os dois (12/12/2026; antes era "cada cópia roda local").
+- App no celular (Android) como uso principal; banco já na V01 (12/12/2026).
 
-**Esperando confirmação**
+**Em andamento**
 
-- Opção A (Java com Spring Boot, PostgreSQL e React), rodando local, com o aviso no computador.
+- Engenharia em 16 etapas, uma por vez: ver `docs/engenharia.md`. A stack é a etapa 6.
 
 ## Como ler este documento
 
@@ -360,3 +361,13 @@ Estes surgiram ao consolidar o documento. São sugestões do Claude ainda sem re
 - **Enxugamento (11/12/2026):** Kalebe não estava gostando do excesso de funções e pediu uma crítica sincera. Decisão dele: a v1 fica só com meses, chat, revisão e cadastros (agora com "A receber"). Dashboard, retrospectiva, "Seus dados", preferências, medidas, começo mínimo e volta sem bronca foram para "Depois da v1". Detalhes em `docs/principios.md` (seção 9).
 - **Novo formato das telas (11/12/2026):** Kalebe não gostou do formato de Metas e Lançamentos e pediu algo mais intuitivo e moderno. Ele resumiu o produto assim: o centro é a IA no chat, que vai lançando, e as estatísticas aparecem nas telas. Metas virou "Seu ano": um gráfico de barras com o livre de cada mês (barra para baixo quando falta), o mês escolhido em destaque com desejos e saída, e o "Novo desejo" ao lado. Dá para arrastar um desejo até uma barra. Lançamentos virou um resumo de janeiro (entra, contas, dia a dia e te devem) mais uma lista única com filtros, busca e um botão "+ Novo".
 - **App ou site (12/12/2026):** Kalebe perguntou se um app de celular daria menos erro. Resposta: o que evita erro é ter um servidor na nuvem; app ou PWA muda só a tela. Opções e custos explicados; ele ainda está em dúvida. Ficou em "Em aberto" nos requisitos.
+
+**Etapa 1 da engenharia: escopo da V01 (12/12/2026)**
+
+- Novo jeito de trabalhar: roteiro de 16 etapas em `docs/engenharia.md` (método da skill superpowers + documentação no formato do Orion). Uma etapa por vez, cada uma fechada pelo "ok" de Kalebe. O código, quando chegar a hora, será feito com o Opus.
+- **Decidido:** o banco (Meu Pluggy) entra na V01.
+- **Decidido, substitui "cada cópia roda local":** o sistema fica no ar num servidor grátis da Oracle (Always Free), um para cada pessoa, com o próprio Meu Pluggy, login e HTTPS. Motivo: o computador não fica sempre ligado. Pesquisa de 12/12/2026: a Oracle cortou o plano grátis para 2 núcleos e 12 GB e há relatos de máquinas desligadas, então o backup fora da Oracle é obrigatório. O Railway (usado no Orion) não tem mais plano grátis sempre ligado (US$ 5 por mês); o Render dorme depois de 15 minutos parado.
+- **Decidido:** uso principal como app no celular, Android. No desenvolvimento, pelo navegador. O PC também funciona.
+- Com o servidor no ar, a revisão com notificação no celular (RF27) fica na V01.
+- **Proposta de Kalebe para a etapa 6 (stack):** usar Go no backend desta vez. Será comparado com outras opções, levando em conta o que o amigo sabe.
+- A Opção A (Java, rodando local) deixa de valer como recomendação; a stack será escolhida do zero na etapa 6.

@@ -4,6 +4,18 @@ Rascunho vivo: cresce enquanto o protótipo (`prototipo/index.html`) é ajustado
 
 Marcas: **[K]** = Kalebe pediu · **[P]** = proposta do Claude, ainda não confirmada.
 
+## Escopo da V01 (etapa 1 do `docs/engenharia.md`, fechada em 12/12/2026)
+Decidido por Kalebe:
+- **Onde roda:** no ar, num servidor grátis da Oracle (Always Free), um para cada pessoa, com o próprio Meu Pluggy. Precisa de login e HTTPS. Backup fora da Oracle.
+- **Como se usa:** principalmente como app no celular (Android). No desenvolvimento, testes pelo navegador. No PC também funciona, mas o desenho é para o celular primeiro.
+- **Banco na V01:** o Meu Pluggy traz os lançamentos uma vez por dia, mesmo com o PC desligado.
+- **IA:** organiza o que o banco trouxe, dá baixa nas fixas que reconhece, pergunta o que não entendeu e lembra a resposta, lança pelo chat e responde "cabe?".
+- **Revisão do dia:** notificação no celular só quando há algo para conferir, abrindo no chat com botões de resposta rápida.
+- **Tela:** "Seu ano", com a sobra de cada mês e os desejos.
+- **Cuidados:** não contar duas vezes, Desfazer, backup, nunca falhar calado, limite de gasto com a IA.
+- **Deu certo quando:** após um mês de uso, responder "posso comprar isso?" sem fazer conta, gastando poucos minutos por dia na revisão.
+- **Fora da V01:** a lista "Depois da v1" abaixo.
+
 ## Entradas
 - RF01 [K] Cadastrar, editar e excluir entradas: salário, freela, extra, outro.
 - RF02 [K] Entrada recorrente fica prevista todo mês numa janela de dias (ex.: salário do dia 1 ao 5).
@@ -106,6 +118,5 @@ A v1 ficou só com o núcleo: meses com "cabe?" e desejos, chat, revisão e cada
 
 ## Em aberto
 - Valor reservado para o dia a dia (como definir).
-- Acesso pelo celular fora de casa e notificação (decidir na escolha da stack).
-- Formato no celular: PWA (site instalável) ou app de loja (Kotlin só Android, Flutter ou React Native). Kalebe ainda em dúvida (12/12/2026). Em qualquer caso, uma parte precisa rodar num servidor na nuvem. Depende de quem usa iPhone.
-- Como a revisão diária chega ao celular com o computador desligado (ver decisão de 11/12/2026 em `docs/alinhamento.md`). Decidir na escolha da stack.
+- Tipo de app Android: PWA (site instalável) ou app nativo (Kotlin, Flutter ou React Native). Já decidido: é app, Android, no ar na Oracle (12/12/2026). A escolha fica para a etapa 6 (stack).
+- Como a notificação chega ao celular (depende do tipo de app). Etapa 6.
