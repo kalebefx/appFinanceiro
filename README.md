@@ -10,6 +10,7 @@ Ainda estamos na fase de planejamento. Não há código do produto, só document
 |---|---|
 | `docs/engenharia.md` | **Roteiro da engenharia em 16 etapas**, com o status de cada uma. Comece por aqui |
 | `docs/alinhamento.md` | Documento de alinhamento entre nós dois, com as decisões tomadas e a data de cada uma |
+| `docs/agente.md` | Como a IA se comporta: o que faz sozinha, o que sugere, como fala, modelo e custo |
 | `docs/requisitos.md` | Requisitos da primeira versão. **[K]** = Kalebe pediu; **[P]** = proposta, ainda não aprovada |
 | `docs/principios.md` | Princípios do produto, tirados das duas pesquisas em `docs/referencias/` |
 | `docs/referencias/` | Pesquisas: reclamações de apps de finanças no Reclame Aqui e por que as pessoas abandonam esses apps |
@@ -29,5 +30,6 @@ Dicas para explorar:
 - Começamos a engenharia em etapas, uma por vez: ver `docs/engenharia.md`.
 - Etapa 1 (escopo da V01) fechada: o sistema fica no ar num servidor grátis da Oracle, é usado principalmente como app no celular (Android) e já traz os gastos do banco (Meu Pluggy). Detalhes no topo de `docs/requisitos.md`.
 - Etapa 2 (requisitos da V01) fechada: nenhuma proposta pendente e cada requisito com prioridade.
-- Próxima: etapa 3, comportamento do agente de IA.
+- Etapa 3 (comportamento do agente) fechada: ver `docs/agente.md`. A IA começa com um modelo grátis, trocável por configuração.
+- Próxima: etapa 4, teste dos dados do banco no Meu Pluggy.
 - Nada de código do produto antes do plano aprovado (etapa 16).

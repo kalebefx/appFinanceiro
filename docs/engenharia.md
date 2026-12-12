@@ -25,7 +25,7 @@ Como usar:
 - **Saída:** `docs/requisitos.md` com cada requisito marcado como decidido e com prioridade.
 - **Pronto quando:** não sobra nenhum [P] na V01.
 
-### 3. Comportamento do agente de IA
+### 3. Comportamento do agente de IA ✔️ (12/12/2026)
 - O que ele pode fazer sozinho, o que só sugere e o que nunca faz.
 - Quando pergunta e quando lança direto; como aprende ("João S." = lanchonete).
 - O que é mandado para a IA e o que fica só no servidor (privacidade).
@@ -138,8 +138,8 @@ Como usar:
 |---|---|---|
 | 1 | Escopo da V01 | ✔️ 12/12/2026 |
 | 2 | Requisitos da V01 | ✔️ 12/12/2026 |
-| 3 | Comportamento do agente | Próxima |
-| 4 | Teste do Meu Pluggy | — |
+| 3 | Comportamento do agente | ✔️ 12/12/2026 |
+| 4 | Teste do Meu Pluggy | Próxima |
 | 5 | Protótipo para celular | — |
 | 6 | Stack | — |
 | 7 | Design doc | — |
