@@ -1,0 +1,108 @@
+# appFinanceiro — Tech Stack
+
+Etapa 6 do `docs/engenharia.md`, no formato do `tech-stack.md` do Orion. Começou em 12/12/2026. Cada escolha só fecha com o "ok" de Kalebe e do amigo. Uma decisão nova ou uma troca de ferramenta entra na tabela **Decisões**, no fim, com a data e as alternativas.
+
+Marcas: **✔️** = decidido · **[P]** = proposta do Claude, esperando "sim".
+
+## O que o app pede da stack
+- Roda num servidor grátis da Oracle, **um por pessoa**, com uma pessoa só usando. Pouca carga, mas pouca memória também.
+- Uma tarefa por dia busca os lançamentos no Meu Pluggy, mesmo com o PC desligado.
+- Chat com IA que chama funções do sistema (sobra do mês, "cabe?", lançar). Os números vêm sempre do código, nunca da IA (RNF03).
+- Notificação no celular que abre direto no chat (RF27).
+- Funciona no navegador do PC e do celular (RNF01).
+- Dinheiro exato, backup diário fora da Oracle, migração de dados sem perder nada (RF39, RNF09).
+- Feito em dupla, como uma squad, com boa parte do código escrita por IA ("vibe code").
+
+**Critério de Kalebe (12/12/2026):** a escolha leva em conta só o que o projeto precisa e o que funciona melhor com IA escrevendo o código. Currículo e o que cada um já sabe não entram.
+
+## Gestão e planejamento (a squad)
+
+| Ferramenta | Para quê | Motivo | Status |
+| --- | --- | --- | --- |
+| **Trello** | Quadro das sprints, um card por entrega | Já usado no Orion; visual e grátis. O fluxo fica no `processo.md` (etapa 13) | ✔️ |
+| **draw.io** | Diagramas de fluxo e de arquitetura | Grátis e profissional. O `.drawio` fica no repositório, junto com o PNG exportado para o GitHub mostrar | ✔️ |
+| **Mermaid** | Modelo de dados (tabelas e ligações) | Texto dentro do Markdown: o GitHub desenha sozinho e as mudanças aparecem no diff | ✔️ |
+| **Discord** | Reuniões (voz e tela compartilhada), chat do dia a dia e avisos do GitHub | Uma sala que fica sempre aberta para os dois, grátis, com canais (#geral, #daily, #prs) e bot do GitHub | ✔️ |
+| **GitHub** | Código, Pull Requests, revisão, Actions e Pages | Já em uso | ✔️ |
+| **Protótipos em HTML** (`prototipo/`) | As telas antes do código | Substituem o Figma, como no Orion. Publicados no GitHub Pages | ✔️ |
+| **Bitwarden** | Guardar e dividir senhas e chaves (Oracle, Groq, Meu Pluggy) | Grátis; nada de chave em mensagem ou no Git | ✔️ |
+
+## Linguagem ✔️
+
+**TypeScript na tela e no servidor** (12/12/2026).
+
+| | TypeScript (Node) | Go | Java (Spring) | Python | Kotlin |
+|---|---|---|---|---|---|
+| Linguagens no projeto | **1** (tela e servidor) | 2 | 2 | 2 | 1 no Android, mas o PC precisa de outra tela |
+| A conta da sobra igual no chat e na tela (RNF03) | **A mesma função roda nos dois lados** | Duas cópias ou tudo no servidor | Duas cópias ou tudo no servidor | Duas cópias ou tudo no servidor | Dá, com Kotlin Multiplatform |
+| Biblioteca do Meu Pluggy | **Oficial** | Não tem | Não tem | Oficial | Não tem |
+| IA escrevendo o código | Muito bem, e os tipos pegam os erros dela | Muito bem | Bem, muito código repetido | Erros só aparecem rodando | Bem, mas o projeto Android (Gradle) trava muito |
+| Memória no servidor | ~60–120 MB | ~20–40 MB | ~250–500 MB | ~60–120 MB | ~250–500 MB |
+
+**Go ficou em segundo:** ganha em memória e em colocar no ar, mas obriga a ter duas linguagens, duas cópias dos tipos e um cliente do Meu Pluggy escrito à mão. **Kotlin** só valeria se o app fosse só Android; não roda no PC e cada mudança vira um APK novo.
+
+**Web hoje, app depois:** o PWA já se instala no Android como app (ícone, tela cheia, notificação). Para a Play Store, o mesmo código é empacotado (TWA ou Capacitor). Se um dia a tela virar nativa (React Native), continua TypeScript.
+
+**Cuidados:** tipos no modo estrito e sem `any`; dinheiro como inteiro em centavos; poucas dependências, com versões fixas; "a IA pode rodar código" (RNF03) não roda dentro do servidor (na V01, a IA usa só as funções do sistema).
+
+## Front-end ✔️
+
+| Ferramenta | Para quê | Motivo |
+| --- | --- | --- |
+| **React + Vite** | Telas | É o que a IA mais sabe escrever; já usado no Orion |
+| **PWA** (manifest + service worker) | Instalar no Android como app e receber notificação | Um código só para celular e PC |
+| **TanStack Query** | Chamadas ao servidor e cache | Já usado no Orion |
+| **Vitest + Testing Library** | Testes da tela | Integrado ao Vite |
+| **ESLint + Prettier** | Padrão de código | Roda no CI |
+
+## Back-end ✔️
+
+| Ferramenta | Para quê | Motivo |
+| --- | --- | --- |
+| **Node.js LTS + Hono** | Servidor e API | Leve, com tipos que a tela reaproveita |
+| **Zod** | Validar o que chega (formulário, chat e IA) | Os mesmos esquemas na tela, no servidor e nas ferramentas da IA |
+| **SQLite + Drizzle** | Banco e migrações | Uma pessoa por servidor: o banco é um arquivo, o backup é copiar esse arquivo. O Drizzle transforma as tabelas em tipos e versiona as mudanças |
+| **AI SDK (Vercel) + Groq** | Chat com a IA chamando as funções do sistema | Chat aparecendo enquanto é escrito; trocar de modelo é uma linha (RNF04) |
+| **Meu Pluggy (SDK oficial em Node)** | Buscar os lançamentos uma vez por dia | Oficial |
+| **Web Push** | Notificação da revisão do dia | Padrão do navegador, sem conta no Firebase |
+| **Vitest** | Testes das regras de negócio | Cada RN com teste, como no Orion |
+| **Postman** | Testar a API durante o desenvolvimento | Já usado no Orion; coleção versionada no repositório |
+
+## DevOps ✔️
+
+| Ferramenta | Para quê |
+| --- | --- |
+| **Oracle Always Free** (máquina ARM) | Um servidor por pessoa |
+| **Caddy** | HTTPS automático na frente do servidor |
+| **GitHub Actions** | CI: tipos, lint e testes em todo push e PR |
+| **rclone + Google Drive** | Backup diário criptografado do arquivo do banco, fora da Oracle |
+| **UptimeRobot** | Aviso se o servidor cair (RNF11) |
+
+## Ambiente e estrutura ✔️
+
+| Ferramenta | Para quê | Motivo |
+| --- | --- | --- |
+| **Domínio grátis no DuckDNS** ✔️ (um por pessoa, ex.: `kalebe-financeiro.duckdns.org`) | Endereço com HTTPS para o servidor de cada um | Sem HTTPS não dá para instalar como app nem receber notificação. Grátis e funciona com o Caddy. Um `.com.br` (cerca de R$ 40 por ano) fica para depois, se quiserem |
+| **Um repositório só** ✔️ (pnpm, com `apps/web`, `apps/server` e `packages/core`) | Organizar o código num repositório só | O `packages/core` guarda a conta da sobra, o "cabe?", os tipos e os esquemas do Zod, usados pela tela, pelo servidor e pela IA |
+| **Claude Code, Git + GitHub, Postman e Node LTS** ✔️ | Ambiente de desenvolvimento dos dois | O mesmo ambiente nas duas máquinas; versões fixas no repositório. O Node é o que roda o TypeScript no PC |
+| **Playwright** ✔️ | Testes de ponta a ponta dos fluxos principais (entrar, lançar pelo chat, "cabe?", revisão) | Com IA escrevendo código, pega quando uma mudança quebra um fluxo que já funcionava |
+
+## Decisões
+
+| Data | Decisão | Alternativas consideradas |
+| --- | --- | --- |
+| 12/12/2026 | TypeScript na tela e no servidor | Go, Java + Spring, Python, Kotlin |
+| 12/12/2026 | Critério da stack: o que o projeto precisa e vibe code; currículo não entra | Pesar carreira e o que cada um sabe |
+| 12/12/2026 | Squad: Trello, draw.io + Mermaid, Discord, Bitwarden, GitHub | Jira e GitHub Projects (quadro); Google Meet (reunião sem chat fixo); Notion (a documentação mora no repositório) |
+| 12/12/2026 | Front: React + Vite como PWA, TanStack Query, Vitest | App nativo em Kotlin; Svelte |
+| 12/12/2026 | Back: Node + Hono, Zod, SQLite + Drizzle, AI SDK + Groq, Web Push | Express ou Fastify; PostgreSQL (mais pesado para um usuário por servidor); Firebase para a notificação |
+| 12/12/2026 | Domínio grátis no DuckDNS, um por pessoa | Tailscale (só os próprios aparelhos enxergam, mas o celular precisa ficar com a VPN ligada); domínio `.com.br` pago; IP puro (sem HTTPS fácil, sem PWA nem notificação) |
+| 12/12/2026 | Um repositório só (tela, servidor e `packages/core`) | Um repositório para a tela e outro para o servidor (mais trabalho para manter os tipos e a conta da sobra iguais) |
+| 12/12/2026 | Ambiente: Claude Code, Git + GitHub, Postman e Node LTS | VS Code como editor principal |
+| 12/12/2026 | Playwright para os testes de ponta a ponta, rodando no GitHub Actions | Só roteiro manual de teste, como no Orion |
+| 12/12/2026 | DevOps: Oracle ARM, Caddy, GitHub Actions, backup com rclone para o Google Drive, UptimeRobot | Nginx + Certbot (HTTPS dá mais trabalho); backup dentro da própria Oracle |
+
+## Em aberto
+- "Ok" do amigo para fechar a etapa.
+- Conferir os números de memória e as bibliotecas oficiais antes de fechar.
+- Conferir os termos do Groq (não usar os dados para treinar).

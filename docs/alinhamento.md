@@ -385,3 +385,8 @@ Estes surgiram ao consolidar o documento. São sugestões do Claude ainda sem re
   - Texto e sinais (cabe, apertado, falta) ficam fora da conta. As outras opções eram B · Envelope (papel, verde-água, petróleo) e C · Argila (creme, bege, terracota).
 - **Decidido:** sem cores em degradê, nem no celular nem no PC. Tudo em cor lisa; o "carregando" pisca devagar.
 - **Decidido:** Chat minimalista: sem saudação, sem card no topo, revisão como lista simples, mensagens da pessoa na cor das superfícies; a cor de destaque fica só no botão de enviar e na resposta principal.
+
+**Etapa 6 da engenharia: stack (12/12/2026)**
+
+- Triagem contra a documentação do Orion (GitHub): o roteiro ganhou o documento de entrada (etapa 15), a coleção do Postman (etapa 10) e o caderno de aprendizados (etapa 13). O `tech-stack.md` passou a seguir o formato do Orion.
+- Decidido: TypeScript na tela e no servidor; ferramentas da squad (Trello, draw.io + Mermaid, Discord, Bitwarden); React + Vite como PWA; Node + Hono, SQLite + Drizzle, AI SDK + Groq, Web Push; Oracle ARM com Caddy, GitHub Actions, backup no Google Drive e UptimeRobot. Detalhes e alternativas em `docs/tech-stack.md`.

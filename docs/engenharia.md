@@ -52,13 +52,14 @@ Como usar:
 
 ### 6. Stack
 - Escolher juntos, com 2 ou 3 opções comparadas para cada parte:
-  - linguagem do backend (Go é candidata);
+  - linguagem (TypeScript na tela e no servidor, decidido em 12/12/2026);
   - banco de dados;
   - app Android (PWA, Kotlin ou multiplataforma);
   - modelo e SDK da IA;
   - servidor (Oracle Always Free): HTTPS, domínio e backup fora da Oracle;
   - notificação no celular.
 - Levar em conta o que os dois sabem e o objetivo de carreira de cada um.
+- Ferramentas da squad (quadro, diagramas, reuniões, senhas) e ambiente de desenvolvimento.
 - **Saída:** `docs/tech-stack.md`, com o motivo de cada escolha e o que foi descartado.
 - **Pronto quando:** Kalebe e o amigo concordaram.
 
@@ -90,7 +91,8 @@ Como usar:
 ### 10. Contrato da API e ferramentas da IA
 - Endpoints e formato de erro.
 - As "ferramentas" que a IA chama (lançar, corrigir, consultar, simular), que usam as mesmas regras das telas.
-- **Saída:** `docs/api.md`.
+- Coleção do Postman com todas as rotas, versionada em `docs/postman/` (como no Orion).
+- **Saída:** `docs/api.md` e `docs/postman/`.
 - **Pronto quando:** cada tela e cada ação da IA tem o endpoint ou a ferramenta dela.
 
 ### 11. Diagramas
@@ -113,7 +115,8 @@ Como usar:
 - Uma branch por card, PR com revisão do outro, Conventional Commits em português.
 - Definição de Pronto para começar (DoR) e para terminar (DoD).
 - Tipos de teste, CI no GitHub Actions e ambientes (dev no navegador, produção na Oracle).
-- **Saída:** `docs/processo.md`.
+- Caderno de aprendizados: `docs/aprendizados/`, um arquivo por assunto (como no Orion).
+- **Saída:** `docs/processo.md` e `docs/aprendizados/`.
 
 ### 14. Cronograma
 - Sprints semanais, uma fatia completa por sprint e o mais arriscado primeiro (banco e cálculo).
@@ -123,7 +126,8 @@ Como usar:
 ### 15. CLAUDE.md e skill de mentor
 - Resumo do estado do projeto para qualquer sessão.
 - Skill de mentor no estilo da `orion-mentor`: explica o porquê, faz junto e não age sem ser chamada.
-- **Saída:** `CLAUDE.md` e `.claude/skills/`.
+- Documento de entrada: `docs/documentacao-inicial.md`, com o resumo do projeto e a lista de todos os documentos (como no Orion).
+- **Saída:** `CLAUDE.md`, `docs/documentacao-inicial.md` e `.claude/skills/`.
 
 ### 16. Plano de implementação (superpowers: writing-plans)
 - Um plano por sprint, com tarefas pequenas, cada uma com o teste dela.
@@ -141,7 +145,7 @@ Como usar:
 | 3 | Comportamento do agente | ✔️ 12/12/2026 |
 | 4 | Teste do Meu Pluggy | Em paralelo (prazo: antes da etapa 8) |
 | 5 | Protótipo para celular | ✔️ 12/12/2026 |
-| 6 | Stack | — |
+| 6 | Stack | Em andamento |
 | 7 | Design doc | — |
 | 8 | Regras de negócio | — |
 | 9 | Modelo de dados | — |
@@ -177,4 +181,4 @@ Como usar:
 - Toda decisão vai para o arquivo da etapa, com a data. A etapa fechada ganha ✔️ na tabela de status e um commit próprio.
 - Nada de código do produto antes da etapa 16. Na fase de código, usar o modelo Opus.
 - Commits sem a linha de coautoria do Claude.
-- As etapas 6 (stack), 13 (processo) e 14 (cronograma) precisam do "ok" dos dois. Na stack, Kalebe propôs Go no backend.
+- As etapas 6 (stack), 13 (processo) e 14 (cronograma) precisam do "ok" dos dois. Na stack, TypeScript já foi escolhido.
