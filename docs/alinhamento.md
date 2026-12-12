@@ -349,3 +349,9 @@ Estes surgiram ao consolidar o documento. São sugestões do Claude ainda sem re
 - Kalebe aprovou e o protótipo já mostra: revisão diária só quando há algo para conferir (RF46) e mês negativo com saída e sem vermelho (RF47). A saída nova "guardar a sobra de um mês anterior" segue a ideia do envelope guardado.
 - Kalebe decidiu tirar o lançamento rápido inteiro (inspirado no Trilha.ia): sem botão +, sem botão Lançar, sem teclado numérico, sem tela "Registrado" e sem atalho da tela inicial. Lançar fica pelo chat e pelos formulários. Os requisitos RF32–RF38 saíram.
 - Kalebe pediu para aplicar o restante de `docs/principios.md`. O protótipo agora tem: "Hoje dá para gastar" no topo do dashboard; aviso de banco que não atualizou, com Reconectar; revisão que junta repetidos e não conta transferência entre contas próprias nem pagamento de fatura; painel "Seus dados" (no K do topo) com cópia de segurança, planilha CSV, bancos conectados e medidas; tela depois de comprar um desejo com o próximo da lista; volta sem bronca no chat; retrospectiva terminando com uma decisão. RNF09 (atualização sem tirar função) segue como regra para o desenvolvimento.
+
+**Respostas de Kalebe (11/12/2026)**
+
+- **O computador não fica sempre ligado.** Consequência: se o sistema rodar só no computador, a revisão e a notificação só acontecem quando ele estiver ligado. Para a revisão chegar no celular a qualquer hora, alguma parte precisa ficar num servidor sempre ligado (nuvem). Isso entra na escolha da stack.
+- **Dívidas com juros que mudam todo mês: sim, opcional** (RF51).
+- **Valores a receber: sim**, junto com o que a pessoa deve (RF52–RF54).

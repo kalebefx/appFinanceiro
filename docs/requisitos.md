@@ -31,10 +31,14 @@ Marcas: **[K]** = Kalebe pediu · **[P]** = proposta do Claude, ainda não confi
 - RF16 [K] Cadastrar, editar e excluir cartões: apelido, dia de fechamento, dia de vencimento e limite opcional. Nunca guardar o número do cartão.
 - RF17 [P] Mostrar a fatura prevista do mês de cada cartão.
 
-## Dívidas
+## Dívidas (o que eu devo) e valores a receber (o que me devem)
 - RF18 [K] Cadastrar, editar e excluir dívidas: para quem deve, o que é, por que deve, quanto, em quantas parcelas e quando começa.
 - RF19 [K] Juros opcionais. Com juros, a pessoa informa a taxa ao mês e o sistema calcula a parcela e o total de juros.
 - RF20 [P] As parcelas das dívidas entram no cálculo de cada mês.
+- RF51 [K] Juros que mudam todo mês, opcional: a pessoa informa a taxa ou o valor da parcela de cada mês quando ele chega; até lá, o sistema usa a última taxa conhecida como previsão.
+- RF52 [K] Cadastrar, editar e excluir valores a receber: quem deve para você, o que é, por que deve, quanto, em quantas parcelas e quando começa.
+- RF53 [P] Valor a receber não conta como certo no cálculo dos meses até entrar, igual à entrada incerta. A pessoa pode marcar que conta como certo.
+- RF54 [P] Confirmar que recebeu uma parcela, à mão ou pela IA quando o banco mostrar o Pix daquela pessoa.
 
 ## Metas e desejos
 - RF21 [K] Blocos de meses do ano com a previsão do que sobra em cada um.
@@ -87,6 +91,4 @@ Marcas: **[K]** = Kalebe pediu · **[P]** = proposta do Claude, ainda não confi
 ## Em aberto
 - Valor reservado para o dia a dia (como definir).
 - Acesso pelo celular fora de casa e notificação (decidir na escolha da stack).
-- O computador onde o sistema roda fica sempre ligado? Muda como a revisão diária e a notificação funcionam.
-- Dívidas com juros que mudam todo mês (hoje só há juros fixos).
-- Registrar quem deve para você (valores a receber), além do que você deve.
+- Como a revisão diária chega ao celular com o computador desligado (ver decisão de 11/12/2026 em `docs/alinhamento.md`). Decidir na escolha da stack.
