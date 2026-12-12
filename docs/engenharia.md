@@ -139,8 +139,8 @@ Como usar:
 | 1 | Escopo da V01 | ✔️ 12/12/2026 |
 | 2 | Requisitos da V01 | ✔️ 12/12/2026 |
 | 3 | Comportamento do agente | ✔️ 12/12/2026 |
-| 4 | Teste do Meu Pluggy | Próxima |
-| 5 | Protótipo para celular | — |
+| 4 | Teste do Meu Pluggy | Em paralelo (prazo: antes da etapa 8) |
+| 5 | Protótipo para celular | Em andamento |
 | 6 | Stack | — |
 | 7 | Design doc | — |
 | 8 | Regras de negócio | — |
@@ -164,7 +164,7 @@ Como usar:
 
 **Resumo da V01 em uma linha:** app Android (no PC também funciona), cada pessoa com o próprio servidor grátis na Oracle e o próprio Meu Pluggy; o banco traz os gastos, a IA organiza e conversa, e a tela "Seu ano" responde "cabe?" mês a mês.
 
-**Próxima: etapa 4, teste dos dados do banco (Meu Pluggy).**
+**Etapa 4, teste dos dados do banco (Meu Pluggy): corre em paralelo** (decidido em 12/12/2026). Kalebe faz o teste em casa; precisa estar pronto antes da etapa 8 (regras de negócio), senão a etapa 8 espera. Enquanto isso, seguem as etapas 5 e 6.
 1. Quem for testar cria a conta no Meu Pluggy (https://www.pluggy.ai/meu-pluggy) e conecta o próprio banco.
 2. Pega o Client ID e o Client Secret (guia: https://meu.pluggy.ai/api-guide) e guarda num arquivo `.env` que **não vai para o Git**.
 3. Um script descartável lê os dados e anota só a conclusão em `docs/referencias/teste-pluggy.md`, **sem nenhum dado real**: chegam as compras da fatura aberta? As parcelas? O nome no Pix? Dá para reconhecer transferência entre contas próprias, pagamento de fatura e estorno? A cada quanto tempo atualiza?
