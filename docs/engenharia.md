@@ -34,14 +34,14 @@ Como usar:
 - **Saída:** `docs/agente.md`.
 - **Pronto quando:** dá para escrever as conversas de exemplo sem dúvida sobre o que a IA faria.
 
-### 4. Teste dos dados do banco (Meu Pluggy)
+### 4. Teste dos dados do banco (Meu Pluggy) ✔️ (12/12/2026)
 - Conectar uma conta real e ver, sem guardar no repositório, se chegam: compras de fatura aberta, parcelas, nome no Pix, transferência entre contas próprias, pagamento de fatura e estorno.
 - Ver a cada quanto tempo atualiza e como avisa quando a autorização vence.
 - **Saída:** `docs/referencias/teste-pluggy.md` (só a conclusão, sem dados reais).
 - **Pronto quando:** sabemos o que o banco entrega e o que a IA vai ter que completar.
 - **Por que agora:** é a maior aposta da V01. Se os dados não vierem como esperado, isso muda requisitos e regras antes de qualquer código.
 
-### 5. Protótipo para celular
+### 5. Protótipo para celular ✔️ (12/12/2026)
 - Ajustar `prototipo/index.html` para o celular primeiro, só com as telas da V01: entrar, ligar o banco, chat com a revisão, "Seu ano", cadastros e conta.
 - **Saída:** protótipo aprovado.
 - **Pronto quando:** Kalebe navegou no celular e aprovou cada tela.
@@ -50,7 +50,7 @@ Como usar:
 
 ## Fase 2 · Técnica: como vamos fazer
 
-### 6. Stack
+### 6. Stack ✔️ (12/12/2026)
 - Escolher juntos, com 2 ou 3 opções comparadas para cada parte:
   - linguagem (TypeScript na tela e no servidor, decidido em 12/12/2026);
   - banco de dados;
@@ -58,7 +58,7 @@ Como usar:
   - modelo e SDK da IA;
   - servidor (Oracle Always Free): HTTPS, domínio e backup fora da Oracle;
   - notificação no celular.
-- Levar em conta o que os dois sabem e o objetivo de carreira de cada um.
+- Critério (12/12/2026): o que o projeto precisa e o que funciona melhor com IA escrevendo o código; currículo e o que cada um já sabe não entram.
 - Ferramentas da squad (quadro, diagramas, reuniões, senhas) e ambiente de desenvolvimento.
 - **Saída:** `docs/tech-stack.md`, com o motivo de cada escolha e o que foi descartado.
 - **Pronto quando:** Kalebe e o amigo concordaram.
@@ -161,20 +161,17 @@ Como usar:
 
 ## Onde paramos e como continuar (12/12/2026)
 
-**Feito:** etapas 1 a 3 e 5.
-- Escopo e requisitos da V01: `docs/requisitos.md` (seção "Escopo da V01" no topo e "Prioridade da V01").
-- Comportamento da IA: `docs/agente.md`.
-- Protótipo aprovado: `prototipo/index.html` (celular e PC no mesmo arquivo; `prototipo/celular.html` mostra no tamanho de celular). Decisões em `docs/alinhamento.md`, seção "Etapa 5 da engenharia". Análise do Pierre em `docs/referencias/analise-pierre.md`.
-- Próxima: etapa 6 (stack), que precisa do "ok" dos dois.
-- Histórico das decisões e dos motivos: `docs/alinhamento.md` (seção "Etapa 1 da engenharia" no fim).
+**Feito:** etapas 1 a 6.
+- Escopo e requisitos: `docs/requisitos.md`. Comportamento da IA: `docs/agente.md`. Teste do banco: `docs/referencias/teste-pluggy.md`. Protótipo: `prototipo/index.html` (decisões em `docs/alinhamento.md`, "Etapa 5"). Stack: `docs/tech-stack.md`.
+- Revisão das etapas 1 a 6 em 12/12/2026, com um leitor de fora: 9 decisões novas (seção "Revisão antes do design doc" no fim de `docs/requisitos.md`) e textos antigos corrigidos.
+- **Próxima: etapa 7 (design doc).**
+- **Lembretes com data:** em 27/12/2026, conferir se o acesso à Pluggy continua depois do trial do Dashboard. Antes da sprint do cartão, testar com um cartão com uso.
+- Histórico das decisões e dos motivos: `docs/alinhamento.md`.
 
 **Resumo da V01 em uma linha:** app Android (no PC também funciona), cada pessoa com o próprio servidor grátis na Oracle e o próprio Meu Pluggy; o banco traz os gastos, a IA organiza e conversa, e a tela "Seu ano" responde "cabe?" mês a mês.
 
 **Etapa 4, teste dos dados do banco (Meu Pluggy): feita em 12/12/2026** com a conta corrente do Inter. Resultado em `docs/referencias/teste-pluggy.md`. O cartão não pôde ser testado (Kalebe não usa cartão de crédito); o cartão continua na V01, e as regras de cartão da etapa 8 seguem a documentação da Pluggy, marcadas "a confirmar com dados reais" até alguém testar com um cartão com uso.
-1. Quem for testar cria a conta no Meu Pluggy (https://www.pluggy.ai/meu-pluggy) e conecta o próprio banco.
-2. Pega o Client ID e o Client Secret (guia: https://meu.pluggy.ai/api-guide) e guarda num arquivo `.env` que **não vai para o Git**.
-3. Um script descartável lê os dados e anota só a conclusão em `docs/referencias/teste-pluggy.md`, **sem nenhum dado real**: chegam as compras da fatura aberta? As parcelas? O nome no Pix? Dá para reconhecer transferência entre contas próprias, pagamento de fatura e estorno? A cada quanto tempo atualiza?
-4. O que não vier como esperado volta para os requisitos ou para as regras (etapa 8).
+Para repetir o teste (por exemplo, com um cartão), seguir "Como se chega aos dados" em `docs/referencias/teste-pluggy.md`. O script descartável fica fora do Git, no PC de Kalebe; ele não mostra nenhum dado real.
 
 **Como estamos trabalhando com o Claude Code:**
 - Uma etapa por vez, na ordem desta lista. Dentro da etapa, as decisões vêm em blocos de 4 itens curtos, e cada item só fecha com um "sim".

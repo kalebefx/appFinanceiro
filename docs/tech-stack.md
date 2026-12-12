@@ -43,7 +43,7 @@ Marcas: **✔️** = decidido · **[P]** = proposta do Claude, esperando "sim".
 
 **Web hoje, app depois:** o PWA já se instala no Android como app (ícone, tela cheia, notificação). Para a Play Store, o mesmo código é empacotado (TWA ou Capacitor). Se um dia a tela virar nativa (React Native), continua TypeScript.
 
-**Cuidados:** tipos no modo estrito e sem `any`; dinheiro como inteiro em centavos; poucas dependências, com versões fixas; "a IA pode rodar código" (RNF03) não roda dentro do servidor (na V01, a IA usa só as funções do sistema).
+**Cuidados:** tipos no modo estrito e sem `any`; dinheiro como inteiro em centavos; poucas dependências, com versões fixas; na V01 a IA não roda código: usa só as funções e as consultas do sistema (RNF03, revisado em 12/12/2026).
 
 ## Front-end ✔️
 

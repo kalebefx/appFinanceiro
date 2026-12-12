@@ -52,7 +52,7 @@ Decidido por Kalebe:
 - RF54 [K] Parcela a receber marcada como recebida pela IA (quando o banco mostra um Pix daquela pessoa, avisando na revisão) ou à mão. (Aprovado em 12/12/2026.)
 
 ## Metas e desejos
-- RF21 [K] Blocos de meses do ano com a previsão do que sobra em cada um.
+- RF21 [K] Blocos dos **próximos 12 meses**, a partir do mês atual e sempre andando, com a previsão do que sobra em cada um. Os meses que já passaram mostram o que aconteceu de verdade. (Revisado em 12/12/2026: antes era o ano de janeiro a dezembro, e um desejo para o ano seguinte não teria onde ficar.)
 - RF22 [K] Adicionar um desejo num mês; o bloco fica verde quando cabe.
 - RF23 [K] Desejo parcelado ocupa todos os meses das parcelas e só "cabe" se couber em todos; quando não cabe, mostra qual mês aperta. (Aprovado em 12/12/2026.)
 - RF24 [K] Botão "Mudar de mês" no desejo, mostrando em quais meses ele cabe e o motivo quando não cabe. No PC, também dá para arrastar o desejo até outro mês. (Aprovado em 12/12/2026; o botão substitui o arrastar no celular.)
@@ -70,7 +70,7 @@ Decidido por Kalebe:
 - RF42 [K] Pagamento da fatura não conta de novo as compras do cartão.
 - RF43 [K] Lançamento repetido vindo do banco é reconhecido e juntado.
 - RF44 [K] Mostrar quando foi a última atualização com o banco e avisar no mesmo dia se ela falhar.
-- RF45 [K] Ao ligar o banco, escolher a partir de que data trazer os lançamentos.
+- RF45 [K] Ao ligar o banco, escolher a partir de que data os lançamentos entram no app (padrão: começo do mês atual). O histórico anterior (o banco entrega até 12 meses) é lido só para aprender: média do dia a dia (RF63) e sugestões do começo (RF64). (Revisado em 12/12/2026.)
 
 ## Sem culpa e com saída (de `docs/principios.md`)
 - RF46 [K] A notificação da revisão diária só chega quando há algo para conferir (pagamento novo, dúvida ou entrada para confirmar). Dia sem nada novo não tem notificação.
@@ -79,7 +79,7 @@ Decidido por Kalebe:
 
 ## Começo e conversa (avaliação de 11/12/2026)
 - RF56 [K] No chat, quando a frase já diz a categoria ("gastei 30 no mercado"), a IA lança direto e mostra "Trocar categoria". Só pergunta quando não sabe, e lembra a resposta para a próxima vez.
-- RNF11 [K] Nunca falhar calado: se o banco ou a revisão não rodaram (computador desligado, conexão caída), o sistema avisa ao abrir e busca o que faltou.
+- RNF11 [K] Nunca falhar calado: se a busca no banco ou a revisão do dia não rodaram (servidor fora do ar, falha na Pluggy), o app avisa ao abrir e busca o que faltou. Se o servidor cair, o UptimeRobot avisa o dono por e-mail. (Revisado em 12/12/2026: antes falava em computador desligado.)
 
 ## Contra o abandono (pesquisa complementar, 11/12/2026)
 - RF58 [K] O próximo desejo aparece com quanto tempo falta ("faltam 27 dias").
@@ -87,20 +87,20 @@ Decidido por Kalebe:
 - RNF12 [K] No máximo 8 categorias de começo; a pessoa pode criar mais se quiser.
 
 ## Fechados na etapa 2 (12/12/2026)
-- RF63 [K] Valor do dia a dia: ao conectar o banco, trazer os últimos 3 meses; o app sugere o valor pela média dos gastos do dia a dia, a pessoa ajusta, e todo mês ele avisa se o valor ficou muito longe do gasto real.
+- RF63 [K] Valor do dia a dia: o app sugere o valor pela média dos gastos do dia a dia dos últimos 3 meses lidos do banco (sem virarem lançamentos, ver RF45), a pessoa ajusta, e todo mês ele avisa se o valor ficou muito longe do gasto real. (Revisado em 12/12/2026.)
 - RNF13 [K] Login: um usuário por servidor, senha forte, sessão que fica aberta no celular, bloqueio temporário depois de várias senhas erradas, só por HTTPS.
 - RF59 [K] Avisar alguns dias antes de a autorização do banco (Open Finance) vencer e renovar em um toque. (Voltou para a V01 em 12/12/2026, porque o banco entrou na V01.)
 
 ## Prioridade da V01 (12/12/2026)
 Se a V01 atrasar, sai primeiro o "Se der tempo", depois o "Importante".
-- **Essencial:** RNF13 (login) e servidor no ar; RF04, RF09, RF27, RF28, RF44, RF45, RF46, RF59 (banco e revisão); RF12, RF26, RF29, RF56, RF62 (chat); RF01–RF03, RF05–RF08, RF10, RF11, RF14, RF16 (cadastros); RF18, RF20 (dívidas); RF21–RF23, RF24 (botão "Mudar de mês"), RF25 (Seu ano e desejos); RF63 (valor do dia a dia, informado à mão); RF39, RF41–RF43, RNF05, RNF11 (confiança nos dados); RNF01, RNF03, RNF04, RNF06–RNF09, RNF12.
-- **Importante:** RF15 (contas futuras), RF17 (fatura prevista), RF47 (mês negativo com saída), RF52–RF54 (valores a receber), RF63 (sugestão automática do valor pela média).
+- **Essencial:** RNF13 (login) e servidor no ar; RF04, RF09, RF27, RF28, RF44, RF45, RF46, RF59 (banco e revisão); RF65, RF66 (várias conexões e horário da revisão); RF12, RF26, RF29, RF56, RF62 (chat); RF01–RF03, RF05–RF08, RF10, RF11, RF14, RF16 (cadastros); RF18, RF20 (dívidas); RF21–RF23, RF24 (botão "Mudar de mês"), RF25 (Seu ano e desejos); RF63 (valor do dia a dia, informado à mão); RF39, RF41–RF43, RNF05, RNF11 (confiança nos dados); RNF01, RNF03, RNF04, RNF06–RNF09, RNF12.
+- **Importante:** RF15 (contas futuras), RF17 (fatura prevista), RF47 (mês negativo com saída), RF52–RF54 (valores a receber), RF63 (sugestão automática do valor pela média), RF64 (Seu começo).
 - **Se der tempo:** RF19 e RF51 (juros), RF24 (arrastar no PC), RF49 (sugerir o próximo desejo), RF58 ("faltam 27 dias"), RNF02 (animações caprichadas).
 
 ## Requisitos gerais
 - RNF01 [K] Funciona no navegador do PC e do celular.
 - RNF02 [K] Sensação dinâmica e "viciante": animações curtas, recompensa ao concluir, números que contam (ver essência do Orion em `docs/alinhamento.md`).
-- RNF03 [K] A IA é integrada de verdade (tipo Claude): vê todos os dados da pessoa, conversa livremente, é focada só em finanças e direta, e pode analisar e até rodar código para perguntas livres. Os números oficiais (sobra do mês e "cabe?") vêm sempre da mesma função do código que a tela usa, para chat e tela nunca divergirem. (Aprovado em 12/12/2026; substitui "a IA só interpreta e conversa".)
+- RNF03 [K] A IA é integrada de verdade (tipo Claude): vê todos os dados da pessoa, conversa livremente, é focada só em finanças e direta, e responde perguntas livres com ferramentas de consulta (buscar lançamentos, somar por categoria e por período). Na V01 ela não roda código (revisado em 12/12/2026: mais seguro, e as consultas cobrem quase tudo). Os números oficiais (sobra do mês e "cabe?") vêm sempre da mesma função do código que a tela usa, para chat e tela nunca divergirem. (Aprovado em 12/12/2026; substitui "a IA só interpreta e conversa".)
 - RNF04 [K] Dados de cada pessoa ficam no servidor dela; a IA recebe um resumo a cada mensagem e busca os detalhes quando precisa; senhas e chaves fora do código e do GitHub; começa com um modelo grátis, trocável por configuração, e com dados reais só um fornecedor que não use os dados para treinar; limite de uso, e ao chegar nele o app segue funcionando à mão e avisa. Detalhes em `docs/agente.md`. (Aprovado em 12/12/2026; revisado na etapa 3.)
 - RNF05 [K] Tudo o que a pessoa ou a IA lança, muda ou exclui mostra "Desfazer" na hora. Exceção: para apagar algo pelo chat, a IA confirma antes. (Aprovado em 12/12/2026.)
 - RNF06 [K] Visual pela direção do unslop e cor 60-30-10 (ver `docs/alinhamento.md`).
@@ -126,6 +126,14 @@ A v1 ficou só com o núcleo: meses com "cabe?" e desejos, chat, revisão e cada
 ## Fora da v1
 - Lançamento rápido em gaveta (botão +, teclado numérico, tela "Registrado", atalho da tela inicial do celular). Kalebe decidiu tirar em 11/12/2026; lançar fica pelo chat e pelos formulários.
 
+## Revisão antes do design doc (12/12/2026)
+Revisão das etapas 1 a 6 com um leitor de fora (skill superpowers). Kalebe pediu que o Claude decidisse os pontos em aberto e só resumisse ("vc mesmo faz o ajuste"). Decidido pelo Claude, com essa autorização:
+- RF21, RF45, RF63, RNF03 e RNF11 revisados (ver acima).
+- RF64 [K] **Seu começo:** ao ligar o banco, a IA lê o histórico e sugere salário, valor do dia a dia e contas fixas; a pessoa confirma cada item com um toque ou ajusta. O que não for confirmado fica de fora. É a tela "Começo" do protótipo. O "começo mínimo" com perguntas aos poucos (RF55) continua depois da v1.
+- RF65 [K] **Várias conexões:** cada pessoa pode ligar mais de um banco (o Meu Pluggy aceita até 5). As contas próprias são reconhecidas sozinhas, sem cadastro à mão: toda conta das conexões da pessoa e o CPF dela. Isso alimenta o RF41.
+- RF66 [K] **Horário:** o servidor busca no banco depois da atualização diária da Pluggy. A notificação da revisão chega num horário que a pessoa escolhe (padrão 8h). No app, "Atualizar agora" busca de novo o que a Pluggy já tem.
+- **Cartão:** as compras e faturas de cartão que vierem do banco são tratadas na V01. As regras da etapa 8 seguem a documentação da Pluggy, marcadas "a confirmar com dados reais". O teste com um cartão de verdade não trava a etapa 8; precisa estar feito antes da sprint que programa o cartão. Até lá, cartões e parcelas cadastrados à mão (RF14, RF16) funcionam sem o banco.
+- **Pluggy depois do trial:** em 27/12/2026, conferir se o acesso continua depois do trial de 15 dias do Dashboard. Se parar, a V01 segue no manual (RNF08) até haver outra saída. Cada pessoa tem a própria conta no Dashboard.
+
 ## Em aberto
-- Tipo de app Android: PWA (site instalável) ou app nativo (Kotlin, Flutter ou React Native). Já decidido: é app, Android, no ar na Oracle (12/12/2026). A escolha fica para a etapa 6 (stack).
-- Como a notificação chega ao celular (depende do tipo de app). Etapa 6.
+Nada. Tipo de app (PWA) e notificação (Web Push) foram decididos na etapa 6 (`docs/tech-stack.md`).

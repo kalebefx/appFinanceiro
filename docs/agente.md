@@ -2,7 +2,7 @@
 
 Etapa 3 do `docs/engenharia.md`, fechada em 12/12/2026. Cada item foi aprovado por Kalebe na data indicada.
 
-Base já decidida nos requisitos: a IA é integrada de verdade, vê todos os dados da pessoa, conversa livremente, é focada só em finanças e direta, e pode analisar e rodar código para perguntas livres. Os números oficiais (sobra do mês e "cabe?") vêm sempre da mesma função do código que a tela usa (RNF03).
+Base já decidida nos requisitos: a IA é integrada de verdade, vê todos os dados da pessoa, conversa livremente, é focada só em finanças e direta, e responde perguntas livres com ferramentas de consulta (na V01 não roda código; revisado em 12/12/2026). Os números oficiais (sobra do mês e "cabe?") vêm sempre da mesma função do código que a tela usa (RNF03).
 
 ## 1. O que ela faz sozinha (aprovado em 12/12/2026)
 Faz e mostra na revisão do dia, com "Desfazer":
@@ -60,7 +60,7 @@ Resumo de hoje
 ## 9. Modelo de IA (aprovado em 12/12/2026)
 - Começa com um modelo **grátis**; troca depois conforme a qualidade.
 - No desenvolvimento, só dados de mentira, então qualquer modelo grátis serve.
-- Com dados reais, candidato: Groq (plano grátis, modelos abertos como o gpt-oss-120b, cerca de 1.000 pedidos por dia). Antes de usar, conferir na etapa 6 que ele não usa os dados para treinar. O Gemini grátis fica fora para dados reais: pelos termos de 2024, o Google usa os dados do plano grátis para melhorar os produtos e pessoas podem ler.
+- Com dados reais, candidato: Groq (plano grátis, modelos abertos como o gpt-oss-120b, cerca de 1.000 pedidos por dia). Conferido na etapa 6: o contrato do Groq proíbe treinar com os dados. Antes de usar dados reais, ligar o "Zero Data Retention" e não usar modelo em beta (ver `docs/tech-stack.md`). O Gemini grátis fica fora para dados reais: pelos termos de 2024, o Google usa os dados do plano grátis para melhorar os produtos e pessoas podem ler.
 - O app troca de IA por configuração (uma única "peça de IA" no código), sem mexer no resto.
 - Referência de custo pago (12/12/2026, dólar a R$ 5,73, com o item 10): só Haiku 5.5, cerca de R$ 3 a R$ 11 por mês por pessoa; Haiku nas classificações + Sonnet 5.5 no chat, cerca de R$ 30 a R$ 50.
 - Não dá para usar a assinatura do Claude (Pro/Max) no app: os termos da Anthropic só permitem chave de API para produtos próprios, e o uso indevido pode bloquear a conta.

@@ -10,4 +10,4 @@ As skills de marketing vêm do pacote `coreyhaines31/marketingskills` e ficam em
 
 | Skill | Pacote | Primeiro uso | Para quê | Ajudou? |
 | --- | --- | --- | --- | --- |
-| — | — | — | — | — |
+| `brainstorming` | superpowers | 12/12/2026 | Revisar as etapas 1 a 6 antes do design doc, com um leitor de fora (subagente) procurando furos e contradições | Sim: achou 7 perguntas abertas e 11 textos desatualizados |

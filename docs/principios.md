@@ -42,7 +42,7 @@ O que essa frase ganha com a pesquisa: o diferencial é decidir antes de gastar,
 
 As reclamações técnicas se repetem em todos os apps, e quase todas são erros de dados que aparecem no nosso projeto também:
 
-1. **Perder dados.** Mobills apagou anos de histórico sem backup, e o Minhas Economias perdeu dados numa troca de versão. No nosso caso o risco é maior, porque cada pessoa guarda uma cópia local. Um disco que morre leva tudo.
+1. **Perder dados.** Mobills apagou anos de histórico sem backup, e o Minhas Economias perdeu dados numa troca de versão. No nosso caso o risco é maior, porque cada pessoa tem o próprio servidor (antes, uma cópia local), e um servidor apagado leva tudo. Por isso o backup diário fica fora da Oracle.
 2. **Contar duas vezes.** Lançamento duplicado quando o banco sincroniza de novo. Transferência entre contas próprias registrada como gasto e entrada. Compra no cartão contada outra vez quando a fatura é paga.
 3. **Banco que falha calado.** A sincronização para e ninguém avisa, e a pessoa descobre semanas depois com o mês todo errado.
 4. **Conexão que bagunça o passado.** No Organizze, ao ligar o banco entraram transações antigas por cima dos lançamentos feitos à mão.
@@ -86,11 +86,13 @@ Estes conversam com o que já foi decidido e não mudam nada do que o Kalebe apr
 | 5 | **A IA interpreta, o código calcula** | RNF03 | — |
 | 6 | **Desfazer sempre** | RNF05, Desfazer no lançamento | — |
 | 7 | **Tom calmo, sem sermão e sem exclamação** | Direção do unslop | Revisar todos os textos de erro e de mês negativo |
-| 8 | **Prazer é permitido.** Desejo de Prazer é legítimo e não é falha | Categorias Necessidade, Evolução e Prazer | Nunca usar Prazer como alerta |
+| 8 | **Prazer é permitido.** Desejo de Prazer é legítimo e não é falha | Categorias Necessidade, Evolução e Prazer (RF13, fora da V01; nomes novos: Essencial · Crescimento · Bem-estar · Para alguém) | Nunca usar Prazer como alerta |
 
 ---
 
 ## 5. Propostas [P] para aprovar
+
+*(Nota de 12/12/2026: a exportação do item 1 e os itens 6, 8 e 9 foram aprovados aqui, mas saíram da V01 no enxugamento (seção 9); estão em "Depois da v1" no `docs/requisitos.md`.)*
 
 Estas mexem em coisas já decididas ou acrescentam funções. Ordenadas da mais importante para a menos.
 
@@ -129,7 +131,7 @@ Estas mexem em coisas já decididas ou acrescentam funções. Ordenadas da mais 
 **Onde ainda caímos nos erros:**
 
 1. **Começar dá trabalho demais.** Para os meses mostrarem algo verdadeiro, era preciso cadastrar quase tudo. A pesquisa pede valor em menos de 5 minutos (P1, N4). *Resolvido no protótipo com o começo mínimo (RF55).*
-2. **Computador desligado pode virar falha calada.** Banco ou revisão que param sem aviso é a reclamação número 1. Regra para a escolha da stack: **nunca falhar calado**. Ou uma parte fica na nuvem, ou o sistema mostra ao abrir: "fiquei 3 dias desligado, buscando o que chegou".
+2. **Computador desligado pode virar falha calada.** Banco ou revisão que param sem aviso é a reclamação número 1. Regra para a escolha da stack: **nunca falhar calado**. Ou uma parte fica na nuvem, ou o sistema mostra ao abrir: "fiquei 3 dias desligado, buscando o que chegou". *(Resolvido em 12/12/2026: servidor na Oracle sempre ligado, aviso ao abrir e UptimeRobot; RNF11.)*
 3. **O chat perguntava demais.** "Gastei 30 no mercado" pedia a categoria (P2). *Resolvido no protótipo (RF56).*
 4. **Muita coisa na tela.** Cinco telas, seis abas de lançamentos e sete blocos no dashboard. Manter "uma pergunta por tela" como regra ao desenhar as telas de verdade (P3).
 5. **"Hoje dá para gastar R$ 3" pode doer.** O número depende do valor do dia a dia, que segue em aberto.
@@ -144,7 +146,7 @@ Ponto a favor: quem usa são os dois que constroem, então o risco de abandono �
 Busca feita pelo Claude para completar as pesquisas da Muse:
 
 - **Autorização do Open Finance que vence calada.** O Banco Central flexibilizou em 2023 o limite de 12 meses e simplificou a renovação, mas ela ainda depende de o cliente confirmar. Um executivo do Bradesco citou **taxa de renovação de só 4%**. Ou seja, a conexão com o banco pode parar sozinha sem ninguém perceber, que é a reclamação número 1. Fontes: [Agência Gov](https://agenciagov.ebc.com.br/noticias/202310/bc-simplifica-renovacao-de-consentimentos-no-open-finance-e-amplia-prazo-de-validade-do-compartilhamento), [Mattos Filho](https://www.mattosfilho.com.br/unico/bcb-renovacao-open-finance/), [Finsiders](https://finsidersbrasil.com.br/opinioes-e-artigos-fintechs/desafio-ou-oportunidadepor-que-a-baixa-taxa-de-renovacao-do-open-finance-nao-e-um-problema-danillo-branco-finansystech/).
-- **Categorias demais deixam o lançamento lento.** A recomendação é de no máximo 8. Fonte: [Techload](https://techload.com.br/app-controle-financeiro/). Já temos 7.
+- **Categorias demais deixam o lançamento lento.** A recomendação é de no máximo 8. Fonte: [Techload](https://techload.com.br/app-controle-financeiro/). Já temos 7 (hoje 8 no protótipo, dentro do limite do RNF12).
 - **Cadastro complexo e excesso de passos** aparecem de novo como causa de abandono, e onboarding bom sozinho não segura ninguém se o valor não aparece. Fontes: [UserGuiding](https://userguiding.com/blog/fintech-onboarding), [Tink](https://tink.com:443/blog/open-banking/keeping-user-retention/), [Amplitude](https://www.amplitude.com/blog/financial-services-product-benchmarks).
 - **Medir comportamento financeiro, não aberturas.** Fonte: [AppsFlyer 2026](https://www.appsflyer.com/wp-content/uploads/2026/04/EXT-AppsFlyer-BFSI-Experience-2026-Impulse-Bites.pdf). Já está no "Seus dados".
 

@@ -36,8 +36,9 @@ Dicas para explorar:
 - Etapa 2 (requisitos da V01) fechada: nenhuma proposta pendente e cada requisito com prioridade.
 - Etapa 3 (comportamento do agente) fechada: ver `docs/agente.md`. A IA começa com um modelo grátis, trocável por configuração.
 - Etapa 5 (protótipo para celular) fechada: `prototipo/index.html`.
-- Etapa 6 (stack) decidida em `docs/tech-stack.md`; falta o "ok" do amigo para fechar.
-- Etapa 4 (teste dos dados do banco no Meu Pluggy) corre em paralelo e precisa estar pronta antes da etapa 8.
+- Etapa 4 (teste dos dados do banco) fechada: `docs/referencias/teste-pluggy.md`.
+- Etapa 6 (stack) fechada com o "ok" dos dois: `docs/tech-stack.md`.
+- Revisão das etapas 1 a 6 feita em 12/12/2026. Próxima: etapa 7 (design doc).
 - Em paralelo: identidade da marca (nome, logo, cores), a partir de `docs/referencias/brief-marca.md`.
 - O passo a passo e o jeito de trabalhar estão em "Onde paramos e como continuar", no fim de `docs/engenharia.md`.
 - Nada de código do produto antes do plano aprovado (etapa 16).

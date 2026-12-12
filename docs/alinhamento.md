@@ -2,7 +2,7 @@
 
 Dec 10, 2026 · @kalebe
 
-Este é o alinhamento de um sistema financeiro em que o banco traz os gastos, a IA organiza e a pessoa confere. Nada foi construído; falta Kalebe confirmar a forma de construir.
+Este é o alinhamento de um sistema financeiro em que o banco traz os gastos, a IA organiza e a pessoa confere. Nada foi construído. A forma de construir foi decidida na engenharia (`docs/engenharia.md`); as seções antigas que falam em rodar no computador ficaram como histórico, marcadas.
 
 ## Estado atual
 
@@ -17,7 +17,7 @@ Este é o alinhamento de um sistema financeiro em que o banco traz os gastos, a 
 
 **Em andamento**
 
-- Engenharia em 16 etapas, uma por vez: ver `docs/engenharia.md`. A stack é a etapa 6.
+- Engenharia em 16 etapas, uma por vez: ver `docs/engenharia.md`. Etapas 1 a 6 fechadas em 12/12/2026; próxima: etapa 7 (design doc).
 
 ## Como ler este documento
 
@@ -190,7 +190,7 @@ Pode gastar                  70
 - **Pagamento da fatura:** não contar de novo, pois as compras já contaram.
 - **Transferência entre contas próprias:** não é gasto nem renda.
 - **Estorno ou devolução de um amigo:** reduz o gasto real.
-- **Duplicados:** se o mesmo gasto veio do chat e do banco, perguntar "juntar?".
+- **Duplicados:** se o mesmo gasto veio do chat e do banco, perguntar "juntar?". *(Substituído: a IA junta sozinha e mostra Desfazer; RF43 e `docs/agente.md`.)*
 - **Privacidade:** cada cópia guarda só os dados do dono; credenciais ficam fora do código e do GitHub; enviar à IA apenas o necessário; não guardar número de cartão.
 - **Custo:** definir um limite de gasto com a API da IA.
 
@@ -204,7 +204,7 @@ A conexão automática é grátis apenas para uso pessoal. Pesquisa de 10/12/202
 - Até 5 conexões ativas, todas de contas do mesmo titular.
 - Atualiza as conexões a cada 24 horas; uma compra pode não aparecer na hora.
 - Atender terceiros ou uso comercial exige plano pago.
-- **Decidido:** com a primeira versão pronta, o amigo aplica o projeto nas contas dele e depois Kalebe nas suas. Cada cópia roda local, com Meu Pluggy, credenciais e dados próprios, sem vínculo entre os dois.
+- **Decidido:** com a primeira versão pronta, o amigo aplica o projeto nas contas dele e depois Kalebe nas suas. Cada cópia roda local, com Meu Pluggy, credenciais e dados próprios, sem vínculo entre os dois. *(Substituído em 12/12/2026: cada pessoa tem o próprio servidor na Oracle.)*
 
 **Outras fontes**
 
@@ -217,6 +217,8 @@ A conexão automática é grátis apenas para uso pessoal. Pesquisa de 10/12/202
 **Para programar a conexão:** o [guia de acesso via API do Meu Pluggy](https://meu.pluggy.ai/api-guide) usa Client ID e Client Secret para gerar uma chave e consultar contas e transações.
 
 ## Custos estimados
+
+*(Histórico de 10/12/2026, quando o sistema rodaria no computador. Custos atuais: servidor grátis na Oracle e IA grátis no começo; ver `docs/tech-stack.md` e `docs/agente.md`.)*
 
 Rodando local, o custo previsto é só o da IA, cerca de R$ 2 por mês para cada um.
 
@@ -231,6 +233,8 @@ Rodando local, o custo previsto é só o da IA, cerca de R$ 2 por mês para cada
 A estimativa da IA supõe 20 chamadas por pessoa ao dia, com cerca de 3 mil tokens de entrada e 500 de saída. Usa o [preço do Haiku 5.5](https://www.anthropic.com/claude/haiku) de US$ 0,10 e US$ 0,50 por milhão de tokens e dólar a R$ 5,73, sem impostos. Abrir para outras pessoas exigiria plano pago da Pluggy, [anunciado a partir de R$ 2.500 por mês](https://www.pluggy.ai/en/erp).
 
 ## Formas de construir
+
+*(Histórico: substituído pela stack da etapa 6, em `docs/tech-stack.md`.)*
 
 Kalebe ainda não confirmou a forma de construir. A recomendação é a **A**, organizada para poder ir à AWS depois. Como cada cópia roda local, a B, que é na nuvem, deixa de encaixar. Contexto: Kalebe busca carreira em backend Java e estuda AWS.
 
@@ -253,6 +257,8 @@ Em todas, as contas são feitas por código.
 
 ## Escopo (Proposta)
 
+*(Histórico: o escopo da V01 está em `docs/requisitos.md`.)*
+
 - **Primeira versão:** uso pessoal de Kalebe e do amigo (decidido). Conteúdo proposto: gastos automáticos, revisão diária, check de recorrentes, dashboard, chat, desejos e correção manual.
 - **Depois:** alerta de gasto fora do normal, assinaturas esquecidas ou mais caras, fechamento do mês em linguagem simples, metas, áudio, foto de cupom e aviso no celular.
 - **Fora por enquanto:** investimentos, pagamentos, WhatsApp e gráficos que não ajudam a decidir.
@@ -261,6 +267,8 @@ Em todas, as contas são feitas por código.
 - **Separado do Sistema de Autoevolução** de Kalebe, que também prevê finanças, porque este é em dupla e a IA é central.
 
 ## Decisões em aberto
+
+*(Histórico: todas resolvidas na engenharia em 12/12/2026.)*
 
 A principal é confirmar a forma de construir.
 
@@ -272,6 +280,8 @@ A principal é confirmar a forma de construir.
 | O desenho do dashboard está bom? O que falta ou sobra? | Usar o desenho deste documento como ponto de partida |
 
 ## Próximo passo
+
+*(Histórico: o próximo passo está em `docs/engenharia.md`.)*
 
 1. Responder às perguntas acima, uma por vez, começando pela forma de construir.
 2. Escrever o documento de design: intenção, objetivos, o que não fazer, restrições, opções consideradas e decisões.
@@ -288,9 +298,11 @@ Estas propostas apareceram no meio da conversa e **não valem mais**.
 | Agente só responde quando chamado | Ele procura a pessoa na revisão do dia |
 | Pedir confirmação antes de gravar, alterar ou apagar | Registrar, mostrar no resumo e permitir desfazer |
 | Revisão pelo Telegram | Notificação do próprio sistema |
-| Um servidor para os dois, com login de cada um | Cópias locais separadas |
+| Um servidor para os dois, com login de cada um; depois, cópias locais separadas | Um servidor na Oracle para cada pessoa (12/12/2026) |
 
 ## Pontos novos, ainda não discutidos
+
+*(Resolvidos em 12/12/2026: o teste do Meu Pluggy foi a etapa 4; o parcelado virou RF23; apagar pelo chat com confirmação virou RNF05; o mês em destaque ficou na linha do topo do Chat e no "Seu ano".)*
 
 Estes surgiram ao consolidar o documento. São sugestões do Claude ainda sem resposta de Kalebe.
 
@@ -360,7 +372,7 @@ Estes surgiram ao consolidar o documento. São sugestões do Claude ainda sem re
 - Kalebe pediu para aplicar no sistema os motivos de abandono das pesquisas da Muse e de uma busca complementar do Claude. Aplicado no protótipo e registrado em `docs/principios.md` (seção 8) e RF57–RF62, RNF12.
 - **Enxugamento (11/12/2026):** Kalebe não estava gostando do excesso de funções e pediu uma crítica sincera. Decisão dele: a v1 fica só com meses, chat, revisão e cadastros (agora com "A receber"). Dashboard, retrospectiva, "Seus dados", preferências, medidas, começo mínimo e volta sem bronca foram para "Depois da v1". Detalhes em `docs/principios.md` (seção 9).
 - **Novo formato das telas (11/12/2026):** Kalebe não gostou do formato de Metas e Lançamentos e pediu algo mais intuitivo e moderno. Ele resumiu o produto assim: o centro é a IA no chat, que vai lançando, e as estatísticas aparecem nas telas. Metas virou "Seu ano": um gráfico de barras com o livre de cada mês (barra para baixo quando falta), o mês escolhido em destaque com desejos e saída, e o "Novo desejo" ao lado. Dá para arrastar um desejo até uma barra. Lançamentos virou um resumo de janeiro (entra, contas, dia a dia e te devem) mais uma lista única com filtros, busca e um botão "+ Novo".
-- **App ou site (12/12/2026):** Kalebe perguntou se um app de celular daria menos erro. Resposta: o que evita erro é ter um servidor na nuvem; app ou PWA muda só a tela. Opções e custos explicados; ele ainda está em dúvida. Ficou em "Em aberto" nos requisitos.
+- **App ou site (12/12/2026):** Kalebe perguntou se um app de celular daria menos erro. Resposta: o que evita erro é ter um servidor na nuvem; app ou PWA muda só a tela. Opções e custos explicados; ele ainda está em dúvida. Ficou em "Em aberto" nos requisitos. *(Decidido na etapa 6: PWA.)*
 
 **Etapa 1 da engenharia: escopo da V01 (12/12/2026)**
 
@@ -369,7 +381,7 @@ Estes surgiram ao consolidar o documento. São sugestões do Claude ainda sem re
 - **Decidido, substitui "cada cópia roda local":** o sistema fica no ar num servidor grátis da Oracle (Always Free), um para cada pessoa, com o próprio Meu Pluggy, login e HTTPS. Motivo: o computador não fica sempre ligado. Pesquisa de 12/12/2026: a Oracle cortou o plano grátis para 2 núcleos e 12 GB e há relatos de máquinas desligadas, então o backup fora da Oracle é obrigatório. O Railway (usado no Orion) não tem mais plano grátis sempre ligado (US$ 5 por mês); o Render dorme depois de 15 minutos parado.
 - **Decidido:** uso principal como app no celular, Android. No desenvolvimento, pelo navegador. O PC também funciona.
 - Com o servidor no ar, a revisão com notificação no celular (RF27) fica na V01.
-- **Proposta de Kalebe para a etapa 6 (stack):** usar Go no backend desta vez. Será comparado com outras opções, levando em conta o que o amigo sabe.
+- **Proposta de Kalebe para a etapa 6 (stack):** usar Go no backend desta vez. Será comparado com outras opções, levando em conta o que o amigo sabe. *(Decidido na etapa 6: TypeScript; Go ficou em segundo.)*
 - A Opção A (Java, rodando local) deixa de valer como recomendação; a stack será escolhida do zero na etapa 6.
 
 **Etapa 5 da engenharia: protótipo (12/12/2026)**
@@ -389,4 +401,9 @@ Estes surgiram ao consolidar o documento. São sugestões do Claude ainda sem re
 **Etapa 6 da engenharia: stack (12/12/2026)**
 
 - Triagem contra a documentação do Orion (GitHub): o roteiro ganhou o documento de entrada (etapa 15), a coleção do Postman (etapa 10) e o caderno de aprendizados (etapa 13). O `tech-stack.md` passou a seguir o formato do Orion.
-- Decidido: TypeScript na tela e no servidor; ferramentas da squad (Trello, draw.io + Mermaid, Discord, Bitwarden); React + Vite como PWA; Node + Hono, SQLite + Drizzle, AI SDK + Groq, Web Push; Oracle ARM com Caddy, GitHub Actions, backup no Google Drive e UptimeRobot. Detalhes e alternativas em `docs/tech-stack.md`.
+- Decidido: TypeScript na tela e no servidor; ferramentas da squad (Trello, draw.io + Mermaid, Discord, Bitwarden); React + Vite como PWA; Node + Hono, SQLite + Drizzle, AI SDK + Groq, Web Push; Oracle ARM com Caddy, GitHub Actions, backup no Google Drive e UptimeRobot. Detalhes e alternativas em `docs/tech-stack.md`. Fechada com o "ok" de Kalebe e do amigo.
+
+**Revisão antes do design doc (12/12/2026)**
+
+- Revisão das etapas 1 a 6 com um leitor de fora (skill superpowers): 9 pontos em aberto e 11 textos desatualizados.
+- Kalebe pediu que o Claude decidisse e só resumisse. Decisões em `docs/requisitos.md`, seção "Revisão antes do design doc": "Seu ano" com os próximos 12 meses; a IA não roda código na V01; tela "Seu começo" (RF64); várias conexões de banco (RF65); horário da revisão (RF66); cartão tratado pela documentação da Pluggy; conferir a Pluggy em 27/12/2026.

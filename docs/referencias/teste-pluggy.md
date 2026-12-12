@@ -36,9 +36,9 @@ Etapa 4 do `docs/engenharia.md`. Teste feito em 12/12/2026 com uma conta real do
 - **Transferência entre contas próprias:** usar a categoria da Pluggy e o documento da própria pessoa (RF41).
 - **API:** o endereço antigo de lançamentos (`GET /transactions`) foi desativado. O certo é `GET /v2/transactions`, com paginação por cursor (a resposta traz `results` e `next`). Anotar na etapa 10.
 - **Decidido por Kalebe (12/12/2026): o cartão de crédito continua na V01**, mesmo sem ele ter cartão hoje (o amigo pode ter, e Kalebe pode vir a ter). Enquanto não houver um cartão com uso para testar, as regras de cartão seguem a documentação da Pluggy e ficam marcadas "a confirmar com dados reais".
-- **Em aberto:** parcelas (RF14), fatura prevista (RF17) e pagamento de fatura sem contar duas vezes (RF42) dependem dos dados do cartão, que não vieram.
+- **Em aberto:** parcelas (RF14), fatura prevista (RF17) e pagamento de fatura sem contar duas vezes (RF42) dependem dos dados do cartão, que não vieram. Isso não trava a etapa 8 (revisão de 12/12/2026).
 
 ## Próximos passos do teste
 
-1. **Testar com um cartão de crédito que tenha uso** (de outro banco de Kalebe ou do amigo), conectado pelo Meu Pluggy, e rodar o mesmo script. Ver se chegam compras da fatura aberta, parcelas (número da parcela e total), faturas com vencimento e o pagamento da fatura na conta corrente. **Precisa estar feito antes da etapa 8.**
-2. Conferir que o acesso continua depois que o trial do Dashboard vencer.
+1. **Testar com um cartão de crédito que tenha uso** (de outro banco de Kalebe ou do amigo), conectado pelo Meu Pluggy, e rodar o mesmo script. Ver se chegam compras da fatura aberta, parcelas (número da parcela e total), faturas com vencimento e o pagamento da fatura na conta corrente. **Precisa estar feito antes da sprint que programa o cartão** (não trava a etapa 8).
+2. Em **27/12/2026**, conferir que o acesso continua depois que o trial do Dashboard vencer. Se parar, a V01 segue no manual (RNF08) até haver outra saída.
