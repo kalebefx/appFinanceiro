@@ -20,8 +20,8 @@ Marcas: **✔️** = decidido · **[P]** = proposta do Claude, esperando "sim".
 | Ferramenta | Para quê | Motivo | Status |
 | --- | --- | --- | --- |
 | **Trello** | Quadro das sprints, um card por entrega | Já usado no Orion; visual e grátis. O fluxo fica no `processo.md` (etapa 13) | ✔️ |
-| **draw.io** | Diagramas de fluxo e de arquitetura | Grátis e profissional. O `.drawio` fica no repositório, junto com o PNG exportado para o GitHub mostrar | ✔️ |
-| **Mermaid** | Modelo de dados (tabelas e ligações) | Texto dentro do Markdown: o GitHub desenha sozinho e as mudanças aparecem no diff | ✔️ |
+| **draw.io** | Todos os diagramas, inclusive o modelo de dados (desde 12/12/2026) | Grátis e profissional. O `.drawio` fica no repositório, junto com o PNG exportado para o GitHub mostrar | ✔️ |
+| ~~Mermaid~~ | ~~Modelo de dados~~ | Trocado pelo draw.io em 12/12/2026, a pedido de Kalebe: um padrão só para todos os diagramas. Falta o "ok" do amigo | — |
 | **Discord** | Reuniões (voz e tela compartilhada), chat do dia a dia e avisos do GitHub | Uma sala que fica sempre aberta para os dois, grátis, com canais (#geral, #daily, #prs) e bot do GitHub | ✔️ |
 | **GitHub** | Código, Pull Requests, revisão, Actions e Pages | Já em uso | ✔️ |
 | **Protótipos em HTML** (`prototipo/`) | As telas antes do código | Substituem o Figma, como no Orion. Publicados no GitHub Pages | ✔️ |
@@ -97,6 +97,7 @@ Marcas: **✔️** = decidido · **[P]** = proposta do Claude, esperando "sim".
 | 12/12/2026 | Front: React + Vite como PWA, TanStack Query, Vitest | App nativo em Kotlin; Svelte |
 | 12/12/2026 | Back: Node + Hono, Zod, SQLite + Drizzle, AI SDK + Groq, Web Push | Express ou Fastify; PostgreSQL (mais pesado para um usuário por servidor); Firebase para a notificação |
 | 12/12/2026 | Domínio grátis no DuckDNS, um por pessoa | Tailscale (só os próprios aparelhos enxergam, mas o celular precisa ficar com a VPN ligada); domínio `.com.br` pago; IP puro (sem HTTPS fácil, sem PWA nem notificação) |
+| 12/12/2026 | Modelo de dados em draw.io, no lugar do Mermaid (Kalebe; falta o "ok" do amigo) | Mermaid: o GitHub desenha sozinho e a mudança aparece no diff, mas seriam dois padrões de diagrama |
 | 12/12/2026 | Um repositório só (tela, servidor e `packages/core`) | Um repositório para a tela e outro para o servidor (mais trabalho para manter os tipos e a conta da sobra iguais) |
 | 12/12/2026 | Ambiente: Claude Code, Git + GitHub, Postman e Node LTS | VS Code como editor principal |
 | 12/12/2026 | Playwright para os testes de ponta a ponta, rodando no GitHub Actions | Só roteiro manual de teste, como no Orion |

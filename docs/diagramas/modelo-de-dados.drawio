@@ -1,0 +1,1217 @@
+<mxfile host="app.diagrams.net" type="device">
+<diagram id="modelo-de-dados" name="Modelo de dados V01">
+<mxGraphModel dx="1600" dy="1200" grid="1" gridSize="22" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2816" pageHeight="2635" math="0" shadow="0">
+<root>
+<mxCell id="0"/>
+<mxCell id="1" parent="0"/>
+<mxCell id="titulo" value="Modelo de dados · appFinanceiro V01" style="text;html=1;align=left;verticalAlign=middle;fontSize=22;fontStyle=1;fontColor=#1F2933;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+<mxGeometry x="112" y="12" width="820" height="40" as="geometry"/>
+</mxCell>
+<mxCell id="grupo_b2" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;whiteSpace=wrap;html=1;fillColor=#E6EEF7;strokeColor=#7D9BBF;gradientColor=none;shadow=0;glass=0;" parent="1" vertex="1">
+<mxGeometry x="112" y="69" width="744" height="842" as="geometry"/>
+</mxCell>
+<mxCell id="grupo_b2_titulo" value="Bloco 2 · Entradas e fixas" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#1F2933;strokeColor=none;fillColor=none;spacingLeft=4;" parent="1" vertex="1">
+<mxGeometry x="122" y="75" width="221" height="26" as="geometry"/>
+</mxCell>
+<mxCell id="grupo_b3" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;whiteSpace=wrap;html=1;fillColor=#ECE8F3;strokeColor=#9488B5;gradientColor=none;shadow=0;glass=0;" parent="1" vertex="1">
+<mxGeometry x="1036" y="69" width="744" height="842" as="geometry"/>
+</mxCell>
+<mxCell id="grupo_b3_titulo" value="Bloco 3 · Cartão e parcelas" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#1F2933;strokeColor=none;fillColor=none;spacingLeft=4;" parent="1" vertex="1">
+<mxGeometry x="1046" y="75" width="229" height="26" as="geometry"/>
+</mxCell>
+<mxCell id="grupo_b4" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;whiteSpace=wrap;html=1;fillColor=#E6F2E9;strokeColor=#7EA98A;gradientColor=none;shadow=0;glass=0;" parent="1" vertex="1">
+<mxGeometry x="1960" y="69" width="744" height="842" as="geometry"/>
+</mxCell>
+<mxCell id="grupo_b4_titulo" value="Bloco 4 · Desejos e ajustes" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#1F2933;strokeColor=none;fillColor=none;spacingLeft=4;" parent="1" vertex="1">
+<mxGeometry x="1970" y="75" width="229" height="26" as="geometry"/>
+</mxCell>
+<mxCell id="grupo_b5" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;whiteSpace=wrap;html=1;fillColor=#F4EEE3;strokeColor=#B39B74;gradientColor=none;shadow=0;glass=0;" parent="1" vertex="1">
+<mxGeometry x="1432" y="1037" width="1184" height="754" as="geometry"/>
+</mxCell>
+<mxCell id="grupo_b5_titulo" value="Bloco 5 · Banco" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#1F2933;strokeColor=none;fillColor=none;spacingLeft=4;" parent="1" vertex="1">
+<mxGeometry x="1442" y="1043" width="127" height="26" as="geometry"/>
+</mxCell>
+<mxCell id="grupo_b6" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;whiteSpace=wrap;html=1;fillColor=#ECEEF0;strokeColor=#8C96A0;gradientColor=none;shadow=0;glass=0;" parent="1" vertex="1">
+<mxGeometry x="112" y="1851" width="2592" height="534" as="geometry"/>
+</mxCell>
+<mxCell id="grupo_b6_titulo" value="Bloco 6 · IA e operação" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#1F2933;strokeColor=none;fillColor=none;spacingLeft=4;" parent="1" vertex="1">
+<mxGeometry x="122" y="1857" width="195" height="26" as="geometry"/>
+</mxCell>
+<mxCell id="t_entrada" value="entrada" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#C9D9EC;swimlaneFillColor=#FFFFFF;strokeColor=#7D9BBF;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="550" y="113" width="286" height="316" as="geometry"/>
+</mxCell>
+<mxCell id="t_entrada__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_entrada" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_entrada__nome" value="nome&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_entrada" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_entrada__tipo" value="tipo&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_entrada" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_entrada__valor_centavos" value="valor_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_entrada" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_entrada__certeza" value="certeza&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_entrada" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_entrada__recorrente" value="recorrente&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_entrada" vertex="1">
+<mxGeometry x="0" y="140" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_entrada__dia_inicio" value="dia_inicio&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_entrada" vertex="1">
+<mxGeometry x="0" y="162" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_entrada__dia_fim" value="dia_fim&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_entrada" vertex="1">
+<mxGeometry x="0" y="184" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_entrada__mes" value="mes&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_entrada" vertex="1">
+<mxGeometry x="0" y="206" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_entrada__documento" value="documento&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_entrada" vertex="1">
+<mxGeometry x="0" y="228" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_entrada__nome_extrato" value="nome_extrato&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_entrada" vertex="1">
+<mxGeometry x="0" y="250" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_entrada__excluido_em" value="excluido_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_entrada" vertex="1">
+<mxGeometry x="0" y="272" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_entrada__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_entrada" vertex="1">
+<mxGeometry x="0" y="294" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_excecao_mes" value="excecao_mes" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#C9D9EC;swimlaneFillColor=#FFFFFF;strokeColor=#7D9BBF;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="132" y="113" width="286" height="162" as="geometry"/>
+</mxCell>
+<mxCell id="t_excecao_mes__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_excecao_mes" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_excecao_mes__entrada_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;entrada_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_excecao_mes" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_excecao_mes__mes" value="mes&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_excecao_mes" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_excecao_mes__tipo" value="tipo&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_excecao_mes" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_excecao_mes__data_nova" value="data_nova&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_excecao_mes" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_excecao_mes__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_excecao_mes" vertex="1">
+<mxGeometry x="0" y="140" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_fixa" value="conta_fixa" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#C9D9EC;swimlaneFillColor=#FFFFFF;strokeColor=#7D9BBF;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="550" y="487" width="286" height="250" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_fixa__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_fixa" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_fixa__nome" value="nome&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_fixa" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_fixa__tipo" value="tipo&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_fixa" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_fixa__valor_centavos" value="valor_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_fixa" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_fixa__valor_varia" value="valor_varia&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_fixa" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_fixa__dia_vencimento" value="dia_vencimento&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_fixa" vertex="1">
+<mxGeometry x="0" y="140" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_fixa__documento" value="documento&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_fixa" vertex="1">
+<mxGeometry x="0" y="162" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_fixa__nome_extrato" value="nome_extrato&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_fixa" vertex="1">
+<mxGeometry x="0" y="184" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_fixa__excluido_em" value="excluido_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_fixa" vertex="1">
+<mxGeometry x="0" y="206" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_fixa__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_fixa" vertex="1">
+<mxGeometry x="0" y="228" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_fixa_status" value="conta_fixa_status" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#C9D9EC;swimlaneFillColor=#FFFFFF;strokeColor=#7D9BBF;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="132" y="487" width="286" height="140" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_fixa_status__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_fixa_status" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_fixa_status__conta_fixa_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;conta_fixa_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_fixa_status" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_fixa_status__status" value="status&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_fixa_status" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_fixa_status__desde_mes" value="desde_mes&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_fixa_status" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_fixa_status__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_fixa_status" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_cartao" value="cartao" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#D8D1E8;swimlaneFillColor=#FFFFFF;strokeColor=#9488B5;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="1474" y="685" width="286" height="206" as="geometry"/>
+</mxCell>
+<mxCell id="t_cartao__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_cartao" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_cartao__apelido" value="apelido&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_cartao" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_cartao__dia_fechamento" value="dia_fechamento&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_cartao" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_cartao__dia_vencimento" value="dia_vencimento&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_cartao" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_cartao__limite_centavos" value="limite_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_cartao" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_cartao__conta_banco_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;conta_banco_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_cartao" vertex="1">
+<mxGeometry x="0" y="140" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_cartao__excluido_em" value="excluido_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_cartao" vertex="1">
+<mxGeometry x="0" y="162" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_cartao__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_cartao" vertex="1">
+<mxGeometry x="0" y="184" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_compra_parcelada" value="compra_parcelada" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#D8D1E8;swimlaneFillColor=#FFFFFF;strokeColor=#9488B5;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="1474" y="355" width="286" height="272" as="geometry"/>
+</mxCell>
+<mxCell id="t_compra_parcelada__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_compra_parcelada" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_compra_parcelada__descricao" value="descricao&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_compra_parcelada" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_compra_parcelada__cartao_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;cartao_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_compra_parcelada" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_compra_parcelada__categoria_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;categoria_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_compra_parcelada" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_compra_parcelada__numero_parcelas" value="numero_parcelas&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_compra_parcelada" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_compra_parcelada__valor_parcela_centavos" value="valor_parcela_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_compra_parcelada" vertex="1">
+<mxGeometry x="0" y="140" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_compra_parcelada__primeira_parcela_centavos" value="primeira_parcela_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_compra_parcelada" vertex="1">
+<mxGeometry x="0" y="162" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_compra_parcelada__primeiro_mes" value="primeiro_mes&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_compra_parcelada" vertex="1">
+<mxGeometry x="0" y="184" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_compra_parcelada__desejo_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;desejo_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_compra_parcelada" vertex="1">
+<mxGeometry x="0" y="206" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_compra_parcelada__excluido_em" value="excluido_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_compra_parcelada" vertex="1">
+<mxGeometry x="0" y="228" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_compra_parcelada__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_compra_parcelada" vertex="1">
+<mxGeometry x="0" y="250" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_divida" value="divida" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#D8D1E8;swimlaneFillColor=#FFFFFF;strokeColor=#9488B5;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="1056" y="487" width="286" height="294" as="geometry"/>
+</mxCell>
+<mxCell id="t_divida__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_divida" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_divida__pessoa" value="pessoa&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_divida" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_divida__descricao" value="descricao&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_divida" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_divida__motivo" value="motivo&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_divida" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_divida__total_centavos" value="total_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_divida" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_divida__numero_parcelas" value="numero_parcelas&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_divida" vertex="1">
+<mxGeometry x="0" y="140" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_divida__valor_parcela_centavos" value="valor_parcela_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_divida" vertex="1">
+<mxGeometry x="0" y="162" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_divida__primeira_parcela_centavos" value="primeira_parcela_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_divida" vertex="1">
+<mxGeometry x="0" y="184" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_divida__primeiro_mes" value="primeiro_mes&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_divida" vertex="1">
+<mxGeometry x="0" y="206" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_divida__juros_mes_centesimos" value="juros_mes_centesimos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_divida" vertex="1">
+<mxGeometry x="0" y="228" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_divida__excluido_em" value="excluido_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_divida" vertex="1">
+<mxGeometry x="0" y="250" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_divida__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_divida" vertex="1">
+<mxGeometry x="0" y="272" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_valor_a_receber" value="valor_a_receber" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#D8D1E8;swimlaneFillColor=#FFFFFF;strokeColor=#9488B5;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="1056" y="113" width="286" height="316" as="geometry"/>
+</mxCell>
+<mxCell id="t_valor_a_receber__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_valor_a_receber" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_valor_a_receber__pessoa" value="pessoa&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_valor_a_receber" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_valor_a_receber__descricao" value="descricao&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_valor_a_receber" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_valor_a_receber__motivo" value="motivo&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_valor_a_receber" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_valor_a_receber__total_centavos" value="total_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_valor_a_receber" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_valor_a_receber__numero_parcelas" value="numero_parcelas&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_valor_a_receber" vertex="1">
+<mxGeometry x="0" y="140" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_valor_a_receber__valor_parcela_centavos" value="valor_parcela_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_valor_a_receber" vertex="1">
+<mxGeometry x="0" y="162" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_valor_a_receber__primeira_parcela_centavos" value="primeira_parcela_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_valor_a_receber" vertex="1">
+<mxGeometry x="0" y="184" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_valor_a_receber__primeiro_mes" value="primeiro_mes&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_valor_a_receber" vertex="1">
+<mxGeometry x="0" y="206" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_valor_a_receber__conta_como_certo" value="conta_como_certo&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_valor_a_receber" vertex="1">
+<mxGeometry x="0" y="228" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_valor_a_receber__documento" value="documento&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_valor_a_receber" vertex="1">
+<mxGeometry x="0" y="250" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_valor_a_receber__excluido_em" value="excluido_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_valor_a_receber" vertex="1">
+<mxGeometry x="0" y="272" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_valor_a_receber__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_valor_a_receber" vertex="1">
+<mxGeometry x="0" y="294" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_futura" value="conta_futura" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#D8D1E8;swimlaneFillColor=#FFFFFF;strokeColor=#9488B5;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="1474" y="113" width="286" height="184" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_futura__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_futura" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_futura__descricao" value="descricao&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_futura" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_futura__valor_centavos" value="valor_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_futura" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_futura__vencimento" value="vencimento&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_futura" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_futura__categoria_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;categoria_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_futura" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_futura__excluido_em" value="excluido_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_futura" vertex="1">
+<mxGeometry x="0" y="140" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_futura__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_futura" vertex="1">
+<mxGeometry x="0" y="162" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_desejo" value="desejo" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#CBE4D2;swimlaneFillColor=#FFFFFF;strokeColor=#7EA98A;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="1980" y="355" width="286" height="250" as="geometry"/>
+</mxCell>
+<mxCell id="t_desejo__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_desejo" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_desejo__descricao" value="descricao&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_desejo" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_desejo__numero_parcelas" value="numero_parcelas&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_desejo" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_desejo__valor_parcela_centavos" value="valor_parcela_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_desejo" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_desejo__primeira_parcela_centavos" value="primeira_parcela_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_desejo" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_desejo__mes" value="mes&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_desejo" vertex="1">
+<mxGeometry x="0" y="140" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_desejo__situacao" value="situacao&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_desejo" vertex="1">
+<mxGeometry x="0" y="162" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_desejo__situacao_em" value="situacao_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_desejo" vertex="1">
+<mxGeometry x="0" y="184" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_desejo__excluido_em" value="excluido_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_desejo" vertex="1">
+<mxGeometry x="0" y="206" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_desejo__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_desejo" vertex="1">
+<mxGeometry x="0" y="228" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_categoria" value="categoria" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#CBE4D2;swimlaneFillColor=#FFFFFF;strokeColor=#7EA98A;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="1980" y="113" width="286" height="184" as="geometry"/>
+</mxCell>
+<mxCell id="t_categoria__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_categoria" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_categoria__nome" value="nome&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_categoria" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_categoria__tipo" value="tipo&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_categoria" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_categoria__codigo" value="codigo&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_categoria" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_categoria__ordem" value="ordem&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_categoria" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_categoria__excluido_em" value="excluido_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_categoria" vertex="1">
+<mxGeometry x="0" y="140" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_categoria__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_categoria" vertex="1">
+<mxGeometry x="0" y="162" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_ajuste_sobra" value="ajuste_sobra" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#CBE4D2;swimlaneFillColor=#FFFFFF;strokeColor=#7EA98A;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="2398" y="113" width="286" height="162" as="geometry"/>
+</mxCell>
+<mxCell id="t_ajuste_sobra__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_ajuste_sobra" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_ajuste_sobra__desde_mes" value="desde_mes&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_ajuste_sobra" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_ajuste_sobra__dia_a_dia_centavos" value="dia_a_dia_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_ajuste_sobra" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_ajuste_sobra__folga_pct_centesimos" value="folga_pct_centesimos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_ajuste_sobra" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_ajuste_sobra__folga_minima_centavos" value="folga_minima_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_ajuste_sobra" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_ajuste_sobra__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_ajuste_sobra" vertex="1">
+<mxGeometry x="0" y="140" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_reserva_guardado" value="reserva_guardado" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#CBE4D2;swimlaneFillColor=#FFFFFF;strokeColor=#7EA98A;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="2398" y="509" width="286" height="140" as="geometry"/>
+</mxCell>
+<mxCell id="t_reserva_guardado__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_reserva_guardado" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_reserva_guardado__mes" value="mes&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_reserva_guardado" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_reserva_guardado__valor_centavos" value="valor_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_reserva_guardado" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_reserva_guardado__desejo_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;desejo_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_reserva_guardado" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_reserva_guardado__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_reserva_guardado" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_guardado_inicial" value="guardado_inicial" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#CBE4D2;swimlaneFillColor=#FFFFFF;strokeColor=#7EA98A;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="2398" y="333" width="286" height="118" as="geometry"/>
+</mxCell>
+<mxCell id="t_guardado_inicial__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_guardado_inicial" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_guardado_inicial__valor_centavos" value="valor_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_guardado_inicial" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_guardado_inicial__mes_inicio" value="mes_inicio&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_guardado_inicial" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_guardado_inicial__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_guardado_inicial" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conexao_pluggy" value="conexao_pluggy" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#E8DCC6;swimlaneFillColor=#FFFFFF;strokeColor=#B39B74;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="2310" y="1411" width="286" height="250" as="geometry"/>
+</mxCell>
+<mxCell id="t_conexao_pluggy__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conexao_pluggy" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conexao_pluggy__item_id_pluggy" value="item_id_pluggy&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conexao_pluggy" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conexao_pluggy__banco_nome" value="banco_nome&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conexao_pluggy" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conexao_pluggy__status_pluggy" value="status_pluggy&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conexao_pluggy" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conexao_pluggy__ultima_atualizacao_pluggy_em" value="ultima_atualizacao_pluggy_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conexao_pluggy" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conexao_pluggy__autorizacao_vence_em" value="autorizacao_vence_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conexao_pluggy" vertex="1">
+<mxGeometry x="0" y="140" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conexao_pluggy__data_inicio" value="data_inicio&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conexao_pluggy" vertex="1">
+<mxGeometry x="0" y="162" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conexao_pluggy__documento_titular" value="documento_titular&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conexao_pluggy" vertex="1">
+<mxGeometry x="0" y="184" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conexao_pluggy__excluido_em" value="excluido_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conexao_pluggy" vertex="1">
+<mxGeometry x="0" y="206" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conexao_pluggy__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conexao_pluggy" vertex="1">
+<mxGeometry x="0" y="228" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_banco" value="conta_banco" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#E8DCC6;swimlaneFillColor=#FFFFFF;strokeColor=#B39B74;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="2310" y="1081" width="286" height="272" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_banco__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_banco" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_banco__conexao_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;conexao_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_banco" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_banco__conta_id_pluggy" value="conta_id_pluggy&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_banco" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_banco__tipo" value="tipo&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_banco" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_banco__nome" value="nome&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_banco" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_banco__saldo_centavos" value="saldo_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_banco" vertex="1">
+<mxGeometry x="0" y="140" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_banco__saldo_em" value="saldo_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_banco" vertex="1">
+<mxGeometry x="0" y="162" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_banco__saldo_inicial_centavos" value="saldo_inicial_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_banco" vertex="1">
+<mxGeometry x="0" y="184" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_banco__cursor_pluggy" value="cursor_pluggy&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_banco" vertex="1">
+<mxGeometry x="0" y="206" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_banco__excluido_em" value="excluido_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_banco" vertex="1">
+<mxGeometry x="0" y="228" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_conta_banco__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_conta_banco" vertex="1">
+<mxGeometry x="0" y="250" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento_bruto" value="lancamento_bruto" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#E8DCC6;swimlaneFillColor=#FFFFFF;strokeColor=#B39B74;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="1892" y="1081" width="286" height="360" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento_bruto__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento_bruto" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento_bruto__conta_banco_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;conta_banco_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento_bruto" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento_bruto__execucao_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;execucao_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento_bruto" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento_bruto__transacao_id_pluggy" value="transacao_id_pluggy&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento_bruto" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento_bruto__data_hora_pluggy" value="data_hora_pluggy&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento_bruto" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento_bruto__valor_centavos" value="valor_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento_bruto" vertex="1">
+<mxGeometry x="0" y="140" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento_bruto__descricao" value="descricao&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento_bruto" vertex="1">
+<mxGeometry x="0" y="162" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento_bruto__documento_contraparte" value="documento_contraparte&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento_bruto" vertex="1">
+<mxGeometry x="0" y="184" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento_bruto__nome_contraparte" value="nome_contraparte&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento_bruto" vertex="1">
+<mxGeometry x="0" y="206" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento_bruto__categoria_pluggy" value="categoria_pluggy&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento_bruto" vertex="1">
+<mxGeometry x="0" y="228" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento_bruto__pendente" value="pendente&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento_bruto" vertex="1">
+<mxGeometry x="0" y="250" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento_bruto__dados_json" value="dados_json&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento_bruto" vertex="1">
+<mxGeometry x="0" y="272" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento_bruto__visto_por_ultimo_em" value="visto_por_ultimo_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento_bruto" vertex="1">
+<mxGeometry x="0" y="294" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento_bruto__sumiu_em" value="sumiu_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento_bruto" vertex="1">
+<mxGeometry x="0" y="316" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento_bruto__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento_bruto" vertex="1">
+<mxGeometry x="0" y="338" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento" value="lancamento" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#E8DCC6;swimlaneFillColor=#FFFFFF;strokeColor=#B39B74;strokeWidth=2;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="1452" y="1081" width="308" height="690" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="30" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__origem" value="origem&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="52" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__sentido" value="sentido&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="74" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__valor_centavos" value="valor_centavos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="96" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__data" value="data&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="118" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__mes_caixa" value="mes_caixa&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="140" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__descricao" value="descricao&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="162" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__conferido" value="conferido&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="184" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__estado" value="estado&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="206" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__motivo_fora" value="motivo_fora&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="228" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__juntado_com_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;juntado_com_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="250" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__fatura_cartao_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;fatura_cartao_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="272" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__fatura_mes" value="fatura_mes&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="294" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__forma_pagamento" value="forma_pagamento&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="316" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__cartao_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;cartao_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="338" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__desejo_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;desejo_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="360" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__compra_parcelada_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;compra_parcelada_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="382" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__categoria_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;categoria_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="404" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__conta_futura_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;conta_futura_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="426" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__divida_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;divida_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="448" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__valor_a_receber_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;valor_a_receber_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="470" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__numero_parcela" value="numero_parcela&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="492" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__entrada_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;entrada_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="514" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__conta_fixa_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;conta_fixa_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="536" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__lancamento_bruto_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;lancamento_bruto_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="558" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__conta_banco_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;conta_banco_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="580" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__categoria_definida_por" value="categoria_definida_por&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="602" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__ligacao_definida_por" value="ligacao_definida_por&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="624" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__estado_definido_por" value="estado_definido_por&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="646" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_lancamento__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_lancamento" vertex="1">
+<mxGeometry x="0" y="668" width="308" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_mensagem" value="mensagem" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#D9DDE1;swimlaneFillColor=#FFFFFF;strokeColor=#8C96A0;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="1056" y="1895" width="286" height="140" as="geometry"/>
+</mxCell>
+<mxCell id="t_mensagem__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_mensagem" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_mensagem__papel" value="papel&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_mensagem" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_mensagem__texto" value="texto&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_mensagem" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_mensagem__resultado_json" value="resultado_json&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_mensagem" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_mensagem__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_mensagem" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_pergunta" value="pergunta" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#D9DDE1;swimlaneFillColor=#FFFFFF;strokeColor=#8C96A0;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="550" y="1895" width="286" height="338" as="geometry"/>
+</mxCell>
+<mxCell id="t_pergunta__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_pergunta" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_pergunta__tipo" value="tipo&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_pergunta" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_pergunta__texto" value="texto&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_pergunta" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_pergunta__opcoes_json" value="opcoes_json&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_pergunta" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_pergunta__chave" value="chave&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_pergunta" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_pergunta__lancamento_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;lancamento_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_pergunta" vertex="1">
+<mxGeometry x="0" y="140" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_pergunta__conta_fixa_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;conta_fixa_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_pergunta" vertex="1">
+<mxGeometry x="0" y="162" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_pergunta__entrada_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;entrada_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_pergunta" vertex="1">
+<mxGeometry x="0" y="184" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_pergunta__mes" value="mes&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_pergunta" vertex="1">
+<mxGeometry x="0" y="206" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_pergunta__resposta" value="resposta&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_pergunta" vertex="1">
+<mxGeometry x="0" y="228" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_pergunta__respondida_em" value="respondida_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_pergunta" vertex="1">
+<mxGeometry x="0" y="250" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_pergunta__perguntar_de_novo_em" value="perguntar_de_novo_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_pergunta" vertex="1">
+<mxGeometry x="0" y="272" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_pergunta__criada_por" value="criada_por&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_pergunta" vertex="1">
+<mxGeometry x="0" y="294" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_pergunta__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_pergunta" vertex="1">
+<mxGeometry x="0" y="316" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_regra_aprendida" value="regra_aprendida" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#D9DDE1;swimlaneFillColor=#FFFFFF;strokeColor=#8C96A0;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="2398" y="1895" width="286" height="140" as="geometry"/>
+</mxCell>
+<mxCell id="t_regra_aprendida__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_regra_aprendida" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_regra_aprendida__tipo_chave" value="tipo_chave&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_regra_aprendida" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_regra_aprendida__chave" value="chave&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_regra_aprendida" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_regra_aprendida__categoria_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;categoria_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_regra_aprendida" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_regra_aprendida__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_regra_aprendida" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_uso_ia" value="uso_ia" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#D9DDE1;swimlaneFillColor=#FFFFFF;strokeColor=#8C96A0;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="1056" y="2093" width="286" height="184" as="geometry"/>
+</mxCell>
+<mxCell id="t_uso_ia__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_uso_ia" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_uso_ia__dia" value="dia&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_uso_ia" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_uso_ia__modelo" value="modelo&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_uso_ia" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_uso_ia__pedidos" value="pedidos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_uso_ia" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_uso_ia__tokens_entrada" value="tokens_entrada&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_uso_ia" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_uso_ia__tokens_saida" value="tokens_saida&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_uso_ia" vertex="1">
+<mxGeometry x="0" y="140" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_uso_ia__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_uso_ia" vertex="1">
+<mxGeometry x="0" y="162" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_operacao" value="operacao" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#D9DDE1;swimlaneFillColor=#FFFFFF;strokeColor=#8C96A0;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="1474" y="1895" width="286" height="206" as="geometry"/>
+</mxCell>
+<mxCell id="t_operacao__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_operacao" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_operacao__chave_comando" value="chave_comando&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_operacao" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_operacao__comando" value="comando&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_operacao" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_operacao__quem" value="quem&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_operacao" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_operacao__descricao" value="descricao&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_operacao" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_operacao__mensagem_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;mensagem_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_operacao" vertex="1">
+<mxGeometry x="0" y="140" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_operacao__desfaz_operacao_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;desfaz_operacao_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_operacao" vertex="1">
+<mxGeometry x="0" y="162" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_operacao__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_operacao" vertex="1">
+<mxGeometry x="0" y="184" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_operacao_item" value="operacao_item" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#D9DDE1;swimlaneFillColor=#FFFFFF;strokeColor=#8C96A0;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="1474" y="2159" width="286" height="206" as="geometry"/>
+</mxCell>
+<mxCell id="t_operacao_item__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_operacao_item" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_operacao_item__operacao_id" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;operacao_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_operacao_item" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_operacao_item__tabela" value="tabela&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_operacao_item" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_operacao_item__registro_id" value="registro_id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_operacao_item" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_operacao_item__versao" value="versao&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_operacao_item" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_operacao_item__antes_json" value="antes_json&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_operacao_item" vertex="1">
+<mxGeometry x="0" y="140" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_operacao_item__depois_json" value="depois_json&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_operacao_item" vertex="1">
+<mxGeometry x="0" y="162" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_operacao_item__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_operacao_item" vertex="1">
+<mxGeometry x="0" y="184" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_configuracao" value="configuracao" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#D9DDE1;swimlaneFillColor=#FFFFFF;strokeColor=#8C96A0;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="132" y="1895" width="286" height="184" as="geometry"/>
+</mxCell>
+<mxCell id="t_configuracao__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_configuracao" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_configuracao__senha_hash" value="senha_hash&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_configuracao" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_configuracao__tentativas_erradas" value="tentativas_erradas&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_configuracao" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_configuracao__bloqueado_ate" value="bloqueado_ate&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_configuracao" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_configuracao__horario_notificacao" value="horario_notificacao&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_configuracao" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_configuracao__tema" value="tema&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_configuracao" vertex="1">
+<mxGeometry x="0" y="140" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_configuracao__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_configuracao" vertex="1">
+<mxGeometry x="0" y="162" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_sessao" value="sessao" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#D9DDE1;swimlaneFillColor=#FFFFFF;strokeColor=#8C96A0;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="132" y="2137" width="286" height="184" as="geometry"/>
+</mxCell>
+<mxCell id="t_sessao__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_sessao" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_sessao__token_hash" value="token_hash&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_sessao" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_sessao__aparelho" value="aparelho&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_sessao" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_sessao__ultimo_uso_em" value="ultimo_uso_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_sessao" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_sessao__expira_em" value="expira_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_sessao" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_sessao__push_assinatura_json" value="push_assinatura_json&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_sessao" vertex="1">
+<mxGeometry x="0" y="140" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_sessao__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_sessao" vertex="1">
+<mxGeometry x="0" y="162" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_execucao" value="execucao" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#D9DDE1;swimlaneFillColor=#FFFFFF;strokeColor=#8C96A0;strokeWidth=1;gradientColor=none;shadow=0;rounded=0;fontSize=14;fontColor=#1F2933;align=center;" parent="1" vertex="1">
+<mxGeometry x="1980" y="1895" width="286" height="228" as="geometry"/>
+</mxCell>
+<mxCell id="t_execucao__id" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_execucao" vertex="1">
+<mxGeometry x="0" y="30" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_execucao__rotina" value="rotina&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_execucao" vertex="1">
+<mxGeometry x="0" y="52" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_execucao__gatilho" value="gatilho&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_execucao" vertex="1">
+<mxGeometry x="0" y="74" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_execucao__inicio_em" value="inicio_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_execucao" vertex="1">
+<mxGeometry x="0" y="96" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_execucao__fim_em" value="fim_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_execucao" vertex="1">
+<mxGeometry x="0" y="118" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_execucao__resultado" value="resultado&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_execucao" vertex="1">
+<mxGeometry x="0" y="140" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_execucao__erro" value="erro&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_execucao" vertex="1">
+<mxGeometry x="0" y="162" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_execucao__novos" value="novos&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;INTEGER&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_execucao" vertex="1">
+<mxGeometry x="0" y="184" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="t_execucao__criado_em" value="criado_em&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#5B6670&quot;&gt;TEXT&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=30;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;fontColor=#1F2933;whiteSpace=wrap;" parent="t_execucao" vertex="1">
+<mxGeometry x="0" y="206" width="286" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="e01_excecao_mes_entrada_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERmandOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.19936709;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_excecao_mes__entrada_id" target="t_entrada">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e02_conta_fixa_status_conta_fixa_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERoneToMany;endArrow=ERmandOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.252;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_conta_fixa_status__conta_fixa_id" target="t_conta_fixa">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e03_cartao_conta_banco_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToOne;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.06985294;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_cartao__conta_banco_id" target="t_conta_banco">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="2288" y="836"/>
+<mxPoint x="2288" y="1100"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e04_compra_parcelada_cartao_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.09223301;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_compra_parcelada__cartao_id" target="t_cartao">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1452" y="440"/>
+<mxPoint x="1452" y="704"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e05_compra_parcelada_categoria_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.94021739;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_compra_parcelada__categoria_id" target="t_categoria">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1936" y="462"/>
+<mxPoint x="1936" y="286"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e06_compra_parcelada_desejo_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToOne;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.868;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_compra_parcelada__desejo_id" target="t_desejo">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e07_conta_futura_categoria_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.70108696;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_conta_futura__categoria_id" target="t_categoria">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e08_reserva_guardado_desejo_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.0;entryY=0.956;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_reserva_guardado__desejo_id" target="t_desejo">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="2288" y="616"/>
+<mxPoint x="2288" y="594"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e09_conta_banco_conexao_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERmandOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.92307692;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_conta_banco__conexao_id" target="t_conexao_pluggy">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="2640" y="1144"/>
+<mxPoint x="2640" y="1386"/>
+<mxPoint x="2574" y="1386"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e10_lancamento_bruto_conta_banco_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERmandOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.15073529;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_lancamento_bruto__conta_banco_id" target="t_conta_banco">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="2266" y="1144"/>
+<mxPoint x="2266" y="1122"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e11_lancamento_bruto_execucao_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERmandOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.76923077;entryY=0.0;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_lancamento_bruto__execucao_id" target="t_execucao">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="2200" y="1166"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e12_lancamento_lancamento_bruto_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERmandOne;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.96944444;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_lancamento__lancamento_bruto_id" target="t_lancamento_bruto">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1870" y="1650"/>
+<mxPoint x="1870" y="1430"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e13_lancamento_conta_banco_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.95955882;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_lancamento__conta_banco_id" target="t_conta_banco">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="2288" y="1672"/>
+<mxPoint x="2288" y="1342"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e14_lancamento_categoria_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.82065217;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_lancamento__categoria_id" target="t_categoria">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1386" y="1496"/>
+<mxPoint x="1386" y="330"/>
+<mxPoint x="1892" y="330"/>
+<mxPoint x="1892" y="264"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e15_lancamento_cartao_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.94660194;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_lancamento__cartao_id" target="t_cartao">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1408" y="1430"/>
+<mxPoint x="1408" y="880"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e16_lancamento_fatura_cartao_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.0;entryY=0.94660194;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_lancamento__fatura_cartao_id" target="t_cartao">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1826" y="1364"/>
+<mxPoint x="1826" y="880"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e17_lancamento_juntado_com_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.0;entryY=0.31449275;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_lancamento__juntado_com_id" target="t_lancamento">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1804" y="1342"/>
+<mxPoint x="1804" y="1298"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e18_lancamento_entrada_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.92307692;entryY=1.0;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_lancamento__entrada_id" target="t_entrada">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="968" y="1606"/>
+<mxPoint x="968" y="462"/>
+<mxPoint x="814" y="462"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e19_lancamento_conta_fixa_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.92307692;entryY=1.0;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_lancamento__conta_fixa_id" target="t_conta_fixa">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="814" y="1628"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e20_lancamento_compra_parcelada_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.92307692;entryY=1.0;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_lancamento__compra_parcelada_id" target="t_compra_parcelada">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1848" y="1474"/>
+<mxPoint x="1848" y="660"/>
+<mxPoint x="1738" y="660"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e21_lancamento_divida_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.92307692;entryY=1.0;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_lancamento__divida_id" target="t_divida">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1320" y="1540"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e22_lancamento_valor_a_receber_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.96518987;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_lancamento__valor_a_receber_id" target="t_valor_a_receber">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1012" y="1562"/>
+<mxPoint x="1012" y="418"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e23_lancamento_conta_futura_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.94021739;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_lancamento__conta_futura_id" target="t_conta_futura">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1364" y="1518"/>
+<mxPoint x="1364" y="286"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e24_lancamento_desejo_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.07692308;entryY=1.0;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_lancamento__desejo_id" target="t_desejo">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1804" y="1452"/>
+<mxPoint x="1804" y="1386"/>
+<mxPoint x="1870" y="1386"/>
+<mxPoint x="1870" y="638"/>
+<mxPoint x="2002" y="638"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e25_pergunta_lancamento_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.98405797;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_pergunta__lancamento_id" target="t_lancamento">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1034" y="2046"/>
+<mxPoint x="1034" y="1760"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e26_pergunta_conta_fixa_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.956;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_pergunta__conta_fixa_id" target="t_conta_fixa">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="528" y="2068"/>
+<mxPoint x="528" y="726"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e27_pergunta_entrada_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.96518987;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_pergunta__entrada_id" target="t_entrada">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="484" y="2090"/>
+<mxPoint x="484" y="418"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e28_regra_aprendida_categoria_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERmandOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.0;entryY=0.94021739;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_regra_aprendida__categoria_id" target="t_categoria">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="2728" y="2002"/>
+<mxPoint x="2728" y="308"/>
+<mxPoint x="2288" y="308"/>
+<mxPoint x="2288" y="286"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e29_operacao_mensagem_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToMany;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.0;entryY=0.92142857;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_operacao__mensagem_id" target="t_mensagem">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1364" y="2046"/>
+<mxPoint x="1364" y="2024"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e30_operacao_desfaz_operacao_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERzeroToOne;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.0;entryY=0.62621359;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_operacao__desfaz_operacao_id" target="t_operacao">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1804" y="2068"/>
+<mxPoint x="1804" y="2024"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e31_operacao_item_operacao_id" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5B6670;strokeWidth=1;startArrow=ERoneToMany;endArrow=ERmandOne;startFill=0;endFill=0;startSize=10;endSize=10;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0;entryY=0.94660194;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" edge="1" source="t_operacao_item__operacao_id" target="t_operacao">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1452" y="2222"/>
+<mxPoint x="1452" y="2090"/>
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="legenda" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8C96A0;gradientColor=none;shadow=0;" parent="1" vertex="1">
+<mxGeometry x="112" y="2425" width="2592" height="170" as="geometry"/>
+</mxCell>
+<mxCell id="legenda_titulo" value="Legenda" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#1F2933;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+<mxGeometry x="128" y="2433" width="200" height="24" as="geometry"/>
+</mxCell>
+<mxCell id="legenda_cor_b2" value="" style="rounded=1;absoluteArcSize=1;arcSize=6;html=1;fillColor=#E6EEF7;strokeColor=#7D9BBF;gradientColor=none;shadow=0;" parent="1" vertex="1">
+<mxGeometry x="128" y="2468" width="28" height="16" as="geometry"/>
+</mxCell>
+<mxCell id="legenda_txt_b2" value="Bloco 2 · Entradas e fixas" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#1F2933;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+<mxGeometry x="164" y="2465" width="420" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="legenda_cor_b3" value="" style="rounded=1;absoluteArcSize=1;arcSize=6;html=1;fillColor=#ECE8F3;strokeColor=#9488B5;gradientColor=none;shadow=0;" parent="1" vertex="1">
+<mxGeometry x="128" y="2492" width="28" height="16" as="geometry"/>
+</mxCell>
+<mxCell id="legenda_txt_b3" value="Bloco 3 · Cartão e parcelas" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#1F2933;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+<mxGeometry x="164" y="2489" width="420" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="legenda_cor_b4" value="" style="rounded=1;absoluteArcSize=1;arcSize=6;html=1;fillColor=#E6F2E9;strokeColor=#7EA98A;gradientColor=none;shadow=0;" parent="1" vertex="1">
+<mxGeometry x="128" y="2516" width="28" height="16" as="geometry"/>
+</mxCell>
+<mxCell id="legenda_txt_b4" value="Bloco 4 · Desejos e ajustes" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#1F2933;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+<mxGeometry x="164" y="2513" width="420" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="legenda_cor_b5" value="" style="rounded=1;absoluteArcSize=1;arcSize=6;html=1;fillColor=#F4EEE3;strokeColor=#B39B74;gradientColor=none;shadow=0;" parent="1" vertex="1">
+<mxGeometry x="128" y="2540" width="28" height="16" as="geometry"/>
+</mxCell>
+<mxCell id="legenda_txt_b5" value="Bloco 5 · Banco" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#1F2933;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+<mxGeometry x="164" y="2537" width="420" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="legenda_cor_b6" value="" style="rounded=1;absoluteArcSize=1;arcSize=6;html=1;fillColor=#ECEEF0;strokeColor=#8C96A0;gradientColor=none;shadow=0;" parent="1" vertex="1">
+<mxGeometry x="128" y="2564" width="28" height="16" as="geometry"/>
+</mxCell>
+<mxCell id="legenda_txt_b6" value="Bloco 6 · IA e operação" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#1F2933;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+<mxGeometry x="164" y="2561" width="420" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="legenda_chave_0" value="&lt;b&gt;PK&lt;/b&gt;&amp;nbsp;&amp;nbsp;chave primária (id INTEGER PRIMARY KEY)" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#1F2933;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+<mxGeometry x="632" y="2465" width="460" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="legenda_chave_1" value="&lt;b&gt;FK&lt;/b&gt;&amp;nbsp;&amp;nbsp;chave estrangeira: aponta para a tabela pai" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#1F2933;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+<mxGeometry x="632" y="2489" width="460" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="legenda_chave_2" value="Toda tabela tem id e criado_em (carimbo de hora em UTC)" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#1F2933;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+<mxGeometry x="632" y="2513" width="460" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="legenda_chave_3" value="A linha sai da coluna FK da tabela filha e chega na tabela pai" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#1F2933;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+<mxGeometry x="632" y="2537" width="460" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="legenda_chave_4" value="Borda grossa: lancamento, o centro do modelo" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#1F2933;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+<mxGeometry x="632" y="2561" width="460" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="legenda_pe_0" value="" style="endArrow=ERzeroToMany;endFill=0;startArrow=none;html=1;strokeColor=#5B6670;strokeWidth=1;endSize=10;" parent="1" edge="1">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="1282" y="2476" as="sourcePoint"/>
+<mxPoint x="1192" y="2476" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="legenda_pe_txt_0" value="zero ou muitos (lado da filha)" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#1F2933;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+<mxGeometry x="1296" y="2465" width="560" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="legenda_pe_1" value="" style="endArrow=ERoneToMany;endFill=0;startArrow=none;html=1;strokeColor=#5B6670;strokeWidth=1;endSize=10;" parent="1" edge="1">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="1282" y="2504" as="sourcePoint"/>
+<mxPoint x="1192" y="2504" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="legenda_pe_txt_1" value="um ou muitos (lado da filha)" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#1F2933;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+<mxGeometry x="1296" y="2493" width="560" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="legenda_pe_2" value="" style="endArrow=ERzeroToOne;endFill=0;startArrow=none;html=1;strokeColor=#5B6670;strokeWidth=1;endSize=10;" parent="1" edge="1">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="1282" y="2532" as="sourcePoint"/>
+<mxPoint x="1192" y="2532" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="legenda_pe_txt_2" value="zero ou um (FK opcional, ou FK única)" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#1F2933;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+<mxGeometry x="1296" y="2521" width="560" height="22" as="geometry"/>
+</mxCell>
+<mxCell id="legenda_pe_3" value="" style="endArrow=ERmandOne;endFill=0;startArrow=none;html=1;strokeColor=#5B6670;strokeWidth=1;endSize=10;" parent="1" edge="1">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="1282" y="2560" as="sourcePoint"/>
+<mxPoint x="1192" y="2560" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="legenda_pe_txt_3" value="exatamente um (FK obrigatória; do lado do lancamento: todo bruto tem um)" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#1F2933;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+<mxGeometry x="1296" y="2549" width="560" height="22" as="geometry"/>
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>
