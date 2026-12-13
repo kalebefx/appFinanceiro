@@ -26,6 +26,7 @@ Finanças pessoais com um agente de IA, feito em dupla (Kalebe e um amigo), para
 | [Requisitos](requisitos.md) | O que a V01 faz (RF) e com que qualidade (RNF), e a "Prioridade da V01" |
 | [Regras de negócio](regras-de-negocio.md) | Como cada requisito se comporta (RN01–RN28), com exemplos e casos difíceis |
 | [Design doc da V01](superpowers/specs/2026-12-12-v01-design.md) | Como a V01 funciona por inteiro: peças, telas, conta da sobra, IA, arquitetura e riscos |
+| [Planos de implementação](superpowers/plans/) | O plano de cada sprint: tarefas, interfaces e os testes de cada RN |
 | [Modelo de dados](diagramas/modelo-de-dados.md) | As 27 tabelas, colunas, ligações e o diagrama |
 | [Diagramas](diagramas/README.md) | Modelo de dados, revisão diária, chat lançando um gasto e camadas do servidor, em draw.io |
 | [Contrato da API](api.md) | Rotas `/api/v1`, formato de erro, chave do comando e as ferramentas da IA |

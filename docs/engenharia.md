@@ -129,7 +129,7 @@ Como usar:
 - Documento de entrada: `docs/documentacao-inicial.md`, com o resumo do projeto e a lista de todos os documentos (como no Orion).
 - **Saída:** `CLAUDE.md`, `docs/documentacao-inicial.md` e `.claude/skills/`.
 
-### 16. Plano de implementação (superpowers: writing-plans)
+### 16. Plano de implementação (superpowers: writing-plans) ✔️ (13/12/2026)
 - Um plano por sprint, com tarefas pequenas, cada uma com o teste dela.
 - **Saída:** `docs/superpowers/plans/`.
 - **Pronto quando:** aprovado. Depois disso começa o código.
@@ -155,7 +155,7 @@ Como usar:
 | 13 | Processo | Aprovada por Kalebe em 13/12/2026; falta o "ok" do amigo |
 | 14 | Cronograma | Aprovada por Kalebe em 13/12/2026; falta o "ok" do amigo |
 | 15 | CLAUDE.md e skill do projeto | ✔️ (13/12/2026) |
-| 16 | Plano de implementação | — |
+| 16 | Plano de implementação | ✔️ 13/12/2026 (plano da S01; os da S02 e S03 saem nos Plannings) |
 
 ---
 
@@ -174,7 +174,8 @@ Como usar:
 - Etapa 13 (processo) aprovada por Kalebe em 13/12/2026: `docs/processo.md` (5 blocos: ritmo da dupla, DoR e DoD, Git e GitHub, ambientes, CI e testes, caderno de aprendizados) e `docs/aprendizados/README.md`. **Falta o "ok" do amigo**, que lê o documento inteiro; depois disso ganha ✔️.
 - Etapa 14 (cronograma) aprovada por Kalebe em 13/12/2026: `docs/cronograma.md`. **Meta da V01: 31/12/2026**, só com o Essencial, em 3 sprints (S01 14–20/12, S02 21–27/12, S03 28–31/12); o Importante fica para janeiro. **Falta o "ok" do amigo.**
 - **Etapa 15 fechada em 13/12/2026:** a skill `.claude/skills/appfinanceiro-dev/` (como o código é feito, do card ao PR, no lugar de uma skill de mentor), o `CLAUDE.md` completo e o documento de entrada `docs/documentacao-inicial.md`. O appFinanceiro entrou no painel Constância (id `appfinanceiro`, 0/3 sprints).
-- **Próxima: etapa 16 (plano de implementação)**, com o superpowers:writing-plans. Para a S01 começar em 14/12, ela precisa fechar até lá.
+- **Etapa 16 fechada (plano de implementação).** Bloco 1 aprovado em 13/12/2026: um plano por sprint, escrito no começo dela (o da S02 no Planning de 21/12, o da S03 no de 28/12); a S01 começa pelo mais arriscado (o `core` e a máquina da Oracle, que Kalebe cria na segunda); uma tarefa do plano = um card = um PR; execução na própria sessão, com `/code-review` em cada card e um revisor separado no fim da sprint. Plano da S01 aprovado em 13/12/2026: `docs/superpowers/plans/2026-12-13-s01-esqueleto-e-sobra.md` (12 tarefas; a 0 é a conta da Oracle, com Kalebe).
+- **Engenharia concluída. Próximo: S01 (14/12 → 20/12)**, começando pela tarefa 0 (Oracle, Kalebe) e pela tarefa 1 (repositório e CI). Falta o "ok" do amigo nas etapas 13 e 14.
 - **Lembretes com data:** em 27/12/2026, conferir se o acesso à Pluggy continua depois do trial do Dashboard. Antes da sprint do cartão, testar com um cartão com uso.
 - Histórico das decisões e dos motivos: `docs/alinhamento.md`.
 

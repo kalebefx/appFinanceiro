@@ -21,9 +21,8 @@ Cada pessoa tem o próprio servidor (Oracle Always Free), com o próprio Meu Plu
 
 ## Estado atual
 
-- **Engenharia:** etapas 1 a 12 fechadas; 13 e 14 aprovadas por Kalebe, faltando o "ok" do amigo; 15 fechada; 16 (plano de implementação) é a próxima. A tabela de status e o "Onde paramos" ficam **só** em `docs/engenharia.md`.
-- **Sprint atual:** S00 (etapas 15 e 16), e a S01 começa em 14/12. **Meta da V01: 31/12/2026**, só com o Essencial. Sprints e cortes ficam **só** em `docs/cronograma.md`.
-- **Nada de código do produto antes da etapa 16** (plano aprovado). Trabalho de marca no protótipo está liberado.
+- **Engenharia:** etapas 1 a 12, 15 e 16 fechadas; 13 e 14 aprovadas por Kalebe, faltando o "ok" do amigo. O plano da sprint atual fica em `docs/superpowers/plans/`. A tabela de status e o "Onde paramos" ficam **só** em `docs/engenharia.md`.
+- **Sprint atual:** S01 (14/12 → 20/12), pelo plano `docs/superpowers/plans/2026-12-13-s01-esqueleto-e-sobra.md`. **Meta da V01: 31/12/2026**, só com o Essencial. Sprints e cortes ficam **só** em `docs/cronograma.md`.
 - Em paralelo: identidade da marca (nome, logo, cores, voz), a partir de `docs/referencias/brief-marca.md`. O registro final vai para `docs/marca.md`.
 
 ## Documentos
@@ -39,6 +38,7 @@ Lista completa, com o "para quê" de cada um, em [`docs/documentacao-inicial.md`
 | `docs/requisitos.md` | RF e RNF da V01 (**[K]** = Kalebe pediu, **[P]** = proposta) e a "Prioridade da V01" |
 | `docs/regras-de-negocio.md` | RN01–RN28, com exemplos e casos difíceis |
 | `docs/superpowers/specs/2026-12-12-v01-design.md` | Design doc da V01 (arquitetura na seção 5.7) |
+| `docs/superpowers/plans/` | Plano de implementação de cada sprint (etapa 16) |
 | `docs/diagramas/` | Modelo de dados (`modelo-de-dados.md`) e os diagramas em draw.io (`.drawio` + `.png`); o `README.md` da pasta tem os links para abrir e editar no draw.io |
 | `docs/api.md` e `docs/postman/` | Contrato da API, ferramentas da IA e a coleção do Postman |
 | `docs/seguranca-e-operacao.md` | Segurança, backup, operação e a lista única de avisos de falha |
