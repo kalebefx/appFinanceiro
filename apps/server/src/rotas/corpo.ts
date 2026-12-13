@@ -14,3 +14,21 @@ export async function lerCorpo<T>(c: Context, esquema: z.ZodType<T>): Promise<T>
   if (!lido.success) throw erroDeValidacao(lido.error);
   return lido.data;
 }
+
+/** A `Chave-Comando` de quem muda dado (docs/api.md, bloco 1, item 4). Sem ela, nada muda. */
+export function lerChave(c: Context): string {
+  const chave = c.req.header('Chave-Comando');
+  if (!chave) {
+    throw new ErroApi('VALIDACAO', 'Faltou a chave do comando.', { 'Chave-Comando': 'obrigatória' });
+  }
+  return chave;
+}
+
+/** O id do caminho. Um id que não é número inteiro positivo não existe. */
+export function lerId(c: Context, nome: string): number {
+  const id = Number(c.req.param(nome));
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new ErroApi('NAO_ENCONTRADO', 'Não achei esse item.');
+  }
+  return id;
+}
