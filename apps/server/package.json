@@ -10,6 +10,7 @@
     "senha": "tsx src/cli/definir-senha.ts"
   },
   "dependencies": {
+    "@appfinanceiro/core": "workspace:*",
     "@hono/node-server": "2.1.11",
     "@node-rs/argon2": "2.2.2",
     "better-sqlite3": "13.2.0",
