@@ -1,0 +1,4377 @@
+{
+  "info": {
+    "name": "appFinanceiro · API V01",
+    "description": "Gerada de docs/api.md. Rode primeiro 'POST /sessao' (o cookie fica no Postman). Só dados de mentira.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Uma chave nova por requisição: a mesma chave duas vezes não repete o comando (bloco 1, item 4).",
+          "pm.variables.set('chaveComando', pm.variables.replaceIn('{{$guid}}'));"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Bloco 2 · Login e sessão",
+      "item": [
+        {
+          "name": "POST /sessao",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessao"
+              ]
+            },
+            "description": "Entrar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"senha\": \"{{senha}}\",\n  \"aparelho\": \"Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /sessao",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessao"
+              ]
+            },
+            "description": "O app saber se está logado"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /sessao",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessao"
+              ]
+            },
+            "description": "Sair (Mais)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT /senha",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/senha",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "senha"
+              ]
+            },
+            "description": "Trocar senha (Mais)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"senha_atual\": \"{{senha}}\",\n  \"senha_nova\": \"troque-por-uma-senha-forte\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT /sessao/push",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessao/push",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessao",
+                "push"
+              ]
+            },
+            "description": "Guardar a assinatura de notificação deste aparelho",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assinatura\": {\n    \"endpoint\": \"https://exemplo.invalid/push\",\n    \"keys\": {\n      \"p256dh\": \"x\",\n      \"auth\": \"y\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bloco 3 · Meses, \"cabe?\" e Guardado",
+      "item": [
+        {
+          "name": "GET /meses",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/meses?de=&ate=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "meses"
+              ],
+              "query": [
+                {
+                  "key": "de",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ate",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Os blocos do \"Seu ano\" (padrão: mês atual + 11)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /meses/{mes}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/meses/2027-01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "meses",
+                "2027-01"
+              ]
+            },
+            "description": "O mês em detalhe: cada linha prevista ou real"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /cabe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cabe",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cabe"
+              ]
+            },
+            "description": "Responder \"cabe?\" sem gravar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numero_parcelas\": 3,\n  \"valor_parcela_centavos\": 30000,\n  \"mes\": \"2027-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /guardado",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/guardado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "guardado"
+              ]
+            },
+            "description": "Quanto há guardado"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT /guardado-inicial",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/guardado-inicial",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "guardado-inicial"
+              ]
+            },
+            "description": "Definir o valor inicial (Seu começo, Mais)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor_centavos\": 50000,\n  \"mes_inicio\": \"2026-12\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /reservas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reservas"
+              ]
+            },
+            "description": "Cobrir um mês ou um desejo com o Guardado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mes\": \"2027-02\",\n  \"valor_centavos\": 20000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /reservas/{id}",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reservas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reservas",
+                "1"
+              ]
+            },
+            "description": "Tirar a reserva"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /ajustes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ajustes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ajustes"
+              ]
+            },
+            "description": "Dia a dia e folga em vigor"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT /ajustes",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ajustes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ajustes"
+              ]
+            },
+            "description": "Mudar dia a dia ou folga (vale do mês atual em diante)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dia_a_dia_centavos\": 100000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bloco 4 · Lançamentos",
+      "item": [
+        {
+          "name": "GET /lancamentos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/lancamentos?mes=&categoria_id=&conferido=&origem=&busca=&cursor=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "lancamentos"
+              ],
+              "query": [
+                {
+                  "key": "mes",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "categoria_id",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "conferido",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "origem",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "busca",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Tela Lançamentos e consultas da IA"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /lancamentos/somas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/lancamentos/somas?de=&ate=&agrupar=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "lancamentos",
+                "somas"
+              ],
+              "query": [
+                {
+                  "key": "de",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ate",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "agrupar",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Somar por categoria ou por mês"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /lancamentos/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/lancamentos/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "lancamentos",
+                "1"
+              ]
+            },
+            "description": "Um lançamento, com o bruto do banco quando houver"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /lancamentos",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/lancamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "lancamentos"
+              ]
+            },
+            "description": "Lançar à mão (tela)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sentido\": \"sai\",\n  \"valor_centavos\": 4000,\n  \"data\": \"2026-12-12\",\n  \"descricao\": \"Lanche\",\n  \"categoria_id\": 1,\n  \"forma_pagamento\": \"pix\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /lancamentos/{id}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/lancamentos/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "lancamentos",
+                "1"
+              ]
+            },
+            "description": "Corrigir categoria, descrição ou ligação; valor e data só se não veio do banco",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoria_id\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /lancamentos/{id}/conferir",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/lancamentos/1/conferir",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "lancamentos",
+                "1",
+                "conferir"
+              ]
+            },
+            "description": "Marcar como conferido"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /lancamentos/{id}/juntar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/lancamentos/1/juntar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "lancamentos",
+                "1",
+                "juntar"
+              ]
+            },
+            "description": "Juntar dois que são o mesmo",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"com_id\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /lancamentos/{id}",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/lancamentos/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "lancamentos",
+                "1"
+              ]
+            },
+            "description": "Tirar da conta"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /baixas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/baixas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "baixas"
+              ]
+            },
+            "description": "Dar baixa à mão: \"recebi\", \"paguei por fora\", parcela recebida ou paga",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"valor_a_receber\",\n  \"id\": 1,\n  \"numero_parcela\": 1,\n  \"valor_centavos\": 15000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bloco 5 · Cadastros · entradas",
+      "item": [
+        {
+          "name": "GET /entradas · entradas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/entradas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "entradas"
+              ]
+            },
+            "description": "Listar (sem os excluídos)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /entradas/{id} · entradas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/entradas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "entradas",
+                "1"
+              ]
+            },
+            "description": "Um item"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /entradas · entradas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/entradas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "entradas"
+              ]
+            },
+            "description": "Cadastrar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Salário\",\n  \"tipo\": \"salario\",\n  \"valor_centavos\": 300000,\n  \"certeza\": \"certa\",\n  \"recorrente\": 1,\n  \"dia_inicio\": 1,\n  \"dia_fim\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /entradas/{id} · entradas",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/entradas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "entradas",
+                "1"
+              ]
+            },
+            "description": "Editar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Salário (editado)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /entradas/{id} · entradas",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/entradas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "entradas",
+                "1"
+              ]
+            },
+            "description": "Excluir: com lançamento ligado, ganha `excluido_em`; sem, é apagado"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bloco 5 · Cadastros · contas-fixas",
+      "item": [
+        {
+          "name": "GET /contas-fixas · contas-fixas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas-fixas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "contas-fixas"
+              ]
+            },
+            "description": "Listar (sem os excluídos)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /contas-fixas/{id} · contas-fixas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas-fixas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "contas-fixas",
+                "1"
+              ]
+            },
+            "description": "Um item"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /contas-fixas · contas-fixas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas-fixas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "contas-fixas"
+              ]
+            },
+            "description": "Cadastrar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Aluguel\",\n  \"tipo\": \"moradia\",\n  \"valor_centavos\": 120000,\n  \"valor_varia\": 0,\n  \"dia_vencimento\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /contas-fixas/{id} · contas-fixas",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas-fixas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "contas-fixas",
+                "1"
+              ]
+            },
+            "description": "Editar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Aluguel (editado)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /contas-fixas/{id} · contas-fixas",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas-fixas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "contas-fixas",
+                "1"
+              ]
+            },
+            "description": "Excluir: com lançamento ligado, ganha `excluido_em`; sem, é apagado"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bloco 5 · Cadastros · cartoes",
+      "item": [
+        {
+          "name": "GET /cartoes · cartoes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cartoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cartoes"
+              ]
+            },
+            "description": "Listar (sem os excluídos)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /cartoes/{id} · cartoes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cartoes/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cartoes",
+                "1"
+              ]
+            },
+            "description": "Um item"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /cartoes · cartoes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cartoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cartoes"
+              ]
+            },
+            "description": "Cadastrar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"apelido\": \"Nubank\",\n  \"dia_fechamento\": 25,\n  \"dia_vencimento\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /cartoes/{id} · cartoes",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cartoes/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cartoes",
+                "1"
+              ]
+            },
+            "description": "Editar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"apelido\": \"Nubank (editado)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /cartoes/{id} · cartoes",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cartoes/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cartoes",
+                "1"
+              ]
+            },
+            "description": "Excluir: com lançamento ligado, ganha `excluido_em`; sem, é apagado"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bloco 5 · Cadastros · compras-parceladas",
+      "item": [
+        {
+          "name": "GET /compras-parceladas · compras-parceladas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/compras-parceladas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "compras-parceladas"
+              ]
+            },
+            "description": "Listar (sem os excluídos)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /compras-parceladas/{id} · compras-parceladas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/compras-parceladas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "compras-parceladas",
+                "1"
+              ]
+            },
+            "description": "Um item"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /compras-parceladas · compras-parceladas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/compras-parceladas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "compras-parceladas"
+              ]
+            },
+            "description": "Cadastrar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descricao\": \"Fone\",\n  \"cartao_id\": 1,\n  \"categoria_id\": 1,\n  \"numero_parcelas\": 3,\n  \"valor_parcela_centavos\": 3333,\n  \"primeira_parcela_centavos\": 3334,\n  \"primeiro_mes\": \"2027-02\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /compras-parceladas/{id} · compras-parceladas",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/compras-parceladas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "compras-parceladas",
+                "1"
+              ]
+            },
+            "description": "Editar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descricao\": \"Fone (editado)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /compras-parceladas/{id} · compras-parceladas",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/compras-parceladas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "compras-parceladas",
+                "1"
+              ]
+            },
+            "description": "Excluir: com lançamento ligado, ganha `excluido_em`; sem, é apagado"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bloco 5 · Cadastros · contas-futuras",
+      "item": [
+        {
+          "name": "GET /contas-futuras · contas-futuras",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas-futuras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "contas-futuras"
+              ]
+            },
+            "description": "Listar (sem os excluídos)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /contas-futuras/{id} · contas-futuras",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas-futuras/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "contas-futuras",
+                "1"
+              ]
+            },
+            "description": "Um item"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /contas-futuras · contas-futuras",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas-futuras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "contas-futuras"
+              ]
+            },
+            "description": "Cadastrar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descricao\": \"IPVA\",\n  \"valor_centavos\": 90000,\n  \"vencimento\": \"2027-03-15\",\n  \"categoria_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /contas-futuras/{id} · contas-futuras",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas-futuras/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "contas-futuras",
+                "1"
+              ]
+            },
+            "description": "Editar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descricao\": \"IPVA (editado)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /contas-futuras/{id} · contas-futuras",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas-futuras/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "contas-futuras",
+                "1"
+              ]
+            },
+            "description": "Excluir: com lançamento ligado, ganha `excluido_em`; sem, é apagado"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bloco 5 · Cadastros · dividas",
+      "item": [
+        {
+          "name": "GET /dividas · dividas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dividas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dividas"
+              ]
+            },
+            "description": "Listar (sem os excluídos)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /dividas/{id} · dividas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dividas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dividas",
+                "1"
+              ]
+            },
+            "description": "Um item"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /dividas · dividas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dividas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dividas"
+              ]
+            },
+            "description": "Cadastrar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pessoa\": \"Banco X\",\n  \"descricao\": \"Empréstimo\",\n  \"motivo\": \"Conserto do carro\",\n  \"total_centavos\": 100000,\n  \"numero_parcelas\": 4,\n  \"valor_parcela_centavos\": 25000,\n  \"primeira_parcela_centavos\": 25000,\n  \"primeiro_mes\": \"2027-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /dividas/{id} · dividas",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dividas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dividas",
+                "1"
+              ]
+            },
+            "description": "Editar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pessoa\": \"Banco X (editado)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /dividas/{id} · dividas",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dividas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dividas",
+                "1"
+              ]
+            },
+            "description": "Excluir: com lançamento ligado, ganha `excluido_em`; sem, é apagado"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bloco 5 · Cadastros · valores-a-receber",
+      "item": [
+        {
+          "name": "GET /valores-a-receber · valores-a-receber",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/valores-a-receber",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "valores-a-receber"
+              ]
+            },
+            "description": "Listar (sem os excluídos)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /valores-a-receber/{id} · valores-a-receber",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/valores-a-receber/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "valores-a-receber",
+                "1"
+              ]
+            },
+            "description": "Um item"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /valores-a-receber · valores-a-receber",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/valores-a-receber",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "valores-a-receber"
+              ]
+            },
+            "description": "Cadastrar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pessoa\": \"João\",\n  \"descricao\": \"Empréstimo\",\n  \"motivo\": \"Ajudei no aluguel\",\n  \"total_centavos\": 60000,\n  \"numero_parcelas\": 3,\n  \"valor_parcela_centavos\": 20000,\n  \"primeira_parcela_centavos\": 20000,\n  \"primeiro_mes\": \"2027-01\",\n  \"conta_como_certo\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /valores-a-receber/{id} · valores-a-receber",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/valores-a-receber/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "valores-a-receber",
+                "1"
+              ]
+            },
+            "description": "Editar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pessoa\": \"João (editado)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /valores-a-receber/{id} · valores-a-receber",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/valores-a-receber/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "valores-a-receber",
+                "1"
+              ]
+            },
+            "description": "Excluir: com lançamento ligado, ganha `excluido_em`; sem, é apagado"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bloco 5 · Cadastros · desejos",
+      "item": [
+        {
+          "name": "GET /desejos · desejos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/desejos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "desejos"
+              ]
+            },
+            "description": "Listar (sem os excluídos)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /desejos/{id} · desejos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/desejos/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "desejos",
+                "1"
+              ]
+            },
+            "description": "Um item"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /desejos · desejos",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/desejos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "desejos"
+              ]
+            },
+            "description": "Cadastrar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descricao\": \"Tênis\",\n  \"numero_parcelas\": 1,\n  \"valor_parcela_centavos\": 30000,\n  \"primeira_parcela_centavos\": 30000,\n  \"mes\": \"2027-03\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /desejos/{id} · desejos",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/desejos/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "desejos",
+                "1"
+              ]
+            },
+            "description": "Editar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descricao\": \"Tênis (editado)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /desejos/{id} · desejos",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/desejos/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "desejos",
+                "1"
+              ]
+            },
+            "description": "Excluir: com lançamento ligado, ganha `excluido_em`; sem, é apagado"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bloco 5 · Cadastros · categorias",
+      "item": [
+        {
+          "name": "GET /categorias · categorias",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categorias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categorias"
+              ]
+            },
+            "description": "Listar (sem os excluídos)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /categorias/{id} · categorias",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categorias/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categorias",
+                "1"
+              ]
+            },
+            "description": "Um item"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /categorias · categorias",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categorias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categorias"
+              ]
+            },
+            "description": "Cadastrar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Pets\",\n  \"tipo\": \"gasto\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /categorias/{id} · categorias",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categorias/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categorias",
+                "1"
+              ]
+            },
+            "description": "Editar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Pets (editado)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /categorias/{id} · categorias",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categorias/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categorias",
+                "1"
+              ]
+            },
+            "description": "Excluir: com lançamento ligado, ganha `excluido_em`; sem, é apagado"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bloco 5 · Cadastros · rotas próprias",
+      "item": [
+        {
+          "name": "POST /contas-fixas/{id}/pausar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas-fixas/1/pausar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "contas-fixas",
+                "1",
+                "pausar"
+              ]
+            },
+            "description": "Pausar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"desde_mes\": \"2027-03\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /contas-fixas/{id}/reativar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/contas-fixas/1/reativar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "contas-fixas",
+                "1",
+                "reativar"
+              ]
+            },
+            "description": "Reativar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"desde_mes\": \"2027-06\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /entradas/{id}/excecoes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/entradas/1/excecoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "entradas",
+                "1",
+                "excecoes"
+              ]
+            },
+            "description": "\"Não vai vir\" ou \"data nova\" neste mês",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mes\": \"2027-01\",\n  \"tipo\": \"data_nova\",\n  \"data_nova\": \"2027-01-15\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /entradas/{id}/excecoes/{excecao_id}",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/entradas/1/excecoes/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "entradas",
+                "1",
+                "excecoes",
+                "1"
+              ]
+            },
+            "description": "Tirar a exceção"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /cartoes/{id}/faturas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cartoes/1/faturas?mes=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cartoes",
+                "1",
+                "faturas"
+              ],
+              "query": [
+                {
+                  "key": "mes",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "A fatura prevista do cartão no mês"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /dividas/calcular",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dividas/calcular",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dividas",
+                "calcular"
+              ]
+            },
+            "description": "Ver parcela e juros antes de cadastrar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"total_centavos\": 100000,\n  \"numero_parcelas\": 4,\n  \"juros_mes_centesimos\": 200\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /desejos/{id}/onde-cabe",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/desejos/1/onde-cabe",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "desejos",
+                "1",
+                "onde-cabe"
+              ]
+            },
+            "description": "\"Mudar de mês\": em quais dos 12 meses cabe, e o motivo quando não cabe"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /desejos/{id}/comprar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/desejos/1/comprar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "desejos",
+                "1",
+                "comprar"
+              ]
+            },
+            "description": "Marcar como comprado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": \"2027-03-10\",\n  \"forma_pagamento\": \"pix\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /desejos/{id}/desistir",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/desejos/1/desistir",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "desejos",
+                "1",
+                "desistir"
+              ]
+            },
+            "description": "Desistir, sem bronca"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bloco 6 · Banco, Seu começo e revisão do dia",
+      "item": [
+        {
+          "name": "GET /banco",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/banco",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "banco"
+              ]
+            },
+            "description": "Conexões, contas, última e próxima atualização, autorização"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /banco/conexoes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/banco/conexoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "banco",
+                "conexoes"
+              ]
+            },
+            "description": "Ligar um banco do Meu Pluggy",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"item_id_pluggy\": \"item-de-mentira\",\n  \"data_inicio\": \"2026-12-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /banco/conexoes/{id}",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/banco/conexoes/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "banco",
+                "conexoes",
+                "1"
+              ]
+            },
+            "description": "Desligar um banco (os lançamentos ficam)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /banco/atualizar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/banco/atualizar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "banco",
+                "atualizar"
+              ]
+            },
+            "description": "\"Atualizar agora\""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /banco/conexoes/{id}/renovar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/banco/conexoes/1/renovar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "banco",
+                "conexoes",
+                "1",
+                "renovar"
+              ]
+            },
+            "description": "Endereço para renovar a autorização no Meu Pluggy"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /estado",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "estado"
+              ]
+            },
+            "description": "O que o app checa ao abrir"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /comeco/sugestoes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/comeco/sugestoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "comeco",
+                "sugestoes"
+              ]
+            },
+            "description": "Seu começo: o que o histórico do banco sugere"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /comeco/confirmar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/comeco/confirmar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "comeco",
+                "confirmar"
+              ]
+            },
+            "description": "Confirmar os itens escolhidos, de uma vez",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itens\": [\n    {\n      \"tipo\": \"entrada\",\n      \"dados\": {\n        \"nome\": \"Salário\",\n        \"valor_centavos\": 300000\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /revisao",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/revisao?dia=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "revisao"
+              ],
+              "query": [
+                {
+                  "key": "dia",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "A revisão do dia"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /perguntas/{id}/responder",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/perguntas/1/responder",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "perguntas",
+                "1",
+                "responder"
+              ]
+            },
+            "description": "Tocar num botão da revisão",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resposta\": \"Comida\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /revisao/tudo-certo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/revisao/tudo-certo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "revisao",
+                "tudo-certo"
+              ]
+            },
+            "description": "\"Está tudo certo\": confere o que a revisão mostrou",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dia\": \"2026-12-12\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bloco 7 · Chat e ferramentas da IA",
+      "item": [
+        {
+          "name": "GET /mensagens",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/mensagens?antes=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "mensagens"
+              ],
+              "query": [
+                {
+                  "key": "antes",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Histórico do chat, do mais novo para o mais velho"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /mensagens",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/mensagens",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "mensagens"
+              ]
+            },
+            "description": "Mandar uma mensagem para a IA",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"texto\": \"gastei 40 no lanche\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bloco 8 · Desfazer e operação",
+      "item": [
+        {
+          "name": "POST /operacoes/{id}/desfazer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/operacoes/1/desfazer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "operacoes",
+                "1",
+                "desfazer"
+              ]
+            },
+            "description": "Desfazer"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /operacoes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/operacoes?quem=&dia=&cursor=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "operacoes"
+              ],
+              "query": [
+                {
+                  "key": "quem",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "dia",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "O que foi feito, e por quem"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /configuracao",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/configuracao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "configuracao"
+              ]
+            },
+            "description": "Horário da revisão e tema (Mais)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /configuracao",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/configuracao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "configuracao"
+              ]
+            },
+            "description": "Mudar horário ou tema",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"horario_notificacao\": \"08:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /uso-ia",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/uso-ia?mes=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "uso-ia"
+              ],
+              "query": [
+                {
+                  "key": "mes",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Uso da IA no mês (Mais)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /backups",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/backups",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "backups"
+              ]
+            },
+            "description": "Última cópia de segurança e as disponíveis"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /backups/restaurar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/backups/restaurar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "backups",
+                "restaurar"
+              ]
+            },
+            "description": "Restaurar uma cópia",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"arquivo\": \"backup-2026-12-12.db.enc\",\n  \"senha\": \"{{senha}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

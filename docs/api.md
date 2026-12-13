@@ -1,0 +1,208 @@
+# Contrato da API e ferramentas da IA (V01)
+
+Etapa 10 do `docs/engenharia.md`. Começou em 12/12/2026. Servidor: Node + Hono, validação com Zod (`docs/tech-stack.md`). Os nomes de tabela e coluna são os do `docs/diagramas/modelo-de-dados.md`. A coleção do Postman com todas as rotas fica em `docs/postman/`.
+
+O bloco 1 foi aprovado por Kalebe. Os blocos 2 a 8 foram escritos de uma vez, a pedido dele ("aprovo e faz tudo de uma vez"), e estão **aguardando a leitura dele**.
+
+**Como ler as tabelas:** "Muda dado" = leva o cabeçalho `Chave-Comando` e devolve `operacao_id` (bloco 1, item 4). Toda rota, menos o login, exige sessão; sem ela, `401 NAO_AUTENTICADO`. Todo corpo é validado com Zod; dado errado dá `400 VALIDACAO`. Esses dois erros não se repetem nas tabelas.
+
+## Bloco 1 · Combinados para toda a API (aprovado em 12/12/2026)
+
+1. **Estilo:** JSON, tudo debaixo de `/api/v1/`. Recursos no plural (`/api/v1/contas-fixas`); ação que não é criar, ler, editar ou excluir ganha caminho próprio (`POST /api/v1/cabe`). Dinheiro e datas como no modelo de dados: centavos inteiros, `AAAA-MM-DD` e `AAAA-MM`.
+   *Por quê:* o `/v1` deixa mudar a API sem quebrar o app já instalado (RNF09); o formato igual ao do banco evita conversão no meio do caminho.
+2. **Login:** a senha vira um cookie de sessão que o JavaScript da página não lê (`HttpOnly`, `Secure`, `SameSite=Strict`). O servidor guarda só o hash do token, na tabela `sessao`. Depois de 5 senhas erradas seguidas, o login fica bloqueado por 15 minutos.
+   *Por quê:* um bug na página não consegue roubar o cookie, e o bloqueio impede alguém de testar senha atrás de senha no servidor, que fica aberto na internet (RNF13).
+3. **Um formato só de erro:** `{ "erro": { "codigo": "VALIDACAO", "mensagem": "O valor precisa ser maior que zero.", "campos": { "valor_centavos": "maior que zero" } } }`. Códigos fixos: `NAO_AUTENTICADO` 401, `VALIDACAO` 400, `NAO_ENCONTRADO` 404, `CONFLITO` 409 (Desfazer que não dá mais, item já excluído), `BLOQUEADO` 429, `BANCO_FORA` 502, `ERRO_INTERNO` 500. A `mensagem` já vem escrita para a pessoa.
+   *Por quê:* tela, chat e ferramentas da IA tratam o erro do mesmo jeito, e nada falha calado; a IA lê o `codigo` e explica, sem inventar.
+4. **Chave do comando e Desfazer:** toda chamada que muda dado leva o cabeçalho `Chave-Comando` com um código único criado pelo app. A mesma chave duas vezes devolve a resposta da primeira e não repete nada. Toda resposta de mudança traz `operacao_id`, que é o que o Desfazer usa.
+   *Por quê:* dois toques, internet ruim ou a IA repetindo a chamada não lançam o gasto em dobro (RN28). A chave fica em `operacao.chave_comando`, que não aceita repetido.
+
+## Bloco 2 · Login e sessão (aguardando leitura)
+
+| Rota | Para quê | Corpo → resposta | Erros | Atende |
+| --- | --- | --- | --- | --- |
+| `POST /api/v1/sessao` | Entrar | `{ senha, aparelho }` → `204` + cookie | `NAO_AUTENTICADO` (senha errada), `BLOQUEADO` | RNF13 |
+| `GET /api/v1/sessao` | O app saber se está logado | → `{ aparelho, expira_em }` | — | RNF13 |
+| `DELETE /api/v1/sessao` | Sair (Mais) | → `204` | — | RNF13 |
+| `PUT /api/v1/senha` | Trocar senha (Mais) | `{ senha_atual, senha_nova }` → `204`; fecha as outras sessões | `NAO_AUTENTICADO` (senha atual errada) | RNF13 |
+| `PUT /api/v1/sessao/push` | Guardar a assinatura de notificação deste aparelho | `{ assinatura }` → `204` | — | RF27, RF46 |
+
+- **A primeira senha é criada na instalação**, por um comando no servidor, e não por uma rota da API.
+  *Por quê:* entre subir o servidor e abrir o app pela primeira vez, qualquer pessoa na internet poderia criar a senha antes do dono.
+- **A sessão dura 90 dias** e é renovada a cada uso; ao trocar a senha, as outras sessões caem.
+  *Por quê:* o RNF13 pede sessão que fica aberta no celular; trocar a senha é o que a pessoa faz quando acha que alguém entrou.
+
+## Bloco 3 · Meses, "cabe?" e Guardado (aguardando leitura)
+
+Tudo aqui é resultado da mesma função pura de `packages/core` (seção 5.7 do design). As rotas de leitura não gravam nada.
+
+| Rota | Para quê | Corpo → resposta | Erros | Atende |
+| --- | --- | --- | --- | --- |
+| `GET /api/v1/meses?de=&ate=` | Os blocos do "Seu ano" (padrão: mês atual + 11) | → `[{ mes, entradas_certas_centavos, fixas_centavos, parcelas_centavos, futuras_centavos, dia_a_dia_centavos, desejos_centavos, buraco_anterior_centavos, livre_centavos, folga_centavos, situacao }]`, com `situacao` = `cabe`, `apertado` ou `negativo` | — | RF20, RF21, RF53, RN02–RN04, RN13, RN14 |
+| `GET /api/v1/meses/{mes}` | O mês em detalhe: cada linha prevista ou real | → `{ ...resumo, linhas: [{ tipo, descricao, previsto_centavos, real_centavos, estado, ligado_a }] }`, com `estado` = `previsto`, `real`, `atrasado`, `a_receber` ou `incerto` | `NAO_ENCONTRADO` | RF05, RF06, RF17, RN03, RN05, RN07 |
+| `POST /api/v1/cabe` | Responder "cabe?" sem gravar | `{ numero_parcelas, valor_parcela_centavos, primeira_parcela_centavos?, mes?, cartao_id?, desejo_id? }` → `{ resposta, mes_que_aperta, primeiro_mes_que_cabe, guardado_necessario_centavos, meses: [{ mes, livre_antes_centavos, livre_depois_centavos, situacao }] }`, com `resposta` = `cabe`, `apertado`, `cabe_com_guardado` ou `nao_cabe` | — | RF22, RF23, RF29, RN13–RN16 |
+| `GET /api/v1/guardado` | Quanto há guardado | → `{ valor_centavos, inicial_centavos, mes_inicio, reservas: [...], diferenca_saldo_centavos }` | — | RN17 |
+| `PUT /api/v1/guardado-inicial` | Definir o valor inicial (Seu começo, Mais) | `{ valor_centavos, mes_inicio }` → muda dado | — | RF64, RN17 |
+| `POST /api/v1/reservas` | Cobrir um mês ou um desejo com o Guardado | `{ mes, valor_centavos, desejo_id? }` → muda dado | `CONFLITO` (Guardado não cobre) | RF47, RN16, RN18 |
+| `DELETE /api/v1/reservas/{id}` | Tirar a reserva | → muda dado | `NAO_ENCONTRADO` | RN18 |
+| `GET /api/v1/ajustes` | Dia a dia e folga em vigor | → `{ desde_mes, dia_a_dia_centavos, folga_pct_centesimos, folga_minima_centavos, sugestao_dia_a_dia_centavos }` | — | RF63, RN13 |
+| `PUT /api/v1/ajustes` | Mudar dia a dia ou folga (vale do mês atual em diante) | `{ dia_a_dia_centavos?, folga_pct_centesimos?, folga_minima_centavos? }` → muda dado | — | RF63, RN04, RN13 |
+
+- **O servidor sempre calcula; o app nunca manda número calculado.** O `mes_caixa`, a sobra e a resposta do "cabe?" saem só do servidor.
+  *Por quê:* se o app mandasse a conta pronta, um app velho ou com bug gravaria número errado; e a tela, o chat e a IA dariam números diferentes (RN02).
+- **O "Mudar de mês" do desejo usa o `POST /api/v1/cabe` uma vez para cada um dos 12 meses**, pelo `GET /api/v1/desejos/{id}/onde-cabe` (bloco 5).
+  *Por quê:* uma conta só, igual em todo lugar.
+
+## Bloco 4 · Lançamentos (aguardando leitura)
+
+| Rota | Para quê | Corpo → resposta | Erros | Atende |
+| --- | --- | --- | --- | --- |
+| `GET /api/v1/lancamentos?mes=&categoria_id=&conferido=&origem=&busca=&cursor=` | Tela Lançamentos e consultas da IA | → `{ itens: [...], proximo_cursor }` (50 por página) | — | RF10, RF21 |
+| `GET /api/v1/lancamentos/somas?de=&ate=&agrupar=` | Somar por categoria ou por mês | → `[{ grupo, total_centavos, quantidade }]`, com `agrupar` = `categoria` ou `mes` | — | RNF03 |
+| `GET /api/v1/lancamentos/{id}` | Um lançamento, com o bruto do banco quando houver | → lançamento + `bruto` | `NAO_ENCONTRADO` | RF11 |
+| `POST /api/v1/lancamentos` | Lançar à mão (tela) | `{ sentido, valor_centavos, data, descricao, categoria_id, forma_pagamento, cartao_id? }` → muda dado + o lançamento com `mes_caixa` | — | RF10, RF11, RN01, RN08, RN27 |
+| `PATCH /api/v1/lancamentos/{id}` | Corrigir categoria, descrição ou ligação; valor e data só se não veio do banco | campos a mudar → muda dado | `NAO_ENCONTRADO`; valor ou data de lançamento do banco dá `VALIDACAO` | RF28, RN26 |
+| `POST /api/v1/lancamentos/{id}/conferir` | Marcar como conferido | → muda dado | `NAO_ENCONTRADO` | RN03 |
+| `POST /api/v1/lancamentos/{id}/juntar` | Juntar dois que são o mesmo | `{ com_id }` → muda dado | `NAO_ENCONTRADO`, `CONFLITO` | RF43, RN20, RN21 |
+| `DELETE /api/v1/lancamentos/{id}` | Tirar da conta | → muda dado | `NAO_ENCONTRADO` | RNF05 |
+| `POST /api/v1/baixas` | Dar baixa à mão: "recebi", "paguei por fora", parcela recebida ou paga | `{ tipo, id, mes?, numero_parcela?, valor_centavos?, lancamento_id? }` → muda dado | `NAO_ENCONTRADO`, `CONFLITO` (já tem baixa) | RF03, RF54, RN07, RN24 |
+
+- **Corrigir a categoria de um lançamento do banco ensina uma regra.** O `PATCH` marca `categoria_definida_por = pessoa` e cria ou atualiza a `regra_aprendida` pelo documento ou pela descrição.
+  *Por quê:* a correção da pessoa vira aprendizado (RF28) e nunca é desfeita pela Pluggy ou pela IA (RN26).
+- **Excluir depende da origem.** Lançamento do banco não é apagado: vira `estado = fora_da_conta`, `motivo_fora = pessoa`. Lançamento feito à mão é apagado de vez; o registro de operações guarda como ele era.
+  *Por quê:* o bruto do banco nunca some (busca seguinte o traria de volta), e o Desfazer precisa do "antes" (bloco 1 do modelo de dados, item 4).
+- **Uma rota só para toda baixa à mão.** O `tipo` diz o que está sendo baixado: `entrada`, `conta_fixa`, `conta_futura`, `compra_parcelada`, `divida` ou `valor_a_receber`. Com `lancamento_id`, liga um lançamento que já existe; sem ele, cria um lançamento à mão ligado.
+  *Por quê:* as seis baixas fazem a mesma coisa (ligar um lançamento a uma previsão); seis rotas iguais seriam seis lugares para errar.
+
+## Bloco 5 · Cadastros (aguardando leitura)
+
+Todos os cadastros seguem o mesmo padrão de cinco rotas. `{recurso}` é um de: `entradas`, `contas-fixas`, `cartoes`, `compras-parceladas`, `contas-futuras`, `dividas`, `valores-a-receber`, `desejos`, `categorias`. Os campos do corpo são as colunas da tabela correspondente no modelo de dados.
+
+| Rota | Para quê | Corpo → resposta | Erros |
+| --- | --- | --- | --- |
+| `GET /api/v1/{recurso}` | Listar (sem os excluídos) | → `[...]` | — |
+| `GET /api/v1/{recurso}/{id}` | Um item | → item | `NAO_ENCONTRADO` |
+| `POST /api/v1/{recurso}` | Cadastrar | colunas da tabela → muda dado + item | — |
+| `PATCH /api/v1/{recurso}/{id}` | Editar | campos a mudar → muda dado | `NAO_ENCONTRADO` |
+| `DELETE /api/v1/{recurso}/{id}` | Excluir: com lançamento ligado, ganha `excluido_em`; sem, é apagado | → muda dado | `NAO_ENCONTRADO` |
+
+Atende: RF01, RF02, RF07, RF08, RF14, RF15, RF16, RF18, RF19, RF22, RF52, RNF12.
+
+Rotas próprias:
+
+| Rota | Para quê | Corpo → resposta | Erros | Atende |
+| --- | --- | --- | --- | --- |
+| `POST /api/v1/contas-fixas/{id}/pausar` | Pausar | `{ desde_mes }` → muda dado | `CONFLITO` (já pausada) | RF68, RN24 |
+| `POST /api/v1/contas-fixas/{id}/reativar` | Reativar | `{ desde_mes }` → muda dado | `CONFLITO` (já ativa) | RF68, RN24 |
+| `POST /api/v1/entradas/{id}/excecoes` | "Não vai vir" ou "data nova" neste mês | `{ mes, tipo, data_nova? }` → muda dado | `NAO_ENCONTRADO` | RF06, RN05 |
+| `DELETE /api/v1/entradas/{id}/excecoes/{excecao_id}` | Tirar a exceção | → muda dado | `NAO_ENCONTRADO` | RN05 |
+| `GET /api/v1/cartoes/{id}/faturas?mes=` | A fatura prevista do cartão no mês | → `{ mes, vencimento, compras: [...], parcelas: [...], total_centavos, pago_centavos, sem_registro_centavos }` | `NAO_ENCONTRADO` | RF17, RN08, RN10 |
+| `POST /api/v1/dividas/calcular` | Ver parcela e juros antes de cadastrar | `{ total_centavos, numero_parcelas, juros_mes_centesimos? }` → `{ valor_parcela_centavos, primeira_parcela_centavos, total_juros_centavos }` | — | RF19, RN11 |
+| `GET /api/v1/desejos/{id}/onde-cabe` | "Mudar de mês": em quais dos 12 meses cabe, e o motivo quando não cabe | → `[{ mes, resposta, motivo }]` | `NAO_ENCONTRADO` | RF24, RN15 |
+| `POST /api/v1/desejos/{id}/comprar` | Marcar como comprado | `{ data, forma_pagamento, cartao_id? }` → muda dado; à vista vira lançamento, parcelado vira `compra_parcelada` | `CONFLITO` (já comprado) | RF25, RN04 |
+| `POST /api/v1/desejos/{id}/desistir` | Desistir, sem bronca | → muda dado | `CONFLITO` | RF25 |
+
+- **"Mudar de mês" é um `PATCH` no `mes` do desejo.** A saída em um toque do mês negativo (RF47) é esse `PATCH` ou um `POST /api/v1/reservas`, os dois com Desfazer.
+- **O cadastro devolve as parcelas calculadas**, para a tela mostrar "R$ 33,34 + 2 × R$ 33,33" antes de salvar, pela mesma função da RN09.
+
+## Bloco 6 · Banco, Seu começo e revisão do dia (aguardando leitura)
+
+| Rota | Para quê | Corpo → resposta | Erros | Atende |
+| --- | --- | --- | --- | --- |
+| `GET /api/v1/banco` | Conexões, contas, última e próxima atualização, autorização | → `[{ id, banco_nome, status_pluggy, ultima_atualizacao_pluggy_em, autorizacao_vence_em, contas: [...], ultima_busca: { inicio_em, resultado, erro } }]` | — | RF44, RF59, RF65 |
+| `POST /api/v1/banco/conexoes` | Ligar um banco do Meu Pluggy | `{ item_id_pluggy, data_inicio }` → muda dado | `BANCO_FORA`, `CONFLITO` (já ligado) | RF45, RF65 |
+| `DELETE /api/v1/banco/conexoes/{id}` | Desligar um banco (os lançamentos ficam) | → muda dado | `NAO_ENCONTRADO` | RF65, RNF08 |
+| `POST /api/v1/banco/atualizar` | "Atualizar agora" | → `202 { execucao_id }` | `CONFLITO` (busca rodando), `BANCO_FORA` | RF66 |
+| `GET /api/v1/banco/conexoes/{id}/renovar` | Endereço para renovar a autorização no Meu Pluggy | → `{ url }` | `NAO_ENCONTRADO` | RF59 |
+| `GET /api/v1/estado` | O que o app checa ao abrir | → `{ ultima_busca, ultima_revisao, ultimo_backup, ia: { situacao, pedidos_hoje, limite_dia }, avisos: [...] }` | — | RF39, RF44, RNF11 |
+| `GET /api/v1/comeco/sugestoes` | Seu começo: o que o histórico do banco sugere | → `{ salario, dia_a_dia_centavos, contas_fixas: [...], guardado_inicial_centavos }` | `BANCO_FORA` | RF63, RF64 |
+| `POST /api/v1/comeco/confirmar` | Confirmar os itens escolhidos, de uma vez | `{ itens: [...] }` → muda dado (um Desfazer volta tudo) | — | RF64 |
+| `GET /api/v1/revisao?dia=` | A revisão do dia | → `{ feito: [{ operacao_id, descricao, quem }], perguntas: [...], ia_pausada }` | — | RF27, RF46 |
+| `POST /api/v1/perguntas/{id}/responder` | Tocar num botão da revisão | `{ resposta }` → muda dado (aplica a resposta) | `NAO_ENCONTRADO`, `CONFLITO` (já respondida) | RF28, RF67, RF68, RN24, RN25 |
+| `POST /api/v1/revisao/tudo-certo` | "Está tudo certo": confere o que a revisão mostrou | `{ dia }` → muda dado | — | RF27 |
+
+- **A busca roda no servidor, sem rota para cada passo.** Dar baixa sozinho em entrada e conta fixa (RF04, RF09), tirar transferência entre contas próprias e pagamento de fatura da conta (RF41, RF42) e juntar repetidos são feitos pela busca (seção 5.4 do design) e aparecem em `GET /api/v1/revisao`, com Desfazer.
+  *Por quê:* são regras do código, que valem mesmo com a IA pausada; o app só precisa ver o resultado.
+- **"Atualizar agora" responde na hora e a busca roda por trás.** O app acompanha pelo `GET /api/v1/estado`.
+  *Por quê:* a busca pode levar mais que o tempo de uma requisição; e a trava única (seção 5.7) vira o `409 CONFLITO` se já houver uma rodando.
+- **Responder uma pergunta aplica a resposta no mesmo comando.** "Pausei" pausa a fixa; "Sim, é conta fixa" cria a `conta_fixa`; "Comida" classifica e cria a `regra_aprendida`. Tudo com um Desfazer só.
+  *Por quê:* a pessoa toca um botão e acabou; sem passo extra (RNF07).
+- **O app avisa ao abrir pelo `GET /api/v1/estado`.** Busca que não rodou, autorização perto de vencer, backup velho e IA pausada aparecem em `avisos`.
+  *Por quê:* nunca falhar calado (RNF11), num lugar só.
+
+## Bloco 7 · Chat e ferramentas da IA (aguardando leitura)
+
+| Rota | Para quê | Corpo → resposta | Erros | Atende |
+| --- | --- | --- | --- | --- |
+| `GET /api/v1/mensagens?antes=` | Histórico do chat, do mais novo para o mais velho | → `{ itens: [...], proximo_cursor }` | — | RF26 |
+| `POST /api/v1/mensagens` | Mandar uma mensagem para a IA | `{ texto }` → resposta em fluxo (SSE), com eventos `texto`, `cartao`, `pergunta`, `operacao`, `ia_pausada`, `erro`, `fim` | — | RF12, RF26, RF29, RF56, RF62 |
+
+- **A resposta vem em fluxo (SSE).** O texto da IA aparece aos poucos; o evento `cartao` traz o resultado da ferramenta, que a tela desenha com o número oficial; o evento `operacao` traz o `operacao_id` para o botão Desfazer e "Trocar categoria".
+  *Por quê:* a pessoa vê a resposta começar na hora, e o número nunca passa pelo texto da IA (seção 5.7; `docs/agente.md`, item 5).
+- **IA pausada não é erro.** O evento `ia_pausada` vem com uma mensagem fixa e o atalho para o formulário; o resto do app segue (RNF04, RNF08).
+  *Por quê:* limite do Groq acabado não é falha do app, e a pessoa continua lançando à mão.
+
+**Ferramentas da IA.** Cada ferramenta chama o mesmo comando ou a mesma função da rota indicada, com o mesmo esquema Zod; a IA não tem caminho próprio para mudar dado (seção 5.7). A chave do comando é criada pelo servidor a partir da mensagem e da chamada, então a IA repetindo a chamada não lança em dobro.
+
+| Ferramenta | Para quê | Parâmetros | Usa por baixo | Como age |
+| --- | --- | --- | --- | --- |
+| `lancar` | "Gastei 40 no lanche", "comprei um fone de 300 em 3x no Nubank", "recebi 500 do freela" | `sentido`, `valor_centavos`, `descricao`, `data?`, `categoria_id?`, `forma_pagamento?`, `cartao_id?`, `numero_parcelas?` | `POST /lancamentos` ou `POST /compras-parceladas` | Sozinha, com Desfazer e "Trocar categoria". Se falta o cartão de uma compra parcelada, pergunta |
+| `corrigir_lancamento` | "Aquele mercado foi 62, não 26" | `lancamento_id`, campos a mudar | `PATCH /lancamentos/{id}` | Sozinha, com Desfazer |
+| `apagar_lancamento` | "Apaga o lanche de ontem" | `lancamento_id` | `DELETE /lancamentos/{id}` | Nunca sozinha: cria uma pergunta [Apagar] [Manter]; só o toque da pessoa apaga (RNF05) |
+| `buscar_lancamentos` | "Quanto gastei de Uber em novembro?" | `mes?`, `de?`, `ate?`, `categoria_id?`, `texto?` | `GET /lancamentos` | Só lê |
+| `somar` | "Quanto vai de mercado por mês?" | `de`, `ate`, `agrupar` | `GET /lancamentos/somas` | Só lê; o total aparece num cartão |
+| `ver_meses` | "Como fica março?" | `de?`, `ate?` | `GET /meses` | Só lê; os números aparecem num cartão |
+| `cabe` | "Cabe um tênis de 300?", "e se eu parcelar o monitor em 6x?" | `numero_parcelas`, `valor_parcela_centavos`, `mes?`, `cartao_id?` | `POST /cabe` | Só simula; resposta num cartão, com o botão "Guardar como desejo" (RF29) |
+| `cadastrar` | "Coloca a TV de 2 mil como desejo para março", "minha academia é 90 todo dia 8" | `tipo`, `dados` | `POST /{recurso}` | Faz quando a pessoa pede, com Desfazer. Quando é só ideia da IA (conta fixa nova, mudar o dia a dia, mover desejo), vira pergunta (`docs/agente.md`, item 2) |
+| `dar_baixa` | "O João me pagou os 200" | `tipo`, `id`, `mes?`, `numero_parcela?`, `valor_centavos?` | `POST /baixas` | Sozinha, com Desfazer |
+| `perguntar` | Pix para "João S.": foi o quê? | `texto`, `opcoes`, `lancamento_id?` | cria uma `pergunta` | A resposta vem pelo `POST /perguntas/{id}/responder` e vira regra aprendida (RF28) |
+
+**Na revisão diária**, a IA só recebe o que o código não resolveu (seção 5.4) e usa as ferramentas `corrigir_lancamento` (classificar), `dar_baixa` e `perguntar`. Juntar repetidos, transferência e fatura são do código, não da IA.
+
+## Bloco 8 · Desfazer e operação (aguardando leitura)
+
+| Rota | Para quê | Corpo → resposta | Erros | Atende |
+| --- | --- | --- | --- | --- |
+| `POST /api/v1/operacoes/{id}/desfazer` | Desfazer | → muda dado (a operação do desfazer) | `NAO_ENCONTRADO`, `CONFLITO` (algo mudou depois) | RNF05, RN28 |
+| `GET /api/v1/operacoes?quem=&dia=&cursor=` | O que foi feito, e por quem | → `{ itens: [...], proximo_cursor }` | — | RF27, RN28 |
+| `GET /api/v1/configuracao` | Horário da revisão e tema (Mais) | → `{ horario_notificacao, tema }` | — | RF66 |
+| `PATCH /api/v1/configuracao` | Mudar horário ou tema | `{ horario_notificacao?, tema? }` → muda dado | — | RF66 |
+| `GET /api/v1/uso-ia?mes=` | Uso da IA no mês (Mais) | → `{ pedidos, tokens_entrada, tokens_saida, por_dia: [...] }` | — | RNF04 |
+| `GET /api/v1/backups` | Última cópia de segurança e as disponíveis | → `[{ arquivo, criado_em, tamanho }]` | — | RF39 |
+| `POST /api/v1/backups/restaurar` | Restaurar uma cópia | `{ arquivo, senha }` → `202 { execucao_id }` | `NAO_AUTENTICADO` (senha errada), `NAO_ENCONTRADO` | RF39 |
+
+- **Restaurar pede a senha de novo.** E antes de restaurar, o servidor faz uma cópia do estado atual.
+  *Por quê:* restaurar troca todos os dados; uma sessão esquecida aberta não pode fazer isso, e uma restauração errada precisa ter volta.
+- **Exportar planilha (RF40) e apagar todos os dados (RF61) ficam fora da V01**, como nos requisitos ("Depois da v1").
+
+## Cobertura: telas e ações
+
+| Tela ou ação | Rota ou ferramenta |
+| --- | --- |
+| Entrar, sair, trocar senha | `POST`, `DELETE /sessao`; `PUT /senha` |
+| Seu ano: os 12 meses | `GET /meses` |
+| Seu ano: abrir um mês | `GET /meses/{mes}` |
+| Seu ano: adicionar desejo, "Mudar de mês", comprar, desistir | `POST`, `PATCH /desejos`; `GET /desejos/{id}/onde-cabe`; `/comprar`; `/desistir` |
+| Seu ano: mês negativo com saída | `PATCH /desejos/{id}` ou `POST /reservas` |
+| Chat: conversar, lançar, perguntar "cabe?" | `POST /mensagens` + ferramentas `lancar`, `cabe`, `cadastrar` |
+| Chat: Desfazer e "Trocar categoria" | `POST /operacoes/{id}/desfazer`; `PATCH /lancamentos/{id}` |
+| Chat: a IA não entendeu, oferece o formulário | `POST /lancamentos` (formulário) |
+| Revisão do dia: notificação, lista, botões, "Está tudo certo" | `PUT /sessao/push`; `GET /revisao`; `POST /perguntas/{id}/responder`; `POST /revisao/tudo-certo` |
+| Lançamentos: lista por mês, filtros, conferir, corrigir, tirar | `GET /lancamentos`; `/conferir`; `PATCH`; `DELETE` |
+| Mais: banco (status, atualizar agora, renovar, ligar e desligar) | `GET /banco`; `POST /banco/atualizar`; `/renovar`; `POST`, `DELETE /banco/conexoes` |
+| Mais: cadastros (entradas, fixas com pausar, cartões, parcelados, contas futuras, dívidas, a receber, categorias) | padrão de cadastro + `/pausar`, `/reativar`, `/excecoes`, `/faturas`, `POST /baixas` |
+| Mais: dia a dia e folga | `GET`, `PUT /ajustes` |
+| Mais: Guardado | `GET /guardado`; `PUT /guardado-inicial`; `POST`, `DELETE /reservas` |
+| Mais: tema, horário, uso da IA, backup e restaurar | `/configuracao`; `/uso-ia`; `/backups` |
+| Seu começo | `GET /comeco/sugestoes`; `POST /comeco/confirmar` |
+| Ao abrir o app: avisos | `GET /estado` |
+| IA: lançar, corrigir, apagar com confirmação, consultar, somar, simular, cadastrar, dar baixa, perguntar | as 10 ferramentas do bloco 7 |
+
+Nenhuma tela do protótipo nem ação da IA ficou sem rota ou ferramenta. RNF01 (funcionar no navegador do PC e do celular) e RNF06 (visual) são da tela, não da API.
+
+## Pontos para Kalebe decidir
+
+1. **Primeira senha na instalação**, por comando no servidor, e não pelo app (bloco 2).
+2. **Sessão de 90 dias**, renovada a cada uso (bloco 2).
+3. **Endereço de renovação da autorização no Meu Pluggy (RF59):** a rota existe, mas o endereço certo ainda precisa ser conferido com a conta do Meu Pluggy (pendência do design, seção 5.6).
+4. **Chat em fluxo (SSE)** e "IA pausada" como aviso dentro do chat, sem código de erro novo (bloco 7).

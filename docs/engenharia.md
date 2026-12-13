@@ -85,7 +85,7 @@ Como usar:
 
 ### 9. Modelo de dados
 - Tabelas, ligações, restrições e o que acontece ao excluir.
-- **Saída:** `docs/diagramas/modelo-de-dados.md` (diagrama em Mermaid).
+- **Saída:** `docs/diagramas/modelo-de-dados.md` (as tabelas e as decisões) e `docs/diagramas/modelo-de-dados.drawio`, com o PNG exportado para o GitHub mostrar. Diagrama em draw.io, não em Mermaid (Kalebe, 12/12/2026).
 - **Pronto quando:** cobre todos os requisitos Must.
 
 ### 10. Contrato da API e ferramentas da IA
@@ -148,8 +148,8 @@ Como usar:
 | 6 | Stack | ✔️ 12/12/2026 |
 | 7 | Design doc | ✔️ 12/12/2026 |
 | 8 | Regras de negócio | ✔️ 12/12/2026 (RN01–RN28; leitura detalhada de Kalebe pendente) |
-| 9 | Modelo de dados | — |
-| 10 | API e ferramentas da IA | — |
+| 9 | Modelo de dados | Feita (blocos 1–3 aprovados; 4–6 aguardando leitura de Kalebe) |
+| 10 | API e ferramentas da IA | Feita (bloco 1 aprovado; 2–8 aguardando leitura de Kalebe) |
 | 11 | Diagramas | — |
 | 12 | Segurança, dados e operação | — |
 | 13 | Processo | — |
@@ -167,7 +167,9 @@ Como usar:
 - Design doc da V01 aprovado: `docs/superpowers/specs/2026-12-12-v01-design.md`. Na etapa 7 entraram também: o código classifica antes da IA, conta fixa nova (RF67) e conta fixa ativa ou pausada (RF68).
 - Depois da aprovação, o design ganhou as regras da sobra (folga, Guardado, mês atual) e a arquitetura por dentro (seção 5.7), conferidas por um revisor de fora.
 - Etapa 8 (regras de negócio) fechada em 12/12/2026: RN01 a RN28 em `docs/regras-de-negocio.md`. RN01 a RN06 aprovadas uma a uma; RN07 a RN28 escritas pelo Claude de uma vez e aprovadas por Kalebe em bloco, com a leitura detalhada para depois (o que ele mudar entra no documento com a data).
-- **Próxima: etapa 9 (modelo de dados).**
+- **Em andamento: etapa 9 (modelo de dados)**, em `docs/diagramas/modelo-de-dados.md`. Blocos de 4: (1) combinados para todas as tabelas, aprovado em 12/12/2026; (2) entradas e contas fixas, aprovado em 12/12/2026; (3) cartão, parcelas, dívidas, a receber e contas futuras, aprovado em 12/12/2026; (4) desejos, categorias e ajustes; (5) banco; (6) IA e operação. Os blocos 4 a 6, a lista das 27 tabelas e o diagrama (`modelo-de-dados.drawio` e `.png`) foram feitos em 12/12/2026 por três agentes (organizador, executor e revisor), a pedido de Kalebe, e estão **aguardando a leitura dele**, junto com a seção "Pontos para Kalebe decidir" do documento. Com o "sim", a etapa 9 ganha ✔️.
+- Etapa 10 (API e ferramentas da IA) feita em 12/12/2026: `docs/api.md` (8 blocos, 57 rotas e 10 ferramentas da IA) e `docs/postman/` (coleção com 97 requisições, gerada do `api.md`, e um ambiente local sem segredo). Bloco 1 aprovado por Kalebe; blocos 2 a 8 escritos de uma vez, a pedido dele, e **aguardando a leitura dele**, junto com os "Pontos para Kalebe decidir".
+- **Próxima: etapa 11 (diagramas)**, em draw.io. Antes, Kalebe lê as etapas 9 e 10.
 - **Lembretes com data:** em 27/12/2026, conferir se o acesso à Pluggy continua depois do trial do Dashboard. Antes da sprint do cartão, testar com um cartão com uso.
 - Histórico das decisões e dos motivos: `docs/alinhamento.md`.
 
