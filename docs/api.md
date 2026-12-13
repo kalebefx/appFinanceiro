@@ -134,6 +134,8 @@ Rotas próprias:
   *Por quê:* a pessoa toca um botão e acabou; sem passo extra (RNF07).
 - **O app avisa ao abrir pelo `GET /api/v1/estado`.** Busca que não rodou, autorização perto de vencer, backup velho e IA pausada aparecem em `avisos`.
   *Por quê:* nunca falhar calado (RNF11), num lugar só.
+- **Formato de cada aviso (13/12/2026, na S01):** `{ tipo, mensagem }`, com `tipo` fixo (na S01 só `backup`) e a `mensagem` já escrita para a pessoa. Na S01 a rota devolve só `{ ultimo_backup: { criado_em, resultado } | null, avisos }`; `ultima_busca`, `ultima_revisao` e `ia` entram na S02 e na S03. O aviso do backup diz "A cópia de segurança não roda desde DD/MM." quando a última cópia terminada falhou ou a última boa tem mais de 36 horas, e "Ainda não há cópia de segurança." antes da primeira (`docs/seguranca-e-operacao.md`, bloco 2).
+  *Por quê:* o `tipo` deixa a tela escolher o ícone e o lugar do aviso sem ler o texto; o texto vem pronto para a voz ser a mesma em todo lugar.
 
 ## Bloco 7 · Chat e ferramentas da IA (aprovado em 12/12/2026)
 

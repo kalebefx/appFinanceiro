@@ -22,7 +22,9 @@ Quem roda os comandos é o dono do servidor. Senha, chave e token nunca entram n
 ├── atual -> versoes/<versão no ar>
 ├── versoes/          as 5 últimas versões (dono publicador)
 ├── dados/            o banco SQLite (dono appfinanceiro, 700)
-└── backups/          cópias locais antes de ir para o Drive (dono appfinanceiro, 700)
+├── backups/          a cópia do dia, só até subir para o Drive, e as de antes de migrar (dono appfinanceiro, 700)
+├── .config/rclone/   a configuração do rclone, com o acesso ao Drive (dono appfinanceiro, 700)
+└── .cache/rclone/    o cache do rclone (dono appfinanceiro, 700)
 ```
 
 - **`appfinanceiro`**: roda o app. Sem senha e sem login.
@@ -59,13 +61,15 @@ No fim, ele mostra as regras do firewall. Se algo der erro, o script para na hor
 
 ## 3. Preencher o `.env`
 
-O `instalar.sh` já deixou `PORTA`, `CAMINHO_BANCO` e `PASTA_BACKUPS` preenchidos. As chaves (por enquanto as do backup, que entram na Tarefa 11) vêm do Bitwarden:
+O `instalar.sh` já deixou `PORTA`, `CAMINHO_BANCO` e `PASTA_BACKUPS` preenchidos. As chaves (por enquanto as do backup, `RCLONE_DESTINO` e `RCLONE_CONFIG_BACKUP_PASSWORD`, que saem do passo 8) vêm do Bitwarden:
 
 ```bash
 sudo -u appfinanceiro nano /opt/appfinanceiro/.env
 ```
 
 Depois de salvar, guardar uma cópia do `.env` inteiro no Bitwarden.
+
+> Sem as chaves do backup, o servidor não sobe e o log diz qual falta. Numa máquina nova, faça o passo 8 antes da primeira publicação.
 
 ## 4. Chave do publicador (deploy)
 
@@ -117,6 +121,70 @@ curl https://<seu-subdominio>.duckdns.org/api/v1/saude     # { "ok": true }
   O mesmo comando troca uma senha esquecida, e fecha todas as sessões abertas. No PC, o equivalente é `pnpm --filter @appfinanceiro/server senha`, que lê o `.env` da raiz do repositório.
 - No UptimeRobot: monitor HTTP(s) em `https://<seu-subdominio>.duckdns.org/api/v1/saude`, a cada 5 minutos, e-mail depois de 2 falhas seguidas.
 
+## 8. Backup no Google Drive (rclone)
+
+Todo dia, a partir das 3h de São Paulo, o servidor copia o banco, criptografa pelo rclone e manda para o Drive: 7 cópias diárias, 4 semanais (domingo) e 12 mensais (dia 1). Se a cópia falhar, ou a última tiver mais de 36 horas, o app avisa ao abrir (`docs/seguranca-e-operacao.md`, bloco 2).
+
+São dois "remotos" no rclone: `drive`, que só enxerga os arquivos que o próprio rclone criou no Drive, e `backup`, que criptografa tudo o que passa por ele e grava numa pasta do `drive`. O app usa só o `backup`. A senha da criptografia fica no `.env` e no Bitwarden, nunca no arquivo do rclone.
+
+Precisa do rclone também no **seu PC**, só para autorizar o Drive pelo navegador (o servidor não tem navegador): `winget install Rclone.Rclone`.
+
+**8.1. O remoto `drive`.** Na máquina:
+
+```bash
+sudo -u appfinanceiro -H rclone config
+```
+
+- `n` (novo remoto), nome `drive`, tipo `drive`.
+- `client_id` e `client_secret`: deixar em branco (Enter).
+- `scope`: `drive.file` (o rclone só vê os arquivos que ele mesmo criou, e não o resto do seu Drive).
+- `service_account_file`: em branco. "Edit advanced config?": `n`.
+- "Use web browser to automatically authenticate?": `n`. Ele mostra um comando `rclone authorize "drive" "..."`: rode esse comando no **PC**, entre na conta do Google no navegador que abrir e cole no servidor o texto que o PC devolver.
+- "Configure this as a Shared Drive?": `n`. Confirmar com `y`.
+
+**8.2. O remoto `backup` (criptografia).** Ainda no `rclone config`:
+
+- `n`, nome `backup` (tem que ser esse: é por ele que o rclone acha a senha no `.env`), tipo `crypt`.
+- `remote`: `drive:appFinanceiro-backup`.
+- `filename_encryption`: `standard`. `directory_name_encryption`: `true`.
+- `password`: `g` (gerar), força `256`. Ele mostra a senha: **guarde no Bitwarden agora**, como "appFinanceiro: senha do backup". Responda `y` para usar.
+- `password2` (o *salt*): `n`. Fica um segredo só, o que está no Bitwarden.
+- "Edit advanced config?": `n`. Confirmar com `y` e sair com `q`.
+
+**8.3. A senha sai do arquivo do rclone e vai para o `.env`.** O rclone gravou a senha (embaralhada, no formato dele) no arquivo de configuração. Veja a linha, copie o valor e apague a linha do arquivo:
+
+```bash
+sudo -u appfinanceiro -H grep '^password = ' /opt/appfinanceiro/.config/rclone/rclone.conf
+sudo -u appfinanceiro -H sed -i '/^password = /d' /opt/appfinanceiro/.config/rclone/rclone.conf
+sudo -u appfinanceiro nano /opt/appfinanceiro/.env
+```
+
+No `.env`:
+
+```
+RCLONE_DESTINO=backup:
+RCLONE_CONFIG_BACKUP_PASSWORD=<o valor que estava depois de "password = ">
+```
+
+Guarde também o `.env` atualizado e o arquivo `/opt/appfinanceiro/.config/rclone/rclone.conf` no Bitwarden (o arquivo tem o acesso ao Drive; sem ele, numa máquina nova, é só refazer o 8.1). Depois: `sudo systemctl restart appfinanceiro`.
+
+**8.4. Um backup à mão, para conferir.**
+
+```bash
+cd /opt/appfinanceiro/atual/apps/server
+sudo -u appfinanceiro -H node dist/backup.js --env /opt/appfinanceiro/.env
+```
+
+Tem que aparecer "Cópia de DD/MM enviada para backup:diario/AAAA-MM-DD.db.". Se falhar, ele diz o motivo do rclone. Para conferir que a cópia abre (baixa, descriptografa e checa o arquivo, sem mexer no banco):
+
+```bash
+sudo -u appfinanceiro -H bash -c 'set -a; . /opt/appfinanceiro/.env; rclone lsf backup:diario; rclone copyto "backup:diario/$(TZ=America/Sao_Paulo date +%F).db" /tmp/conferir.db; sqlite3 /tmp/conferir.db "PRAGMA integrity_check"; rm /tmp/conferir.db'
+```
+
+Tem que mostrar o arquivo do dia e `ok`. No Drive, pelo navegador, a pasta `appFinanceiro-backup` mostra só nomes embaralhados: é a criptografia funcionando.
+
+> **Restaurar numa máquina nova** (o ensaio a cada 3 meses do bloco 2): `instalar.sh`, o `.env` e o `rclone.conf` do Bitwarden, e, com o serviço parado, apagar o `financeiro.db` e os `financeiro.db-wal` e `-shm` que houver em `dados/` e rodar `rclone copyto backup:diario/<dia>.db /opt/appfinanceiro/dados/financeiro.db` como o usuário `appfinanceiro` (com o `.env` carregado, como no comando acima).
+
 ## Como a publicação funciona
 
 1. O GitHub Actions faz o build da versão que passou no CI, empacota (`appfinanceiro-<commit>.tar.gz`) e manda por `scp` para `~/recebidos/` do `publicador`, junto com o `publicar-no-servidor.sh`.
@@ -150,7 +218,7 @@ Sem a variável, a tag não publica nada.
 
 ```bash
 systemctl status appfinanceiro             # está rodando?
-journalctl -u appfinanceiro -n 100         # o log do app
+journalctl -u appfinanceiro -n 100         # o log do app (o backup que falhou aparece aqui também)
 journalctl -u caddy -n 50                  # o log do HTTPS
 readlink /opt/appfinanceiro/atual          # qual versão está no ar
 ```

@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { exigirSessao, type AmbienteApp } from './auth/sessao';
 import type { Banco } from './db/abrir';
 import { ErroApi, tratarErro } from './erros';
+import { rotasEstado } from './rotas/estado';
 import { rotasOperacoes } from './rotas/operacoes';
 import { rotasSaude } from './rotas/saude';
 import { rotasSessao } from './rotas/sessao';
@@ -38,6 +39,7 @@ export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
   app.route('/api/v1', rotasSaude(db));
   app.route('/api/v1', rotasSessao(db, relogio));
   app.route('/api/v1/operacoes', rotasOperacoes(db));
+  app.route('/api/v1', rotasEstado(db, relogio));
 
   return app;
 }
