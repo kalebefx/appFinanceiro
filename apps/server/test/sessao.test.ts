@@ -273,11 +273,21 @@ describe('senha', () => {
 });
 
 describe('.env', () => {
-  const COMPLETO = { PORTA: '3000', CAMINHO_BANCO: 'dados/financeiro.db', PASTA_BACKUPS: 'backups' };
+  const COMPLETO = {
+    PORTA: '3000',
+    CAMINHO_BANCO: 'dados/financeiro.db',
+    PASTA_BACKUPS: 'backups',
+    RCLONE_DESTINO: 'backup:',
+    RCLONE_CONFIG_BACKUP_PASSWORD: 'senha-so-de-teste',
+  };
 
   test('falta de chave no .env diz qual', () => {
     expect(() => lerEnv({ ...COMPLETO, PORTA: undefined })).toThrow('Falta PORTA no .env');
     expect(() => lerEnv({ ...COMPLETO, CAMINHO_BANCO: '' })).toThrow('Falta CAMINHO_BANCO no .env');
+    expect(() => lerEnv({ ...COMPLETO, RCLONE_DESTINO: ' ' })).toThrow('Falta RCLONE_DESTINO no .env');
+    expect(() => lerEnv({ ...COMPLETO, RCLONE_CONFIG_BACKUP_PASSWORD: undefined })).toThrow(
+      'Falta RCLONE_CONFIG_BACKUP_PASSWORD no .env',
+    );
   });
 
   test('o .env completo vira a configuração do servidor', () => {
@@ -285,6 +295,7 @@ describe('.env', () => {
       PORTA: 3000,
       CAMINHO_BANCO: 'dados/financeiro.db',
       PASTA_BACKUPS: 'backups',
+      RCLONE_DESTINO: 'backup:',
     });
     expect(() => lerEnv({ ...COMPLETO, PORTA: 'tres mil' })).toThrow('PORTA');
   });
