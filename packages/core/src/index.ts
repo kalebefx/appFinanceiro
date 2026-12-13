@@ -1,3 +1,16 @@
 // A conta da sobra, o "cabe?" e o Guardado: funções puras, usadas no servidor e na tela.
 // Cada número que a pessoa vê sai daqui (docs/superpowers/specs/2026-12-12-v01-design.md, seção 5.7).
 export const NOME_DO_PRODUTO = 'appFinanceiro';
+
+export { type Centavos, formatarReais, paraCentavos } from './dinheiro';
+export {
+  type Data,
+  type Mes,
+  dataLocal,
+  diaNoMes,
+  diasNoMes,
+  hojeEmSaoPaulo,
+  listaMeses,
+  mesDe,
+  somarMeses,
+} from './datas';
