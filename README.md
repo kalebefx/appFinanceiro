@@ -29,7 +29,7 @@ Dicas para explorar:
 - Teclas `1` a `3` trocam de tela, `/` abre o chat e `N` abre um novo desejo.
 - **Restaurar exemplo**, na faixa do topo, volta os dados do começo.
 
-## Onde paramos (12/12/2026)
+## Onde paramos (13/12/2026)
 
 - Começamos a engenharia em etapas, uma por vez: ver `docs/engenharia.md`.
 - Etapa 1 (escopo da V01) fechada: o sistema fica no ar num servidor grátis da Oracle, é usado principalmente como app no celular (Android) e já traz os gastos do banco (Meu Pluggy). Detalhes no topo de `docs/requisitos.md`.
@@ -39,7 +39,7 @@ Dicas para explorar:
 - Etapa 4 (teste dos dados do banco) fechada: `docs/referencias/teste-pluggy.md`.
 - Etapa 6 (stack) fechada com o "ok" dos dois: `docs/tech-stack.md`.
 - Revisão das etapas 1 a 6 feita em 12/12/2026.
-- Etapa 7 (design doc) aprovada: `docs/superpowers/specs/2026-12-12-v01-design.md`. Etapa 8 (regras de negócio) fechada: RN01 a RN28 em `docs/regras-de-negocio.md`. Etapas 9 (modelo de dados), 10 (API, `docs/api.md` e `docs/postman/`) e 11 (diagramas em draw.io, `docs/diagramas/`) fechadas. Etapa 12 (segurança, dados e operação) fechada: `docs/seguranca-e-operacao.md`. Etapa 13 (processo, `docs/processo.md`) aprovada por Kalebe, falta o "ok" do amigo. Etapa 14 (cronograma, `docs/cronograma.md`) aprovada por Kalebe, falta o "ok" do amigo: **V01 até 31/12/2026**, só com o Essencial. Próxima: etapa 15.
+- Etapa 7 (design doc) aprovada: `docs/superpowers/specs/2026-12-12-v01-design.md`. Etapa 8 (regras de negócio) fechada: RN01 a RN28 em `docs/regras-de-negocio.md`. Etapas 9 (modelo de dados), 10 (API, `docs/api.md` e `docs/postman/`) e 11 (diagramas em draw.io, `docs/diagramas/`) fechadas. Etapa 12 (segurança, dados e operação) fechada: `docs/seguranca-e-operacao.md`. Etapa 13 (processo, `docs/processo.md`) aprovada por Kalebe, falta o "ok" do amigo. Etapa 14 (cronograma, `docs/cronograma.md`) aprovada por Kalebe, falta o "ok" do amigo: **V01 até 31/12/2026**, só com o Essencial. Etapa 15 (CLAUDE.md, skill do projeto e `docs/documentacao-inicial.md`) fechada. Próxima: etapa 16 (plano de implementação).
 - Em paralelo: identidade da marca (nome, logo, cores), a partir de `docs/referencias/brief-marca.md`.
 - O passo a passo e o jeito de trabalhar estão em "Onde paramos e como continuar", no fim de `docs/engenharia.md`.
 - Nada de código do produto antes do plano aprovado (etapa 16).

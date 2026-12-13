@@ -1,47 +1,75 @@
 # CLAUDE.md — appFinanceiro
 
-Sistema de finanças pessoais com agente de IA, feito em dupla (Kalebe e um amigo). Frase do produto: **"Organiza o dinheiro de quem tem pouca margem e responde 'isso cabe?' mês a mês."**
+Contexto do projeto para qualquer sessão, de Kalebe ou do amigo. Versão completa da etapa 15, em 13/12/2026.
 
-Primeira versão deste arquivo em 12/12/2026, adiantada da etapa 15 do roteiro. A versão completa (com `docs/documentacao-inicial.md` e a skill de mentor) continua na etapa 15.
+## Como trabalhar neste projeto
 
-## Estado do projeto
+- **Siga sempre a skill do projeto** [`.claude/skills/appfinanceiro-dev/SKILL.md`](.claude/skills/appfinanceiro-dev/SKILL.md): como o código é feito, do card ao PR. Vale em toda sessão de código, mesmo quando não for ativada sozinha.
+- **A documentação manda, o código obedece.** A fonte da verdade é `docs/`. Se o código divergir, aponte e siga a documentação.
+- **Siga o cronograma e o processo:** a sprint atual em `docs/cronograma.md`; DoR, DoD, Git e testes em `docs/processo.md`.
+- **Regras de negócio têm ID (RN01–RN28).** Todo código de regra cita a RN, e toda RN tem teste.
+- **Trello:** quadro [appFinanceiro](https://trello.com/b/MjpKm2yC/appfinanceiro), cards com prefixo `[S01]`. Mover cards só com pedido.
+- **Na fase de código, usar o modelo Opus.**
+- **Commit, push, PR e tag só com pedido** de quem está na sessão. Sem a linha `Co-Authored-By` do Claude.
+- Os documentos marcam o que é decidido e o que é proposta. Não tratar proposta como decisão.
 
-- **Fase de planejamento.** Não há código do produto: só documentos e um protótipo descartável em HTML.
-- O roteiro tem 16 etapas em `docs/engenharia.md`. A **tabela de status** no fim dele e a seção **"Onde paramos e como continuar"** são o ponto de partida de qualquer sessão.
-- Em paralelo ao roteiro: identidade da marca (nome, logo, cores, voz), a partir de `docs/referencias/brief-marca.md`. O registro final vai para `docs/marca.md`.
+## O que é o appFinanceiro
 
-## Onde está cada coisa
+Finanças pessoais com um agente de IA, feito em dupla (Kalebe e um amigo). Frase do produto: **"Organiza o dinheiro de quem tem pouca margem e responde 'isso cabe?' mês a mês."**
+
+Cada pessoa tem o próprio servidor (Oracle Always Free), com o próprio Meu Pluggy: os lançamentos do banco chegam sozinhos uma vez por dia, a revisão do dia avisa no celular o que precisa de resposta, e o chat lança gastos e responde "cabe?". Os números saem sempre do código, nunca da IA.
+
+## Estado atual
+
+- **Engenharia:** etapas 1 a 12 fechadas; 13 e 14 aprovadas por Kalebe, faltando o "ok" do amigo; 15 fechada; 16 (plano de implementação) é a próxima. A tabela de status e o "Onde paramos" ficam **só** em `docs/engenharia.md`.
+- **Sprint atual:** S00 (etapas 15 e 16), e a S01 começa em 14/12. **Meta da V01: 31/12/2026**, só com o Essencial. Sprints e cortes ficam **só** em `docs/cronograma.md`.
+- **Nada de código do produto antes da etapa 16** (plano aprovado). Trabalho de marca no protótipo está liberado.
+- Em paralelo: identidade da marca (nome, logo, cores, voz), a partir de `docs/referencias/brief-marca.md`. O registro final vai para `docs/marca.md`.
+
+## Documentos
+
+Lista completa, com o "para quê" de cada um, em [`docs/documentacao-inicial.md`](docs/documentacao-inicial.md).
 
 | Caminho | O que é |
 | --- | --- |
-| `docs/engenharia.md` | Roteiro das 16 etapas e status. Comece aqui |
-| `docs/alinhamento.md` | Decisões da dupla, com data e motivo |
-| `docs/requisitos.md` | Requisitos da V01 (**[K]** = Kalebe pediu, **[P]** = proposta) |
-| `docs/principios.md` | Princípios do produto |
+| `docs/documentacao-inicial.md` | Documento de entrada: produto, regra de engenharia e todos os documentos |
+| `docs/engenharia.md` | Roteiro das 16 etapas, status e "Onde paramos" |
+| `docs/cronograma.md` | Sprints S00–S03 e meta da V01 (31/12/2026) |
+| `docs/processo.md` | Ritmo da dupla, Trello, DoR, DoD, Git, PR, ambientes, CI e testes |
+| `docs/requisitos.md` | RF e RNF da V01 (**[K]** = Kalebe pediu, **[P]** = proposta) e a "Prioridade da V01" |
+| `docs/regras-de-negocio.md` | RN01–RN28, com exemplos e casos difíceis |
+| `docs/superpowers/specs/2026-12-12-v01-design.md` | Design doc da V01 (arquitetura na seção 5.7) |
+| `docs/diagramas/` | Modelo de dados (`modelo-de-dados.md`) e os diagramas em draw.io (`.drawio` + `.png`); o `README.md` da pasta tem os links para abrir e editar no draw.io |
+| `docs/api.md` e `docs/postman/` | Contrato da API, ferramentas da IA e a coleção do Postman |
+| `docs/seguranca-e-operacao.md` | Segurança, backup, operação e a lista única de avisos de falha |
+| `docs/tech-stack.md` | Ferramentas (**✔️** decidido, **[P]** proposta) e registro de decisões |
 | `docs/agente.md` | Como a IA do produto se comporta e fala |
-| `docs/tech-stack.md` | Stack da V01 (**✔️** decidido, **[P]** proposta) |
-| `docs/regras-de-negocio.md` | Regras de negócio RN01–RN28 (etapa 8) |
-| `docs/diagramas/` | Modelo de dados (`modelo-de-dados.md`) e todos os diagramas em draw.io (`.drawio` + `.png`); o `README.md` da pasta tem os links para abrir e editar no draw.io |
-| `docs/api.md` e `docs/postman/` | Contrato da API, ferramentas da IA e a coleção do Postman (etapa 10) |
-| `docs/seguranca-e-operacao.md` | Segurança, backup e operação do servidor (etapa 12) |
-| `docs/processo.md` | Como a dupla trabalha: ritmo, Trello, Git, PR, testes (etapa 13) |
-| `docs/aprendizados/` | Caderno de aprendizados da dupla (no Git) |
-| `docs/cronograma.md` | Sprints e meta da V01 (31/12/2026) (etapa 14) |
+| `docs/alinhamento.md` | Decisões da dupla, com data e motivo |
+| `docs/principios.md` | Princípios do produto |
+| `docs/aprendizados/` | Caderno de aprendizados da dupla |
 | `docs/skills.md` | Skills do Claude Code já usadas no projeto |
 | `docs/referencias/` | Pesquisas e o brief de marca |
-| `prototipo/` | Protótipo clicável (`index.html`; `celular.html` no tamanho de celular), publicado no GitHub Pages |
-| `.claude/skills/` | Skills do projeto (marketing), listadas em `skills-lock.json` |
+| `prototipo/` | Protótipo clicável (`index.html`; `celular.html` no tamanho de celular), no GitHub Pages |
+| `.claude/skills/` | `appfinanceiro-dev` (como o código é feito) e as skills de marketing listadas em `skills-lock.json` |
 | `referencias-prototipo/` | Vídeos de outros apps, só local (fora do Git) |
 
-## Como trabalhar
+## Stack
 
-- **Uma etapa por vez**, na ordem do roteiro. Decisões em blocos de até 4 itens curtos; cada item só fecha com um "sim" do Kalebe.
-- Toda decisão vai para o documento da etapa, com a data. Etapa fechada ganha ✔️ na tabela de status e um commit próprio.
-- Etapas 6 (stack), 13 (processo) e 14 (cronograma) precisam também do "ok" do amigo.
-- **Nada de código do produto antes da etapa 16** (plano aprovado). Trabalho de marca no protótipo está liberado.
-- Na fase de código, usar o modelo Opus.
-- Os documentos marcam o que é decidido e o que é proposta. Não tratar proposta como decisão.
-- Ao usar uma skill no projeto, anotar em `docs/skills.md` (só depois de usar).
+- **Monorepo pnpm em TypeScript:** `apps/web` (React + Vite, PWA), `apps/server` (Node + Hono), `packages/core` (a conta da sobra, o "cabe?" e o Guardado, numa função pura usada no servidor e na tela).
+- **Servidor:** Zod, SQLite + Drizzle, AI SDK + Groq, SDK do Meu Pluggy, Web Push.
+- **Testes:** Vitest (unidade e integração com SQLite em memória), Playwright (ponta a ponta), Postman.
+- **DevOps:** GitHub Actions (CI e publicação), Oracle Always Free ARM, Caddy, DuckDNS, rclone + Google Drive (backup), UptimeRobot.
+- **Equipe:** Trello, Discord, Bitwarden, draw.io, GitHub.
+- **Comandos** (`pnpm dev`, `pnpm test` e os outros): entram aqui na S01, quando existirem.
+
+## Regras do produto que valem em tudo
+
+- **IA interpreta, código calcula.** Número que a pessoa vê vem do `packages/core`, nunca da IA.
+- **Nunca falha calado.** Erro de sincronização ou de cálculo aparece para a pessoa.
+- **Sem culpa.** Nada de julgar gasto. A palavra "controle" está banida.
+- Voz: resposta primeiro, curta, sem exclamação. Exemplo: *"Cabe. A sobra de janeiro vai de R$ 420 para R$ 320."*
+- Cores lisas, **nunca degradê**. Vermelho só no tracinho da fita da sobra; âmbar = mês apertado.
+- Dados reais do banco nunca entram no repositório. Chaves ficam no `.env` (fora do Git) e no Bitwarden.
 
 ## Documentação viva (pedido de Kalebe em 12/12/2026)
 
@@ -53,28 +81,28 @@ Manter os documentos em dia **sozinho, sem esperar pedido**, sempre que algo for
 | Um requisito nasce, muda ou sai | `docs/requisitos.md` (e a seção "Prioridade da V01") |
 | Muda o design, a arquitetura ou uma regra | O design doc em `docs/superpowers/specs/` e `docs/regras-de-negocio.md` |
 | Uma etapa avança ou fecha | A tabela de status e "Onde paramos" em `docs/engenharia.md`, e "Onde paramos" no `README.md` |
+| Uma sprint avança, um card é cortado ou a data muda | `docs/cronograma.md` |
+| O código muda uma rota, uma tabela ou uma regra | `docs/api.md` (e a coleção do Postman), `docs/diagramas/modelo-de-dados.md`, `docs/regras-de-negocio.md` |
 | Um texto fica velho por causa de uma decisão nova | Corrigir ou marcar como histórico, nunca deixar contradição |
 | Uma skill é usada | `docs/skills.md` |
-| Uma dificuldade, travada ou aprendizado | O caderno pessoal de Kalebe em `pessoal/aprendizados-entrevista.md` (fora do Git): história na parte 3 e "Em que pé está" na parte 5 |
+| Um erro de verdade aparece numa revisão | `docs/aprendizados/erros-que-cometemos.md` |
+| Uma dificuldade, travada ou aprendizado de Kalebe | O caderno pessoal em `pessoal/aprendizados-entrevista.md` (fora do Git): história na parte 3 e "Em que pé está" na parte 5 |
 
-Atualizar documento é automático; **commit e push continuam só quando Kalebe pedir**.
+Atualizar documento é automático; **commit e push continuam só com pedido**. Os documentos não registram quem escreveu o código.
 
-## Regras do produto que valem em tudo
+## "Fechei por hoje"
 
-- **IA interpreta, código calcula.** Número que o usuário vê vem do código, nunca da IA.
-- **Nunca falha calado.** Erro de sincronização ou de cálculo aparece para a pessoa.
-- **Sem culpa.** Nada de julgar gasto. A palavra "controle" está banida.
-- Voz: resposta primeiro, curta, sem exclamação. Exemplo: *"Cabe. A sobra de janeiro vai de R$ 420 para R$ 320."*
-- Cores lisas, **nunca degradê**. Vermelho só no tracinho da fita da sobra; âmbar = mês apertado.
-- Dados reais do banco nunca entram no repositório. Chaves ficam no `.env` (fora do Git) e no Bitwarden.
+Além da regra comum dos projetos (`../CLAUDE.md`):
+
+1. **Acompanhamento do projeto:** "Onde paramos" em `docs/engenharia.md` e no `README.md`, e os cortes da sprint em `docs/cronograma.md`.
+2. **Painel:** id `appfinanceiro`, progresso por contagem de sprints (0/3 em 13/12/2026).
 
 ## Git
 
-- Repositório: `kalebefx/appFinanceiro`, branch `main`.
-- Mensagens de commit em português, com título curto e lista do que mudou.
+- Repositório: `kalebefx/appFinanceiro`, branch `main`. A partir da S01, a `main` só recebe PR com aprovação do outro e CI verde.
+- Uma branch por card (`feat/s01-lancar-gasto`), Conventional Commits em português, merge por *squash*.
 - **Sem a linha `Co-Authored-By` do Claude** nos commits e PRs.
-- Commit só quando o Kalebe pedir.
 
 ## Idioma
 
-Tudo em português do Brasil, simples e direto: documentos, commits e respostas.
+Tudo em português do Brasil, simples e direto: documentos, código de domínio, commits e respostas.

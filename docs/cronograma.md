@@ -28,7 +28,7 @@ O cronograma fixa **o que** fica pronto em cada semana, não quantas horas cada 
 
 | Sprint | Período | Marco no fim |
 | --- | --- | --- |
-| Etapas 15 e 16 | 13/12 → 14/12 | `CLAUDE.md` completo, skill de mentor e plano de implementação aprovado; "ok" do amigo nas etapas 13 e 14 |
+| Etapas 15 e 16 | 13/12 → 14/12 | `CLAUDE.md` completo, skill do projeto e plano de implementação aprovado; "ok" do amigo nas etapas 13 e 14 |
 | S01 | 14/12 → 20/12 | Esqueleto no ar: login no celular, lançar à mão e ver a sobra certa · `v0.1.0` |
 | S02 | 21/12 → 27/12 | O banco entra: busca diária, cartão, revisão do dia com notificação · `v0.2.0` |
 | S03 | 28/12 → 31/12 | Chat, "cabe?", Seu ano, desejos e dívidas; servidor do amigo no ar · **`v1.0.0`** |

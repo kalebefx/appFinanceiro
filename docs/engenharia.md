@@ -123,9 +123,9 @@ Como usar:
 - Divisão do trabalho entre os dois e data prevista da V01.
 - **Saída:** `docs/cronograma.md` (e, se quiserem, um quadro no Trello).
 
-### 15. CLAUDE.md e skill de mentor
+### 15. CLAUDE.md e skill do projeto ✔️ (13/12/2026)
 - Resumo do estado do projeto para qualquer sessão.
-- Skill de mentor no estilo da `orion-mentor`: explica o porquê, faz junto e não age sem ser chamada.
+- Skill do projeto (`appfinanceiro-dev`): como o código é feito, do card ao PR. *(Mudou em 13/12/2026: no lugar da skill de mentor no estilo da `orion-mentor`.)*
 - Documento de entrada: `docs/documentacao-inicial.md`, com o resumo do projeto e a lista de todos os documentos (como no Orion).
 - **Saída:** `CLAUDE.md`, `docs/documentacao-inicial.md` e `.claude/skills/`.
 
@@ -154,7 +154,7 @@ Como usar:
 | 12 | Segurança, dados e operação | ✔️ 13/12/2026 |
 | 13 | Processo | Aprovada por Kalebe em 13/12/2026; falta o "ok" do amigo |
 | 14 | Cronograma | Aprovada por Kalebe em 13/12/2026; falta o "ok" do amigo |
-| 15 | CLAUDE.md e skill de mentor | — |
+| 15 | CLAUDE.md e skill do projeto | ✔️ (13/12/2026) |
 | 16 | Plano de implementação | — |
 
 ---
@@ -173,7 +173,8 @@ Como usar:
 - Etapa 12 (segurança, dados e operação) fechada em 13/12/2026: `docs/seguranca-e-operacao.md`, com 5 blocos aprovados (acesso e segredos; backup e restauração; se a Oracle desligar; logs, avisos e apagar os dados; IA e texto vindo do banco), a lista única de avisos de falha e a tabela "Cada risco e a sua resposta". Entrou a rota `GET /api/v1/saude`.
 - Etapa 13 (processo) aprovada por Kalebe em 13/12/2026: `docs/processo.md` (5 blocos: ritmo da dupla, DoR e DoD, Git e GitHub, ambientes, CI e testes, caderno de aprendizados) e `docs/aprendizados/README.md`. **Falta o "ok" do amigo**, que lê o documento inteiro; depois disso ganha ✔️.
 - Etapa 14 (cronograma) aprovada por Kalebe em 13/12/2026: `docs/cronograma.md`. **Meta da V01: 31/12/2026**, só com o Essencial, em 3 sprints (S01 14–20/12, S02 21–27/12, S03 28–31/12); o Importante fica para janeiro. **Falta o "ok" do amigo.**
-- **Próxima: etapa 15 (CLAUDE.md e skill de mentor)**, depois a 16. Para a S01 começar em 14/12, as duas precisam fechar até lá.
+- **Etapa 15 fechada em 13/12/2026:** a skill `.claude/skills/appfinanceiro-dev/` (como o código é feito, do card ao PR, no lugar de uma skill de mentor), o `CLAUDE.md` completo e o documento de entrada `docs/documentacao-inicial.md`. O appFinanceiro entrou no painel Constância (id `appfinanceiro`, 0/3 sprints).
+- **Próxima: etapa 16 (plano de implementação)**, com o superpowers:writing-plans. Para a S01 começar em 14/12, ela precisa fechar até lá.
 - **Lembretes com data:** em 27/12/2026, conferir se o acesso à Pluggy continua depois do trial do Dashboard. Antes da sprint do cartão, testar com um cartão com uso.
 - Histórico das decisões e dos motivos: `docs/alinhamento.md`.
 
