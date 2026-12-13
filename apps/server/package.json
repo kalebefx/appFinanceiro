@@ -3,19 +3,25 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "tsx watch --env-file-if-exists=../../.env src/index.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
-    "build": "tsup src/index.ts --format esm --target node24 --clean"
+    "build": "tsup --format esm --target node24 --clean",
+    "senha": "tsx src/cli/definir-senha.ts"
   },
   "dependencies": {
     "@hono/node-server": "2.1.11",
+    "@node-rs/argon2": "2.2.2",
     "better-sqlite3": "13.2.0",
     "drizzle-orm": "0.45.4",
     "hono": "5.0.2",
     "zod": "4.6.7"
   },
   "tsup": {
+    "entry": {
+      "index": "src/index.ts",
+      "definir-senha": "src/cli/definir-senha.ts"
+    },
     "noExternal": [
       "@appfinanceiro/core"
     ]

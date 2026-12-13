@@ -1,6 +1,43 @@
 import { Hono } from 'hono';
+import { exigirSessao, type AmbienteApp } from './auth/sessao';
+import type { Banco } from './db/abrir';
+import { ErroApi, tratarErro } from './erros';
+import { rotasOperacoes } from './rotas/operacoes';
+import { rotasSaude } from './rotas/saude';
+import { rotasSessao } from './rotas/sessao';
 
-// As rotas entram a partir da tarefa 6 do plano da S01.
-export function criarApp(): Hono {
-  return new Hono();
+export interface OpcoesApp {
+  /** O relógio do servidor. Os testes passam um relógio próprio (bloqueio, validade da sessão). */
+  agora?: () => Date;
+}
+
+// As únicas rotas da API abertas sem sessão: entrar e a saúde.
+function ehRotaLivre(metodo: string, caminho: string): boolean {
+  return (
+    (metodo === 'POST' && caminho === '/api/v1/sessao') ||
+    ((metodo === 'GET' || metodo === 'HEAD') && caminho === '/api/v1/saude')
+  );
+}
+
+/** O app do servidor: Hono com a sessão no contexto. */
+export type App = Hono<AmbienteApp>;
+
+export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
+  const relogio = opcoes.agora ?? (() => new Date());
+  const app = new Hono<AmbienteApp>();
+  const sessao = exigirSessao(db, relogio);
+
+  app.onError(tratarErro);
+  app.notFound((c) => {
+    const erro = new ErroApi('NAO_ENCONTRADO', 'Esse caminho não existe.');
+    return c.json(erro.paraJson(), erro.status);
+  });
+
+  app.use('/api/v1/*', (c, next) => (ehRotaLivre(c.req.method, c.req.path) ? next() : sessao(c, next)));
+
+  app.route('/api/v1', rotasSaude(db));
+  app.route('/api/v1', rotasSessao(db, relogio));
+  app.route('/api/v1/operacoes', rotasOperacoes(db));
+
+  return app;
 }
