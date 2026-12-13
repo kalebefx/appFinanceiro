@@ -14,3 +14,19 @@ export {
   mesDe,
   somarMeses,
 } from './datas';
+
+export type {
+  AjusteSobra,
+  ContaFixaSobra,
+  DadosSobra,
+  DetalheMes,
+  EntradaSobra,
+  ExcecaoSobra,
+  LancamentoSobra,
+  LinhaMes,
+  ResumoMes,
+  Situacao,
+} from './sobra/tipos';
+export { calcularFolga, situacaoDoMes } from './sobra/folga';
+export { diaADia } from './sobra/dia-a-dia';
+export { calcularMeses, detalharMes } from './sobra/calcular';
