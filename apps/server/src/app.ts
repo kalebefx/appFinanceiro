@@ -1,7 +1,12 @@
 import { Hono } from 'hono';
 import { exigirSessao, type AmbienteApp } from './auth/sessao';
 import type { Banco } from './db/abrir';
+import { cadastroCategorias } from './comandos/categorias';
+import { cadastroContasFixas } from './comandos/contas-fixas';
 import { ErroApi, tratarErro } from './erros';
+import { rotasAjustes } from './rotas/ajustes';
+import { rotasDeCadastro } from './rotas/cadastros';
+import { rotasEntradas } from './rotas/entradas';
 import { rotasOperacoes } from './rotas/operacoes';
 import { rotasSaude } from './rotas/saude';
 import { rotasSessao } from './rotas/sessao';
@@ -38,6 +43,10 @@ export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
   app.route('/api/v1', rotasSaude(db));
   app.route('/api/v1', rotasSessao(db, relogio));
   app.route('/api/v1/operacoes', rotasOperacoes(db));
+  app.route('/api/v1/entradas', rotasEntradas(db, relogio));
+  app.route('/api/v1/contas-fixas', rotasDeCadastro(db, relogio, cadastroContasFixas));
+  app.route('/api/v1/categorias', rotasDeCadastro(db, relogio, cadastroCategorias));
+  app.route('/api/v1/ajustes', rotasAjustes(db, relogio));
 
   return app;
 }
