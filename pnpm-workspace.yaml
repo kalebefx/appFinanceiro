@@ -2,7 +2,11 @@ packages:
   - apps/*
   - packages/*
 
-# Pacotes que podem rodar script de instalação (o better-sqlite3 baixa ou compila o binário nativo).
+# Pacotes que podem rodar script de instalação.
 onlyBuiltDependencies:
-  - better-sqlite3
   - esbuild
+
+# O better-sqlite3 já traz o binário pronto (prebuilds/ para Windows, Linux e Mac). Deixar o script
+# rodar o faz recompilar com node-gyp, o que exige o Visual Studio no Windows e quebra o pnpm install.
+ignoredBuiltDependencies:
+  - better-sqlite3
