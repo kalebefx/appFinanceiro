@@ -1,0 +1,19 @@
+{
+  "name": "@appfinanceiro/server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "tsup src/index.ts --format esm --target node24 --clean"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.11",
+    "hono": "5.0.2"
+  },
+  "devDependencies": {
+    "tsup": "9.0.0",
+    "tsx": "4.23.16"
+  }
+}

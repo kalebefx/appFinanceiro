@@ -1,8 +1,8 @@
 # Sistema financeiro com agente de IA
 
-Planejamento de um sistema de finanças pessoais para quem tem pouca margem: responde "isso cabe?" mês a mês, e a IA ajuda a alimentar os dados pelo chat.
+Sistema de finanças pessoais para quem tem pouca margem: responde "isso cabe?" mês a mês, e a IA ajuda a alimentar os dados pelo chat.
 
-Ainda estamos na fase de planejamento. Não há código do produto, só documentos e um protótipo descartável.
+A engenharia (16 etapas) fechou em 13/12/2026. O código começa na S01, em 14/12, com a V01 até 31/12/2026. A porta de entrada é [`docs/documentacao-inicial.md`](docs/documentacao-inicial.md).
 
 ## O que tem aqui
 
