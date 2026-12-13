@@ -4,7 +4,7 @@ Etapa 10 do `docs/engenharia.md`. Começou em 12/12/2026. Servidor: Node + Hono,
 
 Todos os blocos foram aprovados por Kalebe em 12/12/2026: o bloco 1 sozinho, e os blocos 2 a 8, escritos de uma vez a pedido dele, com a aprovação da etapa.
 
-**Como ler as tabelas:** "Muda dado" = leva o cabeçalho `Chave-Comando` e devolve `operacao_id` (bloco 1, item 4). Toda rota, menos o login, exige sessão; sem ela, `401 NAO_AUTENTICADO`. Todo corpo é validado com Zod; dado errado dá `400 VALIDACAO`. Esses dois erros não se repetem nas tabelas.
+**Como ler as tabelas:** "Muda dado" = leva o cabeçalho `Chave-Comando` e devolve `operacao_id` (bloco 1, item 4). Toda rota, menos o login e o `GET /api/v1/saude`, exige sessão; sem ela, `401 NAO_AUTENTICADO`. Todo corpo é validado com Zod; dado errado dá `400 VALIDACAO`. Esses dois erros não se repetem nas tabelas.
 
 ## Bloco 1 · Combinados para toda a API (aprovado em 12/12/2026)
 
@@ -168,6 +168,7 @@ Rotas próprias:
 | `GET /api/v1/configuracao` | Horário da revisão e tema (Mais) | → `{ horario_notificacao, tema }` | — | RF66 |
 | `PATCH /api/v1/configuracao` | Mudar horário ou tema | `{ horario_notificacao?, tema? }` → muda dado | — | RF66 |
 | `GET /api/v1/uso-ia?mes=` | Uso da IA no mês (Mais) | → `{ pedidos, tokens_entrada, tokens_saida, por_dia: [...] }` | — | RNF04 |
+| `GET /api/v1/saude` | O UptimeRobot saber se o servidor e o banco estão de pé (sem login; incluída em 13/12/2026, etapa 12) | → `200 { ok: true }`; `503` se o banco não abrir | — | RNF11 |
 | `GET /api/v1/backups` | Última cópia de segurança e as disponíveis | → `[{ arquivo, criado_em, tamanho }]` | — | RF39 |
 | `POST /api/v1/backups/restaurar` | Restaurar uma cópia | `{ arquivo, senha }` → `202 { execucao_id }` | `NAO_AUTENTICADO` (senha errada), `NAO_ENCONTRADO` | RF39 |
 

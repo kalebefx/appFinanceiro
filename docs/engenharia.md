@@ -99,7 +99,7 @@ Como usar:
 - Fluxo da revisão diária, fluxo do chat lançando um gasto e camadas do backend.
 - **Saída:** `docs/diagramas/` (`.drawio` + `.png`, com links para abrir e editar no draw.io em `docs/diagramas/README.md`).
 
-### 12. Segurança, dados e operação
+### 12. Segurança, dados e operação ✔️ (13/12/2026)
 - Login e sessão, HTTPS e segredos fora do código.
 - Backup diário fora da Oracle, com teste de restauração.
 - O que fazer se a Oracle desligar o servidor.
@@ -151,7 +151,7 @@ Como usar:
 | 9 | Modelo de dados | ✔️ 12/12/2026 |
 | 10 | API e ferramentas da IA | ✔️ 12/12/2026 |
 | 11 | Diagramas | ✔️ 12/12/2026 |
-| 12 | Segurança, dados e operação | — |
+| 12 | Segurança, dados e operação | ✔️ 13/12/2026 |
 | 13 | Processo | — |
 | 14 | Cronograma | — |
 | 15 | CLAUDE.md e skill de mentor | — |
@@ -161,16 +161,17 @@ Como usar:
 
 ## Onde paramos e como continuar (12/12/2026)
 
-**Feito:** etapas 1 a 11.
+**Feito:** etapas 1 a 12.
 - Escopo e requisitos: `docs/requisitos.md`. Comportamento da IA: `docs/agente.md`. Teste do banco: `docs/referencias/teste-pluggy.md`. Protótipo: `prototipo/index.html` (decisões em `docs/alinhamento.md`, "Etapa 5"). Stack: `docs/tech-stack.md`.
 - Revisão das etapas 1 a 6 em 12/12/2026, com um leitor de fora: 9 decisões novas (seção "Revisão antes do design doc" no fim de `docs/requisitos.md`) e textos antigos corrigidos.
 - Design doc da V01 aprovado: `docs/superpowers/specs/2026-12-12-v01-design.md`. Na etapa 7 entraram também: o código classifica antes da IA, conta fixa nova (RF67) e conta fixa ativa ou pausada (RF68).
 - Depois da aprovação, o design ganhou as regras da sobra (folga, Guardado, mês atual) e a arquitetura por dentro (seção 5.7), conferidas por um revisor de fora.
 - Etapa 8 (regras de negócio) fechada em 12/12/2026: RN01 a RN28 em `docs/regras-de-negocio.md`. RN01 a RN06 aprovadas uma a uma; RN07 a RN28 escritas pelo Claude de uma vez e aprovadas por Kalebe em bloco, com a leitura detalhada para depois (o que ele mudar entra no documento com a data).
 - Etapa 9 (modelo de dados) fechada em 12/12/2026: 27 tabelas em `docs/diagramas/modelo-de-dados.md` e o diagrama `modelo-de-dados.drawio`. Blocos 1 a 3 aprovados um a um; blocos 4 a 6 e os pontos em aberto aprovados com a etapa (onde havia proposta, vale a proposta).
-- Etapa 10 (API e ferramentas da IA) fechada em 12/12/2026: `docs/api.md` (57 rotas e 10 ferramentas da IA) e `docs/postman/` (97 requisições). Aprovada inteira por Kalebe. Fica como tarefa conferir o endereço de renovação da autorização no Meu Pluggy (RF59).
+- Etapa 10 (API e ferramentas da IA) fechada em 12/12/2026: `docs/api.md` (57 rotas e 10 ferramentas da IA; a 58ª, `GET /api/v1/saude`, entrou na etapa 12) e `docs/postman/` (97 requisições). Aprovada inteira por Kalebe. Fica como tarefa conferir o endereço de renovação da autorização no Meu Pluggy (RF59).
 - Etapa 11 (diagramas) fechada em 12/12/2026: revisão diária, chat lançando um gasto e camadas do servidor, em draw.io; links para abrir e editar em `docs/diagramas/README.md`.
-- **Próxima: etapa 12 (segurança, dados e operação).**
+- Etapa 12 (segurança, dados e operação) fechada em 13/12/2026: `docs/seguranca-e-operacao.md`, com 5 blocos aprovados (acesso e segredos; backup e restauração; se a Oracle desligar; logs, avisos e apagar os dados; IA e texto vindo do banco), a lista única de avisos de falha e a tabela "Cada risco e a sua resposta". Entrou a rota `GET /api/v1/saude`.
+- **Próxima: etapa 13 (processo)**, que precisa também do "ok" do amigo.
 - **Lembretes com data:** em 27/12/2026, conferir se o acesso à Pluggy continua depois do trial do Dashboard. Antes da sprint do cartão, testar com um cartão com uso.
 - Histórico das decisões e dos motivos: `docs/alinhamento.md`.
 

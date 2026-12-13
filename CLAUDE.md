@@ -23,6 +23,7 @@ Primeira versão deste arquivo em 12/12/2026, adiantada da etapa 15 do roteiro. 
 | `docs/regras-de-negocio.md` | Regras de negócio RN01–RN28 (etapa 8) |
 | `docs/diagramas/` | Modelo de dados (`modelo-de-dados.md`) e todos os diagramas em draw.io (`.drawio` + `.png`); o `README.md` da pasta tem os links para abrir e editar no draw.io |
 | `docs/api.md` e `docs/postman/` | Contrato da API, ferramentas da IA e a coleção do Postman (etapa 10) |
+| `docs/seguranca-e-operacao.md` | Segurança, backup e operação do servidor (etapa 12) |
 | `docs/skills.md` | Skills do Claude Code já usadas no projeto |
 | `docs/referencias/` | Pesquisas e o brief de marca |
 | `prototipo/` | Protótipo clicável (`index.html`; `celular.html` no tamanho de celular), publicado no GitHub Pages |

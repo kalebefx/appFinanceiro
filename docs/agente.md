@@ -82,4 +82,4 @@ Se o limite acabar ou a IA cair:
 - A revisão do dia mostra "IA pausada" e deixa para a pessoa o que a IA não sabe.
 
 ## Para a etapa 12 (segurança)
-- Textos vindos do banco (nome no Pix, descrição) são dados, nunca instruções para a IA.
+- Textos vindos do banco (nome no Pix, descrição) são dados, nunca instruções para a IA. Como isso é garantido (texto cortado e marcado, lote sem ferramentas, CPF/CNPJ mascarado, freio de uso): `docs/seguranca-e-operacao.md`, bloco 5.

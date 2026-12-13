@@ -72,11 +72,11 @@ Marcas: **✔️** = decidido · **[P]** = proposta do Claude, esperando "sim".
 
 | Ferramenta | Para quê |
 | --- | --- |
-| **Oracle Always Free** (máquina ARM) | Um servidor por pessoa |
+| **Oracle Always Free** (máquina ARM) | Um servidor por pessoa. Conta em "Pay As You Go" com alerta de orçamento de US$ 1, para a Oracle não recolher a máquina parada (etapa 12, 13/12/2026) |
 | **Caddy** | HTTPS automático na frente do servidor |
 | **GitHub Actions** | CI: tipos, lint e testes em todo push e PR |
 | **rclone + Google Drive** | Backup diário criptografado do arquivo do banco, fora da Oracle |
-| **UptimeRobot** | Aviso se o servidor cair (RNF11) |
+| **UptimeRobot** | Aviso se o servidor cair (RNF11): confere `GET /api/v1/saude` a cada 5 minutos |
 
 ## Ambiente e estrutura ✔️
 
