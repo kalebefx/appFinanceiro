@@ -147,7 +147,7 @@ Como usar:
 | 5 | Protótipo para celular | ✔️ 12/12/2026 |
 | 6 | Stack | ✔️ 12/12/2026 |
 | 7 | Design doc | ✔️ 12/12/2026 |
-| 8 | Regras de negócio | Em andamento (RN01–RN06 aprovadas; RN07–RN28 escritas, aguardando a leitura de Kalebe) |
+| 8 | Regras de negócio | ✔️ 12/12/2026 (RN01–RN28; leitura detalhada de Kalebe pendente) |
 | 9 | Modelo de dados | — |
 | 10 | API e ferramentas da IA | — |
 | 11 | Diagramas | — |
@@ -161,12 +161,13 @@ Como usar:
 
 ## Onde paramos e como continuar (12/12/2026)
 
-**Feito:** etapas 1 a 7.
+**Feito:** etapas 1 a 8.
 - Escopo e requisitos: `docs/requisitos.md`. Comportamento da IA: `docs/agente.md`. Teste do banco: `docs/referencias/teste-pluggy.md`. Protótipo: `prototipo/index.html` (decisões em `docs/alinhamento.md`, "Etapa 5"). Stack: `docs/tech-stack.md`.
 - Revisão das etapas 1 a 6 em 12/12/2026, com um leitor de fora: 9 decisões novas (seção "Revisão antes do design doc" no fim de `docs/requisitos.md`) e textos antigos corrigidos.
 - Design doc da V01 aprovado: `docs/superpowers/specs/2026-12-12-v01-design.md`. Na etapa 7 entraram também: o código classifica antes da IA, conta fixa nova (RF67) e conta fixa ativa ou pausada (RF68).
 - Depois da aprovação, o design ganhou as regras da sobra (folga, Guardado, mês atual) e a arquitetura por dentro (seção 5.7), conferidas por um revisor de fora.
-- **Em andamento: etapa 8 (regras de negócio)**, em `docs/regras-de-negocio.md`. RN01 a RN06 aprovadas em 12/12/2026 (sobra do mês e entradas). Kalebe está aprendendo a escrever regras: seguir **de 3 em 3**, cada uma com ID, regra, porquê, exemplo com números e casos difíceis, explicando o porquê. Em 12/12/2026, Kalebe pediu que o Claude escrevesse o resto de uma vez ("faz tudo desse jeito, depois eu leio o documento de uma vez"): RN07 a RN28 estão no documento, marcadas "aguardando leitura". **Próximo passo:** Kalebe lê o documento inteiro, aprova ou corrige cada regra; com tudo aprovado, a etapa 8 fecha com ✔️ e commit próprio, e vem a etapa 9 (modelo de dados).
+- Etapa 8 (regras de negócio) fechada em 12/12/2026: RN01 a RN28 em `docs/regras-de-negocio.md`. RN01 a RN06 aprovadas uma a uma; RN07 a RN28 escritas pelo Claude de uma vez e aprovadas por Kalebe em bloco, com a leitura detalhada para depois (o que ele mudar entra no documento com a data).
+- **Próxima: etapa 9 (modelo de dados).**
 - **Lembretes com data:** em 27/12/2026, conferir se o acesso à Pluggy continua depois do trial do Dashboard. Antes da sprint do cartão, testar com um cartão com uso.
 - Histórico das decisões e dos motivos: `docs/alinhamento.md`.
 
