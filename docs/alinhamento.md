@@ -17,7 +17,7 @@ Este é o alinhamento de um sistema financeiro em que o banco traz os gastos, a 
 
 **Em andamento**
 
-- Engenharia em 16 etapas, uma por vez: ver `docs/engenharia.md`. Etapas 1 a 6 fechadas em 12/12/2026; próxima: etapa 7 (design doc).
+- Engenharia em 16 etapas, uma por vez: ver `docs/engenharia.md`. Etapas 1 a 6 fechadas em 12/12/2026. *(Histórico: as 16 etapas fecharam em 13/12/2026; o estado atual fica em `docs/engenharia.md`.)*
 
 ## Como ler este documento
 

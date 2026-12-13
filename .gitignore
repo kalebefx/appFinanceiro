@@ -20,3 +20,14 @@ teste-pluggy/
 
 # Caderno pessoal de Kalebe (aprendizados para entrevista; só local, nunca no Git)
 pessoal/
+!.env.example
+
+# Código (a partir da S01)
+node_modules/
+dist/
+coverage/
+*.db
+*.db-*
+playwright-report/
+test-results/
+.vite/

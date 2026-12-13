@@ -60,7 +60,10 @@ Lista completa, com o "para quê" de cada um, em [`docs/documentacao-inicial.md`
 - **Testes:** Vitest (unidade e integração com SQLite em memória), Playwright (ponta a ponta), Postman.
 - **DevOps:** GitHub Actions (CI e publicação), Oracle Always Free ARM, Caddy, DuckDNS, rclone + Google Drive (backup), UptimeRobot.
 - **Equipe:** Trello, Discord, Bitwarden, draw.io, GitHub.
-- **Comandos** (`pnpm dev`, `pnpm test` e os outros): entram aqui na S01, quando existirem.
+- **Comandos** (Node 24 e pnpm 10; instalar o pnpm com `npm i -g pnpm@10`):
+  - `pnpm install`: instala tudo.
+  - `pnpm dev`: sobe a tela (http://localhost:5173) e o servidor (porta 3000) juntos; o Vite manda `/api` para o servidor.
+  - `pnpm test`, `pnpm typecheck`, `pnpm lint` (ESLint + Prettier), `pnpm formatar`, `pnpm build`: os mesmos passos do CI.
 
 ## Regras do produto que valem em tudo
 
