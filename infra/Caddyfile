@@ -1,0 +1,27 @@
+# Caddy na frente do appFinanceiro: HTTPS automático (Let's Encrypt), a tela (PWA) e a API.
+# O instalar.sh troca {$DOMINIO} e {$PORTA} e grava em /etc/caddy/Caddyfile.
+# A porta 80 só redireciona para a 443 (o Caddy faz isso sozinho).
+
+{$DOMINIO} {
+	encode zstd gzip
+
+	header {
+		# O navegador nunca mais usa HTTP neste domínio (1 ano).
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# A API vai para o servidor Node.
+	handle /api/* {
+		reverse_proxy localhost:{$PORTA}
+	}
+
+	# O resto é a tela, da versão que está no ar. Rota desconhecida abre o index.html (PWA).
+	handle {
+		root * /opt/appfinanceiro/atual/apps/web/dist
+		try_files {path} /index.html
+		file_server
+	}
+}
