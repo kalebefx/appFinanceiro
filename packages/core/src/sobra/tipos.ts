@@ -1,0 +1,86 @@
+// Os dados que a conta da sobra recebe e o que ela devolve.
+// Nada aqui é gravado: o resumo e o detalhe do mês são recalculados a cada pedido.
+import type { Centavos } from '../dinheiro';
+import type { Data, Mes } from '../datas';
+
+export interface EntradaSobra {
+  id: number;
+  nome: string;
+  valor_centavos: Centavos;
+  certeza: 'certa' | 'incerta';
+  recorrente: boolean;
+  dia_inicio: number;
+  dia_fim: number;
+  mes: Mes | null;
+}
+
+export interface ContaFixaSobra {
+  id: number;
+  nome: string;
+  valor_centavos: Centavos;
+  dia_vencimento: number;
+  status: { status: 'ativa' | 'pausada'; desde_mes: Mes }[];
+}
+
+export interface ExcecaoSobra {
+  entrada_id: number;
+  mes: Mes;
+  tipo: 'nao_vai_vir' | 'data_nova';
+  data_nova: Data | null;
+}
+
+export interface LancamentoSobra {
+  id: number;
+  sentido: 'entra' | 'sai';
+  valor_centavos: Centavos;
+  data: Data;
+  mes_caixa: Mes;
+  estado: 'interpretado' | 'fora_da_conta' | 'juntado' | 'sumiu';
+  entrada_id: number | null;
+  conta_fixa_id: number | null;
+}
+
+export interface AjusteSobra {
+  desde_mes: Mes;
+  dia_a_dia_centavos: Centavos;
+  folga_pct_centesimos: number;
+  folga_minima_centavos: Centavos;
+}
+
+export interface DadosSobra {
+  hoje: Data;
+  entradas: EntradaSobra[];
+  contas_fixas: ContaFixaSobra[];
+  excecoes: ExcecaoSobra[];
+  lancamentos: LancamentoSobra[];
+  ajustes: AjusteSobra[];
+}
+
+export type Situacao = 'cabe' | 'apertado' | 'negativo';
+
+export interface ResumoMes {
+  mes: Mes;
+  entradas_certas_centavos: Centavos;
+  fixas_centavos: Centavos;
+  parcelas_centavos: Centavos;
+  futuras_centavos: Centavos;
+  dia_a_dia_centavos: Centavos;
+  desejos_centavos: Centavos;
+  buraco_anterior_centavos: Centavos;
+  livre_centavos: Centavos;
+  folga_centavos: Centavos;
+  situacao: Situacao;
+}
+
+export interface LinhaMes {
+  tipo: 'entrada' | 'conta_fixa' | 'dia_a_dia';
+  descricao: string;
+  previsto_centavos: Centavos;
+  real_centavos: Centavos | null;
+  estado: 'previsto' | 'real' | 'atrasado' | 'incerto';
+  ligado_a: number | null;
+}
+
+export interface DetalheMes extends ResumoMes {
+  linhas: LinhaMes[];
+}
