@@ -45,20 +45,20 @@ Mesma ideia do bloco 2: as parcelas não são gravadas uma a uma. O cadastro gua
 
 Para o bloco 5: o lançamento terá várias ligações opcionais (`entrada_id`, `conta_fixa_id`, `compra_parcelada_id` + `numero_parcela`, `divida_id` + `numero_parcela`, `valor_a_receber_id` + `numero_parcela`, `conta_futura_id`), com uma trava para no máximo uma preenchida.
 
-## Bloco 4 · Desejos, categorias e ajustes do mês (aguardando leitura)
+## Bloco 4 · Desejos, categorias e ajustes do mês (aprovado em 12/12/2026)
 
 Mesma ideia das parcelas: o desejo guarda o mês e as parcelas, e a função da sobra monta os meses na hora. O Guardado continua calculado; só o valor inicial e as reservas são gravados.
 
 1. **`desejo`** (RF22–RF25): `descricao`, `numero_parcelas` (1 = à vista), `valor_parcela_centavos`, `primeira_parcela_centavos`, `mes` (o mês escolhido; no parcelado, o da 1ª parcela), `situacao` (planejado, comprado ou desistiu), `situacao_em`, `excluido_em`.
    *Por quê:* "Mudar de mês" troca uma coluna só, e o parcelado ocupa os meses seguintes sem uma linha por mês (RN15). Comprado à vista, vira lançamento com `desejo_id`; parcelado, vira `compra_parcelada` com `desejo_id` (bloco 3). Assim ele não entra de novo no dia a dia (RN04). Desistir só muda a situação, sem bronca.
 2. **`categoria`** (RF10, RNF12): `nome`, `tipo` (gasto ou entrada), `codigo` (só nas 8 de começo, ex.: `alimentacao`), `ordem`, `excluido_em`.
-   *Por quê:* o `codigo` fixo é o que o código usa para traduzir a categoria da Pluggy (seção 5.4), mesmo que a pessoa renomeie "Alimentação" para "Comida". O `tipo` separa a lista de gasto da de entrada (o RF10 fala em "tipo" sem dizer qual; ver "Pontos para Kalebe decidir").
+   *Por quê:* o `codigo` fixo é o que o código usa para traduzir a categoria da Pluggy (seção 5.4), mesmo que a pessoa renomeie "Alimentação" para "Comida". O `tipo` separa a lista de gasto da de entrada (o RF10 fala em "tipo" sem dizer qual; ver "Pontos decididos").
 3. **`ajuste_sobra`** (RF63, RN04, RN13): `desde_mes`, `dia_a_dia_centavos`, `folga_pct_centesimos` (5% = `500`), `folga_minima_centavos` (R$ 50 = `5000`), uma linha a cada mudança.
    *Por quê:* como no aluguel reajustado, mudar o dia a dia vale do mês atual em diante e não mexe nos meses passados. O aviso mensal do RF63 compara o gasto real com o valor que valia naquele mês.
 4. **`reserva_guardado`** (RN16–RN18, RF47): `mes`, `valor_centavos`, `desejo_id` (opcional). **`guardado_inicial`** (RF64, RN17), uma linha só: `valor_centavos` (pode ser negativo), `mes_inicio`.
    *Por quê:* o Guardado nunca é gravado (RN17): a função soma o inicial às sobras reais dos meses fechados desde `mes_inicio` e tira as reservas dos meses abertos. Reserva de mês já fechado deixa de contar sozinha, sem ninguém "liberar" (RN18).
 
-## Bloco 5 · Banco (aguardando leitura)
+## Bloco 5 · Banco (aprovado em 12/12/2026)
 
 O banco entra em duas camadas (seção 5.7): o bruto guarda o que a Pluggy mandou, como veio; o `lancamento` é a nossa leitura, e é a única que a função da sobra lê. Lançamento feito à mão (chat ou tela) só tem a segunda camada.
 
@@ -71,7 +71,7 @@ O banco entra em duas camadas (seção 5.7): o bruto guarda o que a Pluggy mando
 4. **`lancamento`, as ligações** (RN06, RN10, RN26): `entrada_id`, `conta_fixa_id`, `compra_parcelada_id`, `divida_id` e `valor_a_receber_id` (os três com `numero_parcela`), `conta_futura_id`, `desejo_id`, e `fatura_cartao_id` + `fatura_mes` no pagamento de fatura, com trava de no máximo uma. E quem definiu: `categoria_definida_por`, `ligacao_definida_por`, `estado_definido_por` (pessoa, regra, Pluggy ou IA).
    *Por quê:* a ligação é a baixa: o lançamento ocupa o lugar da previsão e assume o mês dela (RN06). A parte da fatura sem compra registrada não é gravada; sai na hora de valor pago − compras daquela fatura, então cadastrar uma compra antiga corrige sozinho (RN10). O `_definido_por` impede a Pluggy ou a IA de desfazer a correção da pessoa (RN26).
 
-## Bloco 6 · IA e operação (aguardando leitura)
+## Bloco 6 · IA e operação (aprovado em 12/12/2026)
 
 1. **`mensagem`** (RF12, RF26): `papel` (pessoa ou IA), `texto`, `resultado_json` (o cartão com o número oficial). **`pergunta`** (RF27, RF28, RF67, RF68): `tipo`, `texto`, `opcoes_json` (os botões), `chave`, `lancamento_id`, `conta_fixa_id`, `entrada_id`, `mes`, `resposta`, `respondida_em`, `perguntar_de_novo_em`, `criada_por` (busca ou IA).
    *Por quê:* o cartão do número é montado pela tela com o resultado da ferramenta; guardado, a conversa reaberta mostra o mesmo número. A `chave` é única ("fixa nova: CNPJ tal"): um "não" fica guardado e a pergunta não volta (RN25); "Ainda vou pagar" só muda `perguntar_de_novo_em` (RN24). Avisos de uma vez só (fatura sem registro, Guardado longe do saldo, dia a dia longe do real) usam a mesma tabela, com o botão "Ok".
@@ -545,7 +545,9 @@ Todos os requisitos Essenciais e Importantes. "Cálculo" quer dizer que o númer
 
 Nenhum requisito Essencial ou Importante ficou sem tabela ou sem cálculo.
 
-## Pontos para Kalebe decidir
+## Pontos decididos (12/12/2026)
+
+Kalebe aprovou a etapa 9 inteira em 12/12/2026. Com isso, cada ponto abaixo fica como está escrito: onde há proposta, vale a proposta; onde não há, o modelo fica como está.
 
 1. **"Tipo" do RF10:** nenhum documento diz o que é; a proposta é `categoria.tipo` (gasto ou entrada). Confirmar ou dizer o que era.
 2. **Carimbo de hora em UTC** (`criado_em` e as colunas `_em`): o bloco 1 só fala da data do dinheiro; confirmar o UTC para os registros técnicos.

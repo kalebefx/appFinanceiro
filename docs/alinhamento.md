@@ -407,3 +407,9 @@ Estes surgiram ao consolidar o documento. São sugestões do Claude ainda sem re
 
 - Revisão das etapas 1 a 6 com um leitor de fora (skill superpowers): 9 pontos em aberto e 11 textos desatualizados.
 - Kalebe pediu que o Claude decidisse e só resumisse. Decisões em `docs/requisitos.md`, seção "Revisão antes do design doc": "Seu ano" com os próximos 12 meses; a IA não roda código na V01; tela "Seu começo" (RF64); várias conexões de banco (RF65); horário da revisão (RF66); cartão tratado pela documentação da Pluggy; conferir a Pluggy em 27/12/2026.
+
+**Etapas 9, 10 e 11 aprovadas (12/12/2026)**
+
+- Kalebe aprovou de uma vez o modelo de dados (27 tabelas), a API (57 rotas, 10 ferramentas da IA e a coleção do Postman) e os três diagramas de fluxo. Os pontos que estavam em aberto ficam como escritos nos documentos.
+- Primeira senha criada por comando no servidor, na instalação; sessão de 90 dias, renovada a cada uso; chat em fluxo (SSE), com "IA pausada" como aviso dentro do chat.
+- Continua como tarefa: conferir o endereço de renovação da autorização no Meu Pluggy (RF59).

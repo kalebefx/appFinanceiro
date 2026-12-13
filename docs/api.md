@@ -2,7 +2,7 @@
 
 Etapa 10 do `docs/engenharia.md`. Começou em 12/12/2026. Servidor: Node + Hono, validação com Zod (`docs/tech-stack.md`). Os nomes de tabela e coluna são os do `docs/diagramas/modelo-de-dados.md`. A coleção do Postman com todas as rotas fica em `docs/postman/`.
 
-O bloco 1 foi aprovado por Kalebe. Os blocos 2 a 8 foram escritos de uma vez, a pedido dele ("aprovo e faz tudo de uma vez"), e estão **aguardando a leitura dele**.
+Todos os blocos foram aprovados por Kalebe em 12/12/2026: o bloco 1 sozinho, e os blocos 2 a 8, escritos de uma vez a pedido dele, com a aprovação da etapa.
 
 **Como ler as tabelas:** "Muda dado" = leva o cabeçalho `Chave-Comando` e devolve `operacao_id` (bloco 1, item 4). Toda rota, menos o login, exige sessão; sem ela, `401 NAO_AUTENTICADO`. Todo corpo é validado com Zod; dado errado dá `400 VALIDACAO`. Esses dois erros não se repetem nas tabelas.
 
@@ -17,7 +17,7 @@ O bloco 1 foi aprovado por Kalebe. Os blocos 2 a 8 foram escritos de uma vez, a 
 4. **Chave do comando e Desfazer:** toda chamada que muda dado leva o cabeçalho `Chave-Comando` com um código único criado pelo app. A mesma chave duas vezes devolve a resposta da primeira e não repete nada. Toda resposta de mudança traz `operacao_id`, que é o que o Desfazer usa.
    *Por quê:* dois toques, internet ruim ou a IA repetindo a chamada não lançam o gasto em dobro (RN28). A chave fica em `operacao.chave_comando`, que não aceita repetido.
 
-## Bloco 2 · Login e sessão (aguardando leitura)
+## Bloco 2 · Login e sessão (aprovado em 12/12/2026)
 
 | Rota | Para quê | Corpo → resposta | Erros | Atende |
 | --- | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ O bloco 1 foi aprovado por Kalebe. Os blocos 2 a 8 foram escritos de uma vez, a 
 - **A sessão dura 90 dias** e é renovada a cada uso; ao trocar a senha, as outras sessões caem.
   *Por quê:* o RNF13 pede sessão que fica aberta no celular; trocar a senha é o que a pessoa faz quando acha que alguém entrou.
 
-## Bloco 3 · Meses, "cabe?" e Guardado (aguardando leitura)
+## Bloco 3 · Meses, "cabe?" e Guardado (aprovado em 12/12/2026)
 
 Tudo aqui é resultado da mesma função pura de `packages/core` (seção 5.7 do design). As rotas de leitura não gravam nada.
 
@@ -53,7 +53,7 @@ Tudo aqui é resultado da mesma função pura de `packages/core` (seção 5.7 do
 - **O "Mudar de mês" do desejo usa o `POST /api/v1/cabe` uma vez para cada um dos 12 meses**, pelo `GET /api/v1/desejos/{id}/onde-cabe` (bloco 5).
   *Por quê:* uma conta só, igual em todo lugar.
 
-## Bloco 4 · Lançamentos (aguardando leitura)
+## Bloco 4 · Lançamentos (aprovado em 12/12/2026)
 
 | Rota | Para quê | Corpo → resposta | Erros | Atende |
 | --- | --- | --- | --- | --- |
@@ -74,7 +74,7 @@ Tudo aqui é resultado da mesma função pura de `packages/core` (seção 5.7 do
 - **Uma rota só para toda baixa à mão.** O `tipo` diz o que está sendo baixado: `entrada`, `conta_fixa`, `conta_futura`, `compra_parcelada`, `divida` ou `valor_a_receber`. Com `lancamento_id`, liga um lançamento que já existe; sem ele, cria um lançamento à mão ligado.
   *Por quê:* as seis baixas fazem a mesma coisa (ligar um lançamento a uma previsão); seis rotas iguais seriam seis lugares para errar.
 
-## Bloco 5 · Cadastros (aguardando leitura)
+## Bloco 5 · Cadastros (aprovado em 12/12/2026)
 
 Todos os cadastros seguem o mesmo padrão de cinco rotas. `{recurso}` é um de: `entradas`, `contas-fixas`, `cartoes`, `compras-parceladas`, `contas-futuras`, `dividas`, `valores-a-receber`, `desejos`, `categorias`. Os campos do corpo são as colunas da tabela correspondente no modelo de dados.
 
@@ -105,7 +105,7 @@ Rotas próprias:
 - **"Mudar de mês" é um `PATCH` no `mes` do desejo.** A saída em um toque do mês negativo (RF47) é esse `PATCH` ou um `POST /api/v1/reservas`, os dois com Desfazer.
 - **O cadastro devolve as parcelas calculadas**, para a tela mostrar "R$ 33,34 + 2 × R$ 33,33" antes de salvar, pela mesma função da RN09.
 
-## Bloco 6 · Banco, Seu começo e revisão do dia (aguardando leitura)
+## Bloco 6 · Banco, Seu começo e revisão do dia (aprovado em 12/12/2026)
 
 | Rota | Para quê | Corpo → resposta | Erros | Atende |
 | --- | --- | --- | --- | --- |
@@ -130,7 +130,7 @@ Rotas próprias:
 - **O app avisa ao abrir pelo `GET /api/v1/estado`.** Busca que não rodou, autorização perto de vencer, backup velho e IA pausada aparecem em `avisos`.
   *Por quê:* nunca falhar calado (RNF11), num lugar só.
 
-## Bloco 7 · Chat e ferramentas da IA (aguardando leitura)
+## Bloco 7 · Chat e ferramentas da IA (aprovado em 12/12/2026)
 
 | Rota | Para quê | Corpo → resposta | Erros | Atende |
 | --- | --- | --- | --- | --- |
@@ -159,7 +159,7 @@ Rotas próprias:
 
 **Na revisão diária**, a IA só recebe o que o código não resolveu (seção 5.4) e usa as ferramentas `corrigir_lancamento` (classificar), `dar_baixa` e `perguntar`. Juntar repetidos, transferência e fatura são do código, não da IA.
 
-## Bloco 8 · Desfazer e operação (aguardando leitura)
+## Bloco 8 · Desfazer e operação (aprovado em 12/12/2026)
 
 | Rota | Para quê | Corpo → resposta | Erros | Atende |
 | --- | --- | --- | --- | --- |
@@ -200,7 +200,9 @@ Rotas próprias:
 
 Nenhuma tela do protótipo nem ação da IA ficou sem rota ou ferramenta. RNF01 (funcionar no navegador do PC e do celular) e RNF06 (visual) são da tela, não da API.
 
-## Pontos para Kalebe decidir
+## Pontos decididos (12/12/2026)
+
+Aprovados com a etapa 10. O item 3 continua como tarefa: conferir o endereço quando houver acesso ao Meu Pluggy.
 
 1. **Primeira senha na instalação**, por comando no servidor, e não pelo app (bloco 2).
 2. **Sessão de 90 dias**, renovada a cada uso (bloco 2).

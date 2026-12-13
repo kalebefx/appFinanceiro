@@ -148,9 +148,9 @@ Como usar:
 | 6 | Stack | ✔️ 12/12/2026 |
 | 7 | Design doc | ✔️ 12/12/2026 |
 | 8 | Regras de negócio | ✔️ 12/12/2026 (RN01–RN28; leitura detalhada de Kalebe pendente) |
-| 9 | Modelo de dados | Feita (blocos 1–3 aprovados; 4–6 aguardando leitura de Kalebe) |
-| 10 | API e ferramentas da IA | Feita (bloco 1 aprovado; 2–8 aguardando leitura de Kalebe) |
-| 11 | Diagramas | Feita (bloco 1 aprovado; desenhos aguardando leitura de Kalebe) |
+| 9 | Modelo de dados | ✔️ 12/12/2026 |
+| 10 | API e ferramentas da IA | ✔️ 12/12/2026 |
+| 11 | Diagramas | ✔️ 12/12/2026 |
 | 12 | Segurança, dados e operação | — |
 | 13 | Processo | — |
 | 14 | Cronograma | — |
@@ -161,15 +161,15 @@ Como usar:
 
 ## Onde paramos e como continuar (12/12/2026)
 
-**Feito:** etapas 1 a 8.
+**Feito:** etapas 1 a 11.
 - Escopo e requisitos: `docs/requisitos.md`. Comportamento da IA: `docs/agente.md`. Teste do banco: `docs/referencias/teste-pluggy.md`. Protótipo: `prototipo/index.html` (decisões em `docs/alinhamento.md`, "Etapa 5"). Stack: `docs/tech-stack.md`.
 - Revisão das etapas 1 a 6 em 12/12/2026, com um leitor de fora: 9 decisões novas (seção "Revisão antes do design doc" no fim de `docs/requisitos.md`) e textos antigos corrigidos.
 - Design doc da V01 aprovado: `docs/superpowers/specs/2026-12-12-v01-design.md`. Na etapa 7 entraram também: o código classifica antes da IA, conta fixa nova (RF67) e conta fixa ativa ou pausada (RF68).
 - Depois da aprovação, o design ganhou as regras da sobra (folga, Guardado, mês atual) e a arquitetura por dentro (seção 5.7), conferidas por um revisor de fora.
 - Etapa 8 (regras de negócio) fechada em 12/12/2026: RN01 a RN28 em `docs/regras-de-negocio.md`. RN01 a RN06 aprovadas uma a uma; RN07 a RN28 escritas pelo Claude de uma vez e aprovadas por Kalebe em bloco, com a leitura detalhada para depois (o que ele mudar entra no documento com a data).
-- **Em andamento: etapa 9 (modelo de dados)**, em `docs/diagramas/modelo-de-dados.md`. Blocos de 4: (1) combinados para todas as tabelas, aprovado em 12/12/2026; (2) entradas e contas fixas, aprovado em 12/12/2026; (3) cartão, parcelas, dívidas, a receber e contas futuras, aprovado em 12/12/2026; (4) desejos, categorias e ajustes; (5) banco; (6) IA e operação. Os blocos 4 a 6, a lista das 27 tabelas e o diagrama (`modelo-de-dados.drawio` e `.png`) foram feitos em 12/12/2026 por três agentes (organizador, executor e revisor), a pedido de Kalebe, e estão **aguardando a leitura dele**, junto com a seção "Pontos para Kalebe decidir" do documento. Com o "sim", a etapa 9 ganha ✔️.
-- Etapa 10 (API e ferramentas da IA) feita em 12/12/2026: `docs/api.md` (8 blocos, 57 rotas e 10 ferramentas da IA) e `docs/postman/` (coleção com 97 requisições, gerada do `api.md`, e um ambiente local sem segredo). Bloco 1 aprovado por Kalebe; blocos 2 a 8 escritos de uma vez, a pedido dele, e **aguardando a leitura dele**, junto com os "Pontos para Kalebe decidir".
-- Etapa 11 (diagramas), em draw.io. Bloco 1 aprovado em 12/12/2026: (1) revisão diária em raias (Pluggy, servidor, IA, pessoa e celular), com as falhas em âmbar; (2) chat lançando um gasto, em sequência, com a chave do comando, o cartão do número e o Desfazer; (3) camadas do servidor, com os caminhos proibidos marcados; (4) `.drawio` + `.png` no padrão do modelo de dados e um `docs/diagramas/README.md`. Kalebe ainda lê as etapas 9 e 10. Os três diagramas foram feitos em 12/12/2026 (`revisao-diaria`, `chat-lancando-gasto`, `camadas-do-servidor`) e estão **aguardando a leitura de Kalebe**; o README da pasta tem os links para abrir cada um no draw.io direto do GitHub.
+- Etapa 9 (modelo de dados) fechada em 12/12/2026: 27 tabelas em `docs/diagramas/modelo-de-dados.md` e o diagrama `modelo-de-dados.drawio`. Blocos 1 a 3 aprovados um a um; blocos 4 a 6 e os pontos em aberto aprovados com a etapa (onde havia proposta, vale a proposta).
+- Etapa 10 (API e ferramentas da IA) fechada em 12/12/2026: `docs/api.md` (57 rotas e 10 ferramentas da IA) e `docs/postman/` (97 requisições). Aprovada inteira por Kalebe. Fica como tarefa conferir o endereço de renovação da autorização no Meu Pluggy (RF59).
+- Etapa 11 (diagramas) fechada em 12/12/2026: revisão diária, chat lançando um gasto e camadas do servidor, em draw.io; links para abrir e editar em `docs/diagramas/README.md`.
 - **Próxima: etapa 12 (segurança, dados e operação).**
 - **Lembretes com data:** em 27/12/2026, conferir se o acesso à Pluggy continua depois do trial do Dashboard. Antes da sprint do cartão, testar com um cartão com uso.
 - Histórico das decisões e dos motivos: `docs/alinhamento.md`.
