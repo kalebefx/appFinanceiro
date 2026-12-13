@@ -13,3 +13,4 @@
 - [ ] Voz: sem culpa, sem "controle", sem exclamação
 - [ ] Cores lisas, sem degradê
 - [ ] Documentos atualizados
+- [ ] Migração do banco (se houver) funciona também com a versão anterior do código

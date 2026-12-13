@@ -77,6 +77,8 @@ function montarMes(
     const ligados = entrou.filter((l) => l.entrada_id === e.id);
     const real = ligados.length > 0 ? somar(ligados) : null;
     if (real === null && excecao?.tipo === 'nao_vai_vir') continue;
+    // Mês fechado mostra só o que aconteceu: a entrada pode nem existir ainda naquele mês.
+    if (real === null && momento === 'fechado') continue;
 
     let estado: LinhaMes['estado'];
     if (real !== null) estado = 'real';
@@ -86,8 +88,7 @@ function montarMes(
         excecao?.tipo === 'data_nova' && excecao.data_nova ? excecao.data_nova : diaNoMes(mes, e.dia_fim);
       estado = dados.hoje > fimDaEspera ? 'atrasado' : 'previsto';
     }
-    // Mês fechado só conta o real, que já está na soma.
-    if (real === null && e.certeza === 'certa' && momento !== 'fechado') entradas += e.valor_centavos;
+    if (real === null && e.certeza === 'certa') entradas += e.valor_centavos;
     linhas.push({
       tipo: 'entrada',
       descricao: e.nome,
@@ -104,7 +105,9 @@ function montarMes(
     const ligados = pagoEmFixa.filter((l) => l.conta_fixa_id === f.id);
     const real = ligados.length > 0 ? somar(ligados) : null;
     if (real === null && !fixaAtiva(f, mes)) continue;
-    if (real === null && momento !== 'fechado') fixas += f.valor_centavos;
+    // Mês fechado: fixa não paga não entra na conta, então também não aparece no detalhe.
+    if (real === null && momento === 'fechado') continue;
+    if (real === null) fixas += f.valor_centavos;
     linhas.push({
       tipo: 'conta_fixa',
       descricao: f.nome,

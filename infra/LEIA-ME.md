@@ -117,6 +117,8 @@ curl https://<seu-subdominio>.duckdns.org/api/v1/saude     # { "ok": true }, qua
 3. Chama o `GET /api/v1/saude` a cada 2 segundos, por até 60 segundos.
 4. Se não responder, volta o `atual` para a versão anterior, reinicia, apaga a versão quebrada e o job fica vermelho. Se responder, apaga as versões além das 5 últimas.
 
+A volta troca só o código. Se a versão nova já migrou o banco, a anterior roda sobre o banco migrado: por isso toda migração precisa funcionar também com a versão anterior (`docs/processo.md`, bloco 4). A cópia `antes-de-migrar-*.db` fica em `backups/`, ao lado do banco, para uma volta na mão.
+
 Voltar na mão para uma versão anterior:
 
 ```bash

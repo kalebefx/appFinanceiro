@@ -93,6 +93,7 @@ if [[ -z "$anterior" ]]; then
   exit 1
 fi
 
+# Só o código volta; o banco fica como a versão nova deixou (migração compatível: docs/processo.md, bloco 4).
 apontar_para "$anterior"
 reiniciar
 rm -rf "$destino"
