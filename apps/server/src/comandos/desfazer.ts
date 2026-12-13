@@ -1,0 +1,97 @@
+// Desfazer (RNF05, RN28): aplica o inverso de uma operação, como uma operação nova.
+// Só passa se cada registro mudado ainda está como a operação deixou (o que veio depois e já foi desfeito não conta).
+import { eq, inArray, sql } from 'drizzle-orm';
+import { z } from 'zod';
+import type { Banco } from '../db/abrir';
+import { operacao, operacao_item } from '../db/schema';
+import { ErroApi } from '../erros';
+import { rodarComando, type Comando, type ContextoComando, type Linha, type NomeTabela } from './executar';
+
+const MUDOU_DEPOIS = 'Isso mudou depois. Desfaça a mudança mais recente primeiro.';
+
+const comandoDesfazer: Comando<{ operacao_id: number }, null> = {
+  nome: 'desfazer',
+  esquema: z.object({ operacao_id: z.number().int().positive() }),
+  executar(reg, { operacao_id }, tx) {
+    const original = tx.select().from(operacao).where(eq(operacao.id, operacao_id)).get();
+    if (!original) throw new ErroApi('NAO_ENCONTRADO', 'Não achei essa mudança.');
+
+    const jaDesfeita = tx
+      .select({ id: operacao.id })
+      .from(operacao)
+      .where(eq(operacao.desfaz_operacao_id, operacao_id))
+      .get();
+    if (jaDesfeita) throw new ErroApi('CONFLITO', 'Isso já foi desfeito.');
+
+    const itens = tx
+      .select()
+      .from(operacao_item)
+      .where(eq(operacao_item.operacao_id, operacao_id))
+      .orderBy(operacao_item.id)
+      .all();
+
+    // Cada registro tem de estar como esta operação deixou: depois dela, só mudanças que já foram desfeitas.
+    for (const item of itens) {
+      const daOperacao = Math.max(
+        ...itens
+          .filter((i) => i.tabela === item.tabela && i.registro_id === item.registro_id)
+          .map((i) => i.versao),
+      );
+      const depois = tx
+        .select({ operacao_id: operacao_item.operacao_id })
+        .from(operacao_item)
+        .where(
+          sql`${operacao_item.tabela} = ${item.tabela} AND ${operacao_item.registro_id} = ${item.registro_id} AND ${operacao_item.versao} > ${daOperacao}`,
+        )
+        .all();
+      if (!seAnulam(tx, new Set(depois.map((d) => d.operacao_id)))) {
+        throw new ErroApi('CONFLITO', MUDOU_DEPOIS);
+      }
+    }
+
+    // O inverso, na ordem contrária.
+    for (const item of [...itens].reverse()) {
+      const tabela = item.tabela as NomeTabela;
+      const antes = item.antes_json ? (JSON.parse(item.antes_json) as Linha) : null;
+      if (!antes) {
+        reg.apagar(tabela, item.registro_id); // foi criado: apaga
+      } else if (!item.depois_json) {
+        reg.inserir(tabela, antes); // foi apagado: volta com o mesmo id
+      } else {
+        reg.atualizar(tabela, item.registro_id, antes); // foi mudado: volta ao antes
+      }
+    }
+
+    return { descricao: `Desfez: ${original.descricao}`, resultado: null };
+  },
+};
+
+/**
+ * As operações de `ids` (as que mexeram no registro depois) se anulam quando formam cadeias
+ * "mudança → desfazer" de tamanho par: mudar e desfazer volta ao estado de antes;
+ * mudar, desfazer e desfazer o desfazer deixa a mudança valendo.
+ */
+function seAnulam(tx: Banco, ids: Set<number>): boolean {
+  if (ids.size === 0) return true;
+  const ops = tx
+    .select({ id: operacao.id, desfaz: operacao.desfaz_operacao_id })
+    .from(operacao)
+    .where(inArray(operacao.id, [...ids]))
+    .all();
+  const quemDesfaz = new Map(ops.filter((o) => o.desfaz !== null).map((o) => [o.desfaz, o.id]));
+  for (const inicio of ops.filter((o) => o.desfaz === null || !ids.has(o.desfaz))) {
+    let tamanho = 1;
+    let atual: number | undefined = quemDesfaz.get(inicio.id);
+    while (atual !== undefined) {
+      tamanho++;
+      atual = quemDesfaz.get(atual);
+    }
+    if (tamanho % 2 !== 0) return false;
+  }
+  return true;
+}
+
+export function desfazer(db: Banco, operacaoId: number, ctx: ContextoComando): { operacao_id: number } {
+  const { operacao_id } = rodarComando(db, comandoDesfazer, { operacao_id: operacaoId }, ctx, operacaoId);
+  return { operacao_id };
+}
