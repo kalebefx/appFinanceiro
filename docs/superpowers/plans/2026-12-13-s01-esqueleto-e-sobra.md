@@ -278,7 +278,7 @@ function desfazer(db: Banco, operacaoId: number, ctx: { chave: string; quem: Que
 ```
 
 - `executarComando`: se a chave já existe, devolve o `resposta_json` guardado sem rodar nada; senão valida com Zod (erro vira `VALIDACAO` com `campos` pelo caminho de cada problema), abre uma transação, roda o comando, grava `operacao` e um `operacao_item` por linha mudada (`antes_json`, `depois_json`, `versao` = maior versão daquele registro + 1) e guarda a resposta.
-- `desfazer`: para cada item, confere se ele é a última versão do registro; se algum não for, `CONFLITO` com "Isso mudou depois. Desfaça a mudança mais recente primeiro.". Aplica o inverso na ordem contrária, como uma operação nova com `desfaz_operacao_id`. Desfazer uma operação já desfeita também é `CONFLITO`.
+- `desfazer`: para cada item, confere se ele é a última versão do registro (mudanças posteriores já desfeitas não contam: uma mudança e o seu desfazer se anulam); se algum não for, `CONFLITO` com "Isso mudou depois. Desfaça a mudança mais recente primeiro.". Aplica o inverso na ordem contrária, como uma operação nova com `desfaz_operacao_id`. Desfazer uma operação já desfeita também é `CONFLITO`.
 - Rota: `POST /api/v1/operacoes/{id}/desfazer` (o `GET /api/v1/operacoes` fica para a S02, com a revisão).
 
 - [ ] **Passo 1: Escrever os testes que falham** (com um comando de teste `criarCategoria`):
