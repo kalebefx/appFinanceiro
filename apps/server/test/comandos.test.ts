@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
-import { expect, test } from 'vitest';
+import { Hono } from 'hono';
+import { expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { desfazer } from '../src/comandos/desfazer';
 import { executarComando, type Comando } from '../src/comandos/executar';
@@ -160,9 +161,6 @@ test('RN28 desfazer o desfazer volta ao estado anterior', () => {
   desfazer(db, desfeita.operacao_id, { chave: 'k3', quem: PESSOA });
 
   expect(categorias(db)).toEqual(depoisDeCriar);
-  // A original já foi desfeita uma vez: não dá para desfazer de novo.
-  const erro = erroDe(() => desfazer(db, criada.operacao_id, { chave: 'k4', quem: PESSOA }));
-  expect(erro.codigo).toBe('CONFLITO');
 });
 
 test('erro no meio do comando não grava nada', () => {
@@ -299,4 +297,38 @@ test('RN28 desfazer a criação de algo que já está em uso avisa em vez de dar
   expect(erro.codigo).toBe('CONFLITO');
   expect(erro.message).toBe('Isso já está em uso. Desfaça antes o que usa este item.');
   expect(categorias(db).some((c) => c.nome === 'Pets')).toBe(true);
+});
+
+test('RN28 depois de desfazer o desfazer, a mudança pode ser desfeita de novo', () => {
+  const db = banco();
+  const criou = executarComando(db, criarCategoria, { nome: 'Pets' }, { chave: 'g1', quem: PESSOA });
+  const desfez = desfazer(db, criou.operacao_id, { chave: 'g2', quem: PESSOA });
+  desfazer(db, desfez.operacao_id, { chave: 'g3', quem: PESSOA });
+  expect(categorias(db).some((c) => c.nome === 'Pets')).toBe(true);
+
+  desfazer(db, criou.operacao_id, { chave: 'g4', quem: PESSOA });
+
+  expect(categorias(db).some((c) => c.nome === 'Pets')).toBe(false);
+  // E desfazer outra vez, agora sim, já foi desfeito.
+  expect(erroDe(() => desfazer(db, criou.operacao_id, { chave: 'g5', quem: PESSOA })).message).toBe(
+    'Isso já foi desfeito.',
+  );
+});
+
+test('erro inesperado vai para o log com um código curto, que também aparece para a pessoa', async () => {
+  const app = new Hono();
+  app.onError(tratarErro);
+  app.get('/quebra', () => {
+    throw new Error('falha interna');
+  });
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  const resposta = await app.request('/quebra');
+  const corpo = (await resposta.json()) as { erro: { codigo: string; mensagem: string } };
+
+  expect(resposta.status).toBe(500);
+  const codigo = /código ([a-z0-9]{8})/.exec(corpo.erro.mensagem)?.[1];
+  expect(codigo).toBeDefined();
+  expect(log).toHaveBeenCalledWith(expect.stringContaining(codigo ?? 'nada'), expect.any(Error));
+  log.mockRestore();
 });

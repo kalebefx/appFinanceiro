@@ -106,7 +106,7 @@ Blocos: (1) ritmo da dupla; (2) pronto para começar e pronto para terminar; (3)
    | Servidor do amigo | Oracle | Os dados reais dele; recebe a versão depois que ela passa pelo de Kalebe |
 
    *Por quê:* cada um tem o seu servidor, então o de Kalebe vira o ambiente de teste de graça. Se uma versão tiver problema, só um dos dois sente.
-2. **CI e publicação.** Em todo PR, o GitHub Actions confere os tipos e roda o lint, o Vitest, o Playwright e o build. Merge na `main` publica sozinho no servidor de Kalebe; a tag da Review (`v0.N.0`) publica no do amigo. Depois de publicar, o deploy confere o `GET /api/v1/saude` e, se falhar, volta sozinho para a versão anterior (o backup antes da migração já está decidido em `docs/seguranca-e-operacao.md`).
+2. **CI e publicação.** Em todo PR, o GitHub Actions confere os tipos e roda o lint, o Vitest, o Playwright e o build. Merge na `main` publica sozinho no servidor de Kalebe; a tag da Review (`v0.N.0`) publica no do amigo. Depois de publicar, o deploy confere o `GET /api/v1/saude` e, se falhar, volta sozinho para a versão anterior (o backup antes da migração já está decidido em `docs/seguranca-e-operacao.md`). A volta troca só o código, não o banco: por isso **toda migração precisa funcionar também com a versão anterior do código** (só acrescentar tabela ou coluna que aceita vazio ou tem padrão; apagar ou renomear fica para uma publicação seguinte, quando nada mais usa). O checklist do PR pergunta isso (revisão de 13/12/2026).
    *Por quê:* publicar não depende de lembrar passos, e uma versão quebrada não fica no ar.
 3. **Tipos de teste.**
 

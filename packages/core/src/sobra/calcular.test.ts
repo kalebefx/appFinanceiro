@@ -467,6 +467,16 @@ describe('meses e datas', () => {
     });
   });
 
+  test('mês fechado não lista entrada nem fixa que não aconteceram', () => {
+    const d = dados({
+      entradas: [entrada()],
+      contas_fixas: [fixa()],
+      lancamentos: [lancamento({ valor_centavos: 30000, mes_caixa: '2026-10' })],
+    });
+    const tipos = detalharMes(d, '2026-10').linhas.map((l) => l.tipo);
+    expect(tipos).toEqual(['dia_a_dia']);
+  });
+
   test('mês futuro usa só o previsto', () => {
     const d = dados({
       entradas: [entrada()],

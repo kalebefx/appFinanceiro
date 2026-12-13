@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
@@ -50,10 +51,15 @@ export class ErroApi extends Error {
 
 /**
  * Tratador de erro do Hono: `ErroApi` vira o seu código; qualquer outro, `500 ERRO_INTERNO`.
- * A Tarefa 6 acrescenta o código curto do log no erro interno.
  */
 export function tratarErro(erro: Error, c: Context): Response {
   if (erro instanceof ErroApi) return c.json(erro.paraJson(), erro.status);
-  const interno = new ErroApi('ERRO_INTERNO', 'Algo deu errado do nosso lado. Tente de novo.');
+  // Código curto: aparece para a pessoa e no log (journalctl), para achar o erro sem expor detalhes.
+  const codigo = randomUUID().slice(0, 8);
+  console.error(`Erro interno ${codigo}`, erro);
+  const interno = new ErroApi(
+    'ERRO_INTERNO',
+    `Algo deu errado do nosso lado. Tente de novo. (código ${codigo})`,
+  );
   return c.json(interno.paraJson(), interno.status);
 }

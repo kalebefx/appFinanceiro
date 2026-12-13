@@ -112,7 +112,29 @@ function seAnulam(tx: Banco, ids: Set<number>): boolean {
   return true;
 }
 
+/**
+ * Depois de "desfazer o desfazer", a mudança original vale de novo. Desfazê-la outra vez é desfazer o
+ * último desfazer da cadeia (cada operação só pode ser desfeita uma vez). Com um número ímpar de
+ * desfazer na cadeia, a mudança está desfeita e a checagem do comando responde "Isso já foi desfeito.".
+ */
+function alvoDoDesfazer(db: Banco, operacaoId: number): number {
+  let atual = operacaoId;
+  let quantos = 0;
+  for (;;) {
+    const proximo = db
+      .select({ id: operacao.id })
+      .from(operacao)
+      .where(eq(operacao.desfaz_operacao_id, atual))
+      .get();
+    if (!proximo) break;
+    atual = proximo.id;
+    quantos++;
+  }
+  return quantos > 0 && quantos % 2 === 0 ? atual : operacaoId;
+}
+
 export function desfazer(db: Banco, operacaoId: number, ctx: ContextoComando): { operacao_id: number } {
-  const { operacao_id } = rodarComando(db, comandoDesfazer, { operacao_id: operacaoId }, ctx, operacaoId);
+  const alvo = alvoDoDesfazer(db, operacaoId);
+  const { operacao_id } = rodarComando(db, comandoDesfazer, { operacao_id: alvo }, ctx, alvo);
   return { operacao_id };
 }
