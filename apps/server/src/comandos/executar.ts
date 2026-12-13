@@ -172,6 +172,21 @@ function colunasDe(tabela: NomeTabela, campos: Linha): string[] {
   return nomes;
 }
 
+// Os filhos que o banco apaga em cascata junto com cada tabela (ex.: as exceções de uma entrada).
+// O Registro apaga e anota cada um antes da linha-mãe, para o Desfazer conseguir devolver tudo.
+const FILHOS_EM_CASCATA = new Map<NomeTabela, { tabela: NomeTabela; coluna: string }[]>();
+for (const [nome, tabela] of Object.entries(TABELAS) as [NomeTabela, SQLiteTable][]) {
+  for (const fk of getTableConfig(tabela).foreignKeys) {
+    if (fk.onDelete !== 'cascade') continue;
+    const ref = fk.reference();
+    const mae = Object.entries(TABELAS).find(([, t]) => t === ref.foreignTable)?.[0] as
+      NomeTabela | undefined;
+    const coluna = ref.columns[0]?.name;
+    if (!mae || !coluna) continue;
+    FILHOS_EM_CASCATA.set(mae, [...(FILHOS_EM_CASCATA.get(mae) ?? []), { tabela: nome, coluna }]);
+  }
+}
+
 function lerLinha(db: Banco, tabela: NomeTabela, id: number): Linha | undefined {
   return db.$client.prepare(`SELECT * FROM "${tabela}" WHERE id = ?`).get(id) as Linha | undefined;
 }
@@ -208,6 +223,12 @@ function criarRegistro(db: Banco, mudancas: Mudanca[]): Registro {
     },
     apagar(tabela, id) {
       const antes = lerOuFalhar(db, tabela, id);
+      for (const filho of FILHOS_EM_CASCATA.get(tabela) ?? []) {
+        const ids = db.$client
+          .prepare(`SELECT id FROM "${filho.tabela}" WHERE "${filho.coluna}" = ? ORDER BY id`)
+          .all(id) as { id: number }[];
+        for (const linha of ids) this.apagar(filho.tabela, linha.id);
+      }
       db.$client.prepare(`DELETE FROM "${tabela}" WHERE id = ?`).run(id);
       mudancas.push({ tabela, registro_id: id, antes, depois: null });
     },
