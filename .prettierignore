@@ -6,3 +6,4 @@ coverage/
 .claude/
 *.md
 skills-lock.json
+apps/server/drizzle/

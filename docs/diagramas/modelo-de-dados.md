@@ -77,8 +77,8 @@ O banco entra em duas camadas (seção 5.7): o bruto guarda o que a Pluggy mando
    *Por quê:* o cartão do número é montado pela tela com o resultado da ferramenta; guardado, a conversa reaberta mostra o mesmo número. A `chave` é única ("fixa nova: CNPJ tal"): um "não" fica guardado e a pergunta não volta (RN25); "Ainda vou pagar" só muda `perguntar_de_novo_em` (RN24). Avisos de uma vez só (fatura sem registro, Guardado longe do saldo, dia a dia longe do real) usam a mesma tabela, com o botão "Ok".
 2. **`regra_aprendida`** (RF28, RF56): `tipo_chave` (documento ou descrição), `chave`, `categoria_id`. **`uso_ia`** (RNF04): `dia`, `modelo`, `pedidos`, `tokens_entrada`, `tokens_saida`.
    *Por quê:* a regra pelo CPF/CNPJ vem antes da regra pela descrição ("JOAO S.") (seção 5.7), e, por ser aplicada pelo código, continua valendo com a IA pausada. O uso é por dia porque o limite grátis do Groq é diário; o mês, em Mais, é a soma.
-3. **`operacao`** (RNF05, RN28): `chave_comando` (única), `comando`, `quem` (pessoa, IA ou busca), `descricao`, `mensagem_id`, `desfaz_operacao_id`. **`operacao_item`**: `operacao_id`, `tabela`, `registro_id`, `versao`, `antes_json`, `depois_json`.
-   *Por quê:* a chave única faz o mesmo comando valer uma vez. Cada registro mudado ganha uma versão; Desfazer só passa se aquele item ainda é a última versão do registro, e um comando com vários itens (juntar repetidos) volta inteiro (RN28). É daqui que a revisão lista "o que a IA fez", com Desfazer.
+3. **`operacao`** (RNF05, RN28): `chave_comando` (única), `comando`, `quem` (pessoa, IA ou busca), `descricao`, `resposta_json`, `mensagem_id`, `desfaz_operacao_id`. **`operacao_item`**: `operacao_id`, `tabela`, `registro_id`, `versao`, `antes_json`, `depois_json`.
+   *Por quê:* a chave única faz o mesmo comando valer uma vez. O `resposta_json` (entrou em 13/12/2026, na S01) guarda a resposta da primeira chamada: quando a mesma `Chave-Comando` chega de novo, o servidor devolve essa resposta sem rodar nada (`docs/api.md`, bloco 1, item 4). Cada registro mudado ganha uma versão; Desfazer só passa se aquele item ainda é a última versão do registro, e um comando com vários itens (juntar repetidos) volta inteiro (RN28). É daqui que a revisão lista "o que a IA fez", com Desfazer.
 4. **`configuracao`**, uma linha só (RNF13, RF66): `senha_hash`, `tentativas_erradas`, `bloqueado_ate`, `horario_notificacao` (padrão `08:00`), `tema`. **`sessao`**: `token_hash`, `aparelho`, `ultimo_uso_em`, `expira_em`, `push_assinatura_json`. **`execucao`** (RF39, RF44, RNF11): `rotina` (busca, revisão, notificação ou backup), `gatilho` (agenda ou pessoa), `inicio_em`, `fim_em`, `resultado` (rodando, ok, sem novidade ou falhou), `erro`, `novos`.
    *Por quê:* celular e PC são duas sessões, e cada aparelho tem a própria assinatura de notificação. A `execucao` é o que deixa o app dizer ao abrir "a busca de hoje não rodou", mostrar a última cópia de segurança e impedir duas buscas ao mesmo tempo (só uma "rodando" por rotina).
 
@@ -433,6 +433,7 @@ UNIQUE (dia, modelo). Custo em reais fica para quando houver modelo pago (seçã
 | comando | TEXT | sim | | nome do comando (ex.: `lancar_gasto`) |
 | quem | TEXT | sim | | IN ('pessoa','ia','busca') |
 | descricao | TEXT | sim | | frase da revisão ("Internet R$ 120: marquei como paga") |
+| resposta_json | TEXT | não | | a resposta da primeira chamada, devolvida quando a mesma `Chave-Comando` chega de novo (13/12/2026) |
 | mensagem_id | INTEGER | não | `mensagem` · RESTRICT | |
 | desfaz_operacao_id | INTEGER | não | `operacao` · RESTRICT | UNIQUE |
 
@@ -454,7 +455,7 @@ CHECK `antes_json IS NOT NULL OR depois_json IS NOT NULL`. UNIQUE (tabela, regis
 | Coluna | Tipo | Obrigatória | Ligação · ao excluir | Observação |
 | --- | --- | --- | --- | --- |
 | id | INTEGER | sim | | CHECK (id = 1): uma linha só |
-| senha_hash | TEXT | sim | | algoritmo decidido na etapa 12 |
+| senha_hash | TEXT | não | | algoritmo decidido na etapa 12. Vazia até a pessoa definir a senha pelo terminal; sem ela, não há login (13/12/2026: a linha nasce na migração, antes de existir senha) |
 | tentativas_erradas | INTEGER | sim | | >= 0, padrão 0 |
 | bloqueado_ate | TEXT | não | | |
 | horario_notificacao | TEXT | sim | | padrão '08:00'; CHECK GLOB '[0-2][0-9]:[0-5][0-9]' |
