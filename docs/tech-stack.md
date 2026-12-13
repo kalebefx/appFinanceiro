@@ -74,7 +74,7 @@ Marcas: **✔️** = decidido · **[P]** = proposta do Claude, esperando "sim".
 | --- | --- |
 | **Oracle Always Free** (máquina ARM) | Um servidor por pessoa. Conta em "Pay As You Go" com alerta de orçamento de US$ 1, para a Oracle não recolher a máquina parada (etapa 12, 13/12/2026) |
 | **Caddy** | HTTPS automático na frente do servidor |
-| **GitHub Actions** | CI: tipos, lint e testes em todo push e PR |
+| **GitHub Actions** | CI: tipos, lint e testes em todo push e PR. Publicação: merge na `main` vai para o servidor de Kalebe, a tag da Review vai para o do amigo, com volta automática se o `/saude` falhar (etapa 13, `docs/processo.md`) |
 | **rclone + Google Drive** | Backup diário criptografado do arquivo do banco, fora da Oracle |
 | **UptimeRobot** | Aviso se o servidor cair (RNF11): confere `GET /api/v1/saude` a cada 5 minutos |
 

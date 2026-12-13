@@ -152,7 +152,7 @@ Como usar:
 | 10 | API e ferramentas da IA | ✔️ 12/12/2026 |
 | 11 | Diagramas | ✔️ 12/12/2026 |
 | 12 | Segurança, dados e operação | ✔️ 13/12/2026 |
-| 13 | Processo | — |
+| 13 | Processo | Aprovada por Kalebe em 13/12/2026; falta o "ok" do amigo |
 | 14 | Cronograma | — |
 | 15 | CLAUDE.md e skill de mentor | — |
 | 16 | Plano de implementação | — |
@@ -171,7 +171,8 @@ Como usar:
 - Etapa 10 (API e ferramentas da IA) fechada em 12/12/2026: `docs/api.md` (57 rotas e 10 ferramentas da IA; a 58ª, `GET /api/v1/saude`, entrou na etapa 12) e `docs/postman/` (97 requisições). Aprovada inteira por Kalebe. Fica como tarefa conferir o endereço de renovação da autorização no Meu Pluggy (RF59).
 - Etapa 11 (diagramas) fechada em 12/12/2026: revisão diária, chat lançando um gasto e camadas do servidor, em draw.io; links para abrir e editar em `docs/diagramas/README.md`.
 - Etapa 12 (segurança, dados e operação) fechada em 13/12/2026: `docs/seguranca-e-operacao.md`, com 5 blocos aprovados (acesso e segredos; backup e restauração; se a Oracle desligar; logs, avisos e apagar os dados; IA e texto vindo do banco), a lista única de avisos de falha e a tabela "Cada risco e a sua resposta". Entrou a rota `GET /api/v1/saude`.
-- **Próxima: etapa 13 (processo)**, que precisa também do "ok" do amigo.
+- Etapa 13 (processo) aprovada por Kalebe em 13/12/2026: `docs/processo.md` (5 blocos: ritmo da dupla, DoR e DoD, Git e GitHub, ambientes, CI e testes, caderno de aprendizados) e `docs/aprendizados/README.md`. **Falta o "ok" do amigo**, que lê o documento inteiro; depois disso ganha ✔️.
+- **Próxima: etapa 14 (cronograma)**, que também precisa do "ok" do amigo.
 - **Lembretes com data:** em 27/12/2026, conferir se o acesso à Pluggy continua depois do trial do Dashboard. Antes da sprint do cartão, testar com um cartão com uso.
 - Histórico das decisões e dos motivos: `docs/alinhamento.md`.
 
