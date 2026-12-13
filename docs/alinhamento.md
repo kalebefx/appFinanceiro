@@ -11,7 +11,7 @@ Este é o alinhamento de um sistema financeiro em que o banco traz os gastos, a 
 - Uso pessoal na primeira versão: ele e o amigo.
 - Gastos puxados do banco; a IA é o centro e o manual é apoio.
 - Revisão diária por notificação do próprio sistema.
-- Com a versão pronta, o amigo aplica o projeto nas contas dele e depois Kalebe nas suas.
+- Com a versão pronta, o amigo aplica o projeto nas contas dele e depois Kalebe nas suas. *(Substituído em 13/12/2026: Kalebe usa primeiro; ver `docs/cronograma.md`.)*
 - Cada pessoa tem o próprio servidor no ar (Oracle Always Free) e o próprio Meu Pluggy, sem vínculo entre os dois (12/12/2026; antes era "cada cópia roda local").
 - App no celular (Android) como uso principal; banco já na V01 (12/12/2026).
 
@@ -204,7 +204,7 @@ A conexão automática é grátis apenas para uso pessoal. Pesquisa de 10/12/202
 - Até 5 conexões ativas, todas de contas do mesmo titular.
 - Atualiza as conexões a cada 24 horas; uma compra pode não aparecer na hora.
 - Atender terceiros ou uso comercial exige plano pago.
-- **Decidido:** com a primeira versão pronta, o amigo aplica o projeto nas contas dele e depois Kalebe nas suas. Cada cópia roda local, com Meu Pluggy, credenciais e dados próprios, sem vínculo entre os dois. *(Substituído em 12/12/2026: cada pessoa tem o próprio servidor na Oracle.)*
+- **Decidido:** com a primeira versão pronta, o amigo aplica o projeto nas contas dele e depois Kalebe nas suas. Cada cópia roda local, com Meu Pluggy, credenciais e dados próprios, sem vínculo entre os dois. *(Substituído em 12/12/2026: cada pessoa tem o próprio servidor na Oracle. A ordem foi trocada em 13/12/2026: Kalebe usa primeiro, ver `docs/cronograma.md`.)*
 
 **Outras fontes**
 
@@ -413,3 +413,8 @@ Estes surgiram ao consolidar o documento. São sugestões do Claude ainda sem re
 - Kalebe aprovou de uma vez o modelo de dados (27 tabelas), a API (57 rotas, 10 ferramentas da IA e a coleção do Postman) e os três diagramas de fluxo. Os pontos que estavam em aberto ficam como escritos nos documentos.
 - Primeira senha criada por comando no servidor, na instalação; sessão de 90 dias, renovada a cada uso; chat em fluxo (SSE), com "IA pausada" como aviso dentro do chat.
 - Continua como tarefa: conferir o endereço de renovação da autorização no Meu Pluggy (RF59).
+
+**Cronograma (13/12/2026)**
+
+- **Decidido:** meta da V01 em **31/12/2026**, pedido de Kalebe. Três sprints (S01 14–20/12, S02 21–27/12, S03 28–31/12), só com o Essencial; o Importante e o "Se der tempo" ficam para janeiro. Detalhe em `docs/cronograma.md`. Falta o "ok" do amigo.
+- **Decidido, substitui a ordem "o amigo aplica primeiro, depois Kalebe":** Kalebe usa desde que o banco funcionar e recebe cada versão primeiro; o amigo recebe pela tag da Review. Em 31/12, os dois estão usando.

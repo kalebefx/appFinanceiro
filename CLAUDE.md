@@ -26,6 +26,7 @@ Primeira versão deste arquivo em 12/12/2026, adiantada da etapa 15 do roteiro. 
 | `docs/seguranca-e-operacao.md` | Segurança, backup e operação do servidor (etapa 12) |
 | `docs/processo.md` | Como a dupla trabalha: ritmo, Trello, Git, PR, testes (etapa 13) |
 | `docs/aprendizados/` | Caderno de aprendizados da dupla (no Git) |
+| `docs/cronograma.md` | Sprints e meta da V01 (31/12/2026) (etapa 14) |
 | `docs/skills.md` | Skills do Claude Code já usadas no projeto |
 | `docs/referencias/` | Pesquisas e o brief de marca |
 | `prototipo/` | Protótipo clicável (`index.html`; `celular.html` no tamanho de celular), publicado no GitHub Pages |

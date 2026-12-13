@@ -1,0 +1,95 @@
+# Cronograma da V01 (etapa 14)
+
+| Campo | Valor |
+| --- | --- |
+| Início da S01 | **14/12/2026** (segunda), assim que a etapa 16 for aprovada |
+| Meta da V01 (`v1.0.0`) | **31/12/2026**, pedido de Kalebe em 13/12/2026 |
+| Formato | 3 sprints: S01 e S02 semanais (segunda a domingo) e S03 curta (28/12 a 31/12) |
+| Escopo até 31/12 | O **Essencial** de `docs/requisitos.md`. O Importante só entra se sobrar tempo |
+| Versão | 1.0 |
+| Atualizado em | 13/12/2026 |
+
+O cronograma fixa **o que** fica pronto em cada semana, não quantas horas cada um trabalha (como no Orion). Cada entrega abaixo é um card no Trello, no quadro [appFinanceiro](https://trello.com/b/MjpKm2yC/appfinanceiro), com o prefixo da sprint (`[S00]` a `[S03]`) e os critérios de aceite na descrição. Montado em 13/12/2026 no formato do quadro do Orion: 4 cards de referência, a S00 e a S01 no Sprint Backlog, a S02, a S03 e a release no Product Backlog, e o Importante e o "Se der tempo" em "Depois da V01". As regras de trabalho estão em `docs/processo.md`.
+
+**Esta etapa precisa do "ok" de Kalebe e do amigo.** Kalebe aprovou em 13/12/2026; falta o amigo.
+
+## Decisões (13/12/2026)
+
+1. **Meta de 31/12/2026, só com o Essencial.** Kalebe aprovou a moldura com início em 21/12 e previsão em 21/02/2027, e no mesmo dia trocou a meta para o último dia de 2026. Com isso, a S01 começa em 14/12 e a V01 tem 3 sprints, com natal e ano-novo no meio. Pela regra da "Prioridade da V01" (`docs/requisitos.md`), o Importante e o "Se der tempo" ficam para depois de 31/12, a não ser que sobre tempo.
+   *Por quê:* 18 dias não cabem o Essencial e o Importante. Cortar antes, de forma combinada, é melhor do que descobrir no dia 31 o que ficou de fora.
+2. **O mais arriscado primeiro.** A S01 põe o esqueleto no ar (servidor, login, deploy, backup) e a conta da sobra; a S02 traz o banco e o cartão; a S03, o chat, o Seu ano e a entrega.
+   *Por quê:* o banco e o cálculo são o que mais pode dar errado; com o servidor e o deploy prontos na S01, toda sprint seguinte termina no ar. O aviso da Pluggy de 27/12 cai na S02, antes do chat ser construído em cima dela.
+3. **Divisão por fatia, não por camada.** Cada card é uma fatia completa (core, rota e tela), e na Planning cada um escolhe os seus. O `packages/core` e a esteira do banco têm revisão redobrada do outro.
+   *Por quê:* "um faz o servidor, o outro a tela" deixa um esperando o outro. Por fatia, os dois aprendem o sistema inteiro.
+4. **Quem usa primeiro.** Kalebe usa desde que o banco funcionar (fim da S02) e é a cobaia de cada versão; o amigo recebe a versão pela tag da Review, e em 31/12 os dois estão usando. Substitui a ordem antiga do `docs/alinhamento.md` ("o amigo aplica primeiro, depois Kalebe").
+   *Por quê:* quem recebe as versões primeiro acha os problemas, e faz sentido ser quem está mais perto do código toda semana.
+
+## Visão geral
+
+| Sprint | Período | Marco no fim |
+| --- | --- | --- |
+| Etapas 15 e 16 | 13/12 → 14/12 | `CLAUDE.md` completo, skill de mentor e plano de implementação aprovado; "ok" do amigo nas etapas 13 e 14 |
+| S01 | 14/12 → 20/12 | Esqueleto no ar: login no celular, lançar à mão e ver a sobra certa · `v0.1.0` |
+| S02 | 21/12 → 27/12 | O banco entra: busca diária, cartão, revisão do dia com notificação · `v0.2.0` |
+| S03 | 28/12 → 31/12 | Chat, "cabe?", Seu ano, desejos e dívidas; servidor do amigo no ar · **`v1.0.0`** |
+| Depois da V01 | Janeiro de 2027 | O Importante e o "Se der tempo" (`v1.1.0` em diante) |
+
+## S01 · 14/12 → 20/12 · Esqueleto no ar e a conta da sobra
+
+**Meta:** entrar pelo celular, lançar à mão e ver a sobra do mês certa.
+
+- Repositório: monorepo pnpm (`apps/web`, `apps/server`, `packages/core`), TypeScript, ESLint e Prettier, Vitest, CI no GitHub Actions, modelo de PR e proteção da `main` (`docs/processo.md`, blocos 3 e 4).
+- Servidor de Kalebe na Oracle: conta em "Pay As You Go" com alerta de US$ 1, script de instalação, Caddy e DuckDNS, firewall, usuário sem root (`docs/seguranca-e-operacao.md`, blocos 1 e 3).
+- Login e sessão (RNF13), `GET /api/v1/saude` com UptimeRobot, publicação automática com volta se falhar.
+- Backup diário criptografado no Drive, com aviso de falha (RF39).
+- Banco de dados com Drizzle (blocos 1 e 2 do modelo) e a camada de comandos: chave do comando, registro de operações e Desfazer (RNF05).
+- `packages/core`: a sobra do mês, com os testes das RN da sobra.
+- Cadastros: entradas (RF01–RF03, RF05, RF06), contas fixas (RF07, RF08), lançamento à mão e categorias (RF10, RF11), valor do dia a dia informado à mão (RF63).
+- Tela Meses no PWA, no claro e no escuro.
+
+## S02 · 21/12 → 27/12 · O banco entra
+
+**Meta:** os lançamentos do banco chegam sozinhos, sem contar duas vezes, e a revisão do dia avisa no celular. Natal no meio: semana mais curta.
+
+- Antes de começar: testar com um cartão de crédito com uso (pendência da etapa 4).
+- Conexão com o Meu Pluggy, várias conexões e data de início (RF45, RF65), horário da busca (RF66).
+- Esteira da busca, passos 1 a 6: bruto, mês de caixa, transferência entre contas próprias (RF41), fatura sem contar de novo (RF42), repetidos (RF43), regras aprendidas e baixa de conta fixa e de entrada (RF04, RF09).
+- Cartões e compras parceladas (RF14, RF16), com as regras de cartão "a confirmar com dados reais".
+- Revisão do dia: classificação da IA em lote (sem ferramentas), perguntas com botões (RF28), notificação só quando há algo (RF27, RF46).
+- Última atualização e avisos ao abrir (RF44, RNF11), autorização perto de vencer (RF59).
+- **27/12:** conferir se o acesso à Pluggy continua depois do trial.
+- Kalebe começa a usar com os dados reais.
+
+## S03 · 28/12 → 31/12 · Chat, Seu ano e entrega
+
+**Meta:** conversar com a IA para lançar e perguntar "cabe?", planejar o ano, e os dois usando.
+
+- Chat em fluxo com as ferramentas: lançar, corrigir, apagar com confirmação, buscar, "cabe?" (RF12, RF26, RF29, RF56, RF62), freio de uso e IA pausada.
+- Seu ano: os próximos 12 meses, desejos e "Mudar de mês" (RF21–RF25).
+- Dívidas saindo da sobra (RF18, RF20).
+- Testes de ponta a ponta no Playwright: entrar, lançar pelo formulário, lançar pelo chat, "cabe?" e revisão.
+- Teste semanal de restauração ligado e o primeiro ensaio completo na mão.
+- Servidor do amigo no ar, com o Meu Pluggy dele.
+- **31/12: tag `v1.0.0`.**
+
+## Depois da V01 (janeiro de 2027)
+
+- **Importante:** RF15 (contas futuras), RF17 (fatura prevista), RF47 (mês negativo com saída), RF52–RF54 (valores a receber), RF63 (sugestão do valor pela média), RF64 (Seu começo), RF67 (conta fixa nova), RF68 (conta fixa ativa ou pausada).
+- **Se der tempo:** RF19 e RF51 (juros), RF24 (arrastar no PC), RF49 (sugerir o próximo desejo), RF58 ("faltam 27 dias"), RNF02 (animações caprichadas).
+
+## Se atrasar
+
+- O que não ficar pronto numa sprint é dividido e volta ao topo na Review, e o corte é anotado aqui, com a data.
+- A ordem de corte segue a "Prioridade da V01": primeiro o "Se der tempo", depois o Importante. Se ainda assim o Essencial não couber até 31/12, o que faltar vira uma S04 (04/01 → 10/01/2027), decidida pelos dois na Review de 27/12.
+- Nunca se corta o DoD nem as regras do produto (`docs/processo.md`, bloco 2).
+
+## Riscos do cronograma
+
+| Risco | O que fazemos |
+| --- | --- |
+| 18 dias para o Essencial, com natal e ano-novo | Só o Essencial; corte combinado; S04 de reserva decidida em 27/12 |
+| Oracle sem máquina ARM livre na região ("out of capacity") | Criar a conta e a máquina já no primeiro dia da S01; se não houver, tentar em outro horário ou usar a máquina AMD grátis só para começar |
+| Pluggy cortar o acesso em 27/12 | Saber na S02, antes do chat; o manual sempre funciona (`docs/superpowers/specs/2026-12-12-v01-design.md`, riscos) |
+| Cartão vir diferente do esperado | Testar com cartão real antes da S02; cadastro manual de cartão e parcelas funciona sem banco |
+| Kalebe toca o Orion em paralelo | O cronograma fixa entregas, não horas; o que não couber segue a regra de corte |
+| Disponibilidade do amigo nas festas | Combinada na Planning de 14/12; cards por fatia deixam cada um avançar sozinho |

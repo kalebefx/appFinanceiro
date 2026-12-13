@@ -92,7 +92,7 @@ Decidido por Kalebe:
 - RF59 [K] Avisar alguns dias antes de a autorização do banco (Open Finance) vencer e renovar em um toque. (Voltou para a V01 em 12/12/2026, porque o banco entrou na V01.)
 
 ## Prioridade da V01 (12/12/2026)
-Se a V01 atrasar, sai primeiro o "Se der tempo", depois o "Importante".
+Se a V01 atrasar, sai primeiro o "Se der tempo", depois o "Importante". Com a meta de 31/12/2026 (13/12/2026, `docs/cronograma.md`), o planejado até essa data é o Essencial; o Importante entra se sobrar tempo, senão em janeiro.
 - **Essencial:** RNF13 (login) e servidor no ar; RF04, RF09, RF27, RF28, RF44, RF45, RF46, RF59 (banco e revisão); RF65, RF66 (várias conexões e horário da revisão); RF12, RF26, RF29, RF56, RF62 (chat); RF01–RF03, RF05–RF08, RF10, RF11, RF14, RF16 (cadastros); RF18, RF20 (dívidas); RF21–RF23, RF24 (botão "Mudar de mês"), RF25 (Seu ano e desejos); RF63 (valor do dia a dia, informado à mão); RF39, RF41–RF43, RNF05, RNF11 (confiança nos dados); RNF01, RNF03, RNF04, RNF06–RNF09, RNF12.
 - **Importante:** RF15 (contas futuras), RF17 (fatura prevista), RF47 (mês negativo com saída), RF52–RF54 (valores a receber), RF63 (sugestão automática do valor pela média), RF64 (Seu começo), RF67 (conta fixa nova), RF68 (conta fixa ativa ou pausada).
 - **Se der tempo:** RF19 e RF51 (juros), RF24 (arrastar no PC), RF49 (sugerir o próximo desejo), RF58 ("faltam 27 dias"), RNF02 (animações caprichadas).

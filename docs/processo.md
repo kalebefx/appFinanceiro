@@ -18,7 +18,7 @@ Blocos: (1) ritmo da dupla; (2) pronto para começar e pronto para terminar; (3)
    | Retrospectiva | A cada 4 semanas | 30 min | Começar, Parar e Continuar, com no máximo 3 ações |
 
    *Por quê:* a daily por escrito não exige os dois online na mesma hora; chamada só onde conversar rende mais que escrever.
-2. **Quadro no Trello.** Listas: Referência › Backlog › Semana › Em andamento › Em revisão › Concluído › Depois da V01. No máximo 1 card em andamento por pessoa.
+2. **Quadro no Trello** ([appFinanceiro](https://trello.com/b/MjpKm2yC/appfinanceiro), no formato do quadro do Orion). Listas: 📌 Referência › 📋 Product Backlog › 🎯 Sprint Backlog (a semana) › 🔧 Em andamento › 👀 Em revisão › ✅ Concluído › 🧊 Depois da V01. No máximo 1 card em andamento por pessoa.
    *Por quê:* com dois, começar muita coisa ao mesmo tempo é o jeito mais rápido de não terminar nenhuma.
 3. **Como é um card.** A semana no título (`[S01] Lançar gasto pelo formulário`), um dono, a prioridade (Essencial, Importante ou Desejável), os RF e RN que atende, os critérios de aceite e o prazo no domingo da semana.
    *Por quê:* quem pega o card sabe o que fazer e como provar que terminou, sem precisar perguntar.
