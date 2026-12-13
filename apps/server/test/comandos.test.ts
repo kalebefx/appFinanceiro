@@ -1,0 +1,228 @@
+import { eq } from 'drizzle-orm';
+import { expect, test } from 'vitest';
+import { z } from 'zod';
+import { desfazer } from '../src/comandos/desfazer';
+import { executarComando, type Comando } from '../src/comandos/executar';
+import { abrirBanco, type Banco } from '../src/db/abrir';
+import { categoria, operacao, operacao_item } from '../src/db/schema';
+import { ErroApi, tratarErro } from '../src/erros';
+import { rotasOperacoes } from '../src/rotas/operacoes';
+
+// Comandos de teste. Os de verdade (lançar gasto, cadastrar entrada...) chegam nas tarefas 7 e 8.
+const criarCategoria: Comando<{ nome: string }, { id: number }> = {
+  nome: 'criar_categoria',
+  esquema: z.object({ nome: z.string().min(1, 'escreva um nome') }),
+  executar(reg, { nome }) {
+    const id = reg.inserir('categoria', { nome, tipo: 'gasto', ordem: 8 });
+    return { descricao: `Criou a categoria ${nome}`, resultado: { id } };
+  },
+};
+
+const renomearCategoria: Comando<{ id: number; nome: string }, null> = {
+  nome: 'renomear_categoria',
+  esquema: z.object({ id: z.number().int().positive(), nome: z.string().min(1) }),
+  executar(reg, { id, nome }) {
+    reg.atualizar('categoria', id, { nome });
+    return { descricao: `Renomeou a categoria para ${nome}`, resultado: null };
+  },
+};
+
+// Um comando que muda várias coisas de uma vez, como "juntar repetidos".
+const arrumarCategorias: Comando<{ apagar: number; renomear: number }, null> = {
+  nome: 'arrumar_categorias',
+  esquema: z.object({ apagar: z.number().int(), renomear: z.number().int() }),
+  executar(reg, { apagar, renomear }) {
+    reg.inserir('categoria', { nome: 'Pets', tipo: 'gasto', ordem: 9 });
+    reg.atualizar('categoria', renomear, { nome: 'Mercado' });
+    reg.apagar('categoria', apagar);
+    return { descricao: 'Arrumou as categorias', resultado: null };
+  },
+};
+
+const PESSOA = 'pessoa' as const;
+
+function banco(): Banco {
+  return abrirBanco(':memory:');
+}
+
+function categorias(db: Banco) {
+  return db.select().from(categoria).orderBy(categoria.id).all();
+}
+
+function contar(db: Banco, tabela: typeof categoria | typeof operacao): number {
+  return db.select().from(tabela).all().length;
+}
+
+function erroDe(fn: () => unknown): ErroApi {
+  try {
+    fn();
+  } catch (erro) {
+    if (erro instanceof ErroApi) return erro;
+    throw erro;
+  }
+  throw new Error('era para dar erro');
+}
+
+test('RN28 mesma chave duas vezes grava uma vez e devolve a mesma resposta', () => {
+  const db = banco();
+  const antes = contar(db, categoria);
+
+  const primeira = executarComando(db, criarCategoria, { nome: 'Pets' }, { chave: 'k1', quem: PESSOA });
+  // Segundo toque logo em seguida, até com outro corpo: vale a primeira.
+  const segunda = executarComando(db, criarCategoria, { nome: 'Outra' }, { chave: 'k1', quem: PESSOA });
+
+  expect(segunda).toEqual(primeira);
+  expect(contar(db, categoria)).toBe(antes + 1);
+  expect(contar(db, operacao)).toBe(1);
+});
+
+test('RN28 desfazer apaga o que foi criado', () => {
+  const db = banco();
+  const antes = categorias(db);
+  const { operacao_id, resultado } = executarComando(
+    db,
+    criarCategoria,
+    { nome: 'Pets' },
+    { chave: 'k1', quem: PESSOA },
+  );
+  const item = db.select().from(operacao_item).where(eq(operacao_item.operacao_id, operacao_id)).get();
+  expect(item).toMatchObject({ tabela: 'categoria', registro_id: resultado.id, versao: 1, antes_json: null });
+
+  const desfeita = desfazer(db, operacao_id, { chave: 'k2', quem: PESSOA });
+
+  expect(categorias(db)).toEqual(antes);
+  const nova = db.select().from(operacao).where(eq(operacao.id, desfeita.operacao_id)).get();
+  expect(nova?.desfaz_operacao_id).toBe(operacao_id);
+});
+
+test('RN28 desfazer depois de outra mudança no mesmo registro dá CONFLITO', () => {
+  const db = banco();
+  const criada = executarComando(db, criarCategoria, { nome: 'Pets' }, { chave: 'k1', quem: 'ia' });
+  const renomeada = executarComando(
+    db,
+    renomearCategoria,
+    { id: criada.resultado.id, nome: 'Bichos' },
+    { chave: 'k2', quem: PESSOA },
+  );
+
+  const erro = erroDe(() => desfazer(db, criada.operacao_id, { chave: 'k3', quem: PESSOA }));
+  expect(erro.codigo).toBe('CONFLITO');
+  expect(erro.message).toBe('Isso mudou depois. Desfaça a mudança mais recente primeiro.');
+  expect(categorias(db).at(-1)?.nome).toBe('Bichos');
+
+  // Desfazendo a mais recente primeiro, a original passa.
+  desfazer(db, renomeada.operacao_id, { chave: 'k4', quem: PESSOA });
+  desfazer(db, criada.operacao_id, { chave: 'k5', quem: PESSOA });
+  expect(categorias(db).some((c) => c.nome === 'Pets')).toBe(false);
+});
+
+test('RN28 mudança refeita pelo desfazer do desfazer continua dando CONFLITO', () => {
+  const db = banco();
+  const criada = executarComando(db, criarCategoria, { nome: 'Pets' }, { chave: 'k1', quem: 'ia' });
+  const renomeada = executarComando(
+    db,
+    renomearCategoria,
+    { id: criada.resultado.id, nome: 'Bichos' },
+    { chave: 'k2', quem: PESSOA },
+  );
+  const voltou = desfazer(db, renomeada.operacao_id, { chave: 'k3', quem: PESSOA });
+  desfazer(db, voltou.operacao_id, { chave: 'k4', quem: PESSOA }); // "Bichos" vale de novo
+
+  const erro = erroDe(() => desfazer(db, criada.operacao_id, { chave: 'k5', quem: PESSOA }));
+  expect(erro.codigo).toBe('CONFLITO');
+  expect(categorias(db).at(-1)?.nome).toBe('Bichos');
+});
+
+test('RN28 comando com vários itens volta inteiro', () => {
+  const db = banco();
+  const antes = categorias(db);
+  const [primeira, segunda] = antes;
+  if (!primeira || !segunda) throw new Error('faltam as categorias da semente');
+
+  const { operacao_id } = executarComando(
+    db,
+    arrumarCategorias,
+    { apagar: primeira.id, renomear: segunda.id },
+    { chave: 'k1', quem: 'busca' },
+  );
+  expect(categorias(db)).not.toEqual(antes);
+
+  desfazer(db, operacao_id, { chave: 'k2', quem: PESSOA });
+  expect(categorias(db)).toEqual(antes);
+});
+
+test('RN28 desfazer o desfazer volta ao estado anterior', () => {
+  const db = banco();
+  const criada = executarComando(db, criarCategoria, { nome: 'Pets' }, { chave: 'k1', quem: PESSOA });
+  const depoisDeCriar = categorias(db);
+
+  const desfeita = desfazer(db, criada.operacao_id, { chave: 'k2', quem: PESSOA });
+  desfazer(db, desfeita.operacao_id, { chave: 'k3', quem: PESSOA });
+
+  expect(categorias(db)).toEqual(depoisDeCriar);
+  // A original já foi desfeita uma vez: não dá para desfazer de novo.
+  const erro = erroDe(() => desfazer(db, criada.operacao_id, { chave: 'k4', quem: PESSOA }));
+  expect(erro.codigo).toBe('CONFLITO');
+});
+
+test('erro no meio do comando não grava nada', () => {
+  const db = banco();
+  const antes = categorias(db);
+  const quebra: Comando<{ nome: string }, null> = {
+    nome: 'quebra',
+    esquema: z.object({ nome: z.string() }),
+    executar(reg, { nome }) {
+      reg.inserir('categoria', { nome, tipo: 'gasto', ordem: 8 });
+      throw new Error('falhou no fim');
+    },
+  };
+
+  expect(() => executarComando(db, quebra, { nome: 'Pets' }, { chave: 'k1', quem: PESSOA })).toThrow(
+    'falhou no fim',
+  );
+  expect(categorias(db)).toEqual(antes);
+  expect(contar(db, operacao)).toBe(0);
+  expect(db.select().from(operacao_item).all()).toEqual([]);
+});
+
+test('Zod inválido vira VALIDACAO com o campo', () => {
+  const db = banco();
+  const erro = erroDe(() => executarComando(db, criarCategoria, { nome: '' }, { chave: 'k1', quem: PESSOA }));
+  expect(erro.codigo).toBe('VALIDACAO');
+  expect(erro.campos).toEqual({ nome: 'escreva um nome' });
+  expect(contar(db, operacao)).toBe(0);
+});
+
+test('desfazer operação que não existe dá NAO_ENCONTRADO', () => {
+  const erro = erroDe(() => desfazer(banco(), 999, { chave: 'k1', quem: PESSOA }));
+  expect(erro.codigo).toBe('NAO_ENCONTRADO');
+});
+
+test('rota de desfazer usa a Chave-Comando e responde no formato de erro', async () => {
+  const db = banco();
+  const app = rotasOperacoes(db);
+  app.onError(tratarErro);
+  const criada = executarComando(db, criarCategoria, { nome: 'Pets' }, { chave: 'k1', quem: PESSOA });
+  const pedir = (id: number | string, chave?: string) =>
+    app.request(`/${id}/desfazer`, {
+      method: 'POST',
+      headers: chave ? { 'Chave-Comando': chave } : {},
+    });
+
+  const semChave = await pedir(criada.operacao_id);
+  expect(semChave.status).toBe(400);
+  expect(await semChave.json()).toMatchObject({ erro: { codigo: 'VALIDACAO' } });
+
+  const ok = await pedir(criada.operacao_id, 'k2');
+  expect(ok.status).toBe(200);
+  const corpo = (await ok.json()) as { operacao_id: number };
+  expect(corpo.operacao_id).toBeGreaterThan(criada.operacao_id);
+
+  // O mesmo toque de novo devolve a mesma resposta, sem CONFLITO.
+  const deNovo = await pedir(criada.operacao_id, 'k2');
+  expect(await deNovo.json()).toEqual(corpo);
+
+  const naoExiste = await pedir(999, 'k3');
+  expect(naoExiste.status).toBe(404);
+  expect(await naoExiste.json()).toMatchObject({ erro: { codigo: 'NAO_ENCONTRADO' } });
+});
