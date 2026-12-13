@@ -38,3 +38,11 @@ test('lista de um mês só e lista invertida', () => {
   expect(listaMeses('2026-12', '2026-12')).toEqual(['2026-12']);
   expect(listaMeses('2027-01', '2026-12')).toEqual([]);
 });
+
+test('RN27 meia-noite UTC com +00:00 também fica como veio', () =>
+  expect(dataLocal('2026-02-01T00:00:00+00:00')).toBe('2026-02-01'));
+
+test('mês fora de 01 a 12 lança erro', () => {
+  expect(() => diasNoMes('2026-13')).toThrow();
+  expect(() => diaNoMes('2026-00', 5)).toThrow();
+});

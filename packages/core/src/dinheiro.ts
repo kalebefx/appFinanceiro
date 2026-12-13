@@ -6,7 +6,7 @@ const FORMATO_REAIS = /^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/;
 
 // RN01: "19,90" → 1990. A conta é feita no texto, sem passar por número com vírgula.
 export function paraCentavos(texto: string): Centavos {
-  const limpo = texto.replace(/^R\$/, '').trim();
+  const limpo = texto.trim().replace(/^R\$/, '').trim();
   const partes = FORMATO_REAIS.exec(limpo);
   if (!partes) {
     throw new Error(`Valor inválido: "${texto}". Use o formato 19,90.`);
@@ -22,6 +22,9 @@ export function paraCentavos(texto: string): Centavos {
 
 // 143333 → "R$ 1.433,33"; 42000 → "R$ 420"; -5000 → "−R$ 50" (sinal de menos tipográfico).
 export function formatarReais(c: Centavos): string {
+  if (!Number.isSafeInteger(c)) {
+    throw new Error(`Valor em centavos precisa ser inteiro: ${c}.`);
+  }
   const absoluto = Math.abs(c);
   const reais = Math.floor(absoluto / 100)
     .toString()

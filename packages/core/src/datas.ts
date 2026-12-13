@@ -19,7 +19,7 @@ export function hojeEmSaoPaulo(agora: Date): Data {
 }
 
 // Só o dia, ou meia-noite UTC exata: o banco mandou uma data sem horário de verdade.
-const SEM_HORARIO = /^(\d{4}-\d{2}-\d{2})(?:T00:00:00(?:\.0+)?Z)?$/;
+const SEM_HORARIO = /^(\d{4}-\d{2}-\d{2})(?:T00:00:00(?:\.0+)?(?:Z|\+00:00))?$/;
 
 // RN27: data com horário (UTC) vira o dia de São Paulo; data sem horário fica como veio.
 export function dataLocal(iso: string): Data {
@@ -36,7 +36,14 @@ export function mesDe(d: Data): Mes {
 
 function anoEMes(m: Mes): [number, number] {
   const [ano, mes] = m.split('-').map(Number);
-  if (ano === undefined || mes === undefined || !Number.isInteger(ano) || !Number.isInteger(mes)) {
+  if (
+    ano === undefined ||
+    mes === undefined ||
+    !Number.isInteger(ano) ||
+    !Number.isInteger(mes) ||
+    mes < 1 ||
+    mes > 12
+  ) {
     throw new Error(`Mês inválido: "${m}". Use o formato AAAA-MM.`);
   }
   return [ano, mes];

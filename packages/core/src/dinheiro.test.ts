@@ -29,3 +29,7 @@ test('formata centavos menores que um real', () => {
   expect(formatarReais(0)).toBe('R$ 0');
   expect(formatarReais(123456789)).toBe('R$ 1.234.567,89');
 });
+
+test('RN01 aceita espaço antes do R$', () => expect(paraCentavos(' R$ 19,90')).toBe(1990));
+
+test('RN01 valor que não é inteiro não é formatado', () => expect(() => formatarReais(1990.5)).toThrow());
