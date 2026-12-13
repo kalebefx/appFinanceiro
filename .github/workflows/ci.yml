@@ -33,4 +33,5 @@ jobs:
         run: pnpm test
       - name: Build
         run: pnpm build
-      # O Playwright (pnpm e2e) entra aqui na tarefa 9 do plano da S01.
+      # O Playwright (pnpm --filter @appfinanceiro/web e2e) entra aqui quando as Tarefas 6 a 8 (as rotas) estiverem
+      # na main: o teste apps/web/e2e/s01.spec.ts já está pronto, marcado com test.skip.
