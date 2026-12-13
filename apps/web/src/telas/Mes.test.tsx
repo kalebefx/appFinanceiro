@@ -1,0 +1,133 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { expect, test, vi } from 'vitest';
+import { App } from '../App';
+import { SESSAO_ABERTA, detalheDoMes, erro, instalarApiFalsa } from '../teste/api-falsa';
+
+function ficarSemConexao() {
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+  act(() => {
+    window.dispatchEvent(new Event('offline'));
+  });
+}
+
+function tudoGuardado(): string {
+  return Array.from({ length: localStorage.length }, (_, i) =>
+    localStorage.getItem(localStorage.key(i) ?? ''),
+  ).join();
+}
+
+test('mostra o livre formatado e a situação do mês', async () => {
+  instalarApiFalsa({
+    'GET /api/v1/sessao': SESSAO_ABERTA,
+    'GET /api/v1/meses/*': { status: 200, corpo: detalheDoMes({ livre_centavos: 42000, situacao: 'cabe' }) },
+  });
+
+  render(<App />);
+
+  expect(await screen.findByText('R$ 420')).toBeTruthy();
+  expect(screen.getByText('cabe')).toBeTruthy();
+  expect(screen.getByText('Salário')).toBeTruthy();
+  expect(screen.getByText('Aluguel')).toBeTruthy();
+});
+
+test('mês apertado usa a cor âmbar', async () => {
+  instalarApiFalsa({
+    'GET /api/v1/sessao': SESSAO_ABERTA,
+    'GET /api/v1/meses/*': {
+      status: 200,
+      corpo: detalheDoMes({ livre_centavos: 8000, situacao: 'apertado' }),
+    },
+  });
+
+  render(<App />);
+
+  const selo = await screen.findByText('apertado');
+  expect(selo.classList.contains('warn')).toBe(true);
+});
+
+test('mês negativo mostra quanto falta e o tracinho vermelho na fita', async () => {
+  instalarApiFalsa({
+    'GET /api/v1/sessao': SESSAO_ABERTA,
+    'GET /api/v1/meses/*': {
+      status: 200,
+      corpo: detalheDoMes({ livre_centavos: -5000, situacao: 'negativo' }),
+    },
+  });
+
+  const { container } = render(<App />);
+
+  expect(await screen.findByText('faltam neste mês')).toBeTruthy();
+  expect(container.querySelectorAll('.fita .teto')).toHaveLength(1);
+});
+
+test('erro da API aparece com a mensagem', async () => {
+  instalarApiFalsa({
+    'GET /api/v1/sessao': SESSAO_ABERTA,
+    'GET /api/v1/meses/*': {
+      status: 502,
+      corpo: erro('BANCO_FORA', 'O banco de dados não abriu. Tente de novo em alguns minutos.'),
+    },
+  });
+
+  render(<App />);
+
+  expect(
+    await screen.findByText('O banco de dados não abriu. Tente de novo em alguns minutos.'),
+  ).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeTruthy();
+});
+
+test('sem cadastro mostra o que fazer primeiro', async () => {
+  const soDiaADia = detalheDoMes().linhas.filter((l) => l.tipo === 'dia_a_dia');
+  instalarApiFalsa({
+    'GET /api/v1/sessao': SESSAO_ABERTA,
+    'GET /api/v1/meses/*': { status: 200, corpo: detalheDoMes({ linhas: soDiaADia }) },
+  });
+
+  render(<App />);
+
+  expect(
+    await screen.findByText('Cadastre o salário e as contas fixas para ver a sobra do mês.'),
+  ).toBeTruthy();
+});
+
+test('sem conexão mostra o aviso e desliga o salvar', async () => {
+  instalarApiFalsa({
+    'GET /api/v1/sessao': SESSAO_ABERTA,
+    'GET /api/v1/meses/*': { status: 200, corpo: detalheDoMes() },
+    'GET /api/v1/categorias': { status: 200, corpo: [] },
+  });
+  render(<App />);
+  await screen.findByText('R$ 420');
+
+  ficarSemConexao();
+
+  expect(await screen.findByText('Sem conexão. Mostrando os últimos dados.')).toBeTruthy();
+  expect(screen.getByText('R$ 420')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Novo' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Gasto' }));
+  expect(screen.getByRole('button', { name: 'Anotar' })).toHaveProperty('disabled', true);
+});
+
+test('RNF01 abre sem conexão com a última leitura guardada', async () => {
+  instalarApiFalsa({
+    'GET /api/v1/sessao': SESSAO_ABERTA,
+    'GET /api/v1/meses/*': { status: 200, corpo: detalheDoMes() },
+  });
+  const primeira = render(<App />);
+  await screen.findByText('R$ 420');
+  await waitFor(() => expect(tudoGuardado()).toContain('42000'), { timeout: 3000 });
+  primeira.unmount();
+
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    }),
+  );
+  ficarSemConexao();
+  render(<App />);
+
+  expect(await screen.findByText('R$ 420')).toBeTruthy();
+  expect(screen.getByText('Sem conexão. Mostrando os últimos dados.')).toBeTruthy();
+});

@@ -5,20 +5,28 @@
   "scripts": {
     "dev": "vite",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json",
-    "build": "tsc -p tsconfig.json && vite build"
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.e2e.json",
+    "build": "tsc -p tsconfig.json && vite build",
+    "e2e": "playwright test"
   },
   "dependencies": {
+    "@appfinanceiro/core": "workspace:*",
+    "@fontsource-variable/figtree": "5.3.1",
+    "@tanstack/query-sync-storage-persister": "5.108.7",
+    "@tanstack/react-query": "5.108.7",
+    "@tanstack/react-query-persist-client": "5.108.7",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "happy-dom": "21.0.4",
-    "vite": "8.4.2"
+    "vite": "8.4.2",
+    "vite-plugin-pwa": "2.0.0"
   }
 }

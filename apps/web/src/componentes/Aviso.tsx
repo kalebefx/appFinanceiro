@@ -1,0 +1,72 @@
+// O aviso de baixo depois de salvar, com "Desfazer" (RNF05, RN28: POST /api/v1/operacoes/{id}/desfazer).
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { ErroDaApi, novaChave, pedir } from '../api';
+import { mensagemDe } from '../consultas';
+import { useConectado } from './SemConexao';
+
+export interface DadosDoAviso {
+  texto: string;
+  /** A operação que o "Desfazer" desfaz. Sem ela, o aviso não tem botão. */
+  operacaoId: number | null;
+  /** Fica na tela até a pessoa agir: o Desfazer falhou sem conexão e ainda dá para tentar de novo. */
+  fixo?: boolean;
+}
+
+const TEMPO_NA_TELA_MS = 6000;
+
+export function Aviso({
+  aviso,
+  aoMudar,
+}: {
+  aviso: DadosDoAviso | null;
+  aoMudar: (a: DadosDoAviso | null) => void;
+}) {
+  const cliente = useQueryClient();
+  const conectado = useConectado();
+  // A chave vale para uma operação só: um aviso novo começa com chave nova.
+  const chave = useRef<{ operacaoId: number; chave: string } | null>(null);
+  const [desfazendo, setDesfazendo] = useState(false);
+
+  useEffect(() => {
+    if (!aviso || aviso.fixo || desfazendo) return;
+    const tempo = setTimeout(() => aoMudar(null), TEMPO_NA_TELA_MS);
+    return () => clearTimeout(tempo);
+  }, [aviso, desfazendo, aoMudar]);
+
+  if (!aviso) return null;
+  const operacaoId = aviso.operacaoId;
+
+  async function desfazer() {
+    if (operacaoId === null) return;
+    // Uma chave por toque: se a rede cair e a pessoa tocar de novo, vai a mesma chave.
+    if (chave.current?.operacaoId !== operacaoId) chave.current = { operacaoId, chave: novaChave() };
+    setDesfazendo(true);
+    try {
+      await pedir('POST', `/api/v1/operacoes/${operacaoId}/desfazer`, undefined, {
+        chave: chave.current.chave,
+      });
+      chave.current = null;
+      void cliente.invalidateQueries({ queryKey: ['mes'] });
+      aoMudar({ texto: 'Desfeito', operacaoId: null });
+    } catch (erro) {
+      const semConexao = erro instanceof ErroDaApi && erro.codigo === 'SEM_CONEXAO';
+      if (!semConexao) chave.current = null;
+      // Sem conexão, o botão fica para tentar de novo; outro erro (ex.: CONFLITO) só explica.
+      aoMudar({ texto: mensagemDe(erro), operacaoId: semConexao ? operacaoId : null, fixo: semConexao });
+    } finally {
+      setDesfazendo(false);
+    }
+  }
+
+  return (
+    <div className="aviso" role="status">
+      <span>{aviso.texto}</span>
+      {operacaoId !== null && (
+        <button type="button" onClick={desfazer} disabled={desfazendo || !conectado} aria-busy={desfazendo}>
+          Desfazer
+        </button>
+      )}
+    </div>
+  );
+}
