@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import type { z } from 'zod';
 
 // Códigos fixos de erro da API (docs/api.md, bloco 1, item 3).
 export type CodigoErro =
@@ -62,4 +63,14 @@ export function tratarErro(erro: Error, c: Context): Response {
     `Algo deu errado do nosso lado. Tente de novo. (código ${codigo})`,
   );
   return c.json(interno.paraJson(), interno.status);
+}
+
+/** Problemas do Zod viram `VALIDACAO`, com cada campo (pelo caminho) e o que corrigir. */
+export function erroDeValidacao(erro: z.ZodError): ErroApi {
+  const campos: Record<string, string> = {};
+  for (const problema of erro.issues) {
+    const campo = problema.path.map(String).join('.') || 'entrada';
+    campos[campo] ??= problema.message;
+  }
+  return new ErroApi('VALIDACAO', 'Algum dado não está certo. Confira os campos.', campos);
 }

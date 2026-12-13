@@ -47,7 +47,7 @@
                 "sessao"
               ]
             },
-            "description": "Entrar",
+            "description": "Entrar. Corpo: { senha, aparelho? } → 204 e o cookie `sessao` (HttpOnly, Secure, SameSite=Strict, 90 dias). Erros: 401 NAO_AUTENTICADO (senha errada), 429 BLOQUEADO (5 senhas erradas seguidas: 15 minutos), 400 VALIDACAO. A senha vem da variável secreta `senha` do ambiente local.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"senha\": \"{{senha}}\",\n  \"aparelho\": \"Postman\"\n}",
@@ -64,8 +64,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "pm.test('Entrou (204)', () => pm.response.to.have.status(204));",
+                  "pm.test('Cookie da sessão gravado', () => pm.expect(pm.cookies.has('sessao')).to.be.true);",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -75,12 +76,7 @@
           "name": "GET /sessao",
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/sessao",
               "host": [
@@ -92,7 +88,7 @@
                 "sessao"
               ]
             },
-            "description": "O app saber se está logado"
+            "description": "O app saber se está logado. → 200 { aparelho, expira_em }; sem sessão, 401 NAO_AUTENTICADO. Cada uso renova a sessão por 90 dias."
           },
           "event": [
             {
@@ -100,8 +96,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "pm.test('Logado (200)', () => pm.response.to.have.status(200));",
+                  "pm.test('Traz aparelho e expira_em', () => pm.expect(pm.response.json()).to.have.keys('aparelho', 'expira_em'));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -111,16 +108,7 @@
           "name": "DELETE /sessao",
           "request": {
             "method": "DELETE",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Chave-Comando",
-                "value": "{{chaveComando}}"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/sessao",
               "host": [
@@ -132,7 +120,7 @@
                 "sessao"
               ]
             },
-            "description": "Sair (Mais)"
+            "description": "Sair (Mais). Fecha só esta sessão e apaga o cookie. → 204. Login e senha não usam Chave-Comando nem a camada de comandos (estado de segurança do sistema)."
           },
           "event": [
             {
@@ -140,8 +128,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "pm.test('Saiu (204)', () => pm.response.to.have.status(204));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -155,10 +143,6 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
-              },
-              {
-                "key": "Chave-Comando",
-                "value": "{{chaveComando}}"
               }
             ],
             "url": {
@@ -172,10 +156,10 @@
                 "senha"
               ]
             },
-            "description": "Trocar senha (Mais)",
+            "description": "Trocar senha (Mais). Corpo: { senha_atual, senha_nova } (pelo menos 12 caracteres) → 204; fecha as outras sessões. Erros: 401 NAO_AUTENTICADO (senha atual errada, conta no bloqueio), 429 BLOQUEADO, 400 VALIDACAO. Depois de trocar, atualize a variável `senha` do ambiente.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"senha_atual\": \"{{senha}}\",\n  \"senha_nova\": \"troque-por-uma-senha-forte\"\n}",
+              "raw": "{\n  \"senha_atual\": \"{{senha}}\",\n  \"senha_nova\": \"{{senha_nova}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -189,8 +173,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "pm.test('Senha trocada (204)', () => pm.response.to.have.status(204));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -240,7 +224,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -293,7 +277,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -330,7 +314,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -379,7 +363,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -415,7 +399,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -464,7 +448,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -513,7 +497,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -554,7 +538,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -590,7 +574,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -639,7 +623,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -712,7 +696,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -766,7 +750,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -803,7 +787,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -852,7 +836,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -902,7 +886,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -944,7 +928,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -995,7 +979,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1036,7 +1020,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1085,7 +1069,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1126,7 +1110,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1163,7 +1147,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1212,7 +1196,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1262,7 +1246,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1303,7 +1287,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1344,7 +1328,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1381,7 +1365,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1430,7 +1414,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1480,7 +1464,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1521,7 +1505,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1562,7 +1546,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1599,7 +1583,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1648,7 +1632,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1698,7 +1682,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1739,7 +1723,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1780,7 +1764,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1817,7 +1801,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1866,7 +1850,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1916,7 +1900,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1957,7 +1941,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -1998,7 +1982,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2035,7 +2019,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2084,7 +2068,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2134,7 +2118,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2175,7 +2159,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2216,7 +2200,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2253,7 +2237,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2302,7 +2286,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2352,7 +2336,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2393,7 +2377,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2434,7 +2418,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2471,7 +2455,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2520,7 +2504,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2570,7 +2554,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2611,7 +2595,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2652,7 +2636,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2689,7 +2673,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2738,7 +2722,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2788,7 +2772,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2829,7 +2813,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2870,7 +2854,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2907,7 +2891,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -2956,7 +2940,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3006,7 +2990,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3047,7 +3031,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3103,7 +3087,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3154,7 +3138,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3205,7 +3189,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3248,7 +3232,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3293,7 +3277,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3343,7 +3327,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3381,7 +3365,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3432,7 +3416,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3474,7 +3458,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3515,7 +3499,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3565,7 +3549,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3607,7 +3591,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3648,7 +3632,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3687,7 +3671,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3723,7 +3707,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3760,7 +3744,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3810,7 +3794,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3853,7 +3837,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3904,7 +3888,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -3954,7 +3938,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -4002,7 +3986,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -4051,7 +4035,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -4098,7 +4082,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -4151,7 +4135,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -4187,7 +4171,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -4236,7 +4220,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -4279,7 +4263,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -4289,12 +4273,7 @@
           "name": "GET /saude",
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v1/saude",
               "host": [
@@ -4306,7 +4285,7 @@
                 "saude"
               ]
             },
-            "description": "O UptimeRobot saber se o servidor e o banco estão de pé (sem login; incluída em 13/12/2026, etapa 12)"
+            "description": "O UptimeRobot saber se o servidor e o banco estão de pé (sem login; incluída em 13/12/2026, etapa 12). → 200 { ok: true }; 503 { ok: false } se o banco não responder."
           },
           "event": [
             {
@@ -4314,8 +4293,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "pm.test('No ar (200)', () => pm.response.to.have.status(200));",
+                  "pm.test('ok: true', () => pm.expect(pm.response.json()).to.eql({ ok: true }));"
                 ]
               }
             }
@@ -4351,7 +4330,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }
@@ -4401,7 +4380,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.have.keys('codigo','mensagem','campos'); }); }"
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
             }

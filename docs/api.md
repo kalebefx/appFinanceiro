@@ -31,6 +31,11 @@ Todos os blocos foram aprovados por Kalebe em 12/12/2026: o bloco 1 sozinho, e o
   *Por quê:* entre subir o servidor e abrir o app pela primeira vez, qualquer pessoa na internet poderia criar a senha antes do dono.
 - **A sessão dura 90 dias** e é renovada a cada uso; ao trocar a senha, as outras sessões caem.
   *Por quê:* o RNF13 pede sessão que fica aberta no celular; trocar a senha é o que a pessoa faz quando acha que alguém entrou.
+- **Login, sessão e senha não passam pela camada de comandos nem levam `Chave-Comando`** (decidido em 13/12/2026, na Tarefa 6 da S01). Eles gravam direto nas tabelas `sessao` e `configuracao` (`senha_hash`, `tentativas_erradas`, `bloqueado_ate`), como `operacao` e `execucao`.
+  *Por quê:* são estado de segurança do sistema, não dado da pessoa. Pelo registro de operações, o hash da senha ficaria no histórico e uma troca de senha poderia ser desfeita; e cada senha errada viraria uma "operação".
+- **Como o bloqueio conta** (decidido em 13/12/2026, na Tarefa 6 da S01): cada tentativa é contada antes de a senha ser conferida, e a 5ª errada seguida já responde `BLOQUEADO`. Enquanto bloqueado, até a senha certa recebe `BLOQUEADO`, dizendo em quantos minutos tenta de novo. Um acerto zera a contagem. A troca de senha (`PUT /api/v1/senha`) conta no mesmo bloqueio.
+  *Por quê:* contar antes de conferir impede que várias tentativas ao mesmo tempo passem juntas do limite; e a troca de senha não pode virar um jeito de testar senhas com uma sessão esquecida aberta.
+- **Sem sessão, toda rota de `/api/v1/` responde `401 NAO_AUTENTICADO`**, menos `POST /api/v1/sessao` e `GET /api/v1/saude`. É assim que o app sabe que precisa pedir a senha (`GET /api/v1/sessao`). Cada uso renova também o cookie, não só o banco.
 
 ## Bloco 3 · Meses, "cabe?" e Guardado (aprovado em 12/12/2026)
 
@@ -168,7 +173,7 @@ Rotas próprias:
 | `GET /api/v1/configuracao` | Horário da revisão e tema (Mais) | → `{ horario_notificacao, tema }` | — | RF66 |
 | `PATCH /api/v1/configuracao` | Mudar horário ou tema | `{ horario_notificacao?, tema? }` → muda dado | — | RF66 |
 | `GET /api/v1/uso-ia?mes=` | Uso da IA no mês (Mais) | → `{ pedidos, tokens_entrada, tokens_saida, por_dia: [...] }` | — | RNF04 |
-| `GET /api/v1/saude` | O UptimeRobot saber se o servidor e o banco estão de pé (sem login; incluída em 13/12/2026, etapa 12) | → `200 { ok: true }`; `503` se o banco não abrir | — | RNF11 |
+| `GET /api/v1/saude` | O UptimeRobot saber se o servidor e o banco estão de pé (sem login; incluída em 13/12/2026, etapa 12) | → `200 { ok: true }`; `503 { ok: false }` se o banco não responder | — | RNF11 |
 | `GET /api/v1/backups` | Última cópia de segurança e as disponíveis | → `[{ arquivo, criado_em, tamanho }]` | — | RF39 |
 | `POST /api/v1/backups/restaurar` | Restaurar uma cópia | `{ arquivo, senha }` → `202 { execucao_id }` | `NAO_AUTENTICADO` (senha errada), `NAO_ENCONTRADO` | RF39 |
 

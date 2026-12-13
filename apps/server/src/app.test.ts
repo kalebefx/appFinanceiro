@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { criarApp } from './app';
+import { abrirBanco } from './db/abrir';
 
-test('o servidor sobe e responde 404 para rota que não existe', async () => {
-  const resposta = await criarApp().request('/api/v1/nao-existe');
-  expect(resposta.status).toBe(404);
+test('o servidor sobe e responde a rota de saúde', async () => {
+  const resposta = await criarApp(abrirBanco(':memory:')).request('/api/v1/saude');
+  expect(resposta.status).toBe(200);
 });
