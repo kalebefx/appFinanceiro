@@ -1,0 +1,7 @@
+# Fim de linha sempre LF no repositório e no disco (o Prettier e o CI em Linux esperam LF).
+* text=auto eol=lf
+
+# Binários
+*.png binary
+*.jpg binary
+*.mp4 binary
