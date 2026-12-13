@@ -3698,7 +3698,7 @@
                 "estado"
               ]
             },
-            "description": "O que o app checa ao abrir"
+            "description": "O que o app checa ao abrir. Na S01: { ultimo_backup: { criado_em, resultado } | null, avisos: [{ tipo, mensagem }] }. O aviso do backup aparece quando a última cópia falhou ou a última boa tem mais de 36 horas (RF39). Pede sessão."
           },
           "event": [
             {

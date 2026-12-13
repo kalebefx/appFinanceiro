@@ -16,12 +16,14 @@ ExecStart=/usr/bin/node dist/index.js
 Restart=always
 RestartSec=5
 
-# O app só escreve no banco e nos backups.
+# O app só escreve no banco, nos backups e nas pastas do rclone (a configuração, onde ele renova o
+# acesso ao Drive, e o cache). O rclone acha as duas pelo HOME do usuário, que é /opt/appfinanceiro.
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
 ReadWritePaths=/opt/appfinanceiro/dados /opt/appfinanceiro/backups
+ReadWritePaths=/opt/appfinanceiro/.config/rclone /opt/appfinanceiro/.cache/rclone
 
 [Install]
 WantedBy=multi-user.target

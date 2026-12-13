@@ -84,6 +84,10 @@ passo "Pastas em $RAIZ"
 install -d -m 755 -o root -g root "$RAIZ"
 install -d -m 755 -o publicador -g publicador "$RAIZ/versoes"
 install -d -m 700 -o appfinanceiro -g appfinanceiro "$RAIZ/dados" "$RAIZ/backups"
+# A configuração e o cache do rclone (backup no Drive), no HOME do appfinanceiro. O serviço só pode
+# escrever nelas (ReadWritePaths); a configuração guarda o acesso ao Drive, então só o app lê.
+install -d -m 755 -o root -g root "$RAIZ/.config" "$RAIZ/.cache"
+install -d -m 700 -o appfinanceiro -g appfinanceiro "$RAIZ/.config/rclone" "$RAIZ/.cache/rclone"
 # O link "atual" é trocado pelo publicador a cada versão, então a pasta raiz precisa deixá-lo escrever ali.
 setfacl -m u:publicador:rwx "$RAIZ" 2>/dev/null || {
   apt-get install -y -q acl

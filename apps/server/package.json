@@ -21,13 +21,15 @@
   "tsup": {
     "entry": {
       "index": "src/index.ts",
-      "definir-senha": "src/cli/definir-senha.ts"
+      "definir-senha": "src/cli/definir-senha.ts",
+      "backup": "src/cli/backup.ts"
     },
     "noExternal": [
       "@appfinanceiro/core"
     ]
   },
   "devDependencies": {
+    "@appfinanceiro/core": "workspace:*",
     "@types/better-sqlite3": "9.6.0",
     "drizzle-kit": "0.31.11",
     "tsup": "9.0.0",
