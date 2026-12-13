@@ -5,9 +5,17 @@ import { z } from 'zod';
 import type { Banco } from '../db/abrir';
 import { operacao, operacao_item } from '../db/schema';
 import { ErroApi } from '../erros';
-import { rodarComando, type Comando, type ContextoComando, type Linha, type NomeTabela } from './executar';
+import {
+  rodarComando,
+  type Comando,
+  type ContextoComando,
+  type Linha,
+  type NomeTabela,
+  type Registro,
+} from './executar';
 
 const MUDOU_DEPOIS = 'Isso mudou depois. Desfaça a mudança mais recente primeiro.';
+const EM_USO = 'Isso já está em uso. Desfaça antes o que usa este item.';
 
 const comandoDesfazer: Comando<{ operacao_id: number }, null> = {
   nome: 'desfazer',
@@ -54,7 +62,7 @@ const comandoDesfazer: Comando<{ operacao_id: number }, null> = {
       const tabela = item.tabela as NomeTabela;
       const antes = item.antes_json ? (JSON.parse(item.antes_json) as Linha) : null;
       if (!antes) {
-        reg.apagar(tabela, item.registro_id); // foi criado: apaga
+        apagarOuAvisar(reg, tabela, item.registro_id); // foi criado: apaga
       } else if (!item.depois_json) {
         reg.inserir(tabela, antes); // foi apagado: volta com o mesmo id
       } else {
@@ -65,6 +73,19 @@ const comandoDesfazer: Comando<{ operacao_id: number }, null> = {
     return { descricao: `Desfez: ${original.descricao}`, resultado: null };
   },
 };
+
+// Algo criado depois passou a usar este registro (um gasto na categoria nova): o banco recusa apagar.
+function apagarOuAvisar(reg: Registro, tabela: NomeTabela, id: number): void {
+  try {
+    reg.apagar(tabela, id);
+  } catch (erro) {
+    // O SQLite responde "FOREIGN KEY constraint failed" (código _FOREIGNKEY, ou _TRIGGER no ON DELETE RESTRICT).
+    if (erro instanceof Error && erro.message.includes('FOREIGN KEY constraint failed')) {
+      throw new ErroApi('CONFLITO', EM_USO);
+    }
+    throw erro;
+  }
+}
 
 /**
  * As operações de `ids` (as que mexeram no registro depois) se anulam quando formam cadeias

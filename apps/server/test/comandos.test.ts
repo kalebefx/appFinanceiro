@@ -226,3 +226,77 @@ test('rota de desfazer usa a Chave-Comando e responde no formato de erro', async
   expect(naoExiste.status).toBe(404);
   expect(await naoExiste.json()).toMatchObject({ erro: { codigo: 'NAO_ENCONTRADO' } });
 });
+
+// ---- Revisão da S01: Desfazer com chaves estrangeiras ----
+
+const criarEntradaComExcecao: Comando<Record<string, never>, { id: number }> = {
+  nome: 'criar_entrada_com_excecao',
+  esquema: z.object({}),
+  executar(reg) {
+    const id = reg.inserir('entrada', {
+      nome: 'Freela',
+      tipo: 'freela',
+      valor_centavos: 50000,
+      certeza: 'certa',
+      recorrente: 1,
+      dia_inicio: 5,
+      dia_fim: 10,
+    });
+    reg.inserir('excecao_mes', { entrada_id: id, mes: '2027-01', tipo: 'nao_vai_vir' });
+    return { descricao: 'Criou o freela', resultado: { id } };
+  },
+};
+
+const apagarEntrada: Comando<{ id: number }, null> = {
+  nome: 'apagar_entrada',
+  esquema: z.object({ id: z.number().int().positive() }),
+  executar(reg, { id }) {
+    reg.apagar('entrada', id);
+    return { descricao: 'Apagou a entrada', resultado: null };
+  },
+};
+
+const lancarNaCategoria: Comando<{ categoria_id: number }, null> = {
+  nome: 'lancar_na_categoria',
+  esquema: z.object({ categoria_id: z.number().int().positive() }),
+  executar(reg, { categoria_id }) {
+    reg.inserir('lancamento', {
+      origem: 'tela',
+      sentido: 'sai',
+      valor_centavos: 3000,
+      data: '2026-12-13',
+      mes_caixa: '2026-12',
+      descricao: 'Ração',
+      categoria_id,
+      categoria_definida_por: 'pessoa',
+      forma_pagamento: 'pix',
+      conferido: 1,
+    });
+    return { descricao: 'Lançou a ração', resultado: null };
+  },
+};
+
+test('RN28 desfazer o apagar de uma entrada devolve também as exceções dela', () => {
+  const db = banco();
+  const { resultado } = executarComando(db, criarEntradaComExcecao, {}, { chave: 'e1', quem: PESSOA });
+  const apagou = executarComando(db, apagarEntrada, { id: resultado.id }, { chave: 'e2', quem: PESSOA });
+  expect(db.$client.prepare('SELECT count(*) AS n FROM excecao_mes').get()).toEqual({ n: 0 });
+
+  desfazer(db, apagou.operacao_id, { chave: 'e3', quem: PESSOA });
+
+  expect(db.$client.prepare('SELECT entrada_id, mes, tipo FROM excecao_mes').all()).toEqual([
+    { entrada_id: resultado.id, mes: '2027-01', tipo: 'nao_vai_vir' },
+  ]);
+});
+
+test('RN28 desfazer a criação de algo que já está em uso avisa em vez de dar erro interno', () => {
+  const db = banco();
+  const criou = executarComando(db, criarCategoria, { nome: 'Pets' }, { chave: 'f1', quem: PESSOA });
+  executarComando(db, lancarNaCategoria, { categoria_id: criou.resultado.id }, { chave: 'f2', quem: PESSOA });
+
+  const erro = erroDe(() => desfazer(db, criou.operacao_id, { chave: 'f3', quem: PESSOA }));
+
+  expect(erro.codigo).toBe('CONFLITO');
+  expect(erro.message).toBe('Isso já está em uso. Desfaça antes o que usa este item.');
+  expect(categorias(db).some((c) => c.nome === 'Pets')).toBe(true);
+});

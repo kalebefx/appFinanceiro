@@ -40,7 +40,7 @@ O cronograma fixa **o que** fica pronto em cada semana, não quantas horas cada 
 
 Plano detalhado (12 tarefas, aprovado em 13/12/2026): `docs/superpowers/plans/2026-12-13-s01-esqueleto-e-sobra.md`. Ajustes de escopo do plano: a notificação do backup que falhou vai para a S02 (com o Web Push); compra no cartão e pausar conta fixa ficam fora da S01.
 
-**Andamento (13/12/2026):** tarefas 1 a 4 na `main` (repositório e CI; `core` com dinheiro, datas e a conta da sobra, 62 testes; banco com Drizzle). Ajustes de ambiente: fim de linha em LF (#3) e `better-sqlite3` sem recompilar (#8). Próximas: 5 (comandos e Desfazer), 6 (login e saúde) e 7 (cadastros).
+**Andamento (13/12/2026):** tarefas 1 a 5 e 10 na `main`: repositório e CI; `core` com dinheiro, datas e a conta da sobra (62 testes); banco com Drizzle; camada de comandos com Desfazer; scripts da Oracle e publicação automática (pulada até o servidor existir). Revisão de tudo no fim do dia, com 3 correções no Desfazer e no build (#12). Ajustes de ambiente: fim de linha em LF (#3) e `better-sqlite3` sem recompilar (#8). Próxima: 6 (login e saúde); depois 7 → 8 → 9 em cadeia, e 11 depois da 6.
 
 - Repositório: monorepo pnpm (`apps/web`, `apps/server`, `packages/core`), TypeScript, ESLint e Prettier, Vitest, CI no GitHub Actions, modelo de PR e proteção da `main` (`docs/processo.md`, blocos 3 e 4).
 - Servidor de Kalebe na Oracle: conta em "Pay As You Go" com alerta de US$ 1, script de instalação, Caddy e DuckDNS, firewall, usuário sem root (`docs/seguranca-e-operacao.md`, blocos 1 e 3).
