@@ -15,6 +15,7 @@ import {
 } from './executar';
 
 const MUDOU_DEPOIS = 'Isso mudou depois. Desfaça a mudança mais recente primeiro.';
+const REPETIDO = 'Já existe outro item igual a este. Mude ou exclua o outro antes de desfazer.';
 const EM_USO = 'Isso já está em uso. Desfaça antes o que usa este item.';
 
 const comandoDesfazer: Comando<{ operacao_id: number }, null> = {
@@ -64,9 +65,9 @@ const comandoDesfazer: Comando<{ operacao_id: number }, null> = {
       if (!antes) {
         apagarOuAvisar(reg, tabela, item.registro_id); // foi criado: apaga
       } else if (!item.depois_json) {
-        reg.inserir(tabela, antes); // foi apagado: volta com o mesmo id
+        semRepetido(() => reg.inserir(tabela, antes)); // foi apagado: volta com o mesmo id
       } else {
-        reg.atualizar(tabela, item.registro_id, antes); // foi mudado: volta ao antes
+        semRepetido(() => reg.atualizar(tabela, item.registro_id, antes)); // foi mudado: volta ao antes
       }
     }
 
@@ -82,6 +83,18 @@ function apagarOuAvisar(reg: Registro, tabela: NomeTabela, id: number): void {
     // O SQLite responde "FOREIGN KEY constraint failed" (código _FOREIGNKEY, ou _TRIGGER no ON DELETE RESTRICT).
     if (erro instanceof Error && erro.message.includes('FOREIGN KEY constraint failed')) {
       throw new ErroApi('CONFLITO', EM_USO);
+    }
+    throw erro;
+  }
+}
+
+// Algo criado depois ocupou o lugar (outra categoria ativa com o mesmo nome): o índice único recusa voltar.
+function semRepetido(fn: () => unknown): void {
+  try {
+    fn();
+  } catch (erro) {
+    if (erro instanceof Error && erro.message.includes('UNIQUE constraint failed')) {
+      throw new ErroApi('CONFLITO', REPETIDO);
     }
     throw erro;
   }

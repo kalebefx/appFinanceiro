@@ -57,6 +57,8 @@ Tudo aqui é resultado da mesma função pura de `packages/core` (seção 5.7 do
   *Por quê:* se o app mandasse a conta pronta, um app velho ou com bug gravaria número errado; e a tela, o chat e a IA dariam números diferentes (RN02).
 - **O "Mudar de mês" do desejo usa o `POST /api/v1/cabe` uma vez para cada um dos 12 meses**, pelo `GET /api/v1/desejos/{id}/onde-cabe` (bloco 5).
   *Por quê:* uma conta só, igual em todo lugar.
+- **Ajustes antes do primeiro valor (S01, 13/12/2026):** sem nenhum dia a dia definido, o `GET /api/v1/ajustes` devolve `desde_mes` e `dia_a_dia_centavos` como `null`, com a folga padrão (500 e 5000). O primeiro `PUT` precisa trazer `dia_a_dia_centavos`; sem ele, `400 VALIDACAO` no campo. Um `PUT` no mesmo mês atualiza a linha daquele mês em vez de criar outra (`desde_mes` é único). O `PUT` devolve `{ operacao_id, item }`, com o item no formato do `GET`.
+  *Por quê:* inventar um dia a dia de R$ 0 daria uma sobra falsa; e a linha por mês segue o modelo de dados (bloco 4, item 3).
 
 ## Bloco 4 · Lançamentos (aprovado em 12/12/2026)
 
@@ -107,6 +109,14 @@ Rotas próprias:
 | `POST /api/v1/desejos/{id}/comprar` | Marcar como comprado | `{ data, forma_pagamento, cartao_id? }` → muda dado; à vista vira lançamento, parcelado vira `compra_parcelada` | `CONFLITO` (já comprado) | RF25, RN04 |
 | `POST /api/v1/desejos/{id}/desistir` | Desistir, sem bronca | → muda dado | `CONFLITO` | RF25 |
 
+- **Detalhes do padrão de cadastro (S01, 13/12/2026, com entradas, contas fixas e categorias):**
+  - Toda mudança devolve `{ operacao_id, item }`; o `POST` responde `201`. No `DELETE`, `item` é o item com `excluido_em` (tinha lançamento ligado) ou `null` (foi apagado). Excluir de novo dá `409 CONFLITO`; ler ou editar um item excluído dá `404 NAO_ENCONTRADO`.
+  - O `PATCH` muda só os campos que vieram (corpo vazio é `VALIDACAO`), mas o item inteiro, como vai ficar, passa pelas mesmas travas do cadastro. Ex.: mudar só o `dia_inicio` para depois do `dia_fim` gravado dá `VALIDACAO` no `dia_fim`.
+  - Campos de sim/não (`recorrente`, `valor_varia`) vão como `1` e `0`, iguais ao banco.
+  - A entrada vem com `excecoes: [{ id, mes, tipo, data_nova }]`. Uma exceção nova para o mesmo mês troca a anterior (vale a última, como no status da conta fixa); a `data_nova` não pode ser antes do mês. O `POST .../excecoes` responde `201 { operacao_id, item }`.
+  - Conta fixa nova nasce com uma linha `ativa` em `conta_fixa_status`, desde o mês de hoje, no mesmo comando (o Desfazer leva as duas).
+  - Categoria: o `codigo` não entra pela API (é só das 8 de começo); a `ordem` é opcional e, sem ela, a nova vai para o fim; o `tipo` não muda depois de criada; nome repetido entre as não excluídas dá `VALIDACAO` no `nome`. Excluir uma das 8 de começo só marca `excluido_em`, mesmo sem lançamento, para não perder o `codigo`. Desfazer uma exclusão quando outra categoria ativa já tem o mesmo nome dá `409 CONFLITO`.
+  *Por quê:* um formato só para a tela e a IA, e as travas do banco aparecem como erro no campo certo, nunca como erro interno.
 - **"Mudar de mês" é um `PATCH` no `mes` do desejo.** A saída em um toque do mês negativo (RF47) é esse `PATCH` ou um `POST /api/v1/reservas`, os dois com Desfazer.
 - **O cadastro devolve as parcelas calculadas**, para a tela mostrar "R$ 33,34 + 2 × R$ 33,33" antes de salvar, pela mesma função da RN09.
 
