@@ -5,7 +5,7 @@ import { getTableConfig, type SQLiteTable } from 'drizzle-orm/sqlite-core';
 import type { z } from 'zod';
 import type { Banco } from '../db/abrir';
 import * as schema from '../db/schema';
-import { ErroApi } from '../erros';
+import { ErroApi, erroDeValidacao } from '../erros';
 
 export type Quem = (typeof schema.QUEM)[number];
 
@@ -142,15 +142,6 @@ function respostaGuardada<R>(db: Banco, chave: string): Resposta<R> | undefined 
     .get();
   if (!linha?.resposta_json) return undefined;
   return JSON.parse(linha.resposta_json) as Resposta<R>;
-}
-
-function erroDeValidacao(erro: z.ZodError): ErroApi {
-  const campos: Record<string, string> = {};
-  for (const problema of erro.issues) {
-    const campo = problema.path.map(String).join('.') || 'entrada';
-    campos[campo] ??= problema.message;
-  }
-  return new ErroApi('VALIDACAO', 'Algum dado não está certo. Confira os campos.', campos);
 }
 
 // ---- O registro: muda o banco e anota cada mudança ----

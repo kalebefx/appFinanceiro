@@ -102,12 +102,19 @@ Qualquer merge na `main` publica, depois do CI verde. Para publicar sem esperar 
 Para conferir:
 
 ```bash
-curl https://<seu-subdominio>.duckdns.org/api/v1/saude     # { "ok": true }, quando a Tarefa 6 estiver na main
+curl https://<seu-subdominio>.duckdns.org/api/v1/saude     # { "ok": true }
 ```
 
 ## 7. A senha do app e o UptimeRobot
 
-- A senha do app é criada no servidor, pelo comando da Tarefa 6 (`pnpm --filter @appfinanceiro/server senha`), que lê do terminal sem mostrar.
+- A senha do app é criada no servidor, por um comando que lê a senha do terminal sem mostrar (pelo menos 12 caracteres; vale uma frase). A senha nunca vai na linha do comando, para não ficar no histórico. Rode como o usuário do app, que é quem lê o `.env` e o banco:
+
+  ```bash
+  cd /opt/appfinanceiro/atual/apps/server
+  sudo -u appfinanceiro node dist/definir-senha.js --env /opt/appfinanceiro/.env
+  ```
+
+  O mesmo comando troca uma senha esquecida, e fecha todas as sessões abertas. No PC, o equivalente é `pnpm --filter @appfinanceiro/server senha`, que lê o `.env` da raiz do repositório.
 - No UptimeRobot: monitor HTTP(s) em `https://<seu-subdominio>.duckdns.org/api/v1/saude`, a cada 5 minutos, e-mail depois de 2 falhas seguidas.
 
 ## Como a publicação funciona
