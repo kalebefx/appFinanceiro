@@ -1,0 +1,105 @@
+name: Publicar
+
+# Merge na main, depois do CI verde: publica no servidor de Kalebe.
+# Tag da Review (v0.N.0): publica no servidor do amigo, só quando a variável PUBLICAR_NO_AMIGO for "true".
+# Sem os Secrets do servidor, o job termina sem falhar e diz o que falta (passo a passo em infra/LEIA-ME.md).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-${{ github.event_name == 'push' && 'amigo' || 'kalebe' }}
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push') ||
+      (github.event_name == 'push' && vars.PUBLICAR_NO_AMIGO == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Escolher o servidor
+        id: destino
+        env:
+          EVENTO: ${{ github.event_name }}
+          KALEBE_CHAVE: ${{ secrets.SSH_CHAVE_DEPLOY }}
+          KALEBE_HOST: ${{ secrets.SSH_HOST }}
+          KALEBE_USUARIO: ${{ secrets.SSH_USUARIO }}
+          AMIGO_CHAVE: ${{ secrets.SSH_CHAVE_DEPLOY_AMIGO }}
+          AMIGO_HOST: ${{ secrets.SSH_HOST_AMIGO }}
+          AMIGO_USUARIO: ${{ secrets.SSH_USUARIO_AMIGO }}
+        run: |
+          if [ "$EVENTO" = "push" ]; then
+            servidor="do amigo"; sufixo="_AMIGO"
+            chave="$AMIGO_CHAVE"; host="$AMIGO_HOST"; usuario="$AMIGO_USUARIO"
+          else
+            servidor="de Kalebe"; sufixo=""
+            chave="$KALEBE_CHAVE"; host="$KALEBE_HOST"; usuario="$KALEBE_USUARIO"
+          fi
+          if [ -z "$chave" ] || [ -z "$host" ] || [ -z "$usuario" ]; then
+            echo "::notice title=Publicação pulada::Faltam os Secrets SSH_CHAVE_DEPLOY${sufixo}, SSH_HOST${sufixo} e SSH_USUARIO${sufixo} do servidor ${servidor}. Nada foi publicado. Passo a passo em infra/LEIA-ME.md."
+            echo "pular=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$chave" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          ssh-keyscan -H "$host" >> ~/.ssh/known_hosts 2>/dev/null
+          {
+            echo "SSH_HOST=$host"
+            echo "SSH_USUARIO=$usuario"
+          } >> "$GITHUB_ENV"
+          echo "pular=false" >> "$GITHUB_OUTPUT"
+          echo "Publicando no servidor ${servidor}."
+
+      - uses: actions/checkout@v4
+        if: steps.destino.outputs.pular == 'false'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: pnpm/action-setup@v4
+        if: steps.destino.outputs.pular == 'false'
+      - uses: actions/setup-node@v4
+        if: steps.destino.outputs.pular == 'false'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Build
+        if: steps.destino.outputs.pular == 'false'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Empacotar
+        if: steps.destino.outputs.pular == 'false'
+        run: |
+          versao="$(git rev-parse --short=12 HEAD)"
+          echo "VERSAO=$versao" >> "$GITHUB_ENV"
+          tar -czf "appfinanceiro-$versao.tar.gz" \
+            package.json pnpm-lock.yaml pnpm-workspace.yaml \
+            apps/server/package.json apps/server/dist apps/server/drizzle \
+            apps/web/package.json apps/web/dist \
+            packages/core/package.json packages/core/src
+
+      - name: Enviar e publicar
+        if: steps.destino.outputs.pular == 'false'
+        run: |
+          ssh_opcoes=(-i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes)
+          destino="$SSH_USUARIO@$SSH_HOST"
+          ssh "${ssh_opcoes[@]}" "$destino" 'mkdir -p ~/recebidos'
+          scp "${ssh_opcoes[@]}" "appfinanceiro-$VERSAO.tar.gz" infra/publicar-no-servidor.sh "$destino:recebidos/"
+          ssh "${ssh_opcoes[@]}" "$destino" \
+            "bash ~/recebidos/publicar-no-servidor.sh '$VERSAO' ~/recebidos/appfinanceiro-$VERSAO.tar.gz"
+
+      - name: Apagar a chave
+        if: always() && steps.destino.outputs.pular == 'false'
+        run: rm -f ~/.ssh/deploy

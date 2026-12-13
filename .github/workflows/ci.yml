@@ -20,6 +20,10 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - name: Scripts do servidor (shellcheck e teste da publicação)
+        run: |
+          shellcheck infra/*.sh
+          bash infra/publicar-no-servidor.test.sh
       - run: pnpm install --frozen-lockfile
       - name: Tipos
         run: pnpm typecheck

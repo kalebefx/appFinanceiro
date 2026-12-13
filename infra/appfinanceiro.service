@@ -1,0 +1,27 @@
+# Serviço do appFinanceiro. O instalar.sh copia para /etc/systemd/system/.
+[Unit]
+Description=appFinanceiro (servidor da API)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=appfinanceiro
+Group=appfinanceiro
+# "atual" é o link para a versão no ar; o publicar-no-servidor.sh troca o link e reinicia.
+WorkingDirectory=/opt/appfinanceiro/atual/apps/server
+EnvironmentFile=/opt/appfinanceiro/.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node dist/index.js
+Restart=always
+RestartSec=5
+
+# O app só escreve no banco e nos backups.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/appfinanceiro/dados /opt/appfinanceiro/backups
+
+[Install]
+WantedBy=multi-user.target
