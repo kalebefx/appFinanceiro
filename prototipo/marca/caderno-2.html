@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Logos · caneta e marca-texto, sem papel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--
+  10 ícones de caneta azul e marca-texto verde, sem o papel pautado atrás (proposta, 13/12/2026).
+  Paleta A · Caderno, cores lisas, sem degradê, sem vermelho. Sem bola de cor atrás.
+-->
+<style>
+:root{--pg:#EEF1F7;--pg-ink:#111827;--pg-muted:#4B5568;--pg-line:#D5DCE8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pg);color:var(--pg-ink);font:15px/1.5 Figtree,system-ui,sans-serif}
+.topo,.inicio,.grade{max-width:1240px;margin:0 auto;padding-left:24px;padding-right:24px}
+.topo{padding-top:32px}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;font-weight:700;margin:0 0 6px}
+.topo p{margin:4px 0;color:var(--pg-muted);max-width:800px}
+.topo a{color:#2B4FB8}
+h2{font-size:17px;font-weight:650;margin:28px 0 10px}
+
+.claro{--fundo:#F5F7FB;--papel:#FFFFFF;--caneta:#2B4FB8;--mt:#8FCDA4;--mtk:#B5C5EF;--mtr:#C8CDD6;--sub:#4B5568;--tinta:#111827}
+.escuro{--fundo:#0D1119;--papel:#19212F;--caneta:#8AA4F5;--mt:#3E9E6E;--mtk:#34488A;--mtr:#3A4250;--sub:#A3ADBF;--tinta:#E8EDF7}
+.claro,.escuro{background:var(--fundo);color:var(--tinta)}
+.papel{fill:var(--papel)}
+.mt{fill:var(--mt)}.mtk{fill:var(--mtk)}.mtr{fill:var(--mtr)}
+.caneta{fill:none;stroke:var(--caneta);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+
+.inicio .linha{display:grid;grid-template-columns:repeat(5,1fr);gap:14px 8px;padding:18px 16px;border-radius:16px;margin-bottom:10px}
+.inicio .linha.claro{background:#C9D1DF}.inicio .linha.escuro{background:#262E3D}
+.inicio figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.inicio figcaption{font-size:11.5px;text-align:center;line-height:1.25}
+
+.grade{padding-bottom:48px;display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:16px}
+.cartao{background:#fff;border:1px solid var(--pg-line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.cab{display:flex;align-items:baseline;gap:10px}
+.num{font-weight:700;color:var(--pg-muted);font-size:13px}
+.cab strong{font-size:19px;font-weight:700}
+.ideia{margin:0;font-size:14.5px}
+.paineis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.painel{border-radius:14px;padding:16px 14px 12px;display:flex;flex-direction:column;gap:12px}
+.rotulo{font-size:11px;font-weight:600;color:var(--sub);margin:-4px 0 -4px}
+.icones{display:flex;align-items:flex-end;gap:14px}
+.icones figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.icones figcaption{font-size:10.5px;color:var(--sub)}
+.painel.claro .icone{filter:drop-shadow(0 0 .7px rgba(17,24,39,.55))}
+.painel.escuro .icone{filter:drop-shadow(0 0 .7px rgba(232,237,247,.6))}
+@media (max-width:640px){.grade{grid-template-columns:1fr}.paineis{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="topo">
+  <h1>Logos · caneta e marca-texto, sem papel</h1>
+  <p>Proposta de 13/12/2026. Dez versões da <a href="caderno.html">rodada do caderno</a>, agora sem o papel pautado atrás: só a caneta azul e o marca-texto verde em fundo liso. O marca-texto continua sendo a fita da sobra: o que fica verde é o que cabe.</p>
+  <p>Ícone claro e escuro (o celular escolhe). Só ícones; o nome segue em aberto.</p>
+  <h2>A tela de início: 48 px</h2>
+</header>
+<section class="inicio" id="inicio"></section>
+<header class="topo"><h2>Um por um</h2></header>
+<main class="grade" id="grade"></main>
+
+<script>
+const R=[
+ {t:'Grifo',ideia:'Uma passada de marca-texto e um risco de caneta embaixo que sobe no fim: grifado e conferido.',
+  d:`<path class="mt" d="M7 19.5 L41.5 16.8 L42.2 28.4 L7.8 31Z"/><path class="caneta" d="M8.6 35.4 C18 34.2 28.8 33.4 37.6 32.6 C39.2 32.4 40.6 31.4 42.2 28.2"/>`},
+ {t:'Três marca-textos',ideia:'A fita da sobra feita com três marca-textos lado a lado: cinza (reservado), azul (desejos) e verde (livre), com um risco de caneta embaixo.',
+  d:`<path class="mtr" d="M4.6 18.8 L19.4 18.3 L20 29.2 L5.2 29.6Z"/><path class="mtk" d="M18.4 18.1 L30.6 17.7 L31.1 28.8 L19 29.2Z"/><path class="mt" d="M29.8 17.5 L43.4 17 L44 28.3 L30.4 28.8Z"/><path class="caneta" d="M5.6 35 C17 34.3 30.2 34.6 42.6 33.8"/>`},
+ {t:'O mês circulado',ideia:'Uma volta de caneta, solta, em volta do trecho verde: o mês em que o desejo cabe, como se marca no calendário da geladeira.',
+  d:`<path class="mt" d="M17 21 L31.6 20.3 L32.1 29.4 L17.5 30Z"/><path class="caneta" d="M30.4 14.4 C23.4 12.6 13.8 15.6 13.2 23.4 C12.6 31.2 18.6 35.8 25.4 35.2 C32.6 34.6 36.6 29.6 35.6 23.2 C34.8 18.4 31 15.4 25.8 15.4 C23.6 15.4 21.6 16 20 17"/>`},
+ {t:'Pauzinhos grifados',ideia:'Os pauzinhos de contar do caderno de contas, com o marca-texto passando por trás: a conta feita e o que sobrou em verde.',
+  d:`<path class="mt" d="M7.6 20.6 L40.4 19.8 L41 29.2 L8.2 30Z"/><path class="caneta" d="M13.2 13 C13.6 20 12.8 27.6 13.4 35.2"/><path class="caneta" d="M19.6 12.6 C19.9 20.4 19.3 28 19.8 35.6"/><path class="caneta" d="M26 13 C26.4 20.6 25.6 28 26.2 35.2"/><path class="caneta" d="M32.4 12.6 C32.7 20 32.1 28 32.7 35.6"/><path class="caneta" d="M8.4 32.4 C18 27.2 28.8 21.6 40 16.2"/>`},
+ {t:'A conta fechou',ideia:'A conta armada, sem o caderno: o "+", o risco de somar e o resultado passado no marca-texto.',
+  d:`<path class="caneta" d="M11.4 10.8 V19.6 M7 15.2 H15.8"/><path class="caneta" d="M20.2 15.6 C26 15 32.4 15.3 39.4 14.7"/><path class="caneta" d="M6.8 25.4 C17 24.6 29.6 25 41.4 24.2"/><path class="mt" d="M13.4 29.2 L41.6 28.4 L42.2 37.6 L14 38.4Z"/><path class="caneta" d="M19.4 33.8 C25.4 33.2 31.4 33.4 37.2 32.8"/>`},
+ {t:'A seta do desejo',ideia:'Uma seta de caneta leva o desejo até o mês em que ele cabe, marcado de verde. Movimento, decisão antes de gastar.',
+  d:`<path class="mt" d="M28.4 27.4 L42.4 26.8 L42.9 37 L28.9 37.6Z"/><path class="caneta" d="M6.6 14.6 C14.6 10.4 25.4 12 29.4 19.6 C31 22.6 32.6 26 35.2 30.2"/><path class="caneta" d="M29.6 29.4 L35.4 30.6 L35.6 24.6"/>`},
+ {t:'Entre colchetes',ideia:'Dois colchetes de caneta guardam o trecho verde: o dinheiro separado para alguma coisa, como um envelope desenhado.',
+  d:`<path class="mt" d="M15.8 19.2 L32.2 18.8 L32.6 29 L16.2 29.4Z"/><path class="caneta" d="M16.4 12.8 C14.2 12.8 12.4 12.9 11.4 13.2 C11.2 20.4 11.3 28 11.2 35 C12.4 35.3 14.2 35.4 16.4 35.4"/><path class="caneta" d="M31.6 12.6 C33.8 12.6 35.6 12.8 36.6 13 C36.8 20.4 36.7 28 36.8 35 C35.6 35.3 33.8 35.4 31.6 35.4"/>`},
+ {t:'O nó',ideia:'Um traço de caneta dá um nó em cima da fita verde: o desejo amarrado no mês em que cabe.',
+  d:`<path class="mt" d="M5 21.6 L43 20.4 L43.6 30 L5.6 31Z"/><path class="caneta" d="M4.6 35 C11 33.8 16.6 30.4 20.6 25.6 C23 22.8 23.2 18.4 20.6 17.4 C18 16.6 16.6 20.4 19.4 23.4 C23 27.6 32 30 43.4 26.6"/>`},
+ {t:'O mês pintado',ideia:'Um quadradinho de caneta, como um mês do calendário, pintado de marca-texto até onde cabe, passando um pouco da linha, do jeito que a gente pinta.',
+  d:`<path class="mt" d="M13.2 20.2 L36.8 19.4 L36.2 35.8 L12.8 36.2Z"/><path class="caneta" d="M12.6 12.4 C20 11.8 28.4 12.2 35.8 11.8 C36.2 19.8 36 28 36.4 35.8 C28.4 36.2 20.4 35.8 12.4 36.2 C12.2 28 12.6 20.2 12.6 12.4Z"/>`},
+ {t:'Doze grifado',ideia:'O "12" escrito à mão, com o marca-texto passando embaixo: os doze meses, e o verde onde cabe.',
+  d:`<path class="mt" d="M7 25.4 L41.6 24.2 L42.2 36.4 L7.6 37.4Z"/><path class="caneta" d="M13.6 17.6 C15.4 15.8 17 14.2 18.6 12.4 C18.9 20 18.2 28 18.7 35.2"/><path class="caneta" d="M24.4 17.8 C25.2 13.4 28.8 11.6 32.2 12.6 C35.6 13.6 36.2 17.6 34.2 21 C31.6 25.4 27.4 30.2 23.6 35 C28.6 34.6 33.6 34.8 39.2 34.2"/>`},
+];
+const icone=(r,px)=>`<svg class="icone" width="${px}" height="${px}" viewBox="0 0 48 48" aria-hidden="true"><rect class="papel" width="48" height="48" rx="11"/>${r.d}</svg>`;
+const painel=(r,t)=>`<div class="painel ${t}"><div class="rotulo">${t==='claro'?'Claro':'Escuro'}</div><div class="icones">${[96,48,24].map(px=>`<figure>${icone(r,px)}<figcaption>${px} px</figcaption></figure>`).join('')}</div></div>`;
+const n=i=>'K'+(i+1);
+document.getElementById('grade').innerHTML=R.map((r,i)=>`<article class="cartao"><div class="cab"><span class="num">${n(i)}</span><strong>${r.t}</strong></div><p class="ideia">${r.ideia}</p><div class="paineis">${painel(r,'claro')}${painel(r,'escuro')}</div></article>`).join('');
+document.getElementById('inicio').innerHTML=['claro','escuro'].map(t=>`<div class="linha ${t}">${R.map((r,i)=>`<figure>${icone(r,48)}<figcaption>${n(i)} ${r.t}</figcaption></figure>`).join('')}</div>`).join('');
+</script>
+</body>
+</html>

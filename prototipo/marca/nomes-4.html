@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nomes · rodada 4, o bastante</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!--
+  Rodada 4 de nomes (proposta, 13/12/2026): mais "dinheiro, meu, organiza",
+  em inglês, grego ou misturado, olhando apps de fora do Brasil. Pedido de Kalebe.
+-->
+<style>
+:root{--pg:#EEF1F7;--ink:#111827;--muted:#4B5568;--line:#D5DCE8;--cob:#2B4FB8;--mt:#8FCDA4;--ok:#15803D;--warn:#A15C07}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pg);color:var(--ink);font:15px/1.5 Figtree,system-ui,sans-serif}
+.topo,.grade,.refs{max-width:1180px;margin:0 auto;padding:0 24px}
+.topo{padding-top:32px;padding-bottom:6px}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;font-weight:700;margin:0 0 6px}
+.topo p{margin:4px 0;color:var(--muted);max-width:840px}
+.topo a{color:var(--cob)}
+h2{font-size:17px;font-weight:650;margin:24px 0 2px}
+.sub{font-size:13.5px;color:var(--muted);margin:0 0 10px}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;padding-bottom:8px}
+.cartao{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:6px}
+.cartao.top{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.selo{align-self:flex-start;font-size:11.5px;font-weight:650;color:var(--ok);border:1px solid var(--ok);border-radius:999px;padding:0 8px}
+.nome{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.nome mark{background:var(--mt);color:inherit;padding:0 .05em;border-radius:2px}
+.de{font-size:12.5px;color:var(--muted)}
+.fala{font-size:12.5px;color:var(--muted)}
+.frase{margin:0;font-size:14.5px;color:var(--cob);font-weight:600}
+.cartao p{margin:0;font-size:14px}
+.risco{color:var(--warn)}
+.livre{font-size:12px;color:var(--ok);font-weight:600}
+.perto{font-size:12px;color:var(--warn);font-weight:600}
+.semcheck{font-size:12px;color:var(--muted);font-weight:600}
+.refs table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px}
+.refs th,.refs td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.refs th{font-size:12.5px;color:var(--muted);font-weight:650}
+.nota{max-width:1180px;margin:0 auto;padding:16px 24px 48px;color:var(--muted);font-size:13.5px}
+</style>
+</head>
+<body>
+<header class="topo">
+  <h1>Nomes · rodada 4, o bastante</h1>
+  <p>Proposta de 13/12/2026. Um fio só para esta rodada: quem tem pouca margem não quer ficar rico, quer <b>o bastante</b>. Várias línguas têm uma palavra boa para isso, e algumas viraram nome de app lá fora. Junto vêm misturas com o "meu" e o "mês".</p>
+  <p>Rodadas anteriores: <a href="nomes.html">caderno</a>, <a href="nomes-2.html">combinados</a> e <a href="nomes-3.html">de fora</a>.</p>
+  <h2>"O bastante" em outras línguas</h2>
+</header>
+<section class="refs"><table>
+  <tr><th>Língua</th><th>Palavra</th><th>Quer dizer</th><th>Situação</th></tr>
+  <tr><td>Sueco</td><td>Lagom</td><td>nem muito, nem pouco</td><td>Já existe app de gastos com esse nome</td></tr>
+  <tr><td>Japonês</td><td>Yoyū</td><td>folga, margem</td><td>Já existe o YouYu, app de gastos</td></tr>
+  <tr><td>Italiano</td><td>Basta</td><td>chega, é o suficiente</td><td>Livre na busca (abaixo)</td></tr>
+  <tr><td>Latim</td><td>Satis</td><td>suficiente (raiz de "satisfeito")</td><td>Perto do SATS, app brasileiro de cashback em bitcoin</td></tr>
+  <tr><td>Grego</td><td>Arkéo</td><td>ser suficiente (raiz de "autarquia")</td><td>Livre na busca (abaixo)</td></tr>
+</table></section>
+<div id="lista"></div>
+<p class="nota">Busca rápida de 13/12/2026. Saíram por já existirem em finanças: Lagom (app de gastos), Yoyu (YouYu), Bento (BentoMoney, que faz quase o mesmo que o nosso), Quanto (Quanto Sobra) e Tidi (Tidy Money). Antes de fechar: INPI, domínio .com.br e .app, @ no Instagram e no Threads.</p>
+<script>
+const G=[
+ {t:'O bastante',s:'A palavra que diz: não precisa de mais, precisa caber.',n:[
+  {n:'Bas<mark>ta</mark>',de:'italiano e português: "chega, é o suficiente"',fala:'fala-se "bás-ta"',top:1,frase:'"Basta perguntar."',txt:'Funciona nas duas línguas e vira frase sozinho: "Basta perguntar se cabe." Fala de suficiência, não de riqueza.',risco:'Também soa como bronca ("basta!"); o tom da marca precisa ser calmo para não parecer sermão.',busca:'livre'},
+  {n:'Ar<mark>ko</mark>',de:'grego arkéo, "ser suficiente"',fala:'fala-se "ár-co"',top:1,frase:'"O Arko diz se cabe."',txt:'Curto, forte, com cara de marca de fora. Por trás, a ideia de ter o suficiente.',risco:'Lembra "arco" e "barco"; a origem precisa ser contada.',busca:'livre'},
+  {n:'Sa<mark>tis</mark>',de:'latim, "suficiente"',fala:'fala-se "sá-tis"',frase:'"Satis: o suficiente, todo mês."',txt:'Raiz de "satisfeito": o dinheiro que dá e deixa a pessoa em paz.',risco:'Perto do SATS (cashback em bitcoin) e de "satisfação" de pesquisa.',busca:'perto',bt:'SATS (cashback em bitcoin)'},
+  {n:'Me<mark>so</mark>',de:'grego mesótes, o meio-termo',fala:'fala-se "mé-zo"',frase:'"No Meso, março fica no meio."',txt:'Para Aristóteles, a virtude é o meio-termo. Aqui: nem apertar tudo, nem gastar tudo.',risco:'Lembra "mesa" e "mesozoico"; pouca gente liga ao meio-termo.',busca:'livre'},
+ ]},
+ {t:'Meu e mês',s:'O dinheiro é seu e a conta é por mês.',n:[
+  {n:'My<mark>mês</mark>',de:'my + mês',fala:'fala-se "mái-mês"',top:1,frase:'"Como tá o Mymês?"',txt:'"Meu mês" meio em inglês, meio em português, do jeito que muito brasileiro fala. Diz o produto inteiro: o seu mês.',risco:'A grafia com acento pode virar "Mymes" em domínio e @.',busca:'livre'},
+  {n:'Meu<mark>mês</mark>',de:'meu + mês',fala:'fala-se "mêu-mês"',frase:'"Abre o Meumês."',txt:'O mesmo, todo em português: simples, carinhoso, impossível de errar o sentido.',risco:'Soa descritivo, e nome descritivo é mais difícil de registrar.',busca:'livre'},
+  {n:'Mo<mark>du</mark>',de:'latim modus, a medida',fala:'fala-se "mó-du"',frase:'"Põe no Modu."',txt:'Medida e jeito: o modo de levar o mês.',risco:'Lembra "módulo" e "modo"; meio técnico.',busca:'sem'},
+  {n:'E<mark>nuf</mark>',de:'enough escrito do jeito que se fala',fala:'fala-se "i-nâf"',frase:'"Enuf? Cabe."',txt:'"Enough" é "o bastante", escrito como marca gringa.',risco:'Ninguém no Brasil sabe falar na primeira vez.',busca:'sem'},
+ ]},
+];
+const selo={livre:'<span class="livre">Livre na busca rápida</span>',sem:'<span class="semcheck">Ainda não checado</span>'};
+const card=x=>`<article class="cartao${x.top?' top':''}">${x.top?'<span class="selo">Mais forte da rodada</span>':''}<div class="nome">${x.n}</div><div class="de">${x.de}</div><div class="fala">${x.fala}</div><p class="frase">${x.frase}</p><p>${x.txt}</p><p class="risco">${x.risco}</p>${x.busca==='perto'?`<span class="perto">Nome perto: ${x.bt}</span>`:selo[x.busca]||''}</article>`;
+document.getElementById('lista').innerHTML=G.map(g=>`<header class="topo"><h2>${g.t}</h2><p class="sub">${g.s}</p></header><section class="grade">${g.n.map(card).join('')}</section>`).join('');
+</script>
+</body>
+</html>

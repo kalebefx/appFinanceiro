@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Logos · rascunhos à mão</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!--
+  Rascunhos de logo com traço à mão (proposta, 13/12/2026).
+  Essência: um traço de caneta, grosso e solto, por cima de uma mancha de cor lisa e orgânica.
+  O traço escreve algo de organizar dinheiro. Paleta A · Caderno, sem degradê, sem vermelho.
+-->
+<style>
+:root{--pg:#EEF1F7;--pg-ink:#111827;--pg-muted:#4B5568;--pg-line:#D5DCE8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pg);color:var(--pg-ink);font:15px/1.5 Figtree,system-ui,sans-serif}
+.topo,.inicio,.grade{max-width:1240px;margin:0 auto;padding-left:24px;padding-right:24px}
+.topo{padding-top:32px}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;font-weight:700;margin:0 0 6px}
+.topo p{margin:4px 0;color:var(--pg-muted);max-width:780px}
+.topo a{color:#2B4FB8}
+h2{font-size:17px;font-weight:650;margin:28px 0 10px}
+
+.claro{--fundo:#F5F7FB;--icone:#F5F7FB;--tinta:#111827;--sub:#4B5568;--mv:#8FCDA4;--mk:#8AA4F5}
+.escuro{--fundo:#0D1119;--icone:#19212F;--tinta:#E8EDF7;--sub:#A3ADBF;--mv:#2F7A57;--mk:#34488A}
+.claro,.escuro{background:var(--fundo);color:var(--tinta)}
+.mv{fill:var(--mv)}.mk{fill:var(--mk)}.bg{fill:var(--icone)}
+.traco{fill:none;stroke:var(--tinta);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.ponto{fill:var(--tinta)}
+
+.inicio .linha{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:18px 16px;border-radius:16px;margin-bottom:10px}
+.inicio .linha.claro{background:#C9D1DF}.inicio .linha.escuro{background:#262E3D}
+.inicio figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.inicio figcaption{font-size:11.5px;text-align:center}
+
+.grade{padding-bottom:48px;display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr));gap:16px}
+.cartao{background:#fff;border:1px solid var(--pg-line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.cab{display:flex;align-items:baseline;gap:10px}
+.num{font-weight:700;color:var(--pg-muted);font-size:13px}
+.cab strong{font-size:19px;font-weight:700}
+.ideia{margin:0;font-size:14.5px}
+.paineis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.painel{border-radius:14px;padding:16px 14px 12px;display:flex;flex-direction:column;gap:14px}
+.rotulo{font-size:11px;font-weight:600;color:var(--sub);margin:-4px 0 -6px}
+.lock{display:flex;align-items:center;gap:8px;min-height:60px}
+.lock svg{width:60px;height:60px;flex:none}
+.lock span{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1}
+.icones{display:flex;align-items:flex-end;gap:14px}
+.icones figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.icones figcaption{font-size:10.5px;color:var(--sub)}
+.painel.claro .icone{filter:drop-shadow(0 0 .7px rgba(17,24,39,.55))}
+.painel.escuro .icone{filter:drop-shadow(0 0 .7px rgba(232,237,247,.6))}
+@media (max-width:640px){.grade{grid-template-columns:1fr}.paineis{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="topo">
+  <h1>Logos · rascunhos à mão</h1>
+  <p>Proposta de 13/12/2026, depois das <a href="logos.html">10 primeiras</a>. A essência é um traço de caneta, grosso e solto, sobre uma mancha de cor lisa e torta, como se a pessoa tivesse riscado no caderno. O que o traço escreve é sempre um gesto de organizar dinheiro: contar, guardar, amarrar, perguntar.</p>
+  <p>O ícone tem versão clara e escura (o celular escolhe). A mancha verde é o "cabe"; a azul é o caderno.</p>
+  <h2>A tela de início: 48 px</h2>
+</header>
+<section class="inicio" id="inicio"></section>
+<header class="topo"><h2>Um por um</h2></header>
+<main class="grade" id="grade"></main>
+
+<script>
+// manchas tortas, uma diferente para cada rascunho
+const M={
+ a:'M24 7.2 C33.5 6.6 41.6 13.4 40.8 23.8 C40.1 33.4 33.2 41.4 23.2 40.9 C13.1 40.4 6.9 33.5 7.4 23.6 C7.9 14.2 14.6 7.8 24 7.2Z',
+ b:'M23.4 8.4 C32.6 7.4 40.9 12.2 41.3 22.6 C41.7 32.9 35.4 40.6 24.6 41.2 C14.4 41.8 7.3 35.6 6.8 25.4 C6.3 15.6 13.6 9.4 23.4 8.4Z',
+ c:'M25.1 7.6 C34.8 8.3 41.2 14.6 40.6 24.9 C40 34.6 32.6 40.8 22.9 40.4 C13.6 40 7.4 33.2 7.9 23.2 C8.4 13.4 15.7 6.9 25.1 7.6Z',
+ d:'M24.2 7.9 C33.9 7.6 40.4 14.1 40.9 23.4 C41.4 33.5 34.8 40.9 24.4 41.1 C14 41.3 7.2 34.7 7 24.5 C6.8 14.8 14.3 8.2 24.2 7.9Z',
+ e:'M23.6 7.4 C33 7.2 41.2 12.9 41 23.1 C40.8 33.6 33.9 41 23.8 40.8 C14.1 40.6 7.1 34.3 7.2 24.2 C7.3 14.4 14.2 7.6 23.6 7.4Z',
+};
+const R=[
+ {t:'Pauzinhos',nome:'margem',m:'a',cor:'mv',
+  ideia:'Os pauzinhos de contar do caderno de contas, riscados de uma vez: o jeito mais antigo de organizar, sem planilha.',
+  tr:`<path class="traco" d="M15.2 14.2 C15.6 20.4 14.7 27.6 15.4 35"/><path class="traco" d="M21.1 13.4 C21.4 21 20.8 28.2 21.3 35.6"/><path class="traco" d="M27 14 C27.5 21.2 26.6 28.1 27.2 35.1"/><path class="traco" d="M33 13.3 C33.3 20.2 32.7 28.3 33.4 35.5"/><path class="traco" d="M9.6 31.6 C19 26.4 30.4 20.1 40.2 15.2"/>`},
+ {t:'Envelope num traço',nome:'fita',m:'b',cor:'mk',
+  ideia:'O envelope guardado, desenhado sem tirar a caneta do papel: o dinheiro de cada coisa no seu lugar. O traço sai pela aba e segue.',
+  tr:`<path class="traco" d="M11.2 17.4 L11 33.4 C11 34.6 11.7 35.2 12.8 35.2 L35.6 35.4 C36.8 35.4 37.4 34.7 37.4 33.6 L37.1 17.2 C37.1 16.1 36.5 15.6 35.4 15.6 L12.8 15.9 C11.9 15.9 11.2 16.5 11.2 17.4 L23.3 26.6 C23.9 27.1 24.6 27.1 25.2 26.6 L37.1 17.2 C39.4 14.9 41.6 13.4 44.2 13.6"/>`},
+ {t:'O nó da fita',nome:'fita',m:'c',cor:'mv',
+  ideia:'A fita da sobra feita à mão, com um nó no meio: o desejo amarrado no mês em que ele cabe.',
+  tr:`<path class="traco" d="M3.8 30.6 C9.6 26.2 14.2 33.4 19.8 29.4 C23.8 26.6 25.4 21.4 22.8 19.6 C20.2 17.8 18.2 21.6 20.8 24.2 C24.2 27.6 30.2 31.4 35.2 27.4 C38.2 25 41 25.2 44.2 27.4"/>`},
+ {t:'Doze à mão',nome:'doze',m:'d',cor:'mk',
+  ideia:'O "12" escrito como se anota no caderno; o 2 termina num risco que sublinha o ano inteiro e sai da mancha.',
+  tr:`<path class="traco" d="M13.6 17.6 C15.4 15.8 17 14.2 18.6 12.4 C18.9 20 18.2 28 18.7 35.2"/><path class="traco" d="M24.4 17.8 C25.2 13.4 28.8 11.6 32.2 12.6 C35.6 13.6 36.2 17.6 34.2 21 C31.6 25.4 27.4 30.2 23.6 35 C29.6 34.4 35.2 35.2 43.6 33.8"/>`},
+ {t:'Isso cabe?',nome:'seu ano',m:'e',cor:'mv',
+  ideia:'A pergunta do produto escrita à mão: um "?" solto em cima da mancha verde, o lugar onde a resposta costuma ser sim.',
+  tr:`<path class="traco" d="M17.4 17.4 C17.2 12 21.2 9.6 24.6 9.8 C29 10.1 31.6 13.4 31.1 17.1 C30.6 20.7 27.2 22.1 25.2 24.1 C24 25.3 23.8 27.2 24 29.6"/><circle class="ponto" cx="24.2" cy="35.6" r="2.5"/>`},
+];
+const simb=r=>`<path class="${r.cor}" d="${M[r.m]}"/>${r.tr}`;
+const icone=(r,px)=>`<svg class="icone" width="${px}" height="${px}" viewBox="0 0 48 48" aria-hidden="true"><rect class="bg" width="48" height="48" rx="11"/>${simb(r)}</svg>`;
+const painel=(r,t)=>`<div class="painel ${t}"><div class="rotulo">${t==='claro'?'Claro':'Escuro'}</div>
+ <div class="lock"><svg viewBox="0 0 48 48">${simb(r)}</svg><span>${r.nome}</span></div>
+ <div class="icones">${[96,48,24].map(px=>`<figure>${icone(r,px)}<figcaption>${px} px</figcaption></figure>`).join('')}</div></div>`;
+document.getElementById('grade').innerHTML=R.map((r,i)=>`<article class="cartao"><div class="cab"><span class="num">R${i+1}</span><strong>${r.t}</strong></div><p class="ideia">${r.ideia}</p><div class="paineis">${painel(r,'claro')}${painel(r,'escuro')}</div></article>`).join('');
+document.getElementById('inicio').innerHTML=['claro','escuro'].map(t=>`<div class="linha ${t}">${R.map((r,i)=>`<figure>${icone(r,48)}<figcaption>R${i+1} ${r.t}</figcaption></figure>`).join('')}</div>`).join('');
+</script>
+</body>
+</html>

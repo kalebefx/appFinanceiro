@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Logos · caneta e marca-texto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--
+  Rascunhos de ícone com cara de caderno (proposta, 13/12/2026).
+  Sem a mancha redonda (fórmula do Claude e do Estudei). No lugar: papel pautado,
+  caneta azul e marca-texto verde. O marca-texto é a fita da sobra.
+  Paleta A · Caderno, cores lisas, sem vermelho (nem na margem do caderno).
+-->
+<style>
+:root{--pg:#EEF1F7;--pg-ink:#111827;--pg-muted:#4B5568;--pg-line:#D5DCE8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pg);color:var(--pg-ink);font:15px/1.5 Figtree,system-ui,sans-serif}
+.topo,.inicio,.grade{max-width:1240px;margin:0 auto;padding-left:24px;padding-right:24px}
+.topo{padding-top:32px}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;font-weight:700;margin:0 0 6px}
+.topo p{margin:4px 0;color:var(--pg-muted);max-width:800px}
+.topo a{color:#2B4FB8}
+h2{font-size:17px;font-weight:650;margin:28px 0 10px}
+
+.claro{--fundo:#F5F7FB;--papel:#FFFFFF;--pauta:#D3DBEA;--caneta:#2B4FB8;--mt:#8FCDA4;--mtk:#B5C5EF;--mtr:#C8CDD6;--sub:#4B5568;--tinta:#111827}
+.escuro{--fundo:#0D1119;--papel:#19212F;--pauta:#2A3445;--caneta:#8AA4F5;--mt:#2F7A57;--mtk:#34488A;--mtr:#3A4250;--sub:#A3ADBF;--tinta:#E8EDF7}
+.claro,.escuro{background:var(--fundo);color:var(--tinta)}
+.papel{fill:var(--papel)}.pauta{stroke:var(--pauta);stroke-width:1.3}
+.mt{fill:var(--mt)}.mtk{fill:var(--mtk)}.mtr{fill:var(--mtr)}
+.caneta{fill:none;stroke:var(--caneta);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.pt{fill:var(--caneta)}
+
+.inicio .linha{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:18px 16px;border-radius:16px;margin-bottom:10px}
+.inicio .linha.claro{background:#C9D1DF}.inicio .linha.escuro{background:#262E3D}
+.inicio figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.inicio figcaption{font-size:11.5px;text-align:center}
+
+.grade{padding-bottom:48px;display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr));gap:16px}
+.cartao{background:#fff;border:1px solid var(--pg-line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.cab{display:flex;align-items:baseline;gap:10px}
+.num{font-weight:700;color:var(--pg-muted);font-size:13px}
+.cab strong{font-size:19px;font-weight:700}
+.ideia{margin:0;font-size:14.5px}
+.paineis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.painel{border-radius:14px;padding:16px 14px 12px;display:flex;flex-direction:column;gap:12px}
+.rotulo{font-size:11px;font-weight:600;color:var(--sub);margin:-4px 0 -4px}
+.icones{display:flex;align-items:flex-end;gap:14px}
+.icones figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.icones figcaption{font-size:10.5px;color:var(--sub)}
+.painel.claro .icone{filter:drop-shadow(0 0 .7px rgba(17,24,39,.55))}
+.painel.escuro .icone{filter:drop-shadow(0 0 .7px rgba(232,237,247,.6))}
+@media (max-width:640px){.grade{grid-template-columns:1fr}.paineis{grid-template-columns:1fr}.inicio .linha{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header class="topo">
+  <h1>Logos · caneta e marca-texto</h1>
+  <p>Proposta de 13/12/2026, terceira rodada. Os <a href="rascunhos.html">rascunhos à mão</a> ficaram parecidos com o Claude e com o Estudei, porque repetiam a mesma fórmula: traço preto em cima de uma bola de cor. Aqui a bola sai e entra o material de quem faz conta no caderno: papel pautado, caneta azul e marca-texto verde.</p>
+  <p>O marca-texto é a fita da sobra: o que fica verde é o que cabe. Só ícones; o nome está em aberto.</p>
+  <h2>A tela de início: 48 px</h2>
+</header>
+<section class="inicio" id="inicio"></section>
+<header class="topo"><h2>Um por um</h2></header>
+<main class="grade" id="grade"></main>
+
+<script>
+const pautas=`<g class="pauta"><line x1="0" y1="13" x2="48" y2="13"/><line x1="0" y1="22" x2="48" y2="22"/><line x1="0" y1="31" x2="48" y2="31"/><line x1="0" y1="40" x2="48" y2="40"/></g>`;
+const R=[
+ {t:'A conta fechou',
+  ideia:'A conta armada do caderno: o "+", o risco de somar e o resultado passado no marca-texto verde. Organizar é isso, sem planilha.',
+  d:`<path class="caneta" d="M10.5 11.2 V19.4 M6.4 15.3 H14.6"/><path class="caneta" d="M19.6 13.4 C25 12.6 31.6 13.1 38.8 12.4"/><path class="caneta" d="M22.4 20.6 C27.2 20.1 32.6 20.5 38.6 19.9"/><path class="caneta" d="M6.8 26.4 C17 25.6 29.4 25.9 41.4 25.2"/><path class="mt" d="M13.8 30.2 L41.6 29.4 L42.2 37.8 L14.4 38.6Z"/><path class="caneta" d="M19.8 34.6 C25.6 34.1 31.4 34.3 37.2 33.8"/>`},
+ {t:'Três marca-textos',
+  ideia:'A fita da sobra feita com três marca-textos numa linha do caderno: cinza para o reservado, azul para os desejos e verde para o livre.',
+  d:`<path class="mtr" d="M4.6 19.4 L19.8 18.9 L20.4 29.8 L5.2 30.3Z"/><path class="mtk" d="M18.8 18.7 L30.6 18.3 L31.1 29.4 L19.4 29.8Z"/><path class="mt" d="M29.8 18.1 L43.4 17.6 L44 28.9 L30.4 29.4Z"/><path class="caneta" d="M5.4 35.6 C17 34.9 30.2 35.2 42.6 34.4"/>`},
+ {t:'O mês circulado',
+  ideia:'Os meses são pontinhos de caneta na linha; o mês em que o desejo cabe ganha marca-texto e uma volta de caneta, como se faz no calendário da geladeira.',
+  d:`<circle class="pt" cx="7.5" cy="27" r="1.9"/><circle class="pt" cx="15" cy="27" r="1.9"/><circle class="pt" cx="40.5" cy="27" r="1.9"/><path class="mt" d="M22.2 23.4 L33.4 22.9 L33.8 31.2 L22.6 31.6Z"/><path class="caneta" d="M31.2 17.6 C26.4 15.8 19.6 17.8 18.6 23.4 C17.6 29.4 22.4 33.6 28.4 33 C34 32.4 37.4 28.4 36.6 23.4 C36 19.8 33.2 17.4 28.8 17.2 C26.6 17.1 24.8 17.6 23.4 18.6"/>`},
+ {t:'Sublinhado duas vezes',
+  ideia:'Duas linhas de caneta embaixo de um trecho verde: no caderno, sublinhar duas vezes quer dizer "isso está resolvido". É o "cabe" sem precisar de palavra.',
+  d:`<path class="mt" d="M7.2 14.6 L40.8 13.8 L41.4 25.2 L7.8 26Z"/><path class="caneta" d="M7.4 30.4 C18.6 29.6 30.4 30 41.2 29"/><path class="caneta" d="M10.6 36 C20.2 35.3 29.4 35.7 38.4 34.8"/>`},
+];
+const icone=(r,px)=>`<svg class="icone" width="${px}" height="${px}" viewBox="0 0 48 48" aria-hidden="true"><clipPath id="c${px}"><rect width="48" height="48" rx="11"/></clipPath><g clip-path="url(#c${px})"><rect class="papel" width="48" height="48"/>${pautas}${r.d}</g></svg>`;
+const painel=(r,t)=>`<div class="painel ${t}"><div class="rotulo">${t==='claro'?'Claro':'Escuro'}</div><div class="icones">${[96,48,24].map(px=>`<figure>${icone(r,px)}<figcaption>${px} px</figcaption></figure>`).join('')}</div></div>`;
+document.getElementById('grade').innerHTML=R.map((r,i)=>`<article class="cartao"><div class="cab"><span class="num">C${i+1}</span><strong>${r.t}</strong></div><p class="ideia">${r.ideia}</p><div class="paineis">${painel(r,'claro')}${painel(r,'escuro')}</div></article>`).join('');
+document.getElementById('inicio').innerHTML=['claro','escuro'].map(t=>`<div class="linha ${t}">${R.map((r,i)=>`<figure>${icone(r,48)}<figcaption>C${i+1} ${r.t}</figcaption></figure>`).join('')}</div>`).join('');
+</script>
+</body>
+</html>
