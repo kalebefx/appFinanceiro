@@ -143,6 +143,26 @@ describe('lançamento à mão', () => {
     }
   });
 
+  test('RN01 valor gigante dá VALIDACAO: a conta do mês nunca passa do inteiro seguro', async () => {
+    const { mudar, ler } = await prepararComRelogio(AGORA);
+    const categoria = await categoriaDeGasto(ler);
+    for (const valor of [Number.MAX_SAFE_INTEGER, 1_000_000_001]) {
+      const resposta = await mudar('POST', '/api/v1/lancamentos', {
+        ...gasto(categoria),
+        valor_centavos: valor,
+      });
+      expect(resposta.status, `valor ${valor}`).toBe(400);
+      expect((await erroDe(resposta)).campos).toEqual({ valor_centavos: 'use no máximo R$ 10 milhões' });
+    }
+    // R$ 10 milhões ainda passa.
+    const noLimite = await mudar('POST', '/api/v1/lancamentos', {
+      ...gasto(categoria),
+      valor_centavos: 1_000_000_000,
+    });
+    expect(noLimite.status).toBe(201);
+    expect(Number.isSafeInteger((await detalhe(ler, '2026-12')).livre_centavos)).toBe(true);
+  });
+
   test('categoria que não existe dá VALIDACAO no campo', async () => {
     const { mudar } = await prepararComRelogio(AGORA);
     const resposta = await mudar('POST', '/api/v1/lancamentos', gasto(9999));
@@ -251,6 +271,42 @@ describe('baixas', () => {
     const fevereiro = await detalhe(ler, '2027-02');
     expect(fevereiro.entradas_certas_centavos).toBe(300000);
     expect(fevereiro.linhas.find((l) => l.tipo === 'entrada')).toMatchObject({ estado: 'real' });
+  });
+
+  test('RN06 salário de fevereiro pago em 30/01, com fevereiro ainda no futuro, conta o real em fevereiro', async () => {
+    // 30/01/2027 em São Paulo: janeiro é o mês de hoje, fevereiro ainda é futuro.
+    const { mudar, ler } = await prepararComRelogio(new Date('2027-01-30T15:00:00.000Z'));
+    const salario = await criar(mudar, '/api/v1/entradas', SALARIO);
+    const luz = await criar(mudar, '/api/v1/contas-fixas', LUZ);
+
+    const recebeu = await mudar('POST', '/api/v1/baixas', {
+      tipo: 'entrada',
+      id: salario.id,
+      mes: '2027-02',
+      data: '2027-01-30',
+      valor_centavos: 310000,
+    });
+    expect(recebeu.status).toBe(201);
+    const pagou = await mudar('POST', '/api/v1/baixas', {
+      tipo: 'conta_fixa',
+      id: luz.id,
+      mes: '2027-02',
+      data: '2027-01-30',
+      valor_centavos: 14300,
+    });
+    expect(pagou.status).toBe(201);
+
+    const fevereiro = await detalhe(ler, '2027-02');
+    expect(fevereiro.entradas_certas_centavos).toBe(310000);
+    expect(fevereiro.fixas_centavos).toBe(14300);
+    expect(fevereiro.linhas.find((l) => l.tipo === 'entrada')).toMatchObject({
+      real_centavos: 310000,
+      estado: 'real',
+    });
+    expect(fevereiro.linhas.find((l) => l.tipo === 'conta_fixa')).toMatchObject({
+      real_centavos: 14300,
+      estado: 'real',
+    });
   });
 
   test('RN03 luz paga por 143 aparece real no detalhe do mês', async () => {

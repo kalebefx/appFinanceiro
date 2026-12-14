@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { useState } from 'react';
 import { ErroDaApi, pedir } from './api';
+import { ErroDaTela } from './componentes/ErroDaTela';
 import { SemConexao } from './componentes/SemConexao';
 import { criarCliente, criarPersistencia, mensagemDe } from './consultas';
 import { Entrar } from './telas/Entrar';
@@ -18,7 +19,9 @@ export function App() {
   const [persistencia] = useState(criarPersistencia);
   return (
     <PersistQueryClientProvider client={cliente} persistOptions={persistencia}>
-      <Raiz />
+      <ErroDaTela aoTentarDeNovo={() => cliente.clear()}>
+        <Raiz />
+      </ErroDaTela>
     </PersistQueryClientProvider>
   );
 }

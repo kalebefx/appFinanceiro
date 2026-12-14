@@ -7,16 +7,25 @@ import type { Comando, Linha, NomeTabela, Registro } from './executar';
 
 // ---- Pedaços dos esquemas, com a mensagem escrita para a pessoa ----
 
+/**
+ * O maior valor de um item: R$ 10 milhões. Com o teto, a soma de um mês (e o buraco que passa adiante)
+ * nunca sai do inteiro seguro do JavaScript, onde a conta começaria a errar calada e a tela quebraria.
+ */
+export const MAXIMO_CENTAVOS = 1_000_000_000;
+const ACIMA_DO_MAXIMO = 'use no máximo R$ 10 milhões';
+
 /** Dinheiro em centavos inteiros (RN01): R$ 19,90 chega como 1990. */
 export const centavos = z
   .number({ error: 'informe o valor em centavos (R$ 19,90 = 1990)' })
   .int('use centavos inteiros (R$ 19,90 = 1990)')
-  .positive('precisa ser maior que zero');
+  .positive('precisa ser maior que zero')
+  .max(MAXIMO_CENTAVOS, ACIMA_DO_MAXIMO);
 
 export const centavosOuZero = z
   .number({ error: 'informe o valor em centavos (R$ 19,90 = 1990)' })
   .int('use centavos inteiros (R$ 19,90 = 1990)')
-  .nonnegative('não pode ser negativo');
+  .nonnegative('não pode ser negativo')
+  .max(MAXIMO_CENTAVOS, ACIMA_DO_MAXIMO);
 
 export const dia = z
   .number({ error: 'informe um dia de 1 a 31' })

@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { exigirSessao, type AmbienteApp } from './auth/sessao';
 import type { Banco } from './db/abrir';
 import { cadastroCategorias } from './comandos/categorias';
@@ -28,6 +29,9 @@ function ehRotaLivre(metodo: string, caminho: string): boolean {
   );
 }
 
+/** O teto do corpo de um pedido: 100 KB. */
+const TETO_DO_CORPO = 100 * 1024;
+
 /** O app do servidor: Hono com a sessão no contexto. */
 export type App = Hono<AmbienteApp>;
 
@@ -42,6 +46,17 @@ export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
     return c.json(erro.paraJson(), erro.status);
   });
 
+  // O maior corpo de verdade tem poucos KB. Sem teto, qualquer um (até sem sessão, no login) faria o
+  // servidor guardar na memória um corpo de centenas de MB. Vale antes da sessão e de ler o JSON.
+  app.use(
+    '/api/v1/*',
+    bodyLimit({
+      maxSize: TETO_DO_CORPO,
+      onError: () => {
+        throw new ErroApi('VALIDACAO', 'O pedido é grande demais.');
+      },
+    }),
+  );
   app.use('/api/v1/*', (c, next) => (ehRotaLivre(c.req.method, c.req.path) ? next() : sessao(c, next)));
 
   app.route('/api/v1', rotasSaude(db));

@@ -74,7 +74,7 @@ export function rodarComando<E, R>(
   desfazOperacaoId: number | null,
 ): Resposta<R> {
   // Mesma chave: devolve a resposta da primeira vez, sem rodar nada (docs/api.md, bloco 1, item 4).
-  const repetida = respostaGuardada<R>(db, ctx.chave);
+  const repetida = respostaGuardada<R>(db, ctx.chave, cmd.nome);
   if (repetida) return repetida;
 
   const lido = cmd.esquema.safeParse(entrada);
@@ -82,7 +82,7 @@ export function rodarComando<E, R>(
 
   return db.$client.transaction((): Resposta<R> => {
     // Confere de novo dentro da transação: nada passa entre a leitura e a gravação.
-    const deNovo = respostaGuardada<R>(db, ctx.chave);
+    const deNovo = respostaGuardada<R>(db, ctx.chave, cmd.nome);
     if (deNovo) return deNovo;
 
     const mudancas: Mudanca[] = [];
@@ -134,13 +134,21 @@ export function rodarComando<E, R>(
   })();
 }
 
-function respostaGuardada<R>(db: Banco, chave: string): Resposta<R> | undefined {
+/**
+ * A resposta guardada da chave. A chave vale para um comando só: usada em outro (um desfazer com a
+ * chave de um lançamento), devolver a resposta antiga fingiria que o pedido novo deu certo.
+ */
+function respostaGuardada<R>(db: Banco, chave: string, comando: string): Resposta<R> | undefined {
   const linha = db
-    .select({ resposta_json: schema.operacao.resposta_json })
+    .select({ comando: schema.operacao.comando, resposta_json: schema.operacao.resposta_json })
     .from(schema.operacao)
     .where(eq(schema.operacao.chave_comando, chave))
     .get();
-  if (!linha?.resposta_json) return undefined;
+  if (!linha) return undefined;
+  if (linha.comando !== comando) {
+    throw new ErroApi('CONFLITO', 'Essa chave já foi usada em outro pedido. Tente de novo.');
+  }
+  if (!linha.resposta_json) return undefined;
   return JSON.parse(linha.resposta_json) as Resposta<R>;
 }
 

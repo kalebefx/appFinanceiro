@@ -217,6 +217,35 @@ describe('login e sessão', () => {
     expect(erro.campos).toHaveProperty('senha');
   });
 
+  test('dado errado no corpo explica em português, nunca com a mensagem em inglês do Zod', async () => {
+    const { app } = await appSemSessao();
+
+    for (const corpo of [{ senha: 123 }, null, [1, 2]]) {
+      const resposta = await pedir(app, 'POST', '/api/v1/sessao', { corpo });
+      expect(resposta.status).toBe(400);
+      const erro = await corpoDeErro(resposta);
+      expect(erro.codigo).toBe('VALIDACAO');
+      for (const mensagem of Object.values(erro.campos ?? {})) {
+        expect(mensagem).not.toMatch(/invalid|expected|received/i);
+      }
+    }
+  });
+
+  test('corpo grande demais é recusado antes de ser lido, até no login sem sessão', async () => {
+    const { app } = await appSemSessao();
+
+    const resposta = await app.request('/api/v1/sessao', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ senha: 'x', lixo: 'x'.repeat(200 * 1024) }),
+    });
+
+    expect(resposta.status).toBe(400);
+    const erro = await corpoDeErro(resposta);
+    expect(erro.codigo).toBe('VALIDACAO');
+    expect(erro.mensagem).toBe('O pedido é grande demais.');
+  });
+
   test('sem senha criada, o login explica como criar', async () => {
     const app = criarApp(abrirBanco(':memory:'));
 

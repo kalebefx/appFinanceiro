@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
-import type { z } from 'zod';
+import { z } from 'zod';
+
+// As mensagens padrão do Zod (quando o esquema não traz a sua) saem em português, nunca em inglês:
+// elas chegam à pessoa em `campos` (ex.: um corpo `null` ou uma senha que veio como número).
+z.config(z.locales.pt());
 
 // Códigos fixos de erro da API (docs/api.md, bloco 1, item 3).
 export type CodigoErro =

@@ -49,7 +49,8 @@ export function lerAjustes(tx: Banco, mes: string): Ajustes {
 const porcentagem = z
   .number({ error: 'informe a folga em centésimos (5% = 500)' })
   .int('informe a folga em centésimos (5% = 500)')
-  .nonnegative('não pode ser negativa');
+  .nonnegative('não pode ser negativa')
+  .max(10000, 'use no máximo 100% (10000)');
 
 const mudanca = z.object({
   dia_a_dia_centavos: centavosOuZero.optional(),

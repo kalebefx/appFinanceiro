@@ -482,6 +482,19 @@ describe('ajustes', () => {
     expect(depois[1]).toMatchObject({ dia_a_dia_centavos: 100000, folga_minima_centavos: 10000 });
   });
 
+  test('RN13 folga acima de 100% ou dia a dia gigante dá VALIDACAO', async () => {
+    const { mudar } = await preparar();
+    const folga = await mudar('PUT', '/api/v1/ajustes', {
+      dia_a_dia_centavos: 100000,
+      folga_pct_centesimos: 10001,
+    });
+    expect(folga.status).toBe(400);
+    expect((await erroDe(folga)).campos).toEqual({ folga_pct_centesimos: 'use no máximo 100% (10000)' });
+    const diaADia = await mudar('PUT', '/api/v1/ajustes', { dia_a_dia_centavos: Number.MAX_SAFE_INTEGER });
+    expect(diaADia.status).toBe(400);
+    expect((await erroDe(diaADia)).campos).toHaveProperty('dia_a_dia_centavos');
+  });
+
   test('RF63 sem dia a dia definido, o primeiro PUT pede o valor', async () => {
     const { mudar, ler } = await preparar();
 
