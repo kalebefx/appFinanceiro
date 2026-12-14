@@ -42,6 +42,8 @@ Plano detalhado (12 tarefas, aprovado em 13/12/2026): `docs/superpowers/plans/20
 
 **Andamento (13/12/2026):** tarefas 1 a 5 e 10 na `main`: repositório e CI; `core` com dinheiro, datas e a conta da sobra (62 testes); banco com Drizzle; camada de comandos com Desfazer; scripts da Oracle e publicação automática (pulada até o servidor existir). Revisão de tudo no fim do dia, com 3 correções no Desfazer e no build (#12). Ajustes de ambiente: fim de linha em LF (#3) e `better-sqlite3` sem recompilar (#8). Próxima: 6 (login e saúde); depois 7 → 8 → 9 em cadeia, e 11 depois da 6.
 
+**Andamento (13/12/2026, fim do dia):** tarefas 6 (login, #14), 7 (cadastros, #16), 9 (telas, #15) e 11 (backup, #17) na `main`. A Tarefa 8 (lançamento à mão, baixa e os meses) está em PR: com ela, a pessoa lança um gasto e vê a sobra do mês cair, e o teste de ponta a ponta (entrar → salário → gasto de R$ 40 → Desfazer) passou a rodar no CI. Falta a Tarefa 0 (máquina da Oracle, Kalebe) para a publicação automática ligar.
+
 - Repositório: monorepo pnpm (`apps/web`, `apps/server`, `packages/core`), TypeScript, ESLint e Prettier, Vitest, CI no GitHub Actions, modelo de PR e proteção da `main` (`docs/processo.md`, blocos 3 e 4).
 - Servidor de Kalebe na Oracle: conta em "Pay As You Go" com alerta de US$ 1, script de instalação, Caddy e DuckDNS, firewall, usuário sem root (`docs/seguranca-e-operacao.md`, blocos 1 e 3).
 - Login e sessão (RNF13), `GET /api/v1/saude` com UptimeRobot, publicação automática com volta se falhar.

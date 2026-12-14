@@ -268,7 +268,7 @@
                 }
               ]
             },
-            "description": "Os blocos do \"Seu ano\" (padrão: mês atual + 11)"
+            "description": "Os blocos do \"Seu ano\". `de` e `ate` em AAAA-MM, opcionais: sem `de`, o mês de hoje; sem `ate`, `de` + 11. → 200 [{ mes, entradas_certas_centavos, fixas_centavos, parcelas_centavos, futuras_centavos, dia_a_dia_centavos, desejos_centavos, buraco_anterior_centavos, livre_centavos, folga_centavos, situacao }]. Erros: 400 VALIDACAO (mês fora do formato, `ate` antes de `de`, mais de 36 meses, ou mês a mais de 10 anos de hoje). Rode o seed (`pnpm --filter @appfinanceiro/server seed`) para ter dados."
           },
           "event": [
             {
@@ -276,7 +276,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "pm.test('200 com a lista de meses', () => { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });",
+                  "pm.test('Sem parâmetros: 12 meses', () => { if (!pm.request.url.query.toObject().de && !pm.request.url.query.toObject().ate) pm.expect(pm.response.json()).to.have.length(12); });",
                   "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
@@ -305,7 +306,7 @@
                 "2027-01"
               ]
             },
-            "description": "O mês em detalhe: cada linha prevista ou real"
+            "description": "O mês em detalhe: o resumo do GET /meses e as linhas. → 200 { ...resumo, linhas: [{ tipo, descricao, previsto_centavos, real_centavos, estado, ligado_a }] }, com `tipo` = entrada, conta_fixa ou dia_a_dia e `estado` = previsto, real, atrasado ou incerto. Erros: 400 VALIDACAO (mês fora do formato AAAA-MM ou a mais de 10 anos de hoje)."
           },
           "event": [
             {
@@ -313,7 +314,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "pm.test('200 com as linhas do mês', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().linhas).to.be.an('array'); });",
                   "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
@@ -645,7 +646,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/lancamentos?mes=&categoria_id=&conferido=&origem=&busca=&cursor=",
+              "raw": "{{baseUrl}}/api/v1/lancamentos?mes=2026-12",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -657,37 +658,11 @@
               "query": [
                 {
                   "key": "mes",
-                  "value": "",
-                  "disabled": true
-                },
-                {
-                  "key": "categoria_id",
-                  "value": "",
-                  "disabled": true
-                },
-                {
-                  "key": "conferido",
-                  "value": "",
-                  "disabled": true
-                },
-                {
-                  "key": "origem",
-                  "value": "",
-                  "disabled": true
-                },
-                {
-                  "key": "busca",
-                  "value": "",
-                  "disabled": true
-                },
-                {
-                  "key": "cursor",
-                  "value": "",
-                  "disabled": true
+                  "value": "2026-12"
                 }
               ]
             },
-            "description": "Tela Lançamentos e consultas da IA"
+            "description": "Lista de lançamentos, os mais novos primeiro. Na S01, só o filtro `mes` (mês de caixa) e sem páginas: até 500 itens, `proximo_cursor` sempre null; passando de 500, 400 VALIDACAO pede um mês. Os outros filtros (categoria_id, conferido, origem, busca, cursor) entram com a tela Lançamentos. → 200 { itens: [...], proximo_cursor }. Erros: 400 VALIDACAO (mês fora do formato)."
           },
           "event": [
             {
@@ -695,7 +670,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "pm.test('200 com itens', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().itens).to.be.an('array'); });",
                   "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
@@ -778,7 +753,7 @@
                 "1"
               ]
             },
-            "description": "Um lançamento, com o bruto do banco quando houver"
+            "description": "Um lançamento, com `bruto` (o que o banco mandou; null no lançamento à mão e em toda a S01). Erros: 404 NAO_ENCONTRADO."
           },
           "event": [
             {
@@ -786,7 +761,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "pm.test('200', () => pm.response.to.have.status(200));",
                   "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
@@ -818,7 +793,7 @@
                 "lancamentos"
               ]
             },
-            "description": "Lançar à mão (tela)",
+            "description": "Lançar à mão (tela): grava `origem = tela`, `conferido = 1`, `estado = interpretado` e `mes_caixa` = mês da data. `categoria_id` é opcional (com ela, `categoria_definida_por = pessoa`) e tem de ser do tipo certo (gasto na saída). `forma_pagamento` é obrigatória na saída; `cartao` e `cartao_id` dão VALIDACAO \"Cartão entra na próxima versão.\" até a S02. → 201 { operacao_id, item }. Erros: 400 VALIDACAO (com o campo).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"sentido\": \"sai\",\n  \"valor_centavos\": 4000,\n  \"data\": \"2026-12-12\",\n  \"descricao\": \"Lanche\",\n  \"categoria_id\": 1,\n  \"forma_pagamento\": \"pix\"\n}",
@@ -835,7 +810,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "pm.test('Lançou (201)', () => pm.response.to.have.status(201));",
+                  "pm.test('Traz o mês de caixa', () => pm.expect(pm.response.json().item.mes_caixa).to.match(/^\\d{4}-\\d{2}$/));",
                   "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
@@ -868,7 +844,7 @@
                 "1"
               ]
             },
-            "description": "Corrigir categoria, descrição ou ligação; valor e data só se não veio do banco",
+            "description": "Corrigir: `valor_centavos`, `data`, `descricao`, `categoria_id` ou `forma_pagamento`, só os que vierem (corpo vazio é VALIDACAO). Mudar a categoria marca `categoria_definida_por = pessoa`. Mudar a data muda o `mes_caixa`, menos no lançamento com baixa, que fica no mês da previsão (RN06). Valor e data de lançamento do banco dão VALIDACAO. → 200 { operacao_id, item }. Erros: 404 NAO_ENCONTRADO, 400 VALIDACAO.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"categoria_id\": 2\n}",
@@ -885,7 +861,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "pm.test('200', () => pm.response.to.have.status(200));",
                   "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
@@ -1011,7 +987,7 @@
                 "1"
               ]
             },
-            "description": "Tirar da conta"
+            "description": "Tirar da conta. Lançamento à mão é apagado (o registro de operações guarda como era; Desfazer devolve) e `item` vem null; o do banco vira `fora_da_conta` com `motivo_fora = pessoa`. → 200 { operacao_id, item }. Erros: 404 NAO_ENCONTRADO."
           },
           "event": [
             {
@@ -1019,7 +995,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "pm.test('200', () => pm.response.to.have.status(200));",
                   "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
@@ -1051,10 +1027,10 @@
                 "baixas"
               ]
             },
-            "description": "Dar baixa à mão: \"recebi\", \"paguei por fora\", parcela recebida ou paga",
+            "description": "Dar baixa à mão (\"recebi\", \"paguei por fora\"). Na S01, `tipo` = entrada ou conta_fixa. Sem `lancamento_id`, cria o lançamento ligado (valor padrão: o previsto; data padrão: hoje; forma padrão na conta fixa: outro) → 201. Com `lancamento_id`, liga o que já existe (aí `valor_centavos`, `data` e `forma_pagamento` não vão) → 200. O lançamento fica no `mes` da previsão (padrão: o mês da data), mesmo com a data em outro mês (RN06). → { operacao_id, item }. Erros: 404 NAO_ENCONTRADO, 409 CONFLITO (a previsão já tem baixa no mês; lançamento já ligado ou fora da conta), 400 VALIDACAO.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"valor_a_receber\",\n  \"id\": 1,\n  \"numero_parcela\": 1,\n  \"valor_centavos\": 15000\n}",
+              "raw": "{\n  \"tipo\": \"conta_fixa\",\n  \"id\": 1,\n  \"mes\": \"2026-12\",\n  \"data\": \"2026-12-09\",\n  \"valor_centavos\": 14300,\n  \"forma_pagamento\": \"pix\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1068,7 +1044,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "pm.test('Deu baixa (201 ou 200)', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "pm.test('Lançamento ligado', () => { const i = pm.response.json().item; pm.expect(i.entrada_id || i.conta_fixa_id).to.be.ok; });",
                   "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }

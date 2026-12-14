@@ -124,7 +124,7 @@ test('RF01 cadastra salário certo com janela do dia 1 ao 5', async () => {
     tipo: 'salario',
     valor_centavos: 300000,
     certeza: 'certa',
-    recorrente: true,
+    recorrente: 1,
     dia_inicio: 1,
     dia_fim: 5,
   });
@@ -149,7 +149,7 @@ test('RF07 cadastra conta fixa com vencimento', async () => {
     nome: 'Internet',
     tipo: 'internet_telefone',
     valor_centavos: 11000,
-    valor_varia: true,
+    valor_varia: 1,
     dia_vencimento: 15,
   });
   expect(await screen.findByText('Conta fixa salva')).toBeTruthy();

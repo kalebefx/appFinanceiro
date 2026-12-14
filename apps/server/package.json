@@ -7,7 +7,8 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
     "build": "tsup --format esm --target node24 --clean",
-    "senha": "tsx src/cli/definir-senha.ts"
+    "senha": "tsx src/cli/definir-senha.ts",
+    "seed": "tsx src/cli/seed.ts"
   },
   "dependencies": {
     "@appfinanceiro/core": "workspace:*",

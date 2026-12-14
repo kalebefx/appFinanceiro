@@ -1,4 +1,5 @@
 // Ajuda para os testes das rotas: app com banco em memória, senha de teste e sessão aberta.
+import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { criarApp, type App, type OpcoesApp } from '../src/app';
 import { gerarHashSenha } from '../src/auth/senha';
@@ -59,4 +60,36 @@ export function cookieDaResposta(resposta: Response): string {
   const par = setCookie.split(';')[0] ?? '';
   if (!par.startsWith('sessao=')) throw new Error('A resposta não trouxe o cookie da sessão.');
   return par;
+}
+
+/** O corpo JSON da resposta, já com o tipo esperado. */
+export async function json<T>(resposta: Response): Promise<T> {
+  return (await resposta.json()) as T;
+}
+
+export interface ErroDaResposta {
+  codigo: string;
+  mensagem: string;
+  campos?: Record<string, string>;
+}
+
+/** O `erro` de uma resposta de erro da API. */
+export async function erroDe(resposta: Response): Promise<ErroDaResposta> {
+  return (await json<{ erro: ErroDaResposta }>(resposta)).erro;
+}
+
+/**
+ * App de teste com o relógio parado em `agora`, e dois atalhos: `mudar` (com sessão e uma
+ * Chave-Comando nova) e `ler` (GET com sessão).
+ */
+export async function prepararComRelogio(agora: Date) {
+  const { app, db, cookie } = await criarAppDeTeste({ agora: () => agora });
+  const mudar = (metodo: string, caminho: string, corpo?: unknown) =>
+    pedir(app, metodo, caminho, {
+      cookie,
+      chave: randomUUID(),
+      ...(corpo !== undefined ? { corpo } : {}),
+    });
+  const ler = (caminho: string) => pedir(app, 'GET', caminho, { cookie });
+  return { app, db, cookie, mudar, ler };
 }
