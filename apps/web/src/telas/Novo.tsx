@@ -328,7 +328,7 @@ function FormEntrada({ aoSalvar }: { aoSalvar: (r: RespostaDeMudanca) => void })
       tipo: texto(form, 'tipo'),
       valor_centavos: valor,
       certeza: marcado(form, 'incerta') ? 'incerta' : 'certa',
-      recorrente: true,
+      recorrente: 1,
       dia_inicio: inicio,
       dia_fim: fim,
     });
@@ -397,7 +397,7 @@ function FormContaFixa({ aoSalvar }: { aoSalvar: (r: RespostaDeMudanca) => void 
       nome,
       tipo: texto(form, 'tipo'),
       valor_centavos: valor,
-      valor_varia: marcado(form, 'valor_varia'),
+      valor_varia: marcado(form, 'valor_varia') ? 1 : 0,
       dia_vencimento: dia,
       ...(nomeNoExtrato ? { nome_extrato: nomeNoExtrato } : {}),
     });

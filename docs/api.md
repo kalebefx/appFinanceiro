@@ -59,6 +59,8 @@ Tudo aqui é resultado da mesma função pura de `packages/core` (seção 5.7 do
   *Por quê:* uma conta só, igual em todo lugar.
 - **Ajustes antes do primeiro valor (S01, 13/12/2026):** sem nenhum dia a dia definido, o `GET /api/v1/ajustes` devolve `desde_mes` e `dia_a_dia_centavos` como `null`, com a folga padrão (500 e 5000). O primeiro `PUT` precisa trazer `dia_a_dia_centavos`; sem ele, `400 VALIDACAO` no campo. Um `PUT` no mesmo mês atualiza a linha daquele mês em vez de criar outra (`desde_mes` é único). O `PUT` devolve `{ operacao_id, item }`, com o item no formato do `GET`.
   *Por quê:* inventar um dia a dia de R$ 0 daria uma sobra falsa; e a linha por mês segue o modelo de dados (bloco 4, item 3).
+- **Meses na S01 (13/12/2026, Tarefa 8):** `de` e `ate` são opcionais (sem `de`, o mês de hoje; sem `ate`, `de` + 11). Mês fora de `AAAA-MM`, `ate` antes de `de`, mais de 36 meses num pedido ou mês a mais de 10 anos de hoje dão `400 VALIDACAO` no campo. O `GET /api/v1/meses/{mes}` responde para qualquer mês nesse alcance (o `NAO_ENCONTRADO` da tabela não acontece na S01); as linhas da S01 são `entrada`, `conta_fixa` e `dia_a_dia`, e o estado `a_receber` chega com os valores a receber.
+  *Por quê:* a conta anda mês a mês desde hoje, por causa do buraco que passa adiante (RN14); um mês em 9999 viraria milhares de meses calculados num pedido só.
 
 ## Bloco 4 · Lançamentos (aprovado em 12/12/2026)
 
@@ -72,7 +74,7 @@ Tudo aqui é resultado da mesma função pura de `packages/core` (seção 5.7 do
 | `POST /api/v1/lancamentos/{id}/conferir` | Marcar como conferido | → muda dado | `NAO_ENCONTRADO` | RN03 |
 | `POST /api/v1/lancamentos/{id}/juntar` | Juntar dois que são o mesmo | `{ com_id }` → muda dado | `NAO_ENCONTRADO`, `CONFLITO` | RF43, RN20, RN21 |
 | `DELETE /api/v1/lancamentos/{id}` | Tirar da conta | → muda dado | `NAO_ENCONTRADO` | RNF05 |
-| `POST /api/v1/baixas` | Dar baixa à mão: "recebi", "paguei por fora", parcela recebida ou paga | `{ tipo, id, mes?, numero_parcela?, valor_centavos?, lancamento_id? }` → muda dado | `NAO_ENCONTRADO`, `CONFLITO` (já tem baixa) | RF03, RF54, RN07, RN24 |
+| `POST /api/v1/baixas` | Dar baixa à mão: "recebi", "paguei por fora", parcela recebida ou paga | `{ tipo, id, mes?, numero_parcela?, valor_centavos?, data?, forma_pagamento?, lancamento_id? }` → muda dado | `NAO_ENCONTRADO`, `CONFLITO` (já tem baixa) | RF03, RF54, RN07, RN24 |
 
 - **Corrigir a categoria de um lançamento do banco ensina uma regra.** O `PATCH` marca `categoria_definida_por = pessoa` e cria ou atualiza a `regra_aprendida` pelo documento ou pela descrição.
   *Por quê:* a correção da pessoa vira aprendizado (RF28) e nunca é desfeita pela Pluggy ou pela IA (RN26).
@@ -80,6 +82,13 @@ Tudo aqui é resultado da mesma função pura de `packages/core` (seção 5.7 do
   *Por quê:* o bruto do banco nunca some (busca seguinte o traria de volta), e o Desfazer precisa do "antes" (bloco 1 do modelo de dados, item 4).
 - **Uma rota só para toda baixa à mão.** O `tipo` diz o que está sendo baixado: `entrada`, `conta_fixa`, `conta_futura`, `compra_parcelada`, `divida` ou `valor_a_receber`. Com `lancamento_id`, liga um lançamento que já existe; sem ele, cria um lançamento à mão ligado.
   *Por quê:* as seis baixas fazem a mesma coisa (ligar um lançamento a uma previsão); seis rotas iguais seriam seis lugares para errar.
+- **Detalhes dos lançamentos na S01 (13/12/2026, Tarefa 8):**
+  - Toda mudança devolve `{ operacao_id, item }`, com o lançamento inteiro (colunas do modelo de dados; sim/não como `1` e `0`). O `POST /lancamentos` responde `201`.
+  - `POST /lancamentos`: grava `origem = tela`, `conferido = 1`, `estado = interpretado` e `mes_caixa` = mês da data. `categoria_id` é opcional e tem de ser uma categoria não excluída do tipo certo (gasto na saída, entrada na entrada); com ela, `categoria_definida_por = pessoa`. `forma_pagamento` é obrigatória na saída. Cartão (`forma_pagamento = cartao` ou `cartao_id`) dá `VALIDACAO` "Cartão entra na próxima versão." até a S02.
+  - `GET /lancamentos`: na S01, só o filtro `mes` (mês de caixa), sem páginas: até 500 itens, os mais novos primeiro, com `proximo_cursor` sempre `null`; passando de 500, `400 VALIDACAO` no `mes` pede um mês, em vez de cortar a lista calada. Os outros filtros chegam com a tela Lançamentos. O `GET /lancamentos/{id}` traz `bruto: null` (o bruto chega com o banco, na S02).
+  - `PATCH /lancamentos/{id}`: muda `valor_centavos`, `data`, `descricao`, `categoria_id` ou `forma_pagamento`; o lançamento inteiro, como vai ficar, passa pelas travas do `POST`. Mudar a data muda o `mes_caixa`, menos no lançamento com baixa, que continua no mês da previsão (RN06). A ligação muda pelo `POST /baixas`.
+  - `POST /baixas`, na S01 só com `tipo` = `entrada` ou `conta_fixa`. Sem `lancamento_id`, cria o lançamento ligado com o nome da previsão, o `valor_centavos` informado ou o previsto, a `data` informada ou hoje e, na conta fixa, a `forma_pagamento` informada ou `outro`; responde `201`. Com `lancamento_id`, liga o lançamento que já existe e responde `200`; nesse caso `valor_centavos`, `data` e `forma_pagamento` não vão (dão `VALIDACAO`), porque valem os do lançamento. O `mes` padrão é o mês da data. Entrada de um mês só aceita baixa no mês dela. `409 CONFLITO`: a previsão já tem baixa naquele mês, ou o lançamento já está ligado a outra previsão ou fora da conta.
+  *Por quê:* o lançamento assume o mês da previsão (RN06) sem a tela mandar conta pronta; e nenhum campo é ignorado calado.
 
 ## Bloco 5 · Cadastros (aprovado em 12/12/2026)
 

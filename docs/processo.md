@@ -119,7 +119,7 @@ Blocos: (1) ritmo da dupla; (2) pronto para começar e pronto para terminar; (3)
 
    Meta: 100% das RN com teste. Não há meta de porcentagem de linhas.
    *Por quê:* as RN já vêm com exemplos escritos, que são meio teste pronto; a porcentagem de linhas mede quantidade, não se o que importa está coberto.
-4. **Dados nos testes.** Nunca dados reais. A IA nos testes automáticos é falsa (respostas gravadas), e a Pluggy também (respostas no formato real, montadas à mão). A pessoa de mentira do *seed* tem salário, contas fixas, cartão, parcelado e uma dívida, para cobrir os casos.
+4. **Dados nos testes.** Nunca dados reais. A IA nos testes automáticos é falsa (respostas gravadas), e a Pluggy também (respostas no formato real, montadas à mão). A pessoa de mentira do *seed* tem salário, contas fixas, cartão, parcelado e uma dívida, para cobrir os casos. Na S01 (`pnpm --filter @appfinanceiro/server seed`, só num banco vazio e fora do build do servidor), ela tem o que já existe: salário, freela incerto, aluguel, luz que varia, academia, dia a dia de R$ 1.000 e alguns gastos; cartão, parcelado e dívida entram com as tabelas deles.
    *Por quê:* teste que depende de IA ou de banco de verdade falha por motivo que não é bug, e aí ninguém confia mais nele.
 
 ## Bloco 5 · Caderno de aprendizados (aprovado por Kalebe em 13/12/2026; falta o "ok" do amigo)

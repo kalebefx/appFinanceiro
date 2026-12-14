@@ -8,10 +8,9 @@ async function livre(page: Page): Promise<number> {
   return paraCentavos(texto);
 }
 
-// Liga quando as Tarefas 6 a 8 estiverem na main (login, cadastros, lançamentos e meses ainda não existem).
-test.skip('S01: entrar, cadastrar salário, lançar gasto e desfazer', async ({ page }) => {
+test('S01: entrar, cadastrar salário, lançar gasto e desfazer', async ({ page }) => {
   const senha = process.env.E2E_SENHA;
-  if (!senha) throw new Error('Falta E2E_SENHA: a senha do banco de teste.');
+  if (!senha) throw new Error('Falta E2E_SENHA: o e2e/preparar.ts sorteia a senha da rodada.');
 
   await page.goto('/');
   await page.getByLabel('Senha').fill(senha);

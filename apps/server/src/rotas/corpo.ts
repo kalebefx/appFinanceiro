@@ -32,3 +32,10 @@ export function lerId(c: Context, nome: string): number {
   }
   return id;
 }
+
+/** Lê os parâmetros da consulta (`?mes=`) e confere com o Zod. Dado errado: `VALIDACAO` no campo. */
+export function lerConsulta<T>(c: Context, esquema: z.ZodType<T>): T {
+  const lido = esquema.safeParse(c.req.query());
+  if (!lido.success) throw erroDeValidacao(lido.error);
+  return lido.data;
+}
