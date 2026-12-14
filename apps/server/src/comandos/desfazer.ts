@@ -17,6 +17,7 @@ import {
 const MUDOU_DEPOIS = 'Isso mudou depois. Desfaça a mudança mais recente primeiro.';
 const REPETIDO = 'Já existe outro item igual a este. Mude ou exclua o outro antes de desfazer.';
 const EM_USO = 'Isso já está em uso. Desfaça antes o que usa este item.';
+const USA_EXCLUIDO = 'Algo que isso usa foi excluído. Desfaça antes a exclusão.';
 
 const comandoDesfazer: Comando<{ operacao_id: number }, null> = {
   nome: 'desfazer',
@@ -65,9 +66,9 @@ const comandoDesfazer: Comando<{ operacao_id: number }, null> = {
       if (!antes) {
         apagarOuAvisar(reg, tabela, item.registro_id); // foi criado: apaga
       } else if (!item.depois_json) {
-        semRepetido(() => reg.inserir(tabela, antes)); // foi apagado: volta com o mesmo id
+        voltarOuAvisar(() => reg.inserir(tabela, antes)); // foi apagado: volta com o mesmo id
       } else {
-        semRepetido(() => reg.atualizar(tabela, item.registro_id, antes)); // foi mudado: volta ao antes
+        voltarOuAvisar(() => reg.atualizar(tabela, item.registro_id, antes)); // foi mudado: volta ao antes
       }
     }
 
@@ -89,12 +90,16 @@ function apagarOuAvisar(reg: Registro, tabela: NomeTabela, id: number): void {
 }
 
 // Algo criado depois ocupou o lugar (outra categoria ativa com o mesmo nome): o índice único recusa voltar.
-function semRepetido(fn: () => unknown): void {
+// Ou o item aponta para algo apagado depois (o gasto da categoria que foi excluída): o banco recusa a ligação.
+function voltarOuAvisar(fn: () => unknown): void {
   try {
     fn();
   } catch (erro) {
     if (erro instanceof Error && erro.message.includes('UNIQUE constraint failed')) {
       throw new ErroApi('CONFLITO', REPETIDO);
+    }
+    if (erro instanceof Error && erro.message.includes('FOREIGN KEY constraint failed')) {
+      throw new ErroApi('CONFLITO', USA_EXCLUIDO);
     }
     throw erro;
   }

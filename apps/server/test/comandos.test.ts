@@ -332,3 +332,56 @@ test('erro inesperado vai para o log com um código curto, que também aparece p
   expect(log).toHaveBeenCalledWith(expect.stringContaining(codigo ?? 'nada'), expect.any(Error));
   log.mockRestore();
 });
+
+// ---- QA da S01: falhas achadas tentando quebrar o app ----
+
+const apagarCategoria: Comando<{ id: number }, null> = {
+  nome: 'apagar_categoria',
+  esquema: z.object({ id: z.number().int().positive() }),
+  executar(reg, { id }) {
+    reg.apagar('categoria', id);
+    return { descricao: 'Apagou a categoria', resultado: null };
+  },
+};
+
+test('RN28 a mesma chave num comando diferente dá CONFLITO, sem fingir que deu certo', () => {
+  const db = banco();
+  executarComando(db, criarCategoria, { nome: 'Pets' }, { chave: 'q1', quem: PESSOA });
+
+  const erro = erroDe(() =>
+    executarComando(db, renomearCategoria, { id: 1, nome: 'Bichos' }, { chave: 'q1', quem: PESSOA }),
+  );
+
+  expect(erro.codigo).toBe('CONFLITO');
+  expect(categorias(db).find((c) => c.id === 1)?.nome).not.toBe('Bichos');
+  expect(contar(db, operacao)).toBe(1);
+});
+
+test('RN28 desfazer com a chave de outro comando dá CONFLITO e não desfaz nada', () => {
+  const db = banco();
+  const criou = executarComando(db, criarCategoria, { nome: 'Pets' }, { chave: 'q2', quem: PESSOA });
+
+  const erro = erroDe(() => desfazer(db, criou.operacao_id, { chave: 'q2', quem: PESSOA }));
+
+  expect(erro.codigo).toBe('CONFLITO');
+  expect(categorias(db).some((c) => c.nome === 'Pets')).toBe(true);
+});
+
+test('RN28 desfazer o desfazer de um gasto cuja categoria foi apagada avisa em vez de dar erro interno', () => {
+  const db = banco();
+  const criou = executarComando(db, criarCategoria, { nome: 'Pets' }, { chave: 'q3', quem: PESSOA });
+  const lancou = executarComando(
+    db,
+    lancarNaCategoria,
+    { categoria_id: criou.resultado.id },
+    { chave: 'q4', quem: PESSOA },
+  );
+  const desfez = desfazer(db, lancou.operacao_id, { chave: 'q5', quem: PESSOA });
+  executarComando(db, apagarCategoria, { id: criou.resultado.id }, { chave: 'q6', quem: PESSOA });
+
+  const erro = erroDe(() => desfazer(db, desfez.operacao_id, { chave: 'q7', quem: PESSOA }));
+
+  expect(erro.codigo).toBe('CONFLITO');
+  expect(erro.message).toBe('Algo que isso usa foi excluído. Desfaça antes a exclusão.');
+  expect(db.$client.prepare('SELECT count(*) AS n FROM lancamento').get()).toEqual({ n: 0 });
+});

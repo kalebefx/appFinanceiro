@@ -477,6 +477,43 @@ describe('meses e datas', () => {
     expect(tipos).toEqual(['dia_a_dia']);
   });
 
+  test('RN06 baixa adiantada de um mês futuro conta o real no mês da previsão', () => {
+    // Hoje é 10/01/2027: o salário e o aluguel de fevereiro já foram baixados em janeiro.
+    const d = dados({
+      entradas: [entrada(), entrada({ id: 2, nome: 'Freela', valor_centavos: 40000, certeza: 'incerta' })],
+      contas_fixas: [fixa()],
+      lancamentos: [
+        lancamento({
+          sentido: 'entra',
+          valor_centavos: 310000,
+          entrada_id: 1,
+          data: '2027-01-09',
+          mes_caixa: '2027-02',
+        }),
+        lancamento({
+          sentido: 'entra',
+          valor_centavos: 40000,
+          entrada_id: 2,
+          data: '2027-01-09',
+          mes_caixa: '2027-02',
+        }),
+        lancamento({ valor_centavos: 125000, conta_fixa_id: 1, data: '2027-01-09', mes_caixa: '2027-02' }),
+      ],
+    });
+
+    const fevereiro = detalharMes(d, '2027-02');
+    expect(fevereiro).toMatchObject({ entradas_certas_centavos: 350000, fixas_centavos: 125000 });
+    expect(
+      fevereiro.linhas.filter((l) => l.tipo !== 'dia_a_dia').map((l) => [l.estado, l.real_centavos]),
+    ).toEqual([
+      ['real', 310000],
+      ['real', 40000],
+      ['real', 125000],
+    ]);
+    // Janeiro não ganha nada a mais.
+    expect(umMes(d, '2027-01')).toMatchObject({ entradas_certas_centavos: 300000, fixas_centavos: 120000 });
+  });
+
   test('mês futuro usa só o previsto', () => {
     const d = dados({
       entradas: [entrada()],

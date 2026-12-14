@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { App } from './App';
 import { SESSAO_ABERTA, detalheDoMes, erro, instalarApiFalsa } from './teste/api-falsa';
 
@@ -62,4 +62,21 @@ test('senha vazia pede a senha sem chamar o servidor', async () => {
 
   expect(await screen.findByText('Digite a senha.')).toBeTruthy();
   expect(chamadas.some((c) => c.metodo === 'POST')).toBe(false);
+});
+
+test('a tela que falha ao desenhar mostra o erro e deixa tentar de novo, em vez de ficar em branco', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  // Um número fora do inteiro seguro faz o formatarReais lançar: antes, a tela inteira sumia.
+  let detalhe = detalheDoMes({ livre_centavos: 2 ** 53 + 8 });
+  instalarApiFalsa({
+    'GET /api/v1/sessao': SESSAO_ABERTA,
+    'GET /api/v1/meses/*': () => ({ status: 200, corpo: detalhe }),
+  });
+
+  render(<App />);
+
+  expect((await screen.findByRole('alert')).textContent).toContain('Algo deu errado ao mostrar esta tela.');
+  detalhe = detalheDoMes();
+  fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+  expect(await screen.findByText('R$ 420')).toBeTruthy();
 });

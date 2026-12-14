@@ -58,11 +58,14 @@ function montarMes(
   const momento: Momento = mes < mesDeHoje ? 'fechado' : mes === mesDeHoje ? 'atual' : 'futuro';
   const ajuste = ajusteDoMes(dados.ajustes, mes);
 
-  // Só o que está na conta (RN01: pelo mês de caixa). Mês futuro é só previsão.
-  const doMes =
-    momento === 'futuro'
-      ? []
-      : dados.lancamentos.filter((l) => l.mes_caixa === mes && l.estado === 'interpretado');
+  // Só o que está na conta (RN01: pelo mês de caixa). Mês futuro é só previsão, menos a baixa adiantada:
+  // o salário ou o aluguel do mês que vem, já pago, conta o real no mês da previsão (RN06).
+  const doMes = dados.lancamentos.filter(
+    (l) =>
+      l.mes_caixa === mes &&
+      l.estado === 'interpretado' &&
+      (momento !== 'futuro' || l.entrada_id !== null || l.conta_fixa_id !== null),
+  );
   const entrou = doMes.filter((l) => l.sentido === 'entra');
   const saiu = doMes.filter((l) => l.sentido === 'sai');
   const pagoEmFixa = saiu.filter((l) => l.conta_fixa_id !== null);
