@@ -103,6 +103,8 @@ Marcas: **✔️** = decidido · **[P]** = proposta do Claude, esperando "sim".
 | 12/12/2026 | Playwright para os testes de ponta a ponta, rodando no GitHub Actions | Só roteiro manual de teste, como no Orion |
 | 12/12/2026 | DevOps: Oracle ARM, Caddy, GitHub Actions, backup com rclone para o Google Drive, UptimeRobot | Nginx + Certbot (HTTPS dá mais trabalho); backup dentro da própria Oracle |
 | 13/12/2026 | Versões da S01: Node 24, pnpm 10, TypeScript 6.0 e happy-dom nos testes da tela | TypeScript 7 (o typescript-eslint ainda não aceita); jsdom (a versão atual pede Node 24.15 ou mais, e a máquina tem o 24.14). Versões fixas, sem `^` (`.npmrc` com `save-exact`) |
+| 13/12/2026 | Na tela: TanStack Query com a persistência no `localStorage` (últimos dados sem internet), `vite-plugin-pwa` (manifesto e service worker que guarda só a tela, nunca a API) e a fonte Figtree servida pelo próprio app (funciona sem internet) | Guardar o cache na mão; service worker escrito à mão; fonte do Google Fonts (não abre sem internet) |
+| 13/12/2026 | Login, sessão e senha gravam direto nas tabelas `sessao` e `configuracao`, fora da camada de comandos | Pela camada de comandos (o hash da senha iria para o histórico e dava para "desfazer" uma troca de senha) |
 
 ## Conferências (12/12/2026)
 
