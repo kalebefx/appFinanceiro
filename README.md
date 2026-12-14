@@ -29,6 +29,26 @@ Dicas para explorar:
 - Teclas `1` a `3` trocam de tela, `/` abre o chat e `N` abre um novo desejo.
 - **Restaurar exemplo**, na faixa do topo, volta os dados do começo.
 
+## Como rodar no PC
+
+Precisa de Node 24 e pnpm 10 (`npm i -g pnpm@10`).
+
+1. `pnpm install`
+2. Copie o `.env.example` para `.env`, na raiz. No PC servem valores de mentira, por exemplo:
+   ```
+   PORTA=3000
+   CAMINHO_BANCO=dados/dev.db
+   PASTA_BACKUPS=dados/backups
+   RCLONE_DESTINO=backup-de-mentira:
+   RCLONE_CONFIG_BACKUP_PASSWORD=qualquer-coisa
+   ```
+   Sem rclone, a cópia das 3h falha e o app mostra o aviso, como deve.
+3. Crie a sua senha local (12 caracteres ou mais), no seu terminal: `pnpm --filter @appfinanceiro/server senha`
+4. Se quiser a pessoa de mentira (salário, contas, alguns gastos): `pnpm --filter @appfinanceiro/server seed` (só roda num banco vazio).
+5. `pnpm dev` e abra http://localhost:5173. No navegador, o modo celular (F12) mostra o app no tamanho certo.
+
+Antes de abrir um PR, os mesmos passos do CI: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build` e `pnpm e2e` (na primeira vez, instale o navegador do teste com `pnpm --filter @appfinanceiro/web exec playwright install chromium`).
+
 ## Onde paramos (13/12/2026)
 
 - Começamos a engenharia em etapas, uma por vez: ver `docs/engenharia.md`.
@@ -39,7 +59,8 @@ Dicas para explorar:
 - Etapa 4 (teste dos dados do banco) fechada: `docs/referencias/teste-pluggy.md`.
 - Etapa 6 (stack) fechada com o "ok" dos dois: `docs/tech-stack.md`.
 - Revisão das etapas 1 a 6 feita em 12/12/2026.
-- Etapa 7 (design doc) aprovada: `docs/superpowers/specs/2026-12-12-v01-design.md`. Etapa 8 (regras de negócio) fechada: RN01 a RN28 em `docs/regras-de-negocio.md`. Etapas 9 (modelo de dados), 10 (API, `docs/api.md` e `docs/postman/`) e 11 (diagramas em draw.io, `docs/diagramas/`) fechadas. Etapa 12 (segurança, dados e operação) fechada: `docs/seguranca-e-operacao.md`. Etapa 13 (processo, `docs/processo.md`) aprovada por Kalebe, falta o "ok" do amigo. Etapa 14 (cronograma, `docs/cronograma.md`) aprovada por Kalebe, falta o "ok" do amigo: **V01 até 31/12/2026**, só com o Essencial. Etapa 15 (CLAUDE.md, skill do projeto e `docs/documentacao-inicial.md`) fechada. Etapa 16 (plano de implementação) fechada: plano da S01 em `docs/superpowers/plans/`. **Engenharia concluída; a S01 começa em 14/12.**
+- Etapa 7 (design doc) aprovada: `docs/superpowers/specs/2026-12-12-v01-design.md`. Etapa 8 (regras de negócio) fechada: RN01 a RN28 em `docs/regras-de-negocio.md`. Etapas 9 (modelo de dados), 10 (API, `docs/api.md` e `docs/postman/`) e 11 (diagramas em draw.io, `docs/diagramas/`) fechadas. Etapa 12 (segurança, dados e operação) fechada: `docs/seguranca-e-operacao.md`. Etapa 13 (processo, `docs/processo.md`) aprovada por Kalebe, falta o "ok" do amigo. Etapa 14 (cronograma, `docs/cronograma.md`) aprovada por Kalebe, falta o "ok" do amigo: **V01 até 31/12/2026**, só com o Essencial. Etapa 15 (CLAUDE.md, skill do projeto e `docs/documentacao-inicial.md`) fechada. Etapa 16 (plano de implementação) fechada: plano da S01 em `docs/superpowers/plans/`. **Engenharia concluída.**
+- **S01 (14/12 → 20/12):** as 11 tarefas de código já estão na `main`. Já dá para entrar, cadastrar salário e contas, lançar um gasto, desfazer e ver a sobra do mês. Em andamento: um QA tentando quebrar o app. Detalhe no "Andamento" de `docs/cronograma.md`.
 - Em paralelo: identidade da marca (nome, logo, cores), a partir de `docs/referencias/brief-marca.md`.
 - O passo a passo e o jeito de trabalhar estão em "Onde paramos e como continuar", no fim de `docs/engenharia.md`.
-- O código começa na S01, seguindo o plano e a skill `.claude/skills/appfinanceiro-dev/`.
+- O código segue o plano da sprint e a skill `.claude/skills/appfinanceiro-dev/`.
