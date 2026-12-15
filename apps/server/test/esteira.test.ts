@@ -55,6 +55,7 @@ function preparar(dataInicio = '2026-12-01', ligadoEm = dia(1)): Preparo {
     db,
     comandoLigarBanco(dados, ligadoEm.toISOString().slice(0, 10), {
       agora: ligadoEm.toISOString(),
+      hoje: ligadoEm.toISOString().slice(0, 10),
       mes: ligadoEm.toISOString().slice(0, 7),
     }),
     { item_id_pluggy: 'item-a', data_inicio: dataInicio },
@@ -232,7 +233,11 @@ test('banco religado relê desde a data de início o tempo em que ficou desligad
   const { db, pluggy } = preparar();
   await buscarNoBanco(db, pluggy, dia(4), 'agenda');
   const conexao = db.$client.prepare('SELECT id FROM conexao_pluggy').get() as { id: number };
-  const momento = (d: Date) => ({ agora: d.toISOString(), mes: '2026-12' });
+  const momento = (d: Date) => ({
+    agora: d.toISOString(),
+    hoje: d.toISOString().slice(0, 10),
+    mes: '2026-12',
+  });
   executarComando(db, comandoDesligarBanco(conexao.id, momento(dia(5))), {}, pessoa());
   pluggy.cenario.lancamentos = [transacao({ id: 'desligado', data_hora: '2026-12-06T15:00:00.000Z' })];
   // Com o banco desligado, a busca roda e dá certo sem ler nada: a última busca boa fica em 18/12.
