@@ -14,6 +14,14 @@ export {
   mesDe,
   somarMeses,
 } from './datas';
+export {
+  type DiasDoCartao,
+  type Parcela,
+  dividirParcelas,
+  mesDaFatura,
+  parcelasDe,
+  vencimentoDaFatura,
+} from './cartao';
 
 export type {
   AjusteSobra,
