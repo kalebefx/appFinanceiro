@@ -2,7 +2,7 @@
 
 > **Para quem executa:** use superpowers:executing-plans, tarefa por tarefa, seguindo a skill `.claude/skills/appfinanceiro-dev`. Cada tarefa é um card do Trello, uma branch e um PR. Os passos usam caixas (`- [ ]`) para acompanhar.
 
-**Status:** escrito em 14/12/2026 pelo Claude, a pedido do amigo. **Falta o "sim" de Kalebe e do amigo**, principalmente na seção "Decisões que este plano pede". Até lá, é proposta.
+**Status:** escrito em 14/12/2026, a pedido do amigo. Kalebe aprovou em 15/12/2026, com as 8 decisões. **Falta o "sim" do amigo**, principalmente na seção "Decisões que este plano pede". Até lá, é proposta.
 
 **Meta (21/12 → 27/12):** os lançamentos do banco chegam sozinhos, sem contar duas vezes, e a revisão do dia avisa no celular. Kalebe começa a usar com os dados reais. Tag `v0.2.0` na Review de 27/12. Natal no meio: semana mais curta.
 
@@ -102,7 +102,7 @@ apps/web/e2e/s02.spec.ts
 
 ### Tarefa 0: Testar o cartão com uso e preparar as chaves (Kalebe e o amigo, até 20/12)
 
-Não tem código. Envolve conta de banco e chaves, então quem faz são eles. O Claude passa o passo a passo e confere cada resultado pelo que eles mostrarem, sem chave nem dado real no chat.
+Não tem código. Envolve conta de banco e chaves, então quem faz são eles. A sessão de código passa o passo a passo e confere cada resultado pelo que eles mostrarem, sem chave nem dado real no chat.
 
 - [ ] Ligar no Meu Pluggy um cartão de crédito **com uso** (de Kalebe ou do amigo) e rodar o mesmo script do teste do Inter (`teste-pluggy/`, fora do Git). Responder em `docs/referencias/teste-pluggy.md` só com a estrutura dos dados, sem nenhum dado real:
   - chegam as compras da fatura aberta?
@@ -762,9 +762,9 @@ Não tem código. Envolve chaves e dados reais, então Kalebe faz, guiado. Nenhu
 
 ---
 
-## Decisões que este plano pede (falta o "sim" de Kalebe e do amigo)
+## Decisões que este plano pede (Kalebe aprovou em 15/12/2026; falta o "sim" do amigo)
 
-Escolhas do Claude ao escrever o plano. Cada uma vira texto nos documentos quando aprovada.
+Escolhas feitas ao escrever o plano. Cada uma vira texto nos documentos quando aprovada.
 
 1. **As chaves novas são opcionais.** Sem a da Pluggy, o banco fica desligado; sem a da Groq, a IA fica pausada; sem as do VAPID, não há notificação. O `GET /estado` avisa em todos os casos.
    *Por quê:* o manual tem de funcionar sem o banco (RNF08), e o servidor do amigo pode subir antes de ele ligar o banco. A regra "sem chave, o servidor não sobe" continua para as chaves da S01.
