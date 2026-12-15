@@ -18,6 +18,7 @@ const MUDOU_DEPOIS = 'Isso mudou depois. Desfaça a mudança mais recente primei
 const REPETIDO = 'Já existe outro item igual a este. Mude ou exclua o outro antes de desfazer.';
 const EM_USO = 'Isso já está em uso. Desfaça antes o que usa este item.';
 const USA_EXCLUIDO = 'Algo que isso usa foi excluído. Desfaça antes a exclusão.';
+const VEIO_DO_BANCO = 'O que veio do banco não some. Para tirar da conta, exclua o lançamento.';
 
 const comandoDesfazer: Comando<{ operacao_id: number }, null> = {
   nome: 'desfazer',
@@ -25,6 +26,8 @@ const comandoDesfazer: Comando<{ operacao_id: number }, null> = {
   executar(reg, { operacao_id }, tx) {
     const original = tx.select().from(operacao).where(eq(operacao.id, operacao_id)).get();
     if (!original) throw new ErroApi('NAO_ENCONTRADO', 'Não achei essa mudança.');
+    // O bruto continua lá: desfazer o lançamento que veio do banco o deixaria órfão (modelo de dados, bloco 5).
+    if (original.comando === 'trazer_do_banco') throw new ErroApi('CONFLITO', VEIO_DO_BANCO);
 
     const jaDesfeita = tx
       .select({ id: operacao.id })

@@ -212,7 +212,7 @@ Rotas próprias:
 
 | Rota | Para quê | Corpo → resposta | Erros | Atende |
 | --- | --- | --- | --- | --- |
-| `POST /api/v1/operacoes/{id}/desfazer` | Desfazer | → muda dado (a operação do desfazer) | `NAO_ENCONTRADO`, `CONFLITO` (algo mudou depois) | RNF05, RN28 |
+| `POST /api/v1/operacoes/{id}/desfazer` | Desfazer | → muda dado (a operação do desfazer) | `NAO_ENCONTRADO`, `CONFLITO` (algo mudou depois; ou a operação `trazer_do_banco`, que não se desfaz: "O que veio do banco não some. Para tirar da conta, exclua o lançamento.", 15/12/2026) | RNF05, RN28 |
 | `GET /api/v1/operacoes?quem=&dia=&cursor=` | O que foi feito, e por quem | → `{ itens: [...], proximo_cursor }` | — | RF27, RN28 |
 | `GET /api/v1/configuracao` | Horário da revisão e tema (Mais) | → `{ horario_notificacao, tema }` | — | RF66 |
 | `PATCH /api/v1/configuracao` | Mudar horário ou tema | `{ horario_notificacao?, tema? }` → muda dado | — | RF66 |
