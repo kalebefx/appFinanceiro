@@ -158,6 +158,7 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Por quê:** compra cancelada continuaria pesando na sobra para sempre. E sumir em silêncio quebra o "nunca falha calado".
 - **Exemplo:** compra pendente de R$ 120 na segunda, cancelada na terça: na busca de quarta ela some, sai da sobra, e a revisão avisa "A compra de R$ 120 foi cancelada pelo banco".
 - **Casos difíceis:** lançamento com mais de 7 dias que some não é relido; continua contando. *(a confirmar com dados reais: o formato dos pendentes ainda não foi testado)*
+- **Como a janela é contada (15/12/2026, Tarefa 6 da S02):** a busca pede à Pluggy desde `max(data de início, min(hoje − 7, dia da última busca que deu certo − 1))`, e no cartão também desde o início da fatura aberta (o dia do último fechamento). Assim, depois de dias com o servidor fora, a busca pega o que faltou, mas só some o que está na janela de 7 dias (ou na fatura aberta). O primeiro dia pedido nunca faz algo sumir, porque a Pluggy pode contar esse dia em outro fuso: na dúvida, o lançamento continua contando. Sumir só tira da conta o que estava valendo (`interpretado`) e não troca um estado que a pessoa definiu (RN26). Desfeito o "sumiu", a busca seguinte não marca de novo.
 
 ## Grupo 7 · Banco e contas fixas
 
