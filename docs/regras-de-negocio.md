@@ -31,7 +31,7 @@ Os valores dos exemplos são de mentira. Cada regra fecha com o "sim" de Kalebe,
 - **Regra:** no mês atual, o que já aconteceu entra pelo valor real; o que ainda não aconteceu, pelo previsto. Um lançamento "a conferir" parecido com uma previsão pendente (valor e data perto) ocupa o lugar dela até a pessoa conferir.
 - **Por quê:** o número fica certo todo dia, sem esperar o mês acabar.
 - **Exemplo:** luz prevista em R$ 130 e paga por R$ 143 → conta R$ 143. Internet de R$ 120 ainda não paga → conta R$ 120 previstos.
-- **Casos difíceis:** o banco trouxe R$ 180 para "CEMIG", mas o pagamento ainda não foi ligado à conta de luz. Sem a regra, contariam R$ 180 + R$ 130 previstos; com ela, os R$ 180 ocupam o lugar dos R$ 130 até a conferência.
+- **Casos difíceis:** o banco trouxe R$ 180 para "CEMIG", mas o pagamento ainda não foi ligado à conta de luz. Sem a regra, contariam R$ 180 + R$ 130 previstos; com ela, os R$ 180 ocupam o lugar dos R$ 130 até a conferência. Se a luz já tem baixa de verdade, os R$ 180 contam como gasto avulso. Conta fixa pausada e entrada marcada "não vai vir" não são previsões pendentes: nada ocupa o lugar delas (decisão de 15/12/2026).
 
 ### RN04 · O dia a dia (aprovada em 12/12/2026)
 - **Regra:** o dia a dia do mês vale o maior entre o valor reservado e "o já gasto + o ritmo normal dos dias que faltam" (ritmo normal = reservado ÷ dias do mês).
@@ -73,13 +73,13 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Regra:** cada parcela pesa no mês dela. Numa compra parcelada no cartão, a 1ª parcela vai na fatura da compra (RN08) e as outras, uma por fatura, nas seguintes. Parcelas contam em "parcelas do mês", nunca no dia a dia. Quando o total não divide certinho, os centavos que sobram vão na 1ª parcela.
 - **Por quê:** quem parcela compromete os meses seguintes. Mostrar só o mês da compra faria março parecer livre sem estar. E a parcela no dia a dia contaria duas vezes.
 - **Exemplo:** fone de R$ 100 em 3x, comprado em 10/01, cartão que fecha 25 e vence 5: R$ 33,34 em fevereiro, R$ 33,33 em março e R$ 33,33 em abril (`3334`, `3333`, `3333`).
-- **Casos difíceis:** a pessoa cadastra o fone pelo chat e o banco traz a mesma compra depois. Não conta duas vezes: ver RN21.
+- **Casos difíceis:** a pessoa cadastra o fone pelo chat e o banco traz a mesma compra depois. Não conta duas vezes: ver RN21. A parcela que já tem lançamento ligado conta pelo valor real no mês de caixa dele, e sai do mês em que estava prevista; em mês fechado, só conta a parcela que tem lançamento (decisão de 15/12/2026).
 
 ### RN10 · Pagamento da fatura (aprovada em 12/12/2026) *(a confirmar com dados reais)*
 - **Regra:** o pagamento da fatura não é gasto novo. Conta como gasto só a parte sem compra registrada: valor pago − compras registradas naquela fatura, no mínimo zero. Essa parte entra como "a conferir", com aviso na revisão. Cadastrar uma compra antiga naquele cartão refaz a conta sozinho (RF42).
 - **Por quê:** as compras já contaram no mês da fatura (RN08). Contar o pagamento inteiro somaria tudo de novo. Mas ignorar o pagamento inteiro esconderia compras que a pessoa nunca registrou.
 - **Exemplo:** fatura paga em 05/02 com R$ 800 de compras registradas. A pessoa pagou R$ 950: R$ 150 contam como gasto em fevereiro, com o aviso "R$ 150 da fatura sem compras registradas". Depois ela cadastra um jantar de R$ 150 naquela fatura: a parte sem registro vira zero.
-- **Casos difíceis:** pagou só R$ 700 de uma fatura de R$ 800. As compras continuam contando inteiras no mês da fatura (é a visão mais cuidadosa), a revisão avisa "faltaram R$ 100 da fatura", e o que sobrar com juros chega na fatura seguinte como parte sem registro.
+- **Casos difíceis:** pagou só R$ 700 de uma fatura de R$ 800. As compras continuam contando inteiras no mês da fatura (é a visão mais cuidadosa), a revisão avisa "faltaram R$ 100 da fatura", e o que sobrar com juros chega na fatura seguinte como parte sem registro. Pagamento de fatura sem o cartão ou o mês da fatura identificados não tem compra registrada: o valor inteiro fica "a conferir" (decisão de 15/12/2026).
 
 ### RN11 · Dívidas e juros (aprovada em 12/12/2026)
 - **Regra:** cada parcela de dívida sai da sobra do mês dela, até acabar (RF18, RF20). Sem juros, parcela = total ÷ número de parcelas, com os centavos na 1ª (como na RN09). Com juros (RF19, "se der tempo"), a pessoa informa a taxa ao mês e o sistema calcula parcelas iguais pela **tabela Price**; total de juros = soma das parcelas − valor emprestado. Juros que mudam (RF51): até a pessoa informar a taxa do mês, a previsão usa a última taxa conhecida.
