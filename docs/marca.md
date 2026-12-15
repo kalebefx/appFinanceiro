@@ -176,6 +176,8 @@ Em negrito, os mais fortes. Busca rápida de 13/12/2026: saíram Lagom, Yoyu (Yo
 
 ## Protótipo em 6 versões, com 9 paletas (13/12/2026)
 
+**Atualização (14/12/2026, pedido do amigo):** as versões 1, 2, 3 e 4 saíram do repositório, para ficar só com as candidatas: **a 4.1 e a 4.2**. O `montar.py` gera só as duas, e o CSS da 4 continua nele porque é a base da 4.1. O que está escrito abaixo sobre as versões 1 a 4 fica como histórico; os arquivos continuam no histórico do Git.
+
 **Proposta.** O protótipo inteiro (Entrar, Ligar o banco, Começo, Chat, Seu ano, Lançamentos, Mais e as folhas) em três direções visuais, para escolher com o app nas mãos. O `prototipo/index.html` não muda. As versões saem dele pelo script [`prototipo/marca/versoes/montar.py`](../prototipo/marca/versoes/montar.py): se o protótipo mudar, basta rodar o script de novo.
 
 ### Análise do protótipo atual (nota 6 de 10)
@@ -197,10 +199,10 @@ Em negrito, os mais fortes. Busca rápida de 13/12/2026: saíram Lagom, Yoyu (Yo
 
 | Versão | Arquivo | A ideia |
 | --- | --- | --- |
-| 1 · Fita | [`v1-fita.html`](../prototipo/marca/versoes/v1-fita.html) | A fita é o desenho do app: mais grossa, em blocos, com legenda maior. As barras do ano usam o verde da fita, e os quadros de Lançamentos ganham a cor do pedaço da fita que representam. |
-| 2 · Caderno | [`v2-caderno.html`](../prototipo/marca/versoes/v2-caderno.html) | Caneta e marca-texto: papel liso, bordas finas, sem sombra. O valor que sobra vem grifado de verde, os títulos têm um sublinhado à mão, as notas usam letra de mão (Caveat) e as contas pagas viram pauzinhos. |
-| 3 · Contida | [`v3-contida.html`](../prototipo/marca/versoes/v3-contida.html) | Quase sem caixas: linhas finas, muito espaço e números grandes. A cor só aparece no botão e nos sinais. É a mais calma. |
-| 4 · Painel | [`v4-painel.html`](../prototipo/marca/versoes/v4-painel.html) | Navegação e cartões com referência no AceleraPages (ver abaixo). Abre no tema escuro, na paleta Grafite. |
+| 1 · Fita | saiu em 14/12/2026 | A fita é o desenho do app: mais grossa, em blocos, com legenda maior. As barras do ano usam o verde da fita, e os quadros de Lançamentos ganham a cor do pedaço da fita que representam. |
+| 2 · Caderno | saiu em 14/12/2026 | Caneta e marca-texto: papel liso, bordas finas, sem sombra. O valor que sobra vem grifado de verde, os títulos têm um sublinhado à mão, as notas usam letra de mão (Caveat) e as contas pagas viram pauzinhos. |
+| 3 · Contida | saiu em 14/12/2026 | Quase sem caixas: linhas finas, muito espaço e números grandes. A cor só aparece no botão e nos sinais. É a mais calma. |
+| 4 · Painel | saiu em 14/12/2026 (é a base da 4.1) | Navegação e cartões com referência no AceleraPages (ver abaixo). Abre no tema escuro, na paleta Grafite. |
 | 4.1 · Painel | [`v41-painel.html`](../prototipo/marca/versoes/v41-painel.html) | A 4 com as cinco correções da análise crítica (ver abaixo). |
 | 4.2 · Painel | [`v42-painel.html`](../prototipo/marca/versoes/v42-painel.html) | A 4.1 com os sete pontos da nota 8 corrigidos (ver abaixo). **A recomendada.** |
 

@@ -280,7 +280,7 @@ summary{cursor:pointer;font-size:0.875rem;font-weight:600;color:var(--ink2);min-
 :root[data-paleta=tinta]{--c60:light-dark(#FFFFFF,#111311);--c30:light-dark(#E9E5DC,#1D201D);--c10:light-dark(#1F2421,#E9E5DC);--ink:light-dark(#1A1D1B,#EDEBE5);--accent-ink:light-dark(#1F2421,#E9E5DC);--on-accent:light-dark(#F7F5F0,#111311);--ok:light-dark(#2F7D3A,#8ACB72);--ok-fita:light-dark(#A9D195,#3D6B3A);--warn:light-dark(#9A5B0A,#E0A64A);--bad:light-dark(#C62828,#E5484D)}
 :root[data-paleta=grafite]{--c60:light-dark(#FFFFFF,#141416);--c30:light-dark(#F1F2F5,#1E1E23);--c10:light-dark(#1667D9,#1D6AE5);--ink:light-dark(#0E1014,#F5F5F7);--accent-ink:light-dark(#1459C2,#5C9DFF);--on-accent:light-dark(#FFFFFF,#FFFFFF);--ok:light-dark(#15803D,#4CC38A);--ok-fita:light-dark(#8FCDA4,#2F7A57);--warn:light-dark(#A15C07,#E0A64A);--bad:light-dark(#C62828,#E5484D)}
 :root,:root[data-paleta=caderno]{--c60:light-dark(#FFFFFF,#0D1119)}:root[data-paleta=envelope]{--c60:light-dark(#FFFFFF,#0E1514)}:root[data-paleta=argila]{--c60:light-dark(#FFFFFF,#181411)}
-/* comum às 3 versões: fita no topo do chat, lista com o que precisa de você primeiro, conta como botão */
+/* comum às versões: fita no topo do chat, lista com o que precisa de você primeiro, conta como botão */
 .fitaTopo{display:block;margin-top:10px}
 .grupo.atencao{color:var(--ink);font-size:0.875rem;font-weight:700;display:flex;align-items:center;gap:8px}
 .grupo.atencao::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--warn)}
@@ -294,7 +294,7 @@ details{border-top:0}
 .versoes a{display:inline-flex;align-items:center;min-height:42px;padding:0 14px;border-radius:999px;border:1px solid var(--line-2);background:var(--card);color:var(--ink);font-size:0.9375rem;font-weight:500;text-decoration:none}
 .versoes a[aria-current=page]{background:var(--accent);color:var(--on-accent);border-color:transparent}
 
-/* Versão 4 · Painel: navegação e cartões com referência no AceleraPages. Cores lisas, sem degradê. */
+/* Base da 4.1 (a Versão 4 · Painel saiu em 14/12/2026): navegação e cartões com referência no AceleraPages. Cores lisas, sem degradê. */
 :root{--sombra:0 1px 2px light-dark(rgba(16,24,40,.05),rgba(0,0,0,.3)),0 10px 28px -12px light-dark(rgba(16,24,40,.22),rgba(0,0,0,.75));--sombra2:0 2px 6px light-dark(rgba(16,24,40,.06),rgba(0,0,0,.35)),0 22px 44px -18px light-dark(rgba(16,24,40,.3),rgba(0,0,0,.8))}
 .card,.tile{border:0;border-radius:24px;box-shadow:var(--sombra)}
 #lista{box-shadow:var(--sombra)}
@@ -1053,7 +1053,7 @@ function formCad(k,x){const c=CADS[k],fs=CAMPOS[k],ed=!!x;
 function folhaPaleta(){abreFolha(`<h3>Paleta</h3><p class="fraco">Cada uma tem 3 cores: 60% fundo, 30% cards, menus e barras, 10% botões, links e seleção. Texto e sinais (cabe, apertado, falta) ficam fora da conta.</p>
  ${PALETAS.map(p=>`<button type="button" class="pal" data-a="paleta" data-p="${p.id}" aria-pressed="${P.paleta===p.id}"><span><b>${p.l} · ${p.nome}${p.minha?'<span class="minha">escolhida</span>':''}</b><small>${p.txt}</small></span>${barra6(p.claro,'Claro')}${barra6(p.escuro,'Escuro')}</button>`).join('')}
  <div class="seg">${[['sistema','Do celular'],['claro','Claro'],['escuro','Escuro']].map(([k,r])=>`<button type="button" data-a="tema" data-t="${k}" aria-pressed="${P.tema===k}">${r}</button>`).join('')}</div>
- <p style="font-weight:600;margin-top:4px">Testar</p><div class="respostas"><button type="button" class="resp" data-a="simFalha">Banco não atualizou</button></div><p style="font-weight:600;margin-top:4px">Versão</p><div class="versoes"><a href="v1-fita.html">Versão 1 · Fita</a><a href="v2-caderno.html">Versão 2 · Caderno</a><a href="v3-contida.html">Versão 3 · Contida</a><a href="v4-painel.html">Versão 4 · Painel</a><a href="v41-painel.html">Versão 4.1 · Painel</a><a href="v42-painel.html" aria-current=page>Versão 4.2 · Painel</a></div><p style="font-weight:600;margin-top:4px">Ir para a tela</p><div class="chips">${[['entrar','Entrar'],['banco','Ligar o banco'],['comeco','Começo'],['app','App']].map(([k,r])=>`<button type="button" class="chip" data-a="irFase" data-f="${k}">${r}</button>`).join('')}</div>
+ <p style="font-weight:600;margin-top:4px">Testar</p><div class="respostas"><button type="button" class="resp" data-a="simFalha">Banco não atualizou</button></div><p style="font-weight:600;margin-top:4px">Versão</p><div class="versoes"><a href="v41-painel.html">Versão 4.1 · Painel</a><a href="v42-painel.html" aria-current=page>Versão 4.2 · Painel</a></div><p style="font-weight:600;margin-top:4px">Ir para a tela</p><div class="chips">${[['entrar','Entrar'],['banco','Ligar o banco'],['comeco','Começo'],['app','App']].map(([k,r])=>`<button type="button" class="chip" data-a="irFase" data-f="${k}">${r}</button>`).join('')}</div>
  <button class="btn link" data-a="recomecar">Recomeçar do zero</button>`)}
 
 /* ---------- cliques ---------- */

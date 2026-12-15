@@ -1,7 +1,8 @@
-"""Monta as 3 versões do protótipo a partir de prototipo/index.html.
+"""Monta as versões do protótipo a partir de prototipo/index.html.
 
 Uso: python prototipo/marca/versoes/montar.py
-Gera v1-fita.html, v2-caderno.html e v3-contida.html nesta pasta.
+Gera v41-painel.html e v42-painel.html nesta pasta. As versões 1 a 4 saíram em 14/12/2026;
+o CSS da 4 continua aqui porque é a base da 4.1.
 O index.html não é alterado. Cores lisas, sem degradê.
 """
 from pathlib import Path
@@ -71,12 +72,11 @@ def logo(px):
             f'<path d="M8.4 32.4 C18 27.2 28.8 21.6 40 16.2" fill="none" stroke="var(--ok-fita)" stroke-width="8"/>{t}</svg>')
 
 
-VERSOES = [("v1-fita.html", "Versão 1 · Fita"), ("v2-caderno.html", "Versão 2 · Caderno"), ("v3-contida.html", "Versão 3 · Contida"),
-           ("v4-painel.html", "Versão 4 · Painel"), ("v41-painel.html", "Versão 4.1 · Painel"), ("v42-painel.html", "Versão 4.2 · Painel")]
+VERSOES = [("v41-painel.html", "Versão 4.1 · Painel"), ("v42-painel.html", "Versão 4.2 · Painel")]
 
-# ---------- mudanças comuns às 3 versões (da análise de 13/12/2026) ----------
+# ---------- mudanças comuns às versões (da análise de 13/12/2026) ----------
 CSS_COMUM = """
-/* comum às 3 versões: fita no topo do chat, lista com o que precisa de você primeiro, conta como botão */
+/* comum às versões: fita no topo do chat, lista com o que precisa de você primeiro, conta como botão */
 .fitaTopo{display:block;margin-top:10px}
 .grupo.atencao{color:var(--ink);font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px}
 .grupo.atencao::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--warn)}
@@ -92,47 +92,8 @@ details{border-top:0}
 """
 
 CSS_V = {
-"v1-fita.html": """
-/* Versão 1 · Fita: a fita da sobra é o desenho principal do app */
-.fita{height:18px;border-radius:6px;gap:3px;background:transparent}
-.fita i{border-radius:4px}
-.fita .teto{width:4px;margin-left:-2px;border-radius:2px}
-.sobra-linha .fita{height:12px;gap:2px}
-.sobra-linha .fita i{border-radius:3px}
-.leg{font-size:14px;color:var(--ink2);gap:6px 14px;margin-top:10px}
-.leg i{width:12px;height:12px;border-radius:3px}
-.bar{background:color-mix(in srgb,var(--ok-fita) 75%,var(--card))}
-.col[aria-selected=true] .bar{background:var(--ok)}
-.col .pts i{background:var(--accent)}
-.grande{font-size:52px}
-.foco .fita{height:22px;margin-top:6px}
-.tile{border-top:4px solid var(--ok-fita)}
-.tile:nth-child(2),.tile:nth-child(3){border-top-color:var(--fita-res)}
-.tile:nth-child(4){border-top-color:var(--accent)}
-""",
-"v2-caderno.html": """
-/* Versão 2 · Caderno: caneta e marca-texto. Papel liso, bordas finas, o que cabe vem grifado */
-.card,.tile{background:var(--bg);border:1.5px solid var(--line-2);border-radius:10px;box-shadow:none}
-.nav{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;border:1.5px solid var(--line-2);box-shadow:none;border-radius:16px}
-.nav .pilula{background:none;border-bottom:3px solid var(--ok-fita);border-radius:0}
-.sobra-linha b,.grande,.tile b{position:relative;isolation:isolate;width:fit-content}
-.sobra-linha b::after,.grande::after,.tile b::after{content:"";position:absolute;left:-5px;right:-5px;bottom:.06em;height:.5em;background:var(--ok-fita);z-index:-1;transform:rotate(-1.4deg);border-radius:2px}
-.tile:nth-child(2) b::after,.tile:nth-child(3) b::after{background:none}
-h1{position:relative;width:fit-content;padding-bottom:8px}
-h1::after{content:"";position:absolute;left:-2px;right:-8px;bottom:-2px;height:10px;background:var(--accent);-webkit-mask:url("%(onda)s") no-repeat center/100%% 100%%;mask:url("%(onda)s") no-repeat center/100%% 100%%}
-.rot,.passo,.dia{font-family:Caveat,cursive;font-size:22px;line-height:1.1;color:var(--accent-ink);font-weight:600}
-.item .ico,.linha-m .ico{background:transparent;border:1.5px solid var(--line-2);border-radius:10px}
-.item .ico.ent{border-color:var(--ok);background:transparent}
-.item .ico.des{border-color:var(--accent);background:transparent}
-.btn,.btn-p{border-radius:10px}
-.selo{border-radius:4px}
-.fita{height:12px;border-radius:2px;gap:3px;background:transparent}
-.fita i{border-radius:2px}
-.pauz{display:block;margin-top:8px}
-#lista{background:var(--bg)!important;border:1.5px solid var(--line-2)!important;border-radius:10px!important}
-""",
 "v4-painel.html": """
-/* Versão 4 · Painel: navegação e cartões com referência no AceleraPages. Cores lisas, sem degradê. */
+/* Base da 4.1 (a Versão 4 · Painel saiu em 14/12/2026): navegação e cartões com referência no AceleraPages. Cores lisas, sem degradê. */
 :root{--sombra:0 1px 2px light-dark(rgba(16,24,40,.05),rgba(0,0,0,.3)),0 10px 28px -12px light-dark(rgba(16,24,40,.22),rgba(0,0,0,.75));--sombra2:0 2px 6px light-dark(rgba(16,24,40,.06),rgba(0,0,0,.35)),0 22px 44px -18px light-dark(rgba(16,24,40,.3),rgba(0,0,0,.8))}
 .card,.tile{border:0;border-radius:24px;box-shadow:var(--sombra)}
 #lista{box-shadow:var(--sombra)}
@@ -209,23 +170,6 @@ h1::after{content:"";position:absolute;left:-2px;right:-8px;bottom:-2px;height:1
  .tpill{align-self:flex-start;margin-top:6px;min-height:42px;padding:0 18px;border:0;border-radius:999px;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;font-size:15px}
  .tpill.sec{background:var(--ink);color:var(--bg)}
 }
-""",
-"v3-contida.html": """
-/* Versão 3 · Contida: sem caixas, muito espaço, números grandes; o verde só aparece no que cabe */
-.card,.tile{background:transparent;border:0;border-top:1px solid var(--line-2);border-radius:0;padding:16px 0}
-.bento{gap:0 18px}
-.tile{animation:none}
-h1{font-size:34px;font-weight:700;letter-spacing:-.03em}
-h2{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.02em;margin:28px 0 6px}
-.grande{font-size:60px;font-weight:700;letter-spacing:-.04em}
-.nav{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border:1px solid var(--line)}
-.item .ico,.linha-m .ico{background:transparent;color:var(--muted);width:28px}
-.item .ico.ent{background:transparent}.item .ico.des{background:transparent}
-.fita{height:6px;border-radius:3px}
-.sobra-linha b{font-size:22px}
-.foco-cab h2{font-size:22px;color:var(--ink);letter-spacing:-.01em}
-#lista{background:transparent!important;border:0!important;padding:0!important}
-.medidor{height:3px}
 """,
 }
 
@@ -488,11 +432,7 @@ TRILHO_42 = TRILHO_42.replace(
     "map(m=>`<button type=\"button\" class=\"tlin\" data-a=\"fm\" data-m=\"${m}\"><span><b>${M[m]}</b></span><span>${selo(m)} ${R(livre(m))}</span></button>`).join('')}")
 assert 'data-a="fm" data-m' in TRILHO_42 and 'De onde vem' in TRILHO_42
 
-ONDA = "data:image/svg+xml," + quote(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 10" preserveAspectRatio="none">'
-    '<path d="M2 7 C40 3 80 8 120 5 S178 3 198 6" fill="none" stroke="black" stroke-width="3" stroke-linecap="round"/></svg>')
-
-# pauzinhos de contas pagas (só na versão 2)
+# pauzinhos de contas pagas (na 4.2)
 PAUZ_JS = r"""function pauz(feitas,total){let s='',x=2;for(let i=0;i<total;i++){const g=i%5,c=i<feitas?'var(--ink)':'var(--line-2)';
  if(g===4){s+=`<path d="M${x-22} 18 L${x+1} 4" stroke="${i<feitas?'var(--ok)':'var(--line-2)'}" stroke-width="3" stroke-linecap="round"/>`;x+=10}
  else{s+=`<path d="M${x} 3 L${x+.6} 19" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`;x+=6}}
@@ -533,11 +473,7 @@ LISTA_NOVA = r"""function listaLanc(){let L=linhasLanc().filter(x=>filtro==='tud
 def montar(arquivo, rotulo):
     t = ORIGEM.read_text(encoding="utf-8")
     t = troca(t, "<title>Protótipo do app V01</title>", f"<title>Protótipo · {rotulo}</title>")
-    fontes = "family=Figtree:wght@400;500;600;700"
-    if arquivo == "v2-caderno.html":
-        fontes += "&family=Caveat:wght@600"
-    t = troca(t, "family=Figtree:wght@400;500;600;700&display=swap", fontes + "&display=swap")
-    css = CSS_PALETAS + CSS_COMUM + (CSS_V[arquivo] % {"onda": ONDA} if "%(onda)s" in CSS_V[arquivo] else CSS_V[arquivo])
+    css = CSS_PALETAS + CSS_COMUM + CSS_V[arquivo]
     t = troca(t, "</style>\n\n<div class=\"app", css + "</style>\n\n<div class=\"app")
     # faixa e versão
     t = troca(t, "<span>Protótipo · dados de exemplo</span>", f"<span>{rotulo} · dados de exemplo</span>")
@@ -563,11 +499,7 @@ def montar(arquivo, rotulo):
     links = "".join(f'<a href="{a}"{" aria-current=page" if a == arquivo else ""}>{r}</a>' for a, r in VERSOES)
     t = troca(t, '<p style="font-weight:600;margin-top:4px">Ir para a tela</p>',
               f'<p style="font-weight:600;margin-top:4px">Versão</p><div class="versoes">{links}</div><p style="font-weight:600;margin-top:4px">Ir para a tela</p>')
-    if arquivo == "v2-caderno.html":
-        t = troca(t, "function renderLanc(){", PAUZ_JS + "function renderLanc(){")
-        t = troca(t, '<small>${pagas} de ${nF} pagas</small><div class="medidor"><i style="width:${nF?pagas/nF*100:0}%"></i></div>',
-                  '<small>${pagas} de ${nF} pagas</small>${pauz(pagas,nF)}')
-    if arquivo in ("v4-painel.html", "v41-painel.html", "v42-painel.html"):
+    if arquivo in ("v41-painel.html", "v42-painel.html"):
         t = troca(t, "let P={paleta:'caderno',tema:'sistema',fase:'entrar',feito:false};",
                   "let P={paleta:'grafite',tema:'escuro',fase:'entrar',feito:false};")
         t = troca(t, "$$('.nav button').forEach(x=>x.setAttribute('aria-selected'", "$$('.nav button[data-aba]').forEach(x=>x.setAttribute('aria-selected'")
