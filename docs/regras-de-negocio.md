@@ -51,7 +51,7 @@ Os valores dos exemplos são de mentira. Cada regra fecha com o "sim" de Kalebe,
 - **Regra:** quando um lançamento do banco dá baixa numa previsão (entrada ou conta fixa), ele conta no mês da previsão, mesmo que tenha caído até 7 dias antes da janela.
 - **Por quê:** sem isso, o mesmo dinheiro conta duas vezes: no mês em que caiu e como "atrasado" no mês certo.
 - **Exemplo:** o salário de fevereiro (janela do dia 1 ao 5) caiu em 30/01, adiantado pelo fim de semana. Conta em fevereiro: janeiro não ganha um salário a mais e fevereiro não mostra "atrasado".
-- **Casos difíceis:** aluguel que vence dia 1 e foi pago no dia 30 conta no mês do vencimento; o mês anterior não fica com dois aluguéis. Pago adiantado com o mês da previsão ainda no futuro (hoje é 30/01): fevereiro já conta o valor real, mesmo sendo um mês só de previsão (caso acrescentado no QA da S01, 13/12/2026; falta o "sim" de Kalebe).
+- **Casos difíceis:** aluguel que vence dia 1 e foi pago no dia 30 conta no mês do vencimento; o mês anterior não fica com dois aluguéis. Pago adiantado com o mês da previsão ainda no futuro (hoje é 30/01): fevereiro já conta o valor real, mesmo sendo um mês só de previsão (caso acrescentado no QA da S01, 13/12/2026; aprovado por Kalebe em 15/12/2026).
 
 ### RN07 · Valor a receber (aprovada em 12/12/2026)
 - **Regra:** valor a receber aparece no mês de cada parcela, mas só conta na sobra quando o dinheiro entra. Se a pessoa marcar "conta como certo", ele vale como entrada certa: conta desde já e, se atrasar, segue a RN05 (continua contando, com aviso). A parcela fica recebida de dois jeitos: a IA reconhece um Pix daquela pessoa e avisa na revisão, ou a pessoa marca à mão (RF52 a RF54).
