@@ -421,7 +421,7 @@ Estes surgiram ao consolidar o documento. São sugestões do Claude ainda sem re
 
 **Decisões do QA da S01 (14/12/2026, pedido do amigo)**
 
-O QA da S01 (PR #21) deixou 10 pontos para a dupla. O amigo decidiu: "Sem teto de valor. O resto pode consertar." O conserto está na branch `fix/s01-decisoes-do-qa`; Kalebe aprovou tudo em 15/12/2026, na revisão do PR #24.
+O QA da S01 (PR #21) deixou 10 pontos para a dupla. O amigo decidiu: "Sem teto de valor. O resto pode consertar." O conserto entrou pelo PR #24; Kalebe aprovou tudo em 15/12/2026, na revisão do PR #24.
 
 - **Decidido:** sem teto de produto no valor. Fica só o limite técnico de R$ 90 bilhões, onde a conta do mês continua exata; se ainda assim a soma passar do inteiro exato, o `core` dá erro em vez de número errado. Folga até 100% e corpo até 100 KB continuam como proposta.
 - **Decidido:** gasto ou entrada anotados com data futura contam no mês deles. O dia a dia de um mês que ainda não chegou vale o gasto anotado + o reservado (RN04, faltam todos os dias).
