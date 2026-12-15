@@ -55,6 +55,8 @@ Plano detalhado (12 tarefas, aprovado em 13/12/2026): `docs/superpowers/plans/20
 
 **Meta:** os lançamentos do banco chegam sozinhos, sem contar duas vezes, e a revisão do dia avisa no celular. Natal no meio: semana mais curta.
 
+Plano detalhado (14 tarefas, escrito em 14/12/2026 a pedido do amigo; **falta o "sim" de Kalebe e do amigo**, no Planning de 21/12 ou antes): `docs/superpowers/plans/2026-12-14-s02-o-banco-entra.md`. Ele traz 8 decisões para a dupla aprovar (chaves opcionais, ligar o banco pelo id do item, 2 notificações por dia, entre outras) e a ordem de corte dentro da sprint, se atrasar.
+
 - Antes de começar: testar com um cartão de crédito com uso (pendência da etapa 4).
 - Conexão com o Meu Pluggy, várias conexões e data de início (RF45, RF65), horário da busca (RF66).
 - Esteira da busca, passos 1 a 6: bruto, mês de caixa, transferência entre contas próprias (RF41), fatura sem contar de novo (RF42), repetidos (RF43), regras aprendidas e baixa de conta fixa e de entrada (RF04, RF09).
