@@ -160,9 +160,12 @@ function montarMes(
     const real = somar(grupo);
     linhas.push({
       tipo: 'parcela',
-      descricao: compra
-        ? `${compra.descricao} (${primeiro.numero_parcela}/${compra.numero_parcelas})`
-        : 'Parcela',
+      // Sem o número da parcela, a linha sai só com o nome da compra, nunca "(null/3)".
+      descricao: !compra
+        ? 'Parcela'
+        : primeiro.numero_parcela === null
+          ? compra.descricao
+          : `${compra.descricao} (${primeiro.numero_parcela}/${compra.numero_parcelas})`,
       previsto_centavos: prevista?.valor_centavos ?? real,
       real_centavos: real,
       estado: 'real',

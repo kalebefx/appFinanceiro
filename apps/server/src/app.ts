@@ -2,7 +2,9 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { exigirSessao, type AmbienteApp } from './auth/sessao';
 import type { Banco } from './db/abrir';
+import { cadastroCartoes } from './comandos/cartoes';
 import { cadastroCategorias } from './comandos/categorias';
+import { cadastroComprasParceladas } from './comandos/compras-parceladas';
 import { cadastroContasFixas } from './comandos/contas-fixas';
 import { ErroApi, tratarErro } from './erros';
 import { rotasAjustes } from './rotas/ajustes';
@@ -65,6 +67,8 @@ export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
   app.route('/api/v1/entradas', rotasEntradas(db, relogio));
   app.route('/api/v1/contas-fixas', rotasDeCadastro(db, relogio, cadastroContasFixas));
   app.route('/api/v1/categorias', rotasDeCadastro(db, relogio, cadastroCategorias));
+  app.route('/api/v1/cartoes', rotasDeCadastro(db, relogio, cadastroCartoes));
+  app.route('/api/v1/compras-parceladas', rotasDeCadastro(db, relogio, cadastroComprasParceladas));
   app.route('/api/v1/ajustes', rotasAjustes(db, relogio));
   app.route('/api/v1/lancamentos', rotasLancamentos(db, relogio));
   app.route('/api/v1/baixas', rotasBaixas(db, relogio));
