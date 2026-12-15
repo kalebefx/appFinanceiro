@@ -31,7 +31,7 @@ Dicas para explorar:
 
 ## Como rodar no PC
 
-Precisa de Node 24 e pnpm 10 (`npm i -g pnpm@10`).
+Precisa de Node 24.22.1 ou mais novo (o `pluggy-sdk` pede; o `.npmrc` tem `engine-strict`, então o `pnpm install` recusa um Node mais velho) e pnpm 10 (`npm i -g pnpm@10`).
 
 1. `pnpm install`
 2. Copie o `.env.example` para `.env`, na raiz. No PC servem valores de mentira, por exemplo:

@@ -383,7 +383,26 @@ describe('.env', () => {
       CAMINHO_BANCO: 'dados/financeiro.db',
       PASTA_BACKUPS: 'backups',
       RCLONE_DESTINO: 'backup:',
+      pluggy: null,
     });
     expect(() => lerEnv({ ...COMPLETO, PORTA: 'tres mil' })).toThrow('PORTA');
+  });
+
+  test('as chaves da Pluggy são opcionais: sem elas o banco fica desligado', () => {
+    expect(lerEnv(COMPLETO).pluggy).toBeNull();
+    expect(lerEnv({ ...COMPLETO, PLUGGY_CLIENT_ID: ' ', PLUGGY_CLIENT_SECRET: '' }).pluggy).toBeNull();
+    expect(
+      lerEnv({ ...COMPLETO, PLUGGY_CLIENT_ID: 'id-de-teste', PLUGGY_CLIENT_SECRET: 'segredo-de-teste' })
+        .pluggy,
+    ).toEqual({ clientId: 'id-de-teste', clientSecret: 'segredo-de-teste' });
+  });
+
+  test('só uma das chaves da Pluggy: o servidor não sobe e diz qual falta', () => {
+    expect(() => lerEnv({ ...COMPLETO, PLUGGY_CLIENT_ID: 'id-de-teste' })).toThrow(
+      'Falta PLUGGY_CLIENT_SECRET no .env',
+    );
+    expect(() => lerEnv({ ...COMPLETO, PLUGGY_CLIENT_SECRET: 'segredo-de-teste' })).toThrow(
+      'Falta PLUGGY_CLIENT_ID no .env',
+    );
   });
 });

@@ -5,7 +5,9 @@ import type { Banco } from './db/abrir';
 import { cadastroCategorias } from './comandos/categorias';
 import { cadastroContasFixas } from './comandos/contas-fixas';
 import { ErroApi, tratarErro } from './erros';
+import type { ClientePluggy } from './banco/cliente';
 import { rotasAjustes } from './rotas/ajustes';
+import { rotasBanco } from './rotas/banco';
 import { rotasBaixas } from './rotas/baixas';
 import { rotasDeCadastro } from './rotas/cadastros';
 import { rotasEntradas } from './rotas/entradas';
@@ -19,6 +21,8 @@ import { rotasSessao } from './rotas/sessao';
 export interface OpcoesApp {
   /** O relógio do servidor. Os testes passam um relógio próprio (bloqueio, validade da sessão). */
   agora?: () => Date;
+  /** O Meu Pluggy. `null` (ou ausente): sem as chaves no .env, o banco fica desligado. */
+  pluggy?: ClientePluggy | null;
 }
 
 // As únicas rotas da API abertas sem sessão: entrar e a saúde.
@@ -69,7 +73,8 @@ export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
   app.route('/api/v1/lancamentos', rotasLancamentos(db, relogio));
   app.route('/api/v1/baixas', rotasBaixas(db, relogio));
   app.route('/api/v1/meses', rotasMeses(db, relogio));
-  app.route('/api/v1', rotasEstado(db, relogio));
+  app.route('/api/v1/banco', rotasBanco(db, relogio, opcoes.pluggy ?? null));
+  app.route('/api/v1', rotasEstado(db, relogio, Boolean(opcoes.pluggy)));
 
   return app;
 }
