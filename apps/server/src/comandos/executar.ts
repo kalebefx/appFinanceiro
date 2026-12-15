@@ -19,6 +19,8 @@ const TABELAS = {
   categoria: schema.categoria,
   ajuste_sobra: schema.ajuste_sobra,
   lancamento: schema.lancamento,
+  // Filha da lancamento em cascata: entra aqui para o Desfazer devolver as perguntas de um lançamento apagado.
+  pergunta: schema.pergunta,
   configuracao: schema.configuracao,
 } satisfies Record<string, SQLiteTable>;
 

@@ -28,13 +28,22 @@ export function abrirBanco(caminho: string, opcoes: { pastaBackups?: string } = 
   sqlite.pragma('foreign_keys = ON');
   const db = drizzle(sqlite, { schema });
 
+  const pendente = temMigracaoPendente(sqlite, PASTA_MIGRACOES);
   let copia: string | undefined;
-  if (jaExistia && temMigracaoPendente(sqlite, PASTA_MIGRACOES)) {
+  if (jaExistia && pendente) {
     copia = fazerCopia(sqlite, opcoes.pastaBackups ?? join(dirname(caminho), 'backups'));
   }
 
   try {
-    migrate(db, { migrationsFolder: PASTA_MIGRACOES });
+    // A migração que reconstrói uma tabela (a 0002, na lancamento) apaga a antiga com outra já apontando
+    // para ela. O migrator roda tudo dentro de BEGIN, onde o PRAGMA foreign_keys do próprio SQL não vale:
+    // por isso as chaves estrangeiras são desligadas aqui, e conferidas uma a uma no fim.
+    if (pendente) {
+      sqlite.pragma('foreign_keys = OFF');
+      migrate(db, { migrationsFolder: PASTA_MIGRACOES });
+      conferirLigacoes(sqlite);
+      sqlite.pragma('foreign_keys = ON');
+    }
   } catch (erro) {
     sqlite.close();
     if (copia) {
@@ -45,6 +54,17 @@ export function abrirBanco(caminho: string, opcoes: { pastaBackups?: string } = 
     throw erro;
   }
   return db;
+}
+
+/** Nenhuma linha pode apontar para algo que não existe; se apontar, o banco não abre e a cópia de antes volta. */
+function conferirLigacoes(sqlite: Database.Database): void {
+  const quebradas = sqlite.pragma('foreign_key_check') as { table: string; rowid: number; parent: string }[];
+  if (quebradas.length === 0) return;
+  const exemplos = quebradas
+    .slice(0, 5)
+    .map((q) => `${q.table} ${q.rowid} → ${q.parent}`)
+    .join(', ');
+  throw new Error(`O banco tem ${quebradas.length} ligação quebrada (${exemplos}).`);
 }
 
 function temMigracaoPendente(sqlite: Database.Database, pasta: string): boolean {

@@ -151,3 +151,218 @@ test('migração que falha deixa o banco como estava e mostra o erro', () => {
   expect(depois.prepare(`SELECT name FROM sqlite_master WHERE name = 'categoria'`).get()).toBeUndefined();
   depois.close();
 });
+
+// ---- Tabelas e travas da S02 (modelo de dados, blocos 3, 5 e 6) ----
+
+/** Um banco com uma conexão, uma conta, um cartão, uma compra parcelada e um bruto, para as travas da S02. */
+function bancoComBanco() {
+  const db = abrirBanco(':memory:');
+  const sqlite = db.$client;
+  const inserir = (sql: string, ...valores: unknown[]) =>
+    Number(sqlite.prepare(sql).run(AGORA, ...valores).lastInsertRowid);
+
+  const conexao = inserir(
+    `INSERT INTO conexao_pluggy (criado_em, item_id_pluggy, banco_nome, status_pluggy, data_inicio)
+     VALUES (?, 'item-1', 'Inter', 'UPDATED', '2026-12-01')`,
+  );
+  const conta = inserir(
+    `INSERT INTO conta_banco (criado_em, conexao_id, conta_id_pluggy, tipo, nome) VALUES (?, ?, 'conta-1', 'conta', 'Conta')`,
+    conexao,
+  );
+  const execucao = inserir(
+    `INSERT INTO execucao (criado_em, rotina, gatilho, inicio_em, fim_em, resultado, novos)
+     VALUES (?, 'busca', 'agenda', ?, ?, 'ok', 1)`,
+    AGORA,
+    AGORA,
+  );
+  const novoBruto = (transacao: string) =>
+    inserir(
+      `INSERT INTO lancamento_bruto (criado_em, conta_banco_id, execucao_id, transacao_id_pluggy, data_hora_pluggy,
+         valor_centavos, descricao, pendente, dados_json, visto_por_ultimo_em)
+       VALUES (?, ?, ?, ?, '2026-12-14T15:00:00Z', -1990, 'MERCADO', 0, '{}', ?)`,
+      conta,
+      execucao,
+      transacao,
+      AGORA,
+    );
+  const cartao = inserir(
+    `INSERT INTO cartao (criado_em, apelido, dia_fechamento, dia_vencimento) VALUES (?, 'Roxinho', 25, 5)`,
+  );
+  const compra = inserir(
+    `INSERT INTO compra_parcelada (criado_em, descricao, cartao_id, numero_parcelas, valor_parcela_centavos,
+       primeira_parcela_centavos, primeiro_mes)
+     VALUES (?, 'Fone', ?, 3, 3333, 3334, '2027-02')`,
+    cartao,
+  );
+  const contaFixa = inserir(
+    `INSERT INTO conta_fixa (criado_em, nome, tipo, valor_centavos, valor_varia, dia_vencimento)
+     VALUES (?, 'Aluguel', 'moradia', 90000, 0, 10)`,
+  );
+  return { db, conta, cartao, compra, contaFixa, novoBruto, bruto: novoBruto('transacao-1') };
+}
+
+test('recusa duas ligações: parcela e conta fixa no mesmo lançamento', () => {
+  const { db, compra, contaFixa } = bancoComBanco();
+  expect(() =>
+    db
+      .insert(lancamento)
+      .values({
+        ...gastoValido(),
+        compra_parcelada_id: compra,
+        numero_parcela: 1,
+        conta_fixa_id: contaFixa,
+        ligacao_definida_por: 'pessoa',
+      })
+      .run(),
+  ).toThrow(/CHECK constraint failed: lancamento_uma_ligacao/);
+});
+
+test('aceita a parcela 2 de uma compra parcelada, na saída', () => {
+  const { db, compra } = bancoComBanco();
+  const parcela = {
+    ...gastoValido(),
+    compra_parcelada_id: compra,
+    numero_parcela: 2,
+    ligacao_definida_por: 'pessoa' as const,
+  };
+  expect(() => db.insert(lancamento).values(parcela).run()).not.toThrow();
+  expect(() =>
+    db
+      .insert(lancamento)
+      .values({ ...parcela, sentido: 'entra' })
+      .run(),
+  ).toThrow(/CHECK constraint failed: lancamento_parcela_sai/);
+});
+
+test('recusa numero_parcela sem compra parcelada', () => {
+  const { db, compra } = bancoComBanco();
+  expect(() =>
+    db
+      .insert(lancamento)
+      .values({ ...gastoValido(), numero_parcela: 2 })
+      .run(),
+  ).toThrow(/CHECK constraint failed: lancamento_parcela_tem_numero/);
+  expect(() =>
+    db
+      .insert(lancamento)
+      .values({ ...gastoValido(), compra_parcelada_id: compra, ligacao_definida_por: 'pessoa' })
+      .run(),
+  ).toThrow(/CHECK constraint failed: lancamento_parcela_tem_numero/);
+});
+
+test('recusa ligação de parcela sem dizer quem ligou', () => {
+  const { db, compra } = bancoComBanco();
+  expect(() =>
+    db
+      .insert(lancamento)
+      .values({ ...gastoValido(), compra_parcelada_id: compra, numero_parcela: 1 })
+      .run(),
+  ).toThrow(/CHECK constraint failed: lancamento_ligacao_definida/);
+});
+
+test('recusa lançamento do banco sem bruto, e da tela com bruto', () => {
+  const { db, bruto } = bancoComBanco();
+  expect(() =>
+    db
+      .insert(lancamento)
+      .values({ ...gastoValido(), origem: 'banco', conferido: 0 })
+      .run(),
+  ).toThrow(/CHECK constraint failed: lancamento_banco_tem_bruto/);
+  expect(() =>
+    db
+      .insert(lancamento)
+      .values({ ...gastoValido(), lancamento_bruto_id: bruto })
+      .run(),
+  ).toThrow(/CHECK constraint failed: lancamento_banco_tem_bruto/);
+});
+
+test('recusa dois lançamentos para o mesmo bruto', () => {
+  const { db, bruto, conta } = bancoComBanco();
+  const doBanco = {
+    ...gastoValido(),
+    origem: 'banco' as const,
+    conferido: 0,
+    forma_pagamento: 'outro' as const,
+    lancamento_bruto_id: bruto,
+    conta_banco_id: conta,
+  };
+  db.insert(lancamento).values(doBanco).run();
+  expect(() => db.insert(lancamento).values(doBanco).run()).toThrow(
+    /UNIQUE constraint failed: lancamento.lancamento_bruto_id/,
+  );
+});
+
+test('recusa transacao_id_pluggy repetido', () => {
+  const { novoBruto } = bancoComBanco();
+  expect(() => novoBruto('transacao-1')).toThrow(
+    /UNIQUE constraint failed: lancamento_bruto.transacao_id_pluggy/,
+  );
+});
+
+test('recusa pagamento de fatura que não está fora da conta', () => {
+  const { db, cartao } = bancoComBanco();
+  const pagamento = {
+    ...gastoValido(),
+    fatura_cartao_id: cartao,
+    fatura_mes: '2027-02',
+    ligacao_definida_por: 'regra' as const,
+  };
+  expect(() => db.insert(lancamento).values(pagamento).run()).toThrow(
+    /CHECK constraint failed: lancamento_fatura_fora/,
+  );
+  // Fora da conta por fatura, mas sem dizer qual fatura.
+  expect(() =>
+    db
+      .insert(lancamento)
+      .values({ ...gastoValido(), estado: 'fora_da_conta', motivo_fora: 'fatura' })
+      .run(),
+  ).toThrow(/CHECK constraint failed: lancamento_fatura_fora/);
+  // Sem o mês da fatura.
+  expect(() =>
+    db
+      .insert(lancamento)
+      .values({ ...pagamento, fatura_mes: null, estado: 'fora_da_conta', motivo_fora: 'fatura' })
+      .run(),
+  ).toThrow(/CHECK constraint failed: lancamento_fatura_tem_mes/);
+  // Completo: fora da conta, com o cartão e o mês.
+  expect(() =>
+    db
+      .insert(lancamento)
+      .values({ ...pagamento, estado: 'fora_da_conta', motivo_fora: 'fatura' })
+      .run(),
+  ).not.toThrow();
+});
+
+test('recusa compra no cartão de um cartão que não existe', () => {
+  const { db } = bancoComBanco();
+  expect(() =>
+    db
+      .insert(lancamento)
+      .values({ ...gastoValido(), forma_pagamento: 'cartao', cartao_id: 999 })
+      .run(),
+  ).toThrow(/FOREIGN KEY constraint failed/);
+});
+
+test('pergunta com a mesma chave não entra duas vezes', () => {
+  const db = abrirBanco(':memory:');
+  const nova = db.$client.prepare(
+    `INSERT INTO pergunta (criado_em, tipo, texto, opcoes_json, chave, criada_por)
+     VALUES (?, 'aviso', 'Cadastre o cartão Roxinho para as compras caírem no mês certo.', '["Ok"]', 'cartao_sem_cadastro:1', 'busca')`,
+  );
+  nova.run(AGORA);
+  expect(() => nova.run(AGORA)).toThrow(/UNIQUE constraint failed: pergunta.chave/);
+});
+
+test('número de cartão e de conta nunca têm coluna', () => {
+  const db = abrirBanco(':memory:');
+  const tabelas = db.$client
+    .prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_\\_%' ESCAPE '\\'`)
+    .all() as { name: string }[];
+  const colunasComNumero = tabelas.flatMap(({ name }) =>
+    (db.$client.prepare(`SELECT name FROM pragma_table_info(?)`).all(name) as { name: string }[])
+      .map((c) => `${name}.${c.name}`)
+      .filter((c) => /numero|number|cartao_num|agencia/i.test(c)),
+  );
+  // Só a quantidade de parcelas e o número da parcela.
+  expect(colunasComNumero.sort()).toEqual(['compra_parcelada.numero_parcelas', 'lancamento.numero_parcela']);
+});

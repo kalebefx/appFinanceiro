@@ -93,6 +93,12 @@ Combinados técnicos, além dos do bloco 1:
 - "data" quer dizer `CHECK (col GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]')`; "mês" quer dizer `CHECK (col GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]')`.
 - **Ao excluir o pai: RESTRICT em quase tudo.** É a rede de segurança do bloco 1, item 4: o banco recusa apagar de vez um cadastro com algo ligado, e o código usa `excluido_em`. CASCADE só onde o filho é parte do pai: `excecao_mes`, `conta_fixa_status`, `pergunta.lancamento_id` e `operacao_item`.
 - `PRAGMA foreign_keys = ON` ao abrir o banco (no SQLite vem desligado).
+- **Migração que reconstrói uma tabela** (15/12/2026, migração `0002`, que troca as travas da `lancamento`): o migrator do Drizzle roda tudo dentro de uma transação, onde o `PRAGMA foreign_keys = OFF` do SQL gerado não vale. Por isso quem desliga as chaves estrangeiras durante a migração é o `abrirBanco`, que no fim confere tudo com `PRAGMA foreign_key_check`: se sobrar alguma ligação quebrada, o banco não abre e a cópia de antes da migração volta. *Por quê:* sem isso, apagar a `lancamento` antiga falharia em todo banco com um lançamento `juntado` (ele aponta para a própria tabela).
+
+**O que já está no banco, por sprint** (15/12/2026):
+- **S01** (`0000`, `0001`): blocos 2, 4 (`categoria` e `ajuste_sobra`) e 6 (`operacao`, `operacao_item`, `configuracao`, `sessao`, `aparelho_conhecido`, `execucao`), e a `lancamento` com as ligações `entrada_id` e `conta_fixa_id`.
+- **S02** (`0002_banco_e_cartao`): `cartao` e `compra_parcelada` (bloco 3, sem o `desejo_id`), o bloco 5 inteiro e `pergunta`, `regra_aprendida` e `uso_ia` (bloco 6). A `lancamento` ganha `lancamento_bruto_id`, `conta_banco_id`, `compra_parcelada_id`, `numero_parcela`, `fatura_cartao_id` e `fatura_mes`, a chave estrangeira do `cartao_id` e as travas delas.
+- **S03 e depois:** `divida`, `valor_a_receber`, `conta_futura`, `desejo`, `reserva_guardado`, `guardado_inicial` e `mensagem`, cada uma com a sua ligação no `lancamento` (`divida_id`, `valor_a_receber_id`, `conta_futura_id`, `desejo_id`) e na `compra_parcelada` (`desejo_id`), e com a sua parte nas travas. Até lá, a trava de uma ligação soma só as ligações que existem, e o `numero_parcela` vale só para a `compra_parcelada`.
 
 ### Bloco 2 · Entradas e contas fixas
 

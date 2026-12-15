@@ -15,6 +15,13 @@
       "when": 1797298457440,
       "tag": "0001_chave_e_aparelho",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797305065154,
+      "tag": "0002_banco_e_cartao",
+      "breakpoints": true
     }
   ]
 }
