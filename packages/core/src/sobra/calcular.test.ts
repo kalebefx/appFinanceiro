@@ -514,12 +514,70 @@ describe('meses e datas', () => {
     expect(umMes(d, '2027-01')).toMatchObject({ entradas_certas_centavos: 300000, fixas_centavos: 120000 });
   });
 
-  test('mês futuro usa só o previsto', () => {
+  test('mês futuro sem nada anotado nele usa só o previsto', () => {
+    const d = dados({ entradas: [entrada()], contas_fixas: [fixa()] });
+    expect(umMes(d, '2027-02')).toMatchObject({
+      entradas_certas_centavos: 300000,
+      fixas_centavos: 120000,
+      dia_a_dia_centavos: 100000,
+    });
+  });
+
+  test('gasto e entrada anotados com data futura contam no mês deles (decisão de 14/12/2026)', () => {
+    // Hoje é 10/01/2027: um gasto de R$ 300 em 10/02 e uma entrada de R$ 250 em 15/02, sem previsão.
     const d = dados({
       entradas: [entrada()],
-      lancamentos: [lancamento({ sentido: 'entra', valor_centavos: 999, mes_caixa: '2027-02' })],
+      lancamentos: [
+        lancamento({ valor_centavos: 30000, data: '2027-02-10', mes_caixa: '2027-02' }),
+        lancamento({ sentido: 'entra', valor_centavos: 25000, data: '2027-02-15', mes_caixa: '2027-02' }),
+      ],
     });
-    expect(umMes(d, '2027-02').entradas_certas_centavos).toBe(300000);
+    const fevereiro = detalharMes(d, '2027-02');
+    // RN04 com todos os dias por vir: o gasto já anotado + o reservado.
+    expect(fevereiro).toMatchObject({ entradas_certas_centavos: 325000, dia_a_dia_centavos: 130000 });
+    expect(fevereiro.linhas).toContainEqual({
+      tipo: 'dia_a_dia',
+      descricao: 'Dia a dia',
+      previsto_centavos: 100000,
+      real_centavos: 30000,
+      estado: 'previsto',
+      ligado_a: null,
+    });
+    // Janeiro não muda.
+    expect(umMes(d, '2027-01')).toMatchObject({
+      entradas_certas_centavos: 300000,
+      dia_a_dia_centavos: 100000,
+    });
+  });
+
+  test('conta fixa que passou do vencimento sem pagamento aparece vencida e continua contando', () => {
+    // Hoje é 10/01/2027: a academia venceu dia 5; o aluguel vence hoje, dia 10.
+    const d = dados({
+      contas_fixas: [fixa(), fixa({ id: 2, nome: 'Academia', valor_centavos: 9000, dia_vencimento: 5 })],
+    });
+    const janeiro = detalharMes(d, '2027-01');
+    expect(janeiro.fixas_centavos).toBe(129000);
+    expect(janeiro.linhas.filter((l) => l.tipo === 'conta_fixa').map((l) => [l.descricao, l.estado])).toEqual(
+      [
+        ['Aluguel', 'previsto'],
+        ['Academia', 'atrasado'],
+      ],
+    );
+    // Paga, deixa de ser vencida; no mês que vem ainda é só previsão.
+    const paga = dados({
+      contas_fixas: d.contas_fixas,
+      lancamentos: [lancamento({ valor_centavos: 9000, conta_fixa_id: 2 })],
+    });
+    expect(detalharMes(paga, '2027-01').linhas.find((l) => l.ligado_a === 2)?.estado).toBe('real');
+    expect(detalharMes(d, '2027-02').linhas.find((l) => l.ligado_a === 2)?.estado).toBe('previsto');
+  });
+
+  test('a conta que passa do maior inteiro exato dá erro, nunca um número errado', () => {
+    const d = dados({
+      entradas: [entrada({ valor_centavos: Number.MAX_SAFE_INTEGER })],
+      lancamentos: [lancamento({ sentido: 'entra', valor_centavos: Number.MAX_SAFE_INTEGER })],
+    });
+    expect(() => detalharMes(d, '2027-01')).toThrow('passou do maior valor');
   });
 
   test('o detalhe traz a linha do dia a dia', () => {

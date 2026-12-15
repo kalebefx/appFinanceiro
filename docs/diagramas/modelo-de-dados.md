@@ -84,7 +84,7 @@ O banco entra em duas camadas (seção 5.7): o bruto guarda o que a Pluggy mando
 
 ## Todas as tabelas
 
-São 27 tabelas: bloco 2 (4), bloco 3 (5), bloco 4 (5), bloco 5 (4) e bloco 6 (9). O desenho está em `modelo-de-dados.drawio`.
+São 28 tabelas: bloco 2 (4), bloco 3 (5), bloco 4 (5), bloco 5 (4) e bloco 6 (10, com a `aparelho_conhecido`, que entrou em 14/12/2026). O desenho está em `modelo-de-dados.drawio`.
 
 Combinados técnicos, além dos do bloco 1:
 - Toda tabela começa com `id INTEGER PRIMARY KEY` e tem `criado_em TEXT NOT NULL`. Eles não se repetem nas tabelas abaixo, só onde o `id` tem regra própria.
@@ -434,6 +434,7 @@ UNIQUE (dia, modelo). Custo em reais fica para quando houver modelo pago (seçã
 | quem | TEXT | sim | | IN ('pessoa','ia','busca') |
 | descricao | TEXT | sim | | frase da revisão ("Internet R$ 120: marquei como paga") |
 | resposta_json | TEXT | não | | a resposta da primeira chamada, devolvida quando a mesma `Chave-Comando` chega de novo (13/12/2026) |
+| pedido_hash | TEXT | não | | SHA-256 do comando, do item do caminho e do corpo; a mesma chave com outro pedido dá `CONFLITO` (14/12/2026, migração `0001`). Vazio nas operações gravadas antes |
 | mensagem_id | INTEGER | não | `mensagem` · RESTRICT | |
 | desfaz_operacao_id | INTEGER | não | `operacao` · RESTRICT | UNIQUE |
 
@@ -473,6 +474,17 @@ CHECK `antes_json IS NOT NULL OR depois_json IS NOT NULL`. UNIQUE (tabela, regis
 
 "Sair" e "trocar senha" apagam de vez.
 
+**`aparelho_conhecido`** (entrou em 14/12/2026, migração `0001`, no QA da S01)
+
+| Coluna | Tipo | Obrigatória | Ligação · ao excluir | Observação |
+| --- | --- | --- | --- | --- |
+| token_hash | TEXT | sim | | UNIQUE; SHA-256 do cookie `aparelho`, que o servidor nunca guarda |
+| tentativas_erradas | INTEGER | sim | | >= 0, padrão 0 |
+| bloqueado_ate | TEXT | não | | |
+| ultimo_uso_em | TEXT | sim | | |
+
+Aparelho onde a senha já foi acertada, com a contagem própria de senhas erradas (RNF13, `docs/api.md`, bloco 2). Sem o cookie, a tentativa conta em `configuracao`. *Por quê:* quem erra senha de fora fecha só o login de aparelho novo, nunca o do celular do dono. É estado de segurança, como `sessao`: não passa pela camada de comandos.
+
 **`execucao`**
 
 | Coluna | Tipo | Obrigatória | Ligação · ao excluir | Observação |
@@ -493,7 +505,7 @@ Todos os requisitos Essenciais e Importantes. "Cálculo" quer dizer que o númer
 
 | Requisito | Prioridade | Onde fica |
 | --- | --- | --- |
-| RNF13 login | Essencial | `configuracao`, `sessao` |
+| RNF13 login | Essencial | `configuracao`, `sessao`, `aparelho_conhecido` |
 | RF01 entradas | Essencial | `entrada` |
 | RF02 janela | Essencial | `entrada.dia_inicio`, `entrada.dia_fim` |
 | RF03 confirmar entrada | Essencial | `lancamento` (origem tela, `entrada_id`) |

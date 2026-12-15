@@ -1,5 +1,6 @@
 // Lançamentos (docs/api.md, bloco 4): lançar à mão, ler, corrigir e tirar da conta. Toda mudança passa
 // pela camada de comandos e devolve `{ operacao_id, item }`.
+import { hojeEmSaoPaulo } from '@appfinanceiro/core';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { mes } from '../comandos/cadastro';
@@ -17,9 +18,10 @@ import { lerChave, lerConsulta, lerCorpo, lerId } from './corpo';
 // Na S01 a lista vem inteira, sem cursor: um mês de lançamentos à mão cabe folgado em 500.
 const LIMITE_DA_LISTA = 500;
 
-export function rotasLancamentos(db: Banco): Hono {
+export function rotasLancamentos(db: Banco, relogio: () => Date): Hono {
   const rotas = new Hono();
   const pessoa = (chave: string) => ({ chave, quem: 'pessoa' as const });
+  const hoje = () => hojeEmSaoPaulo(relogio());
 
   rotas.get('/', (c) => {
     const filtro = lerConsulta(c, z.object({ mes: mes.optional() }));
@@ -45,7 +47,7 @@ export function rotasLancamentos(db: Banco): Hono {
   rotas.post('/', async (c) => {
     const chave = lerChave(c);
     const corpo = await lerCorpo(c, z.unknown());
-    const r = executarComando(db, comandoCriarLancamento, corpo, pessoa(chave));
+    const r = executarComando(db, comandoCriarLancamento(hoje()), corpo, pessoa(chave));
     return c.json({ operacao_id: r.operacao_id, item: r.resultado }, 201);
   });
 
@@ -53,7 +55,7 @@ export function rotasLancamentos(db: Banco): Hono {
     const id = lerId(c, 'id');
     const chave = lerChave(c);
     const corpo = await lerCorpo(c, z.unknown());
-    const r = executarComando(db, comandoEditarLancamento(id), corpo, pessoa(chave));
+    const r = executarComando(db, comandoEditarLancamento(id, hoje()), corpo, pessoa(chave));
     return c.json({ operacao_id: r.operacao_id, item: r.resultado });
   });
 

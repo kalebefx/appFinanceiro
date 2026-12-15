@@ -15,11 +15,19 @@ export async function lerCorpo<T>(c: Context, esquema: z.ZodType<T>): Promise<T>
   return lido.data;
 }
 
+/** O maior tamanho da `Chave-Comando`. A tela manda um UUID (36 letras). */
+export const TAMANHO_MAXIMO_CHAVE = 128;
+
 /** A `Chave-Comando` de quem muda dado (docs/api.md, bloco 1, item 4). Sem ela, nada muda. */
 export function lerChave(c: Context): string {
   const chave = c.req.header('Chave-Comando');
   if (!chave) {
     throw new ErroApi('VALIDACAO', 'Faltou a chave do comando.', { 'Chave-Comando': 'obrigatória' });
+  }
+  if (chave.length > TAMANHO_MAXIMO_CHAVE) {
+    throw new ErroApi('VALIDACAO', 'A chave do comando é comprida demais.', {
+      'Chave-Comando': `use no máximo ${TAMANHO_MAXIMO_CHAVE} caracteres`,
+    });
   }
   return chave;
 }

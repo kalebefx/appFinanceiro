@@ -1,5 +1,6 @@
 // Comandos de cadastro (docs/api.md, bloco 5): criar, editar e excluir, iguais para entradas,
 // contas fixas e categorias. Cada recurso diz só o que é dele: a tabela, os esquemas e os extras.
+import { type Data, mesDe } from '@appfinanceiro/core';
 import { z } from 'zod';
 import type { Banco } from '../db/abrir';
 import { ErroApi, erroDeValidacao } from '../erros';
@@ -8,11 +9,12 @@ import type { Comando, Linha, NomeTabela, Registro } from './executar';
 // ---- Pedaços dos esquemas, com a mensagem escrita para a pessoa ----
 
 /**
- * O maior valor de um item: R$ 10 milhões. Com o teto, a soma de um mês (e o buraco que passa adiante)
- * nunca sai do inteiro seguro do JavaScript, onde a conta começaria a errar calada e a tela quebraria.
+ * O maior valor de um item: R$ 90 bilhões. Não é teto de produto (decisão de 14/12/2026: sem teto de
+ * valor), é o limite técnico: com ele, a soma de um mês só sai do inteiro exato do JavaScript com mais
+ * de mil itens nesse tamanho. Se sair, o packages/core dá erro, nunca um número errado.
  */
-export const MAXIMO_CENTAVOS = 1_000_000_000;
-const ACIMA_DO_MAXIMO = 'use no máximo R$ 10 milhões';
+export const MAXIMO_CENTAVOS = 9_000_000_000_000;
+const ACIMA_DO_MAXIMO = 'use no máximo R$ 90 bilhões';
 
 /** Dinheiro em centavos inteiros (RN01): R$ 19,90 chega como 1990. */
 export const centavos = z
@@ -39,11 +41,42 @@ export const mes = z
 
 export const data = z.iso.date({ error: 'informe uma data que existe, como AAAA-MM-DD' });
 
+/** Tem caractere de controle (o \u0000, a quebra de linha, o tab)? Invisível na tela e lixo no banco. */
+export function temControle(t: string): boolean {
+  for (const letra of t) {
+    const codigo = letra.charCodeAt(0);
+    if (codigo < 0x20 || codigo === 0x7f) return true;
+  }
+  return false;
+}
+
 export const texto = z
   .string({ error: 'escreva um texto' })
   .trim()
   .min(1, 'não pode ficar vazio')
-  .max(200, 'use no máximo 200 letras');
+  .max(200, 'use no máximo 200 letras')
+  .refine((t) => !temControle(t), 'tire os caracteres invisíveis, como a quebra de linha');
+
+/** Até onde uma data ou um mês pode ir: 10 anos antes ou depois de hoje, o mesmo alcance do GET /meses. */
+export const ALCANCE_EM_MESES = 120;
+
+function numeroDoMes(m: string): number {
+  return Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1;
+}
+
+/** O mês (ou o mês da data) fica a mais de 10 anos de hoje? */
+export function foraDoAlcance(dataOuMes: string, hoje: Data): boolean {
+  return Math.abs(numeroDoMes(dataOuMes) - numeroDoMes(mesDe(hoje))) > ALCANCE_EM_MESES;
+}
+
+/** `VALIDACAO` no campo quando a data (ou o mês) fica a mais de 10 anos de hoje: 0000-01-01, 9999-12-31. */
+export function conferirAlcance(campo: string, dataOuMes: string | undefined, hoje: Data): void {
+  if (dataOuMes !== undefined && foraDoAlcance(dataOuMes, hoje)) {
+    throw new ErroApi('VALIDACAO', 'Algum dado não está certo. Confira os campos.', {
+      [campo]: 'use uma data até 10 anos antes ou depois de hoje',
+    });
+  }
+}
 
 export const simNao = z.union([z.literal(0), z.literal(1)], { error: 'use 1 para sim e 0 para não' });
 
@@ -146,6 +179,7 @@ export function comandoEditar<T extends object>(
 ): Comando<Edicao<T>, Linha> {
   return {
     nome: `editar_${def.tabela}`,
+    alvo: id,
     esquema: def.esquemaEditar,
     executar(reg, campos, tx) {
       const mudancas = Object.fromEntries(Object.entries(campos).filter(([, v]) => v !== undefined));
@@ -176,6 +210,7 @@ export function comandoExcluir<T extends object>(
 ): Comando<Record<string, never>, Linha | null> {
   return {
     nome: `excluir_${def.tabela}`,
+    alvo: id,
     esquema: z.object({}),
     executar(reg, _entrada, tx) {
       const atual = lerItem(tx, def.tabela, id);

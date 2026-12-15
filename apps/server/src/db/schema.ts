@@ -283,6 +283,9 @@ export const operacao = sqliteTable(
     descricao: text('descricao').notNull(),
     // A resposta da primeira chamada, devolvida quando a mesma Chave-Comando chega de novo (docs/api.md, bloco 1, item 4).
     resposta_json: text('resposta_json'),
+    // SHA-256 do comando, do item do caminho e do corpo: a mesma chave com outro pedido dá CONFLITO (RN28).
+    // Vazio nas operações gravadas antes dele existir.
+    pedido_hash: text('pedido_hash'),
     // A tabela mensagem entra com o chat; a chave estrangeira entra com ela.
     mensagem_id: integer('mensagem_id'),
     desfaz_operacao_id: integer('desfaz_operacao_id')
@@ -342,6 +345,21 @@ export const sessao = sqliteTable('sessao', {
   expira_em: text('expira_em').notNull(),
   push_assinatura_json: text('push_assinatura_json'),
 });
+
+// Aparelho onde a senha já foi acertada (RNF13). Tem a própria contagem de senhas erradas: quem erra
+// senha de fora fecha só o login de aparelho novo, e o dono continua entrando pelo aparelho dele.
+export const aparelho_conhecido = sqliteTable(
+  'aparelho_conhecido',
+  {
+    id: id(),
+    criado_em: criadoEm(),
+    token_hash: text('token_hash').notNull().unique(),
+    tentativas_erradas: integer('tentativas_erradas').notNull().default(0),
+    bloqueado_ate: text('bloqueado_ate'),
+    ultimo_uso_em: text('ultimo_uso_em').notNull(),
+  },
+  (t) => [check('aparelho_conhecido_tentativas', sql`${t.tentativas_erradas} >= 0`)],
+);
 
 export const execucao = sqliteTable(
   'execucao',

@@ -162,3 +162,31 @@ test('sem categoria de gasto diz isso em vez de travar', async () => {
 
   expect(await screen.findByText('Nenhuma categoria de gasto cadastrada.')).toBeTruthy();
 });
+
+test('o "voltar" do Android ou do navegador fecha a folha Novo e fica no app', async () => {
+  await abrirMes({});
+  expect(screen.getByRole('dialog', { name: 'Novo' })).toBeTruthy();
+
+  window.history.back();
+
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo' })).toBeNull());
+  expect(screen.getByText('R$ 420')).toBeTruthy();
+});
+
+test('fechar a folha pela tela também tira a folha do histórico', async () => {
+  instalarApiFalsa({
+    'GET /api/v1/sessao': SESSAO_ABERTA,
+    'GET /api/v1/meses/*': { status: 200, corpo: detalheDoMes() },
+  });
+  // Uma casa conhecida no histórico, para ver que fechar volta exatamente para ela.
+  window.history.pushState({ casa: 'antes do Novo' }, '');
+  render(<App />);
+  await screen.findByText('R$ 420');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Novo' }));
+  expect((window.history.state as { novo?: boolean } | null)?.novo).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo' })).toBeNull());
+  await waitFor(() => expect(window.history.state).toEqual({ casa: 'antes do Novo' }));
+});

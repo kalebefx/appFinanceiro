@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { App } from './App';
 import { SESSAO_ABERTA, detalheDoMes, erro, instalarApiFalsa } from './teste/api-falsa';
@@ -76,6 +76,38 @@ test('a tela que falha ao desenhar mostra o erro e deixa tentar de novo, em vez 
   render(<App />);
 
   expect((await screen.findByRole('alert')).textContent).toContain('Algo deu errado ao mostrar esta tela.');
+  detalhe = detalheDoMes();
+  fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+  expect(await screen.findByText('R$ 420')).toBeTruthy();
+});
+
+test('sem internet, "Tentar de novo" não joga fora o mês guardado', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  let detalhe = detalheDoMes({ livre_centavos: 2 ** 53 + 8 });
+  instalarApiFalsa({
+    'GET /api/v1/sessao': SESSAO_ABERTA,
+    'GET /api/v1/meses/*': () => ({ status: 200, corpo: detalhe }),
+  });
+  render(<App />);
+  expect((await screen.findByRole('alert')).textContent).toContain('Algo deu errado ao mostrar esta tela.');
+  await waitFor(() => expect(localStorage.getItem('appfinanceiro-consultas')).toContain('"mes"'), {
+    timeout: 3000,
+  });
+
+  // Sem internet: tenta desenhar de novo com o guardado, que continua lá.
+  const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+  act(() => {
+    window.dispatchEvent(new Event('offline'));
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+  expect((await screen.findByRole('alert')).textContent).toContain('Algo deu errado ao mostrar esta tela.');
+  expect(localStorage.getItem('appfinanceiro-consultas')).toContain('"mes"');
+
+  // A internet voltou e o servidor manda o mês certo: o novo toma o lugar do guardado.
+  online.mockReturnValue(true);
+  act(() => {
+    window.dispatchEvent(new Event('online'));
+  });
   detalhe = detalheDoMes();
   fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
   expect(await screen.findByText('R$ 420')).toBeTruthy();
