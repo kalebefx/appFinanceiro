@@ -5,7 +5,7 @@ import { mesDe, type Data } from '@appfinanceiro/core';
 import { z } from 'zod';
 import { FORMAS_PAGAMENTO } from '../db/schema';
 import { ErroApi } from '../erros';
-import { centavos, data, itemAtivo, mes, umDe } from './cadastro';
+import { centavos, conferirAlcance, data, itemAtivo, mes, umDe } from './cadastro';
 import type { Comando, Linha } from './executar';
 import { idDe, lerLancamento } from './lancamentos';
 
@@ -58,6 +58,8 @@ export function comandoDarBaixa(hoje: Data): Comando<Baixa, ResultadoBaixa> {
     esquema: baixa,
     executar(reg, b, tx) {
       const como = COMO[b.tipo];
+      conferirAlcance('data', b.data, hoje);
+      conferirAlcance('mes', b.mes, hoje);
       const previsao = itemAtivo(tx, como.tabela, b.id);
       const existente = b.lancamento_id === undefined ? undefined : lerLancamento(tx, b.lancamento_id);
       const dataDoDinheiro = existente ? String(existente['data']) : (b.data ?? hoje);

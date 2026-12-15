@@ -7,10 +7,13 @@ import {
   conferirComBloqueio,
   fecharSessao,
   gravarCookie,
+  gravarCookieAparelho,
+  lerCookieAparelho,
   trocarSenha,
   type AmbienteApp,
 } from '../auth/sessao';
 import { TAMANHO_MINIMO_SENHA, gerarHashSenha } from '../auth/senha';
+import { temControle } from '../comandos/cadastro';
 import type { Banco } from '../db/abrir';
 import { lerCorpo } from './corpo';
 
@@ -19,7 +22,12 @@ const senha = z.string().min(1, 'escreva a senha').max(1024, 'senha comprida dem
 
 const esquemaEntrar = z.object({
   senha,
-  aparelho: z.string().trim().max(100, 'nome do aparelho comprido demais').optional(),
+  aparelho: z
+    .string()
+    .trim()
+    .max(100, 'nome do aparelho comprido demais')
+    .refine((a) => !temControle(a), 'tire os caracteres invisíveis')
+    .optional(),
 });
 
 const esquemaTrocarSenha = z.object({
@@ -34,8 +42,9 @@ export function rotasSessao(db: Banco, relogio: () => Date): Hono<AmbienteApp> {
 
   rotas.post('/sessao', async (c) => {
     const { senha, aparelho } = await lerCorpo(c, esquemaEntrar);
-    await conferirComBloqueio(db, relogio(), senha);
+    const { aparelhoNovo } = await conferirComBloqueio(db, relogio(), senha, lerCookieAparelho(c));
     gravarCookie(c, abrirSessao(db, relogio(), aparelho || null));
+    if (aparelhoNovo) gravarCookieAparelho(c, aparelhoNovo);
     return c.body(null, 204);
   });
 
@@ -52,8 +61,9 @@ export function rotasSessao(db: Banco, relogio: () => Date): Hono<AmbienteApp> {
 
   rotas.put('/senha', async (c) => {
     const { senha_atual, senha_nova } = await lerCorpo(c, esquemaTrocarSenha);
-    await conferirComBloqueio(db, relogio(), senha_atual);
+    const { aparelhoNovo } = await conferirComBloqueio(db, relogio(), senha_atual, lerCookieAparelho(c));
     trocarSenha(db, await gerarHashSenha(senha_nova), c.get('sessao').id);
+    if (aparelhoNovo) gravarCookieAparelho(c, aparelhoNovo);
     return c.body(null, 204);
   });
 

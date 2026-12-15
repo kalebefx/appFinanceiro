@@ -418,3 +418,14 @@ Estes surgiram ao consolidar o documento. São sugestões do Claude ainda sem re
 
 - **Decidido:** meta da V01 em **31/12/2026**, pedido de Kalebe. Três sprints (S01 14–20/12, S02 21–27/12, S03 28–31/12), só com o Essencial; o Importante e o "Se der tempo" ficam para janeiro. Detalhe em `docs/cronograma.md`. Falta o "ok" do amigo.
 - **Decidido, substitui a ordem "o amigo aplica primeiro, depois Kalebe":** Kalebe usa desde que o banco funcionar e recebe cada versão primeiro; o amigo recebe pela tag da Review. Em 31/12, os dois estão usando.
+
+**Decisões do QA da S01 (14/12/2026, pedido do amigo)**
+
+O QA da S01 (PR #21) deixou 10 pontos para a dupla. O amigo decidiu: "Sem teto de valor. O resto pode consertar." O conserto entrou pelo PR #24; Kalebe aprovou tudo em 15/12/2026, na revisão do PR #24.
+
+- **Decidido:** sem teto de produto no valor. Fica só o limite técnico de R$ 90 bilhões, onde a conta do mês continua exata; se ainda assim a soma passar do inteiro exato, o `core` dá erro em vez de número errado. Folga até 100% e corpo até 100 KB continuam como proposta.
+- **Decidido:** gasto ou entrada anotados com data futura contam no mês deles. O dia a dia de um mês que ainda não chegou vale o gasto anotado + o reservado (RN04, faltam todos os dias).
+- **Decidido:** data de lançamento ou de baixa até 10 anos antes ou depois de hoje; texto sem caractere de controle; `Chave-Comando` até 128 caracteres; a mesma chave com outro corpo ou noutro item dá `CONFLITO`.
+- **Decidido:** o bloqueio do login conta por aparelho. Quem erra senha de fora fecha só o login de aparelho novo; o celular onde o dono já entrou continua entrando.
+- **Decidido:** o "voltar" do Android fecha a folha Novo; a conta fixa vencida e não paga ganha o selo âmbar "venceu"; o "Tentar de novo" da tela de erro não apaga mais o que está guardado; o `PATCH` com `sentido` diz que o sentido não muda.
+

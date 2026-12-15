@@ -10,7 +10,7 @@ import {
   type Situacao,
 } from '@appfinanceiro/core';
 import { useQuery } from '@tanstack/react-query';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { pedir } from '../api';
 import { Aviso, type DadosDoAviso } from '../componentes/Aviso';
 import { Fita } from '../componentes/Fita';
@@ -33,8 +33,30 @@ export function Mes() {
   });
   const [novoAberto, setNovoAberto] = useState(false);
   const [aviso, setAviso] = useState<DadosDoAviso | null>(null);
-  const fecharNovo = useCallback(() => setNovoAberto(false), []);
-  const abrirNovo = () => setNovoAberto(true);
+
+  // A folha "Novo" entra no histórico: o "voltar" do Android ou do navegador fecha a folha, em vez de
+  // sair do app. Fechar pela tela (Fechar, Esc, véu, salvar) também volta uma casa no histórico.
+  // Já pediu para voltar e o popstate ainda não chegou: um segundo toque não volta outra casa (sairia do app).
+  const voltando = useRef(false);
+  useEffect(() => {
+    const aoVoltar = () => {
+      voltando.current = false;
+      setNovoAberto(false);
+    };
+    window.addEventListener('popstate', aoVoltar);
+    return () => window.removeEventListener('popstate', aoVoltar);
+  }, []);
+  const fecharNovo = useCallback(() => {
+    if (voltando.current) return;
+    if ((window.history.state as { novo?: boolean } | null)?.novo) {
+      voltando.current = true;
+      window.history.back();
+    } else setNovoAberto(false);
+  }, []);
+  const abrirNovo = () => {
+    window.history.pushState({ novo: true }, '');
+    setNovoAberto(true);
+  };
 
   return (
     <main className="app">
@@ -170,7 +192,7 @@ function LinhaDaConta({ rotulo, valor }: { rotulo: string; valor: string }) {
 }
 
 function Linha({ linha }: { linha: LinhaMes }) {
-  const { detalhe, selo } = descrever(linha);
+  const { detalhe, selo, destaque } = descrever(linha);
   const entra = linha.tipo === 'entrada';
   const valor =
     linha.tipo === 'dia_a_dia' ? linha.previsto_centavos : (linha.real_centavos ?? linha.previsto_centavos);
@@ -189,14 +211,15 @@ function Linha({ linha }: { linha: LinhaMes }) {
         <b className={entra && linha.estado !== 'incerto' ? 'pos' : undefined}>
           {entra ? formatarReais(valor) : saida(valor)}
         </b>
-        {selo && <span className="selo neu">{selo}</span>}
+        {selo && <span className={destaque ? 'selo warn' : 'selo neu'}>{selo}</span>}
       </span>
     </div>
   );
 }
 
 // O texto de cada linha, pela situação que o servidor mandou. Sem culpa: "ainda não", nunca "atrasou".
-function descrever(linha: LinhaMes): { detalhe: string; selo: string | null } {
+// Conta fixa que passou do vencimento ganha o selo âmbar "venceu", o mesmo do protótipo para o que vence.
+function descrever(linha: LinhaMes): { detalhe: string; selo: string | null; destaque?: boolean } {
   if (linha.tipo === 'dia_a_dia') {
     return linha.real_centavos === null
       ? { detalhe: 'Reservado para o mês', selo: null }
@@ -207,10 +230,9 @@ function descrever(linha: LinhaMes): { detalhe: string; selo: string | null } {
     case 'real':
       return { detalhe: entrada ? 'Recebida' : 'Paga', selo: null };
     case 'atrasado':
-      return {
-        detalhe: entrada ? 'Ainda não caiu' : 'Ainda não paga',
-        selo: entrada ? 'a receber' : 'a pagar',
-      };
+      return entrada
+        ? { detalhe: 'Ainda não caiu', selo: 'a receber' }
+        : { detalhe: 'Já venceu, ainda não paga', selo: 'venceu', destaque: true };
     case 'incerto':
       return { detalhe: 'Incerta, só conta quando cair', selo: 'incerta' };
     case 'a_receber':

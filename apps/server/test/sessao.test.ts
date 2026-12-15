@@ -31,6 +31,17 @@ function entrar(app: Parameters<typeof pedir>[0], senha: string) {
   return pedir(app, 'POST', '/api/v1/sessao', { corpo: { senha, aparelho: 'celular' } });
 }
 
+function entrarComAparelho(app: Parameters<typeof pedir>[0], senha: string, aparelho: string) {
+  return pedir(app, 'POST', '/api/v1/sessao', { corpo: { senha, aparelho: 'celular' }, cookie: aparelho });
+}
+
+/** O par `aparelho=<token>` do Set-Cookie do login. */
+function cookieDoAparelho(resposta: Response): string {
+  const par = /aparelho=[^;]+/.exec(resposta.headers.get('Set-Cookie') ?? '')?.[0];
+  if (!par) throw new Error('O login não trouxe o cookie do aparelho.');
+  return par;
+}
+
 async function corpoDeErro(resposta: Response) {
   return (
     (await resposta.json()) as { erro: { codigo: string; mensagem: string; campos?: Record<string, string> } }
@@ -88,6 +99,53 @@ describe('login e sessão', () => {
 
     // O acerto zera a contagem: uma nova senha errada não bloqueia de novo.
     expect((await entrar(app, 'errada-de-novo-xxxx')).status).toBe(401);
+  });
+
+  test('RNF13 quem erra senha de fora não fecha o login do aparelho onde o dono já entrou', async () => {
+    const tempo = relogio();
+    const { app } = await appSemSessao(tempo.agora);
+
+    // O dono entra uma vez pelo celular: a resposta traz o cookie do aparelho, com as mesmas travas.
+    const primeira = await entrar(app, SENHA_DE_TESTE);
+    expect(primeira.status).toBe(204);
+    const aparelho = cookieDoAparelho(primeira);
+    const setCookie = primeira.headers.get('Set-Cookie') ?? '';
+    expect(setCookie).toMatch(
+      /aparelho=[A-Za-z0-9_-]{40,}; Max-Age=34560000; Path=\/; HttpOnly; Secure; SameSite=Strict/,
+    );
+
+    // Alguém de fora erra 5 senhas: o login de aparelho novo fecha.
+    for (let i = 1; i <= 5; i++) await entrar(app, `errada-de-fora-${i}-xx`);
+    expect((await entrar(app, SENHA_DE_TESTE)).status).toBe(429);
+
+    // O celular do dono, com o cookie do aparelho, continua entrando, e não ganha outro cookie.
+    const doDono = await entrarComAparelho(app, SENHA_DE_TESTE, aparelho);
+    expect(doDono.status).toBe(204);
+    expect(doDono.headers.get('Set-Cookie')).not.toContain('aparelho=');
+  });
+
+  test('RNF13 cinco senhas erradas no aparelho conhecido fecham só esse aparelho', async () => {
+    const tempo = relogio();
+    const { app } = await appSemSessao(tempo.agora);
+    const aparelho = cookieDoAparelho(await entrar(app, SENHA_DE_TESTE));
+
+    for (let i = 1; i <= 4; i++) {
+      expect((await entrarComAparelho(app, `errada-${i}-xxxxxx`, aparelho)).status).toBe(401);
+    }
+    expect((await entrarComAparelho(app, 'errada-5-xxxxxx', aparelho)).status).toBe(429);
+    expect((await entrarComAparelho(app, SENHA_DE_TESTE, aparelho)).status).toBe(429);
+
+    // A contagem geral, de aparelho novo, não foi tocada.
+    expect((await entrar(app, SENHA_DE_TESTE)).status).toBe(204);
+
+    tempo.andar(16 * MINUTO);
+    expect((await entrarComAparelho(app, SENHA_DE_TESTE, aparelho)).status).toBe(204);
+  });
+
+  test('RNF13 cookie de aparelho que não existe conta como aparelho novo', async () => {
+    const { app } = await appSemSessao();
+    for (let i = 1; i <= 5; i++) await entrar(app, `errada-de-fora-${i}-xx`);
+    expect((await entrarComAparelho(app, SENHA_DE_TESTE, 'aparelho=inventado')).status).toBe(429);
   });
 
   test('RNF13 cinco tentativas ao mesmo tempo não passam do bloqueio', async () => {

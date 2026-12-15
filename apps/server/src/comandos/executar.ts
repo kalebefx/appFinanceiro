@@ -1,5 +1,6 @@
 // A porta única para mudar dados (design 5.7, RNF05, RN28). Toda rota e toda ferramenta da IA
 // que muda algo passa por aqui: Zod, transação, Chave-Comando e o registro de operações do Desfazer.
+import { createHash } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import { getTableConfig, type SQLiteTable } from 'drizzle-orm/sqlite-core';
 import type { z } from 'zod';
@@ -35,6 +36,8 @@ export interface Registro {
 
 export interface Comando<E, R> {
   nome: string;
+  /** O item que o comando muda, quando vem do caminho (`PATCH /lancamentos/7`): entra na impressão do pedido. */
+  alvo?: number | string;
   esquema: z.ZodType<E>;
   executar(reg: Registro, entrada: E, tx: Banco): { descricao: string; resultado: R };
 }
@@ -74,7 +77,8 @@ export function rodarComando<E, R>(
   desfazOperacaoId: number | null,
 ): Resposta<R> {
   // Mesma chave: devolve a resposta da primeira vez, sem rodar nada (docs/api.md, bloco 1, item 4).
-  const repetida = respostaGuardada<R>(db, ctx.chave, cmd.nome);
+  const impressao = impressaoDoPedido(cmd, entrada);
+  const repetida = respostaGuardada<R>(db, ctx.chave, cmd.nome, impressao);
   if (repetida) return repetida;
 
   const lido = cmd.esquema.safeParse(entrada);
@@ -82,7 +86,7 @@ export function rodarComando<E, R>(
 
   return db.$client.transaction((): Resposta<R> => {
     // Confere de novo dentro da transação: nada passa entre a leitura e a gravação.
-    const deNovo = respostaGuardada<R>(db, ctx.chave, cmd.nome);
+    const deNovo = respostaGuardada<R>(db, ctx.chave, cmd.nome, impressao);
     if (deNovo) return deNovo;
 
     const mudancas: Mudanca[] = [];
@@ -95,6 +99,7 @@ export function rodarComando<E, R>(
         criado_em: agora,
         chave_comando: ctx.chave,
         comando: cmd.nome,
+        pedido_hash: impressao,
         quem: ctx.quem,
         descricao,
         desfaz_operacao_id: desfazOperacaoId,
@@ -134,18 +139,48 @@ export function rodarComando<E, R>(
   })();
 }
 
+/** O corpo com as chaves em ordem, para o mesmo pedido dar sempre o mesmo texto. */
+function emOrdem(valor: unknown): unknown {
+  if (Array.isArray(valor)) return valor.map(emOrdem);
+  if (valor !== null && typeof valor === 'object') {
+    const objeto = valor as Record<string, unknown>;
+    return Object.fromEntries(
+      Object.keys(objeto)
+        .sort()
+        .map((k) => [k, emOrdem(objeto[k])]),
+    );
+  }
+  return valor;
+}
+
+/** A impressão do pedido: o comando, o item do caminho e o corpo. O SHA-256 vai em `operacao.pedido_hash`. */
+function impressaoDoPedido(cmd: { nome: string; alvo?: number | string }, entrada: unknown): string {
+  const texto = JSON.stringify([cmd.nome, cmd.alvo ?? null, emOrdem(entrada ?? null)]);
+  return createHash('sha256').update(texto).digest('hex');
+}
+
 /**
- * A resposta guardada da chave. A chave vale para um comando só: usada em outro (um desfazer com a
- * chave de um lançamento), devolver a resposta antiga fingiria que o pedido novo deu certo.
+ * A resposta guardada da chave. A chave vale para um pedido só: usada em outro comando (um desfazer com
+ * a chave de um lançamento), em outro item ou com outro corpo, devolver a resposta antiga fingiria que o
+ * pedido novo deu certo. Operação gravada antes de existir a impressão (`pedido_hash` vazio) só confere o comando.
  */
-function respostaGuardada<R>(db: Banco, chave: string, comando: string): Resposta<R> | undefined {
+function respostaGuardada<R>(
+  db: Banco,
+  chave: string,
+  comando: string,
+  impressao: string,
+): Resposta<R> | undefined {
   const linha = db
-    .select({ comando: schema.operacao.comando, resposta_json: schema.operacao.resposta_json })
+    .select({
+      comando: schema.operacao.comando,
+      pedido_hash: schema.operacao.pedido_hash,
+      resposta_json: schema.operacao.resposta_json,
+    })
     .from(schema.operacao)
     .where(eq(schema.operacao.chave_comando, chave))
     .get();
   if (!linha) return undefined;
-  if (linha.comando !== comando) {
+  if (linha.comando !== comando || (linha.pedido_hash !== null && linha.pedido_hash !== impressao)) {
     throw new ErroApi('CONFLITO', 'Essa chave já foi usada em outro pedido. Tente de novo.');
   }
   if (!linha.resposta_json) return undefined;

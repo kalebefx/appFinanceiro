@@ -4,7 +4,7 @@ O que pode dar errado com os dados e o servidor, e o que fazemos em cada caso. A
 
 Blocos: (1) acesso e segredos; (2) backup e restauração; (3) se a Oracle desligar o servidor; (4) logs, avisos de falha e apagar os dados; (5) IA e texto vindo do banco.
 
-**Já decidido em outras etapas** (não volta a ser discutido aqui): cookie de sessão HttpOnly, Secure e SameSite=Strict, com o *hash* do token guardado em `sessao`; bloqueio de 15 minutos depois de 5 senhas erradas; primeira senha criada por comando no servidor; sessão de 90 dias, renovada a cada uso; trocar a senha fecha as outras sessões; número de cartão nunca guardado (`docs/api.md`, bloco 2, e `docs/regras-de-negocio.md`).
+**Já decidido em outras etapas** (não volta a ser discutido aqui): cookie de sessão HttpOnly, Secure e SameSite=Strict, com o *hash* do token guardado em `sessao`; bloqueio de 15 minutos depois de 5 senhas erradas, contado por aparelho desde 14/12/2026 (`docs/api.md`, bloco 2); primeira senha criada por comando no servidor; sessão de 90 dias, renovada a cada uso; trocar a senha fecha as outras sessões; número de cartão nunca guardado (`docs/api.md`, bloco 2, e `docs/regras-de-negocio.md`).
 
 ## Bloco 1 · Acesso e segredos (aprovado em 13/12/2026)
 
@@ -89,6 +89,7 @@ Já decidido antes: texto do banco é dado, nunca instrução; a IA só age por 
 | Risco | Resposta |
 | --- | --- |
 | Alguém tentar entrar pela senha | Senha de 12+ caracteres em Argon2id, bloqueio depois de 5 erros, sem recuperação por e-mail (bloco 1) |
+| Alguém errar senhas de propósito para fechar o login do dono | O bloqueio conta por aparelho: quem erra de fora fecha só o login de aparelho novo; o celular onde o dono já entrou tem a contagem dele (14/12/2026) |
 | Roubo da sessão | Cookie HttpOnly, Secure e SameSite=Strict, só HTTPS com HSTS; trocar a senha derruba as outras sessões (bloco 1) |
 | Chave vazar | Só no `.env` e no Bitwarden, nunca no Git nem no celular; servidor não sobe sem ela (bloco 1) |
 | Invasão do servidor | Usuário sem root, SSH só com chave, só as portas necessárias, atualizações de segurança sozinhas (bloco 1) |
