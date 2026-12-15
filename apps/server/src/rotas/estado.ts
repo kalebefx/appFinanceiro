@@ -1,22 +1,23 @@
 // GET /api/v1/estado (docs/api.md, bloco 6): o que o app checa ao abrir. Na S01, só o backup
-// (RF39; docs/seguranca-e-operacao.md, lista de avisos). A busca, a revisão e a IA entram na S02 e na S03.
+// (RF39; docs/seguranca-e-operacao.md, lista de avisos) e, na S02, a chave da Pluggy que falta. A busca, a revisão e a IA
+// entram nas próximas tarefas da S02 e na S03.
 import { hojeEmSaoPaulo } from '@appfinanceiro/core';
-import { and, desc, eq, ne } from 'drizzle-orm';
+import { and, desc, eq, isNull, ne } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type { AmbienteApp } from '../auth/sessao';
 import type { Banco } from '../db/abrir';
-import { execucao } from '../db/schema';
+import { conexao_pluggy, execucao } from '../db/schema';
 
 /** Um aviso da lista única de `docs/seguranca-e-operacao.md` (bloco 4). */
 export interface Aviso {
-  tipo: 'backup';
+  tipo: 'backup' | 'configuracao';
   mensagem: string;
 }
 
 // Bloco 2, item 4: sem cópia boa há mais de 36 horas, o app avisa.
 const LIMITE_SEM_COPIA_MS = 36 * 60 * 60 * 1000;
 
-export function rotasEstado(db: Banco, relogio: () => Date): Hono<AmbienteApp> {
+export function rotasEstado(db: Banco, relogio: () => Date, bancoConfigurado: boolean): Hono<AmbienteApp> {
   const rotas = new Hono<AmbienteApp>();
 
   rotas.get('/estado', (c) => {
@@ -26,7 +27,8 @@ export function rotasEstado(db: Banco, relogio: () => Date): Hono<AmbienteApp> {
       .where(eq(execucao.rotina, 'backup'))
       .orderBy(desc(execucao.inicio_em), desc(execucao.id))
       .get();
-    return c.json({ ultimo_backup: ultimo ?? null, avisos: avisosDoBackup(db, relogio()) });
+    const avisos = [...avisosDoBackup(db, relogio()), ...avisosDaConfiguracao(db, bancoConfigurado)];
+    return c.json({ ultimo_backup: ultimo ?? null, avisos });
   });
 
   return rotas;
@@ -54,4 +56,21 @@ function avisosDoBackup(db: Banco, agora: Date): Aviso[] {
 
   const [, mes, dia] = hojeEmSaoPaulo(new Date(ultimaBoa.inicio_em)).split('-');
   return [{ tipo: 'backup', mensagem: `A cópia de segurança não roda desde ${dia}/${mes}.` }];
+}
+
+/**
+ * Decisão 1 do plano da S02: as chaves da Pluggy são opcionais. Sem elas e sem banco ligado, nada a avisar
+ * (o app segue no manual, RNF08); com um banco ligado, o banco parou e a pessoa precisa saber.
+ */
+function avisosDaConfiguracao(db: Banco, bancoConfigurado: boolean): Aviso[] {
+  if (bancoConfigurado) return [];
+  const ligado = db
+    .select({ id: conexao_pluggy.id })
+    .from(conexao_pluggy)
+    .where(isNull(conexao_pluggy.excluido_em))
+    .get();
+  if (!ligado) return [];
+  return [
+    { tipo: 'configuracao', mensagem: 'Falta a chave PLUGGY_CLIENT_ID no servidor: o banco não atualiza.' },
+  ];
 }

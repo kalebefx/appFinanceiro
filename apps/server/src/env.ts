@@ -1,5 +1,6 @@
 // Lê e confere o .env (docs/seguranca-e-operacao.md, bloco 1, item 3): se faltar uma chave,
-// o servidor não sobe e diz qual. As chaves da Pluggy e da Groq entram na S02.
+// o servidor não sobe e diz qual. As chaves da Pluggy são opcionais (plano da S02, decisão 1): sem elas,
+// o banco fica desligado e o app segue no manual (RNF08); com uma só, o servidor não sobe e diz qual falta.
 import { z } from 'zod';
 
 const preenchido = z.string().trim().min(1);
@@ -15,13 +16,26 @@ const esquema = z.object({
   RCLONE_CONFIG_BACKUP_PASSWORD: preenchido,
 });
 
-export type Env = Omit<z.infer<typeof esquema>, 'RCLONE_CONFIG_BACKUP_PASSWORD'>;
+export type Env = Omit<z.infer<typeof esquema>, 'RCLONE_CONFIG_BACKUP_PASSWORD'> & {
+  /** As chaves da Pluggy, ou `null` quando o banco fica desligado. Nunca vão para um log. */
+  pluggy: { clientId: string; clientSecret: string } | null;
+};
+
+const CHAVES_PLUGGY = ['PLUGGY_CLIENT_ID', 'PLUGGY_CLIENT_SECRET'] as const;
+
+function lerPluggy(env: NodeJS.ProcessEnv): Env['pluggy'] {
+  const [id, segredo] = CHAVES_PLUGGY.map((chave) => env[chave]?.trim() ?? '');
+  if (!id && !segredo) return null;
+  const falta = CHAVES_PLUGGY.find((chave) => !env[chave]?.trim());
+  if (falta) throw new Error(`Falta ${falta} no .env.`);
+  return { clientId: id ?? '', clientSecret: segredo ?? '' };
+}
 
 export function lerEnv(env: NodeJS.ProcessEnv): Env {
   const lido = esquema.safeParse(env);
   if (lido.success) {
     const { PORTA, CAMINHO_BANCO, PASTA_BACKUPS, RCLONE_DESTINO } = lido.data;
-    return { PORTA, CAMINHO_BANCO, PASTA_BACKUPS, RCLONE_DESTINO };
+    return { PORTA, CAMINHO_BANCO, PASTA_BACKUPS, RCLONE_DESTINO, pluggy: lerPluggy(env) };
   }
   const problema = lido.error.issues[0];
   const chave = String(problema?.path[0] ?? '');

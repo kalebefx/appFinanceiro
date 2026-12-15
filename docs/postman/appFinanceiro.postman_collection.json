@@ -3467,7 +3467,7 @@
                 "banco"
               ]
             },
-            "description": "Conexões, contas, última e próxima atualização, autorização"
+            "description": "Conexões ligadas, com as contas (sem número), status da Pluggy, última atualização, vencimento da autorização e a última busca. Sem as chaves da Pluggy: BANCO_FORA \"O banco não está configurado neste servidor.\""
           },
           "event": [
             {
@@ -3508,7 +3508,7 @@
                 "conexoes"
               ]
             },
-            "description": "Ligar um banco do Meu Pluggy",
+            "description": "Ligar um banco pelo id do item copiado do Meu Pluggy. data_inicio é opcional (padrão: dia 1 do mês de hoje, RF45). 201 { operacao_id, item }. Erros: CONFLITO (já ligado), BANCO_FORA (Pluggy fora, chave errada ou banco não configurado), NAO_ENCONTRADO (id que não existe no Meu Pluggy).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"item_id_pluggy\": \"item-de-mentira\",\n  \"data_inicio\": \"2026-12-01\"\n}",
@@ -3559,7 +3559,7 @@
                 "1"
               ]
             },
-            "description": "Desligar um banco (os lançamentos ficam)"
+            "description": "Desligar um banco: a conexão e as contas ganham excluido_em; o bruto e os lançamentos ficam. 200 { operacao_id }. NAO_ENCONTRADO se não existe ou já foi desligado."
           },
           "event": [
             {
@@ -3639,7 +3639,7 @@
                 "renovar"
               ]
             },
-            "description": "Endereço para renovar a autorização no Meu Pluggy"
+            "description": "Endereço para renovar a autorização no Meu Pluggy: { url: \"https://meu.pluggy.ai\" } até o endereço certo ser conferido. NAO_ENCONTRADO se o banco não está ligado."
           },
           "event": [
             {

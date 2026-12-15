@@ -119,7 +119,7 @@ Marcas: **✔️** = decidido · **[P]** = proposta do Claude, esperando "sim".
 
 | Biblioteca | Versão | Observação |
 | --- | --- | --- |
-| `pluggy-sdk` (oficial) | 0.98 | Já usa o endereço novo de lançamentos (`fetchAllTransactions`, com `/v2/transactions`). O antigo está marcado como desativado |
+| `pluggy-sdk` (oficial) | 0.98 | Já usa o endereço novo de lançamentos (`fetchAllTransactions`, com `/v2/transactions`). O antigo está marcado como desativado. Pede Node 24.22.1 ou mais novo (desde a 0.94.3); com o `engine-strict` do `.npmrc`, o Node de cada máquina tem de estar nessa versão (15/12/2026, Tarefa 5 da S02). O CI usa o Node 24 mais novo |
 | `ai` + `@ai-sdk/groq` | 7.1 / 4.0 | Oficiais da Vercel |
 | `hono` + `@hono/node-server` | 5.0 / 2.1 | |
 | `drizzle-orm` | 0.45 | Ainda antes da versão 1.0: fixar a versão |
