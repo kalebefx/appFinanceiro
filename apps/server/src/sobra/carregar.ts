@@ -70,15 +70,39 @@ export function carregarDadosSobra(db: Banco, hoje: Data): DadosSobra {
     'SELECT entrada_id, mes, tipo, data_nova FROM excecao_mes ORDER BY mes, id',
   );
 
-  const lancamentos = ler<LancamentoSobra>(
+  // Cartão, parcelas, fatura e o "a conferir" (RN03) chegam vazios até a Tarefa 4 da S02 ler as tabelas novas.
+  const lancamentos: LancamentoSobra[] = ler<
+    Pick<
+      LancamentoSobra,
+      'id' | 'sentido' | 'valor_centavos' | 'data' | 'mes_caixa' | 'estado' | 'entrada_id' | 'conta_fixa_id'
+    >
+  >(
     `SELECT id, sentido, valor_centavos, data, mes_caixa, estado, entrada_id, conta_fixa_id
        FROM lancamento ORDER BY data, id`,
-  );
+  ).map((l) => ({
+    ...l,
+    cartao_id: null,
+    compra_parcelada_id: null,
+    numero_parcela: null,
+    fatura_cartao_id: null,
+    fatura_mes: null,
+    motivo_fora: null,
+    ocupa: null,
+  }));
 
   const ajustes = ler<AjusteSobra>(
     `SELECT desde_mes, dia_a_dia_centavos, folga_pct_centesimos, folga_minima_centavos
        FROM ajuste_sobra ORDER BY desde_mes`,
   );
 
-  return { hoje, entradas, contas_fixas, excecoes, lancamentos, ajustes };
+  return {
+    hoje,
+    entradas,
+    contas_fixas,
+    excecoes,
+    lancamentos,
+    ajustes,
+    cartoes: [],
+    compras_parceladas: [],
+  };
 }
