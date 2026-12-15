@@ -165,6 +165,15 @@ Rotas próprias:
   *Por quê:* a busca pode levar mais que o tempo de uma requisição; e a trava única (seção 5.7) vira o `409 CONFLITO` se já houver uma rodando.
 - **Responder uma pergunta aplica a resposta no mesmo comando.** "Pausei" pausa a fixa; "Sim, é conta fixa" cria a `conta_fixa`; "Comida" classifica e cria a `regra_aprendida`. Tudo com um Desfazer só.
   *Por quê:* a pessoa toca um botão e acabou; sem passo extra (RNF07).
+- **Ligar o banco pelo id do item, copiado do Meu Pluggy** (plano da S02, decisão 2, 15/12/2026). Detalhes decididos na Tarefa 5 da S02 (15/12/2026):
+  - `data_inicio` é opcional: sem ela, o dia 1 do mês de hoje (RF45). Data depois de hoje dá `VALIDACAO` "use uma data até hoje".
+  - O servidor lê o item, as contas e o documento do titular na Pluggy e grava a conexão e as contas num comando só, com Desfazer. A resposta é `201 { operacao_id, item }`, com o `item` no formato de um elemento do `GET /api/v1/banco` (sem o documento do titular).
+  - Item já ligado: `CONFLITO` "Esse banco já está ligado.". Pluggy fora ou chave errada: `BANCO_FORA` "O Meu Pluggy não respondeu. Tente de novo em alguns minutos.", e nada é gravado. Id que não existe no Meu Pluggy: `NAO_ENCONTRADO` "Não achei esse banco no Meu Pluggy. Confira o id copiado.".
+  - Religar um banco desligado volta a mesma conexão e as mesmas contas, com a data nova: o bruto de antes continua ligado a elas.
+  - Desligar marca `excluido_em` na conexão e nas contas; o bruto e os lançamentos ficam. Desligar de novo dá `NAO_ENCONTRADO`, e a resposta é `{ operacao_id }`.
+  - No `GET /api/v1/banco`, a `ultima_busca` é a mesma em todos os bancos, porque a busca roda para todos de uma vez.
+  - Sem as chaves da Pluggy no `.env` (opcionais, decisão 1), toda rota `/api/v1/banco` dá `BANCO_FORA` "O banco não está configurado neste servidor.", e o `GET /api/v1/estado` avisa (`tipo: configuracao`) se já havia um banco ligado.
+  *Por quê:* o widget de conexão da Pluggy pediria uma rota de token e uma biblioteca a mais para 2 pessoas; o manual tem de funcionar sem o banco (RNF08).
 - **O app avisa ao abrir pelo `GET /api/v1/estado`.** Busca que não rodou, autorização perto de vencer, backup velho e IA pausada aparecem em `avisos`.
   *Por quê:* nunca falhar calado (RNF11), num lugar só.
 - **Formato de cada aviso (13/12/2026, na S01):** `{ tipo, mensagem }`, com `tipo` fixo (na S01 só `backup`) e a `mensagem` já escrita para a pessoa. Na S01 a rota devolve só `{ ultimo_backup: { criado_em, resultado } | null, avisos }`; `ultima_busca`, `ultima_revisao` e `ia` entram na S02 e na S03. O aviso do backup diz "A cópia de segurança não roda desde DD/MM." quando a última cópia terminada falhou ou a última boa tem mais de 36 horas, e "Ainda não há cópia de segurança." antes da primeira (`docs/seguranca-e-operacao.md`, bloco 2).

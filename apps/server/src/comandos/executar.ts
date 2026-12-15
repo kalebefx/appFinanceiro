@@ -24,6 +24,8 @@ const TABELAS = {
   // Filha da lancamento em cascata: entra aqui para o Desfazer devolver as perguntas de um lançamento apagado.
   pergunta: schema.pergunta,
   configuracao: schema.configuracao,
+  conexao_pluggy: schema.conexao_pluggy,
+  conta_banco: schema.conta_banco,
 } satisfies Record<string, SQLiteTable>;
 
 export type NomeTabela = keyof typeof TABELAS;
@@ -141,6 +143,19 @@ export function rodarComando<E, R>(
       .run();
     return resposta;
   })();
+}
+
+/**
+ * A resposta já dada a esta chave, para a rota que precisa ler algo de fora (a Pluggy) antes do comando:
+ * o pedido repetido devolve a primeira resposta sem chamar ninguém. Chave usada em outro pedido: `CONFLITO`.
+ */
+export function respostaRepetida<R>(
+  db: Banco,
+  cmd: { nome: string; alvo?: number | string },
+  entrada: unknown,
+  chave: string,
+): Resposta<R> | undefined {
+  return respostaGuardada<R>(db, chave, cmd.nome, impressaoDoPedido(cmd, entrada));
 }
 
 /** O corpo com as chaves em ordem, para o mesmo pedido dar sempre o mesmo texto. */

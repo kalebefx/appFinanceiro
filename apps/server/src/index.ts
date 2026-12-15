@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { serve } from '@hono/node-server';
 import { criarApp } from './app';
+import { criarClientePluggy } from './banco/cliente';
 import { abrirBanco } from './db/abrir';
 import { lerEnv, type Env } from './env';
 import { iniciarAgendador } from './rotinas/agendador';
@@ -21,6 +22,11 @@ const db = abrirBanco(env.CAMINHO_BANCO, { pastaBackups: env.PASTA_BACKUPS });
 // O backup das 3h (RF39). Uma falha vira aviso no GET /api/v1/estado e não derruba o servidor.
 iniciarAgendador(db, { pastaBackups: env.PASTA_BACKUPS, rcloneDestino: env.RCLONE_DESTINO });
 
-serve({ fetch: criarApp(db).fetch, port: env.PORTA }, (info) => {
+// Sem as chaves da Pluggy, o banco fica desligado: as rotas do banco dizem isso, e o GET /api/v1/estado
+// avisa se já havia um banco ligado (plano da S02, decisão 1).
+const pluggy = env.pluggy ? criarClientePluggy(env.pluggy) : null;
+if (!pluggy) console.log('Banco desligado: faltam as chaves da Pluggy no .env.');
+
+serve({ fetch: criarApp(db, { pluggy }).fetch, port: env.PORTA }, (info) => {
   console.log(`Servidor no ar na porta ${info.port}`);
 });
