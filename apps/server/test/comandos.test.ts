@@ -69,12 +69,74 @@ test('RN28 mesma chave duas vezes grava uma vez e devolve a mesma resposta', () 
   const antes = contar(db, categoria);
 
   const primeira = executarComando(db, criarCategoria, { nome: 'Pets' }, { chave: 'k1', quem: PESSOA });
-  // Segundo toque logo em seguida, até com outro corpo: vale a primeira.
-  const segunda = executarComando(db, criarCategoria, { nome: 'Outra' }, { chave: 'k1', quem: PESSOA });
+  // Segundo toque logo em seguida (a rede caiu e a tela reenviou): vale a primeira.
+  const segunda = executarComando(db, criarCategoria, { nome: 'Pets' }, { chave: 'k1', quem: PESSOA });
 
   expect(segunda).toEqual(primeira);
   expect(contar(db, categoria)).toBe(antes + 1);
   expect(contar(db, operacao)).toBe(1);
+});
+
+test('RN28 a mesma chave com outro corpo dá CONFLITO e não grava nada', () => {
+  const db = banco();
+  executarComando(db, criarCategoria, { nome: 'Pets' }, { chave: 'k1', quem: PESSOA });
+  const antes = contar(db, categoria);
+
+  const erro = erroDe(() =>
+    executarComando(db, criarCategoria, { nome: 'Outra' }, { chave: 'k1', quem: PESSOA }),
+  );
+
+  expect(erro.codigo).toBe('CONFLITO');
+  expect(contar(db, categoria)).toBe(antes);
+  expect(contar(db, operacao)).toBe(1);
+});
+
+test('RN28 a ordem das chaves do corpo não muda o pedido', () => {
+  const db = banco();
+  const primeira = executarComando(
+    db,
+    renomearCategoria,
+    { id: 1, nome: 'Comida' },
+    { chave: 'k1', quem: PESSOA },
+  );
+  const segunda = executarComando(
+    db,
+    renomearCategoria,
+    { nome: 'Comida', id: 1 },
+    { chave: 'k1', quem: PESSOA },
+  );
+  expect(segunda).toEqual(primeira);
+});
+
+test('RN28 a mesma chave noutro item do caminho dá CONFLITO', () => {
+  const db = banco();
+  const renomear = (id: number): Comando<{ nome: string }, null> => ({
+    nome: 'renomear_categoria',
+    alvo: id,
+    esquema: z.object({ nome: z.string().min(1) }),
+    executar(reg, { nome }) {
+      reg.atualizar('categoria', id, { nome });
+      return { descricao: `Renomeou a categoria para ${nome}`, resultado: null };
+    },
+  });
+  executarComando(db, renomear(1), { nome: 'Comida' }, { chave: 'k1', quem: PESSOA });
+
+  const erro = erroDe(() =>
+    executarComando(db, renomear(2), { nome: 'Comida' }, { chave: 'k1', quem: PESSOA }),
+  );
+
+  expect(erro.codigo).toBe('CONFLITO');
+  expect(categorias(db).find((c) => c.id === 2)?.nome).not.toBe('Comida');
+});
+
+test('RN28 operação gravada antes da impressão do pedido só confere o comando', () => {
+  const db = banco();
+  const primeira = executarComando(db, criarCategoria, { nome: 'Pets' }, { chave: 'k1', quem: PESSOA });
+  db.update(operacao).set({ pedido_hash: null }).run();
+
+  const segunda = executarComando(db, criarCategoria, { nome: 'Outra' }, { chave: 'k1', quem: PESSOA });
+
+  expect(segunda).toEqual(primeira);
 });
 
 test('RN28 desfazer apaga o que foi criado', () => {

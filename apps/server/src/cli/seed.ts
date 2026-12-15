@@ -101,7 +101,7 @@ export function semear(db: Banco, agora: Date): void {
     { descricao: 'Padaria', valor_centavos: 1450, dia: 8, codigo: 'alimentacao', forma: 'dinheiro' },
   ];
   for (const g of gastos) {
-    rodar(comandoCriarLancamento, {
+    rodar(comandoCriarLancamento(hoje), {
       sentido: 'sai',
       valor_centavos: g.valor_centavos,
       data: diaJaPassado(g.dia),

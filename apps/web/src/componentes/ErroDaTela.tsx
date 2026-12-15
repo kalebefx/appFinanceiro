@@ -1,18 +1,31 @@
 // Nunca tela em branco: se algo falha ao desenhar (um dado fora do esperado), a pessoa vê o que aconteceu
-// e pode tentar de novo. "Tentar de novo" joga fora o guardado, que pode ser o próprio dado que quebrou,
-// e busca tudo outra vez no servidor.
+// e pode tentar de novo. "Tentar de novo" espera o `aoTentarDeNovo` (buscar tudo outra vez no servidor)
+// e desenha de novo. O guardado não é jogado fora: sem internet, ele é tudo o que a pessoa tem.
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 interface Props {
-  aoTentarDeNovo: () => void;
+  aoTentarDeNovo: () => Promise<unknown>;
   children: ReactNode;
 }
 
-export class ErroDaTela extends Component<Props, { falhou: boolean }> {
-  override state = { falhou: false };
+interface Estado {
+  falhou: boolean;
+  tentando: boolean;
+}
 
-  static getDerivedStateFromError(): { falhou: boolean } {
-    return { falhou: true };
+export class ErroDaTela extends Component<Props, Estado> {
+  override state: Estado = { falhou: false, tentando: false };
+
+  static getDerivedStateFromError(): Partial<Estado> {
+    return { falhou: true, tentando: false };
+  }
+
+  private tentarDeNovo(): void {
+    this.setState({ tentando: true });
+    void this.props
+      .aoTentarDeNovo()
+      .catch(() => undefined)
+      .finally(() => this.setState({ falhou: false, tentando: false }));
   }
 
   override componentDidCatch(erro: Error, info: ErrorInfo): void {
@@ -28,10 +41,9 @@ export class ErroDaTela extends Component<Props, { falhou: boolean }> {
           <button
             type="button"
             className="btn sec"
-            onClick={() => {
-              this.props.aoTentarDeNovo();
-              this.setState({ falhou: false });
-            }}
+            disabled={this.state.tentando}
+            aria-busy={this.state.tentando}
+            onClick={() => this.tentarDeNovo()}
           >
             Tentar de novo
           </button>

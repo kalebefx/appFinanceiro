@@ -10,6 +10,9 @@ test('RN04 dia 20 com gasto de 1.100 vale 1.433', () =>
 test('RN04 mês futuro vale o reservado', () =>
   expect(diaADia(100000, 0, '2026-12', '2026-11-20')).toBe(100000));
 
+test('RN04 mês futuro com gasto anotado soma o gasto ao reservado (faltam todos os dias)', () =>
+  expect(diaADia(100000, 30000, '2026-12', '2026-11-20')).toBe(130000));
+
 test('RN04 mês passado vale o que foi gasto', () =>
   expect(diaADia(100000, 120000, '2026-10', '2026-11-20')).toBe(120000));
 

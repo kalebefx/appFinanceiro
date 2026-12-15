@@ -58,14 +58,10 @@ function montarMes(
   const momento: Momento = mes < mesDeHoje ? 'fechado' : mes === mesDeHoje ? 'atual' : 'futuro';
   const ajuste = ajusteDoMes(dados.ajustes, mes);
 
-  // Só o que está na conta (RN01: pelo mês de caixa). Mês futuro é só previsão, menos a baixa adiantada:
-  // o salário ou o aluguel do mês que vem, já pago, conta o real no mês da previsão (RN06).
-  const doMes = dados.lancamentos.filter(
-    (l) =>
-      l.mes_caixa === mes &&
-      l.estado === 'interpretado' &&
-      (momento !== 'futuro' || l.entrada_id !== null || l.conta_fixa_id !== null),
-  );
+  // Só o que está na conta (RN01: pelo mês de caixa). Vale também no mês futuro: a baixa adiantada
+  // conta o real no mês da previsão (RN06), e o gasto ou a entrada anotados com data futura contam
+  // no mês deles (decisão de 14/12/2026).
+  const doMes = dados.lancamentos.filter((l) => l.mes_caixa === mes && l.estado === 'interpretado');
   const entrou = doMes.filter((l) => l.sentido === 'entra');
   const saiu = doMes.filter((l) => l.sentido === 'sai');
   const pagoEmFixa = saiu.filter((l) => l.conta_fixa_id !== null);
@@ -111,12 +107,14 @@ function montarMes(
     // Mês fechado: fixa não paga não entra na conta, então também não aparece no detalhe.
     if (real === null && momento === 'fechado') continue;
     if (real === null) fixas += f.valor_centavos;
+    // No mês atual, passou do vencimento sem pagamento: aparece como vencida e continua contando.
+    const vencida = real === null && momento === 'atual' && dados.hoje > diaNoMes(mes, f.dia_vencimento);
     linhas.push({
       tipo: 'conta_fixa',
       descricao: f.nome,
       previsto_centavos: f.valor_centavos,
       real_centavos: real,
-      estado: real === null ? 'previsto' : 'real',
+      estado: real !== null ? 'real' : vencida ? 'atrasado' : 'previsto',
       ligado_a: f.id,
     });
   }
@@ -127,7 +125,8 @@ function montarMes(
     tipo: 'dia_a_dia',
     descricao: 'Dia a dia',
     previsto_centavos: ajuste.dia_a_dia_centavos,
-    real_centavos: momento === 'futuro' ? null : gastoSemLigacao,
+    // Mês futuro só tem real quando há gasto anotado com data nele.
+    real_centavos: momento === 'futuro' && gastoSemLigacao === 0 ? null : gastoSemLigacao,
     estado: momento === 'fechado' ? 'real' : 'previsto',
     ligado_a: null,
   });
@@ -157,6 +156,12 @@ function fecharMes(dados: DadosSobra, mes: Mes, buraco: Centavos): DetalheMes {
     m.dia_a_dia_centavos -
     m.desejos_centavos +
     buraco;
+  // Nunca errar calado: acima do maior inteiro exato do JavaScript, a soma perderia centavos.
+  for (const total of [m.entradas_certas_centavos, m.fixas_centavos, m.dia_a_dia_centavos, livre]) {
+    if (!Number.isSafeInteger(total)) {
+      throw new Error(`A conta de ${mes} passou do maior valor que dá para somar sem erro.`);
+    }
+  }
   return {
     mes: m.mes,
     entradas_certas_centavos: m.entradas_certas_centavos,

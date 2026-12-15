@@ -37,7 +37,7 @@ Os valores dos exemplos são de mentira. Cada regra fecha com o "sim" de Kalebe,
 - **Regra:** o dia a dia do mês vale o maior entre o valor reservado e "o já gasto + o ritmo normal dos dias que faltam" (ritmo normal = reservado ÷ dias do mês).
 - **Por quê:** quem passa do dia a dia no dia 20 não para de gastar. Considerar zero para os dias que faltam daria um "cabe" falso.
 - **Exemplo:** R$ 1.000 reservados num mês de 30 dias (ritmo de R$ 33 por dia). Dia 10, gastou R$ 200: 200 + 33 × 20 = 867, menor que 1.000 → vale R$ 1.000. Dia 20, gastou R$ 1.100: 1.100 + 33 × 10 = 1.433 → vale R$ 1.433.
-- **Casos difíceis:** desejo comprado (a TV planejada) não entra no dia a dia, porque já foi contado como desejo. Compra no cartão entra no dia a dia do mês da fatura (RN01).
+- **Casos difíceis:** desejo comprado (a TV planejada) não entra no dia a dia, porque já foi contado como desejo. Compra no cartão entra no dia a dia do mês da fatura (RN01). Gasto anotado à mão com data num mês que ainda não chegou conta no dia a dia daquele mês; como faltam todos os dias, vale o gasto + o reservado (decisão de 14/12/2026: antes, ele não contava em mês nenhum). Ex.: R$ 1.000 reservados e R$ 300 anotados para 10/02, vistos em janeiro: fevereiro mostra dia a dia de R$ 1.300.
 
 ## Grupo 2 · Entradas
 
@@ -171,7 +171,7 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Regra:** pausada sai da sobra a partir do mês em que foi pausada; reativada volta a partir do mês do pagamento (RF68). A revisão pergunta "[Pausei] [Paguei por fora] [Ainda vou pagar]" 5 dias depois do vencimento sem pagamento. "Paguei por fora" dá baixa com o valor previsto, que a pessoa pode corrigir. "Ainda vou pagar" pergunta de novo 5 dias depois. Fixa pausada que volta a aparecer pergunta "[Reativar] [Foi só este mês]"; "Foi só este mês" conta o pagamento como gasto daquele mês e a conta continua pausada.
 - **Por quê:** academia que a pessoa trancou não pode continuar comendo a sobra dos próximos meses. E guardar a data de cada mudança mantém o histórico certo.
 - **Exemplo:** academia de R$ 90 no dia 8. Dia 13, sem pagamento: a revisão pergunta, a pessoa toca "Pausei" → os R$ 90 saem deste mês e dos seguintes.
-- **Casos difíceis:** a pessoa pausa em março e o banco traz em abril um pagamento atrasado de março. Como está fora da janela da RN23, a revisão pergunta "É o pagamento de março?"; com o "sim", dá baixa em março e a conta continua pausada.
+- **Casos difíceis:** a pessoa pausa em março e o banco traz em abril um pagamento atrasado de março. Como está fora da janela da RN23, a revisão pergunta "É o pagamento de março?"; com o "sim", dá baixa em março e a conta continua pausada. Antes da pergunta da revisão, a tela do mês já mostra a fixa ativa que passou do vencimento sem pagamento como "Já venceu, ainda não paga", com o selo âmbar "venceu", e ela continua contando (14/12/2026).
 
 ### RN25 · Conta fixa nova (aprovada em 12/12/2026)
 - **Regra:** quando o mesmo pagamento aparece 2 meses seguidos perto do mesmo dia, a revisão pergunta uma vez se é conta fixa (RF67). "Mesmo pagamento" = mesmo documento ou nome, valor até 10% diferente e dia até 3 dias de diferença. Um "não" fica guardado e a pergunta não volta.
@@ -194,7 +194,7 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 ## Grupo 8 · Desfazer e segurança dos comandos
 
 ### RN28 · Desfazer e comando repetido (aprovada em 12/12/2026)
-- **Regra:** tudo o que a pessoa ou a IA lança, muda ou exclui mostra "Desfazer" (RNF05). Desfazer aplica o inverso só se nada mudou depois naquele registro; se mudou, avisa que não dá. Um comando que muda várias coisas (juntar repetidos) é desfeito inteiro. Cada comando leva uma chave única: o mesmo comando enviado duas vezes vale uma. Apagar pelo chat pede confirmação antes.
+- **Regra:** tudo o que a pessoa ou a IA lança, muda ou exclui mostra "Desfazer" (RNF05). Desfazer aplica o inverso só se nada mudou depois naquele registro; se mudou, avisa que não dá. Um comando que muda várias coisas (juntar repetidos) é desfeito inteiro. Cada comando leva uma chave única: o mesmo comando enviado duas vezes vale uma. A mesma chave num pedido diferente (outro comando, outro item ou outro corpo) é recusada, nunca respondida com o resultado do primeiro (14/12/2026). Apagar pelo chat pede confirmação antes.
 - **Por quê:** a IA vai errar às vezes; o Desfazer é o que deixa a pessoa confiar nela. E dois toques ou internet ruim não podem lançar o gasto em dobro.
 - **Exemplo:** a IA lança "lanche R$ 40"; a pessoa toca Desfazer e o gasto some, com o livre voltando a ser o de antes. O celular manda "gastei 40" duas vezes por causa da rede: um gasto só.
 - **Casos difíceis:** a IA lançou R$ 40, a pessoa mudou para R$ 45, e depois tocou Desfazer no lançamento original da IA. Como o registro mudou depois, o app avisa que não dá e oferece desfazer a mudança mais recente primeiro.

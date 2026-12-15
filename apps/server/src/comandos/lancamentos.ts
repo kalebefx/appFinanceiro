@@ -1,11 +1,11 @@
 // Lançamento à mão (RF10, RF11; docs/api.md, bloco 4). Feito na tela: `origem = tela`, já conferido,
 // e o mês de caixa sai da data (RN01). O cartão (forma de pagamento e `cartao_id`) entra na S02.
-import { formatarReais, mesDe } from '@appfinanceiro/core';
+import { type Data, formatarReais, mesDe } from '@appfinanceiro/core';
 import { z } from 'zod';
 import type { Banco } from '../db/abrir';
 import { FORMAS_PAGAMENTO, SENTIDOS } from '../db/schema';
 import { ErroApi, erroDeValidacao } from '../erros';
-import { centavos, data, texto, umDe, type Edicao } from './cadastro';
+import { centavos, conferirAlcance, data, texto, umDe, type Edicao } from './cadastro';
 import type { Comando, Linha } from './executar';
 
 const CARTAO_DEPOIS = 'Cartão entra na próxima versão.';
@@ -52,6 +52,22 @@ const edicao = campos.pick({
 
 export type EdicaoLancamento = Edicao<z.infer<typeof edicao>>;
 
+// O sentido não muda numa correção: um gasto que vira entrada é outro lançamento. Sem esta trava,
+// o campo era ignorado calado e a resposta dizia "Nada para mudar".
+const esquemaEdicao = edicao
+  .partial()
+  .extend({ sentido: z.unknown().optional() })
+  .superRefine((e, ctx) => {
+    if (e.sentido !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['sentido'],
+        message: 'o sentido não muda: exclua e anote de novo',
+      });
+    }
+  })
+  .transform(({ sentido: _sentido, ...resto }): EdicaoLancamento => resto);
+
 /** O lançamento como a API devolve, ou `NAO_ENCONTRADO`. */
 export function lerLancamento(tx: Banco, id: number): Linha {
   const linha = tx.$client.prepare('SELECT * FROM lancamento WHERE id = ?').get(id) as Linha | undefined;
@@ -82,39 +98,47 @@ function resumo(linha: Linha): string {
   return `${String(linha['descricao'])} (${formatarReais(linha['valor_centavos'] as number)})`;
 }
 
-export const comandoCriarLancamento: Comando<NovoLancamento, Linha> = {
-  nome: 'criar_lancamento',
-  esquema: lancamentoInteiro,
-  executar(reg, l, tx) {
-    conferirCategoria(tx, l.categoria_id, l.sentido);
-    const categoria = l.categoria_id ?? null;
-    const id = reg.inserir('lancamento', {
-      origem: 'tela',
-      sentido: l.sentido,
-      valor_centavos: l.valor_centavos,
-      data: l.data,
-      mes_caixa: mesDe(l.data),
-      descricao: l.descricao,
-      categoria_id: categoria,
-      categoria_definida_por: categoria === null ? null : 'pessoa',
-      forma_pagamento: l.forma_pagamento ?? null,
-      conferido: 1,
-      estado: 'interpretado',
-    });
-    const item = lerLancamento(tx, id);
-    return { descricao: `Lançou ${resumo(item)}`, resultado: item };
-  },
-};
+/**
+ * Lançar à mão. A data pode ser futura (o gasto conta no mês dele, decisão de 14/12/2026), mas não a
+ * mais de 10 anos de hoje.
+ */
+export function comandoCriarLancamento(hoje: Data): Comando<NovoLancamento, Linha> {
+  return {
+    nome: 'criar_lancamento',
+    esquema: lancamentoInteiro,
+    executar(reg, l, tx) {
+      conferirAlcance('data', l.data, hoje);
+      conferirCategoria(tx, l.categoria_id, l.sentido);
+      const categoria = l.categoria_id ?? null;
+      const id = reg.inserir('lancamento', {
+        origem: 'tela',
+        sentido: l.sentido,
+        valor_centavos: l.valor_centavos,
+        data: l.data,
+        mes_caixa: mesDe(l.data),
+        descricao: l.descricao,
+        categoria_id: categoria,
+        categoria_definida_por: categoria === null ? null : 'pessoa',
+        forma_pagamento: l.forma_pagamento ?? null,
+        conferido: 1,
+        estado: 'interpretado',
+      });
+      const item = lerLancamento(tx, id);
+      return { descricao: `Lançou ${resumo(item)}`, resultado: item };
+    },
+  };
+}
 
 /**
  * Corrigir (docs/api.md, bloco 4): só os campos que vieram, e o lançamento inteiro, como vai ficar,
  * passa pelas mesmas travas. Valor e data de lançamento do banco não mudam. Mudar a data muda o mês
  * de caixa, menos no lançamento ligado a uma previsão, que fica no mês dela (RN06).
  */
-export function comandoEditarLancamento(id: number): Comando<EdicaoLancamento, Linha> {
+export function comandoEditarLancamento(id: number, hoje: Data): Comando<EdicaoLancamento, Linha> {
   return {
     nome: 'editar_lancamento',
-    esquema: edicao.partial(),
+    alvo: id,
+    esquema: esquemaEdicao,
     executar(reg, campos, tx) {
       const mudancas: Linha = Object.fromEntries(Object.entries(campos).filter(([, v]) => v !== undefined));
       if (Object.keys(mudancas).length === 0) {
@@ -131,6 +155,7 @@ export function comandoEditarLancamento(id: number): Comando<EdicaoLancamento, L
       }
       const inteiro = lancamentoInteiro.safeParse({ ...atual, ...mudancas });
       if (!inteiro.success) throw erroDeValidacao(inteiro.error);
+      conferirAlcance('data', campos.data, hoje);
 
       if ('categoria_id' in mudancas) {
         conferirCategoria(tx, mudancas['categoria_id'] as number | null, String(atual['sentido']));
@@ -153,6 +178,7 @@ export function comandoEditarLancamento(id: number): Comando<EdicaoLancamento, L
 export function comandoExcluirLancamento(id: number): Comando<Record<string, never>, Linha | null> {
   return {
     nome: 'excluir_lancamento',
+    alvo: id,
     esquema: z.object({}),
     executar(reg, _entrada, tx) {
       const atual = lerLancamento(tx, id);

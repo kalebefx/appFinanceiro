@@ -1,0 +1,1446 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "69c5d0aa-cbd3-4705-a48d-68b41a4629e7",
+  "prevId": "21e33ffc-5e0e-4e37-8096-2af61fb7f386",
+  "tables": {
+    "ajuste_sobra": {
+      "name": "ajuste_sobra",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "desde_mes": {
+          "name": "desde_mes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dia_a_dia_centavos": {
+          "name": "dia_a_dia_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "folga_pct_centesimos": {
+          "name": "folga_pct_centesimos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 500
+        },
+        "folga_minima_centavos": {
+          "name": "folga_minima_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 5000
+        }
+      },
+      "indexes": {
+        "ajuste_sobra_desde_mes_unique": {
+          "name": "ajuste_sobra_desde_mes_unique",
+          "columns": [
+            "desde_mes"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ajuste_sobra_desde_mes": {
+          "name": "ajuste_sobra_desde_mes",
+          "value": "\"ajuste_sobra\".\"desde_mes\" GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]'"
+        },
+        "ajuste_sobra_dia_a_dia": {
+          "name": "ajuste_sobra_dia_a_dia",
+          "value": "\"ajuste_sobra\".\"dia_a_dia_centavos\" >= 0"
+        },
+        "ajuste_sobra_folga_pct": {
+          "name": "ajuste_sobra_folga_pct",
+          "value": "\"ajuste_sobra\".\"folga_pct_centesimos\" >= 0"
+        },
+        "ajuste_sobra_folga_minima": {
+          "name": "ajuste_sobra_folga_minima",
+          "value": "\"ajuste_sobra\".\"folga_minima_centavos\" >= 0"
+        }
+      }
+    },
+    "aparelho_conhecido": {
+      "name": "aparelho_conhecido",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tentativas_erradas": {
+          "name": "tentativas_erradas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "bloqueado_ate": {
+          "name": "bloqueado_ate",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ultimo_uso_em": {
+          "name": "ultimo_uso_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "aparelho_conhecido_token_hash_unique": {
+          "name": "aparelho_conhecido_token_hash_unique",
+          "columns": [
+            "token_hash"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "aparelho_conhecido_tentativas": {
+          "name": "aparelho_conhecido_tentativas",
+          "value": "\"aparelho_conhecido\".\"tentativas_erradas\" >= 0"
+        }
+      }
+    },
+    "categoria": {
+      "name": "categoria",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "codigo": {
+          "name": "codigo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ordem": {
+          "name": "ordem",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "excluido_em": {
+          "name": "excluido_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "categoria_codigo_unique": {
+          "name": "categoria_codigo_unique",
+          "columns": [
+            "codigo"
+          ],
+          "isUnique": true
+        },
+        "categoria_nome_ativa": {
+          "name": "categoria_nome_ativa",
+          "columns": [
+            "nome"
+          ],
+          "isUnique": true,
+          "where": "excluido_em IS NULL"
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "categoria_tipo": {
+          "name": "categoria_tipo",
+          "value": "\"categoria\".\"tipo\" IN ('gasto', 'entrada')"
+        },
+        "categoria_ordem": {
+          "name": "categoria_ordem",
+          "value": "\"categoria\".\"ordem\" >= 0"
+        }
+      }
+    },
+    "configuracao": {
+      "name": "configuracao",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "senha_hash": {
+          "name": "senha_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tentativas_erradas": {
+          "name": "tentativas_erradas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "bloqueado_ate": {
+          "name": "bloqueado_ate",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "horario_notificacao": {
+          "name": "horario_notificacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'08:00'"
+        },
+        "tema": {
+          "name": "tema",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'sistema'"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "configuracao_uma_linha": {
+          "name": "configuracao_uma_linha",
+          "value": "\"configuracao\".\"id\" = 1"
+        },
+        "configuracao_tentativas": {
+          "name": "configuracao_tentativas",
+          "value": "\"configuracao\".\"tentativas_erradas\" >= 0"
+        },
+        "configuracao_horario": {
+          "name": "configuracao_horario",
+          "value": "\"configuracao\".\"horario_notificacao\" GLOB '[0-2][0-9]:[0-5][0-9]'"
+        },
+        "configuracao_tema": {
+          "name": "configuracao_tema",
+          "value": "\"configuracao\".\"tema\" IN ('claro', 'escuro', 'sistema')"
+        }
+      }
+    },
+    "conta_fixa": {
+      "name": "conta_fixa",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "valor_centavos": {
+          "name": "valor_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "valor_varia": {
+          "name": "valor_varia",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dia_vencimento": {
+          "name": "dia_vencimento",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "documento": {
+          "name": "documento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nome_extrato": {
+          "name": "nome_extrato",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "excluido_em": {
+          "name": "excluido_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "conta_fixa_tipo": {
+          "name": "conta_fixa_tipo",
+          "value": "\"conta_fixa\".\"tipo\" IN ('moradia', 'internet_telefone', 'assinaturas', 'educacao', 'transporte', 'saude', 'outro')"
+        },
+        "conta_fixa_valor": {
+          "name": "conta_fixa_valor",
+          "value": "\"conta_fixa\".\"valor_centavos\" > 0"
+        },
+        "conta_fixa_valor_varia": {
+          "name": "conta_fixa_valor_varia",
+          "value": "\"conta_fixa\".\"valor_varia\" IN (0, 1)"
+        },
+        "conta_fixa_dia_vencimento": {
+          "name": "conta_fixa_dia_vencimento",
+          "value": "\"conta_fixa\".\"dia_vencimento\" BETWEEN 1 AND 31"
+        },
+        "conta_fixa_documento": {
+          "name": "conta_fixa_documento",
+          "value": "\"conta_fixa\".\"documento\" NOT GLOB '*[^0-9]*'"
+        }
+      }
+    },
+    "conta_fixa_status": {
+      "name": "conta_fixa_status",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "conta_fixa_id": {
+          "name": "conta_fixa_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "desde_mes": {
+          "name": "desde_mes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "conta_fixa_status_conta_mes": {
+          "name": "conta_fixa_status_conta_mes",
+          "columns": [
+            "conta_fixa_id",
+            "desde_mes"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "conta_fixa_status_conta_fixa_id_conta_fixa_id_fk": {
+          "name": "conta_fixa_status_conta_fixa_id_conta_fixa_id_fk",
+          "tableFrom": "conta_fixa_status",
+          "tableTo": "conta_fixa",
+          "columnsFrom": [
+            "conta_fixa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "conta_fixa_status_status": {
+          "name": "conta_fixa_status_status",
+          "value": "\"conta_fixa_status\".\"status\" IN ('ativa', 'pausada')"
+        },
+        "conta_fixa_status_desde_mes": {
+          "name": "conta_fixa_status_desde_mes",
+          "value": "\"conta_fixa_status\".\"desde_mes\" GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]'"
+        }
+      }
+    },
+    "entrada": {
+      "name": "entrada",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "valor_centavos": {
+          "name": "valor_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "certeza": {
+          "name": "certeza",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "recorrente": {
+          "name": "recorrente",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dia_inicio": {
+          "name": "dia_inicio",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "dia_fim": {
+          "name": "dia_fim",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "mes": {
+          "name": "mes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "documento": {
+          "name": "documento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nome_extrato": {
+          "name": "nome_extrato",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "excluido_em": {
+          "name": "excluido_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "entrada_tipo": {
+          "name": "entrada_tipo",
+          "value": "\"entrada\".\"tipo\" IN ('salario', 'freela', 'extra', 'outro')"
+        },
+        "entrada_valor": {
+          "name": "entrada_valor",
+          "value": "\"entrada\".\"valor_centavos\" > 0"
+        },
+        "entrada_certeza": {
+          "name": "entrada_certeza",
+          "value": "\"entrada\".\"certeza\" IN ('certa', 'incerta')"
+        },
+        "entrada_recorrente": {
+          "name": "entrada_recorrente",
+          "value": "\"entrada\".\"recorrente\" IN (0, 1)"
+        },
+        "entrada_dia_inicio": {
+          "name": "entrada_dia_inicio",
+          "value": "\"entrada\".\"dia_inicio\" BETWEEN 1 AND 31"
+        },
+        "entrada_dia_fim": {
+          "name": "entrada_dia_fim",
+          "value": "\"entrada\".\"dia_fim\" BETWEEN 1 AND 31"
+        },
+        "entrada_mes": {
+          "name": "entrada_mes",
+          "value": "\"entrada\".\"mes\" GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]'"
+        },
+        "entrada_documento": {
+          "name": "entrada_documento",
+          "value": "\"entrada\".\"documento\" NOT GLOB '*[^0-9]*'"
+        },
+        "entrada_janela_ou_mes": {
+          "name": "entrada_janela_ou_mes",
+          "value": "(\"entrada\".\"recorrente\" = 1 AND \"entrada\".\"mes\" IS NULL AND \"entrada\".\"dia_inicio\" IS NOT NULL AND \"entrada\".\"dia_fim\" IS NOT NULL)\n        OR (\"entrada\".\"recorrente\" = 0 AND \"entrada\".\"mes\" IS NOT NULL)"
+        },
+        "entrada_janela_inteira": {
+          "name": "entrada_janela_inteira",
+          "value": "(\"entrada\".\"dia_inicio\" IS NULL) = (\"entrada\".\"dia_fim\" IS NULL)"
+        }
+      }
+    },
+    "excecao_mes": {
+      "name": "excecao_mes",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "entrada_id": {
+          "name": "entrada_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "mes": {
+          "name": "mes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "data_nova": {
+          "name": "data_nova",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "excecao_mes_entrada_mes": {
+          "name": "excecao_mes_entrada_mes",
+          "columns": [
+            "entrada_id",
+            "mes"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "excecao_mes_entrada_id_entrada_id_fk": {
+          "name": "excecao_mes_entrada_id_entrada_id_fk",
+          "tableFrom": "excecao_mes",
+          "tableTo": "entrada",
+          "columnsFrom": [
+            "entrada_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "excecao_mes_mes": {
+          "name": "excecao_mes_mes",
+          "value": "\"excecao_mes\".\"mes\" GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]'"
+        },
+        "excecao_mes_tipo": {
+          "name": "excecao_mes_tipo",
+          "value": "\"excecao_mes\".\"tipo\" IN ('nao_vai_vir', 'data_nova')"
+        },
+        "excecao_mes_data_nova": {
+          "name": "excecao_mes_data_nova",
+          "value": "\"excecao_mes\".\"data_nova\" GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'"
+        },
+        "excecao_mes_data_nova_so_no_tipo": {
+          "name": "excecao_mes_data_nova_so_no_tipo",
+          "value": "(\"excecao_mes\".\"tipo\" = 'data_nova') = (\"excecao_mes\".\"data_nova\" IS NOT NULL)"
+        }
+      }
+    },
+    "execucao": {
+      "name": "execucao",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "rotina": {
+          "name": "rotina",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gatilho": {
+          "name": "gatilho",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "inicio_em": {
+          "name": "inicio_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "fim_em": {
+          "name": "fim_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "resultado": {
+          "name": "resultado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "erro": {
+          "name": "erro",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "novos": {
+          "name": "novos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "execucao_uma_rodando": {
+          "name": "execucao_uma_rodando",
+          "columns": [
+            "rotina"
+          ],
+          "isUnique": true,
+          "where": "resultado = 'rodando'"
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "execucao_rotina": {
+          "name": "execucao_rotina",
+          "value": "\"execucao\".\"rotina\" IN ('busca', 'revisao', 'notificacao', 'backup')"
+        },
+        "execucao_gatilho": {
+          "name": "execucao_gatilho",
+          "value": "\"execucao\".\"gatilho\" IN ('agenda', 'pessoa')"
+        },
+        "execucao_resultado": {
+          "name": "execucao_resultado",
+          "value": "\"execucao\".\"resultado\" IN ('rodando', 'ok', 'sem_novidade', 'falhou')"
+        },
+        "execucao_rodando_sem_fim": {
+          "name": "execucao_rodando_sem_fim",
+          "value": "(\"execucao\".\"resultado\" = 'rodando') = (\"execucao\".\"fim_em\" IS NULL)"
+        },
+        "execucao_falha_tem_erro": {
+          "name": "execucao_falha_tem_erro",
+          "value": "\"execucao\".\"resultado\" <> 'falhou' OR \"execucao\".\"erro\" IS NOT NULL"
+        },
+        "execucao_novos": {
+          "name": "execucao_novos",
+          "value": "\"execucao\".\"novos\" >= 0"
+        }
+      }
+    },
+    "lancamento": {
+      "name": "lancamento",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "origem": {
+          "name": "origem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sentido": {
+          "name": "sentido",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "valor_centavos": {
+          "name": "valor_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "data": {
+          "name": "data",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "mes_caixa": {
+          "name": "mes_caixa",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "descricao": {
+          "name": "descricao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "categoria_id": {
+          "name": "categoria_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "forma_pagamento": {
+          "name": "forma_pagamento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cartao_id": {
+          "name": "cartao_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "conferido": {
+          "name": "conferido",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'interpretado'"
+        },
+        "motivo_fora": {
+          "name": "motivo_fora",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "juntado_com_id": {
+          "name": "juntado_com_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "entrada_id": {
+          "name": "entrada_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "conta_fixa_id": {
+          "name": "conta_fixa_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "categoria_definida_por": {
+          "name": "categoria_definida_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ligacao_definida_por": {
+          "name": "ligacao_definida_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "estado_definido_por": {
+          "name": "estado_definido_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "lancamento_mes_estado": {
+          "name": "lancamento_mes_estado",
+          "columns": [
+            "mes_caixa",
+            "estado"
+          ],
+          "isUnique": false
+        },
+        "lancamento_cartao_mes": {
+          "name": "lancamento_cartao_mes",
+          "columns": [
+            "cartao_id",
+            "mes_caixa"
+          ],
+          "isUnique": false
+        },
+        "lancamento_conferido": {
+          "name": "lancamento_conferido",
+          "columns": [
+            "conferido"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "lancamento_categoria_id_categoria_id_fk": {
+          "name": "lancamento_categoria_id_categoria_id_fk",
+          "tableFrom": "lancamento",
+          "tableTo": "categoria",
+          "columnsFrom": [
+            "categoria_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "lancamento_juntado_com_id_lancamento_id_fk": {
+          "name": "lancamento_juntado_com_id_lancamento_id_fk",
+          "tableFrom": "lancamento",
+          "tableTo": "lancamento",
+          "columnsFrom": [
+            "juntado_com_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "lancamento_entrada_id_entrada_id_fk": {
+          "name": "lancamento_entrada_id_entrada_id_fk",
+          "tableFrom": "lancamento",
+          "tableTo": "entrada",
+          "columnsFrom": [
+            "entrada_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "lancamento_conta_fixa_id_conta_fixa_id_fk": {
+          "name": "lancamento_conta_fixa_id_conta_fixa_id_fk",
+          "tableFrom": "lancamento",
+          "tableTo": "conta_fixa",
+          "columnsFrom": [
+            "conta_fixa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "lancamento_origem": {
+          "name": "lancamento_origem",
+          "value": "\"lancamento\".\"origem\" IN ('banco', 'chat', 'tela')"
+        },
+        "lancamento_sentido": {
+          "name": "lancamento_sentido",
+          "value": "\"lancamento\".\"sentido\" IN ('entra', 'sai')"
+        },
+        "lancamento_valor": {
+          "name": "lancamento_valor",
+          "value": "\"lancamento\".\"valor_centavos\" > 0"
+        },
+        "lancamento_data": {
+          "name": "lancamento_data",
+          "value": "\"lancamento\".\"data\" GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'"
+        },
+        "lancamento_mes_caixa": {
+          "name": "lancamento_mes_caixa",
+          "value": "\"lancamento\".\"mes_caixa\" GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]'"
+        },
+        "lancamento_conferido": {
+          "name": "lancamento_conferido",
+          "value": "\"lancamento\".\"conferido\" IN (0, 1)"
+        },
+        "lancamento_estado": {
+          "name": "lancamento_estado",
+          "value": "\"lancamento\".\"estado\" IN ('interpretado', 'fora_da_conta', 'juntado', 'sumiu')"
+        },
+        "lancamento_motivo_fora": {
+          "name": "lancamento_motivo_fora",
+          "value": "\"lancamento\".\"motivo_fora\" IN ('transferencia', 'fatura', 'pessoa')"
+        },
+        "lancamento_forma_pagamento": {
+          "name": "lancamento_forma_pagamento",
+          "value": "\"lancamento\".\"forma_pagamento\" IN ('pix', 'debito', 'dinheiro', 'cartao', 'outro')"
+        },
+        "lancamento_categoria_definida_por": {
+          "name": "lancamento_categoria_definida_por",
+          "value": "\"lancamento\".\"categoria_definida_por\" IN ('pessoa', 'regra', 'pluggy', 'ia')"
+        },
+        "lancamento_ligacao_definida_por": {
+          "name": "lancamento_ligacao_definida_por",
+          "value": "\"lancamento\".\"ligacao_definida_por\" IN ('pessoa', 'regra', 'pluggy', 'ia')"
+        },
+        "lancamento_estado_definido_por": {
+          "name": "lancamento_estado_definido_por",
+          "value": "\"lancamento\".\"estado_definido_por\" IN ('pessoa', 'regra', 'pluggy', 'ia')"
+        },
+        "lancamento_uma_ligacao": {
+          "name": "lancamento_uma_ligacao",
+          "value": "(\"lancamento\".\"entrada_id\" IS NOT NULL) + (\"lancamento\".\"conta_fixa_id\" IS NOT NULL) <= 1"
+        },
+        "lancamento_entrada_entra": {
+          "name": "lancamento_entrada_entra",
+          "value": "\"lancamento\".\"entrada_id\" IS NULL OR \"lancamento\".\"sentido\" = 'entra'"
+        },
+        "lancamento_conta_fixa_sai": {
+          "name": "lancamento_conta_fixa_sai",
+          "value": "\"lancamento\".\"conta_fixa_id\" IS NULL OR \"lancamento\".\"sentido\" = 'sai'"
+        },
+        "lancamento_ligacao_definida": {
+          "name": "lancamento_ligacao_definida",
+          "value": "(\"lancamento\".\"ligacao_definida_por\" IS NOT NULL) = (\"lancamento\".\"entrada_id\" IS NOT NULL OR \"lancamento\".\"conta_fixa_id\" IS NOT NULL)"
+        },
+        "lancamento_categoria_definida": {
+          "name": "lancamento_categoria_definida",
+          "value": "(\"lancamento\".\"categoria_definida_por\" IS NOT NULL) = (\"lancamento\".\"categoria_id\" IS NOT NULL)"
+        },
+        "lancamento_fora_tem_motivo": {
+          "name": "lancamento_fora_tem_motivo",
+          "value": "(\"lancamento\".\"estado\" = 'fora_da_conta') = (\"lancamento\".\"motivo_fora\" IS NOT NULL)"
+        },
+        "lancamento_juntado_tem_par": {
+          "name": "lancamento_juntado_tem_par",
+          "value": "(\"lancamento\".\"estado\" = 'juntado') = (\"lancamento\".\"juntado_com_id\" IS NOT NULL)"
+        },
+        "lancamento_juntado_outro": {
+          "name": "lancamento_juntado_outro",
+          "value": "\"lancamento\".\"juntado_com_id\" <> \"lancamento\".\"id\""
+        },
+        "lancamento_sumiu_banco": {
+          "name": "lancamento_sumiu_banco",
+          "value": "\"lancamento\".\"estado\" <> 'sumiu' OR \"lancamento\".\"origem\" = 'banco'"
+        },
+        "lancamento_cartao": {
+          "name": "lancamento_cartao",
+          "value": "(\"lancamento\".\"forma_pagamento\" IS 'cartao') = (\"lancamento\".\"cartao_id\" IS NOT NULL)"
+        },
+        "lancamento_saida_tem_forma": {
+          "name": "lancamento_saida_tem_forma",
+          "value": "\"lancamento\".\"sentido\" <> 'sai' OR \"lancamento\".\"forma_pagamento\" IS NOT NULL"
+        }
+      }
+    },
+    "operacao": {
+      "name": "operacao",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "chave_comando": {
+          "name": "chave_comando",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "comando": {
+          "name": "comando",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "quem": {
+          "name": "quem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "descricao": {
+          "name": "descricao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "resposta_json": {
+          "name": "resposta_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "pedido_hash": {
+          "name": "pedido_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "mensagem_id": {
+          "name": "mensagem_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "desfaz_operacao_id": {
+          "name": "desfaz_operacao_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "operacao_chave_comando_unique": {
+          "name": "operacao_chave_comando_unique",
+          "columns": [
+            "chave_comando"
+          ],
+          "isUnique": true
+        },
+        "operacao_desfaz_operacao_id_unique": {
+          "name": "operacao_desfaz_operacao_id_unique",
+          "columns": [
+            "desfaz_operacao_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "operacao_desfaz_operacao_id_operacao_id_fk": {
+          "name": "operacao_desfaz_operacao_id_operacao_id_fk",
+          "tableFrom": "operacao",
+          "tableTo": "operacao",
+          "columnsFrom": [
+            "desfaz_operacao_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "operacao_quem": {
+          "name": "operacao_quem",
+          "value": "\"operacao\".\"quem\" IN ('pessoa', 'ia', 'busca')"
+        }
+      }
+    },
+    "operacao_item": {
+      "name": "operacao_item",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "operacao_id": {
+          "name": "operacao_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tabela": {
+          "name": "tabela",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "registro_id": {
+          "name": "registro_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "versao": {
+          "name": "versao",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "antes_json": {
+          "name": "antes_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "depois_json": {
+          "name": "depois_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "operacao_item_versao_unica": {
+          "name": "operacao_item_versao_unica",
+          "columns": [
+            "tabela",
+            "registro_id",
+            "versao"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "operacao_item_operacao_id_operacao_id_fk": {
+          "name": "operacao_item_operacao_id_operacao_id_fk",
+          "tableFrom": "operacao_item",
+          "tableTo": "operacao",
+          "columnsFrom": [
+            "operacao_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "operacao_item_versao": {
+          "name": "operacao_item_versao",
+          "value": "\"operacao_item\".\"versao\" >= 1"
+        },
+        "operacao_item_algum_lado": {
+          "name": "operacao_item_algum_lado",
+          "value": "\"operacao_item\".\"antes_json\" IS NOT NULL OR \"operacao_item\".\"depois_json\" IS NOT NULL"
+        }
+      }
+    },
+    "sessao": {
+      "name": "sessao",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "aparelho": {
+          "name": "aparelho",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ultimo_uso_em": {
+          "name": "ultimo_uso_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expira_em": {
+          "name": "expira_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "push_assinatura_json": {
+          "name": "push_assinatura_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "sessao_token_hash_unique": {
+          "name": "sessao_token_hash_unique",
+          "columns": [
+            "token_hash"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}
