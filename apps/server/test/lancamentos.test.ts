@@ -118,7 +118,7 @@ describe('lançamento à mão', () => {
     expect((await erroDe(tudo)).campos?.['mes']).toBe('escolha um mês: são mais de 500 lançamentos');
   });
 
-  test('cartão dá VALIDACAO: entra na próxima versão', async () => {
+  test('RF11 gasto no cartão sem o cartao_id dá VALIDACAO no cartao_id', async () => {
     const { mudar, ler } = await prepararComRelogio(AGORA);
     const resposta = await mudar('POST', '/api/v1/lancamentos', {
       ...gasto(await categoriaDeGasto(ler)),
@@ -127,7 +127,7 @@ describe('lançamento à mão', () => {
     expect(resposta.status).toBe(400);
     const erro = await erroDe(resposta);
     expect(erro.codigo).toBe('VALIDACAO');
-    expect(erro.campos?.['forma_pagamento']).toBe('Cartão entra na próxima versão.');
+    expect(erro.campos?.['cartao_id']).toBe('escolha o cartão');
   });
 
   test('valor zero, negativo ou com vírgula dá VALIDACAO com o campo', async () => {

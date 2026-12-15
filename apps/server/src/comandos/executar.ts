@@ -17,6 +17,8 @@ const TABELAS = {
   conta_fixa: schema.conta_fixa,
   conta_fixa_status: schema.conta_fixa_status,
   categoria: schema.categoria,
+  cartao: schema.cartao,
+  compra_parcelada: schema.compra_parcelada,
   ajuste_sobra: schema.ajuste_sobra,
   lancamento: schema.lancamento,
   // Filha da lancamento em cascata: entra aqui para o Desfazer devolver as perguntas de um lançamento apagado.

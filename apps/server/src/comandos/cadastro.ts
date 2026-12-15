@@ -84,15 +84,42 @@ export const soDigitos = z
   .string({ error: 'escreva só os números' })
   .regex(/^\d+$/, 'escreva só os números, sem ponto nem traço');
 
+/**
+ * O número do cartão (e de conta) nunca é aceito nem gravado (RF16; restrições da S02). Um campo com
+ * "numero" ou "number" no nome dá `VALIDACAO`, em vez de ser jogado fora calado; `permitidos` são os
+ * campos de verdade, como o `numero_parcelas`.
+ */
+export function semNumeroDeCartao<T>(
+  esquema: z.ZodType<T>,
+  permitidos: readonly string[] = [],
+): z.ZodType<T> {
+  return z
+    .unknown()
+    .superRefine((corpo, ctx) => {
+      if (corpo === null || typeof corpo !== 'object' || Array.isArray(corpo)) return;
+      for (const campo of Object.keys(corpo)) {
+        if (/numero|number/i.test(campo) && !permitidos.includes(campo)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [campo],
+            message: 'o número do cartão nunca é guardado: use só o apelido',
+          });
+        }
+      }
+    })
+    .pipe(esquema);
+}
+
 export function umDe<const T extends readonly [string, ...string[]]>(valores: T) {
   return z.enum(valores, { error: `escolha um de: ${valores.join(', ')}` });
 }
 
 // ---- A definição de um cadastro ----
 
-/** Contexto de cada pedido: o carimbo de agora e o mês de hoje em São Paulo. */
+/** Contexto de cada pedido: o carimbo de agora, o dia e o mês de hoje em São Paulo. */
 export interface Momento {
   agora: string;
+  hoje: Data;
   mes: string;
 }
 
@@ -110,13 +137,23 @@ export interface DefinicaoCadastro<T extends object> {
   /** Os campos que podem mudar, todos opcionais. */
   esquemaEditar: z.ZodType<Edicao<T>>;
   /** A coluna do lançamento que aponta para este cadastro: com lançamento ligado, excluir só marca `excluido_em`. */
-  colunaNoLancamento: 'entrada_id' | 'conta_fixa_id' | 'categoria_id';
-  /** Itens que nunca são apagados de vez, mesmo sem lançamento (ex.: as categorias de começo, com `codigo`). */
-  soMarcarExcluido?: (linha: Linha) => boolean;
+  colunaNoLancamento: 'entrada_id' | 'conta_fixa_id' | 'categoria_id' | 'cartao_id' | 'compra_parcelada_id';
+  /**
+   * Itens que nunca são apagados de vez, mesmo sem lançamento (ex.: as categorias de começo, com `codigo`,
+   * ou o cartão com compra parcelada ligada).
+   */
+  soMarcarExcluido?: (linha: Linha, tx: Banco) => boolean;
   /** A ordem da lista. */
   ordem: string;
   /** Completa a linha antes de gravar (valores padrão que dependem do banco). */
-  completar?: (linha: T, tx: Banco) => Linha;
+  completar?: (linha: T, tx: Banco, momento: Momento) => Linha;
+  /**
+   * Edição que não é só copiar os campos (ex.: a compra parcelada, que recalcula as parcelas): recebe o
+   * item gravado e os campos que vieram, e devolve as colunas a mudar. Sem ela, vale a edição padrão.
+   */
+  editar?: (atual: Linha, campos: Edicao<T>, tx: Banco, momento: Momento) => Linha;
+  /** O que mais muda junto, no mesmo comando, depois de editar (ex.: o mês dos gastos do cartão). */
+  depoisDeEditar?: (reg: Registro, antes: Linha, depois: Linha, tx: Banco) => void;
   /** Confere o que só o banco sabe (ex.: nome repetido); `id` é o do próprio item ao editar. */
   conferir?: (linha: Linha, tx: Banco, id: number | null) => void;
   /** O que mais nasce junto, no mesmo comando (ex.: o status da conta fixa). */
@@ -149,8 +186,10 @@ export function listar<T extends object>(def: DefinicaoCadastro<T>, tx: Banco): 
   return linhas.map((l) => itemParaApi(def, tx, l));
 }
 
+/** O nome do item no registro de operações: `nome`, o `apelido` do cartão ou a `descricao` da compra. */
 function nomeDe(linha: Linha): string {
-  return typeof linha['nome'] === 'string' ? linha['nome'] : '';
+  const nome = linha['nome'] ?? linha['apelido'] ?? linha['descricao'];
+  return typeof nome === 'string' ? nome : '';
 }
 
 // ---- Os três comandos ----
@@ -163,7 +202,7 @@ export function comandoCriar<T extends object>(
     nome: `criar_${def.tabela}`,
     esquema: def.esquemaCriar,
     executar(reg, entrada, tx) {
-      const linha = def.completar ? def.completar(entrada, tx) : (entrada as Linha);
+      const linha = def.completar ? def.completar(entrada, tx, momento) : (entrada as Linha);
       def.conferir?.(linha, tx, null);
       const id = reg.inserir(def.tabela, linha);
       def.aoCriar?.(reg, id, momento);
@@ -176,6 +215,7 @@ export function comandoCriar<T extends object>(
 export function comandoEditar<T extends object>(
   def: DefinicaoCadastro<T>,
   id: number,
+  momento: Momento,
 ): Comando<Edicao<T>, Linha> {
   return {
     nome: `editar_${def.tabela}`,
@@ -187,12 +227,18 @@ export function comandoEditar<T extends object>(
         throw new ErroApi('VALIDACAO', 'Nada para mudar. Mande ao menos um campo.');
       }
       const atual = itemAtivo(tx, def.tabela, id);
-      // O item inteiro, como vai ficar, passa pelas mesmas travas do cadastro (ex.: a janela).
-      const inteiro = def.esquemaCriar.safeParse({ ...atual, ...mudancas });
-      if (!inteiro.success) throw erroDeValidacao(inteiro.error);
-      def.conferir?.({ ...atual, ...mudancas }, tx, id);
+      let colunas: Linha = mudancas;
+      if (def.editar) {
+        colunas = def.editar(atual, campos, tx, momento);
+      } else {
+        // O item inteiro, como vai ficar, passa pelas mesmas travas do cadastro (ex.: a janela).
+        const inteiro = def.esquemaCriar.safeParse({ ...atual, ...mudancas });
+        if (!inteiro.success) throw erroDeValidacao(inteiro.error);
+      }
+      def.conferir?.({ ...atual, ...colunas }, tx, id);
 
-      reg.atualizar(def.tabela, id, mudancas);
+      reg.atualizar(def.tabela, id, colunas);
+      def.depoisDeEditar?.(reg, atual, itemAtivo(tx, def.tabela, id), tx);
       const item = itemParaApi(def, tx, itemAtivo(tx, def.tabela, id));
       return { descricao: `Editou ${def.oQue} ${nomeDe(item)}`, resultado: item };
     },
@@ -221,7 +267,7 @@ export function comandoExcluir<T extends object>(
         .prepare(`SELECT 1 FROM lancamento WHERE "${def.colunaNoLancamento}" = ? LIMIT 1`)
         .get(id);
       const descricao = `Excluiu ${def.oQue} ${nomeDe(atual)}`;
-      if (ligado || def.soMarcarExcluido?.(atual)) {
+      if (ligado || def.soMarcarExcluido?.(atual, tx)) {
         reg.atualizar(def.tabela, id, { excluido_em: momento.agora });
         return { descricao, resultado: itemParaApi(def, tx, lerItem(tx, def.tabela, id) ?? atual) };
       }

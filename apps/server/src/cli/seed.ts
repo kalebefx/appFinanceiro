@@ -32,7 +32,7 @@ export function semear(db: Banco, agora: Date): void {
 
   const hoje = hojeEmSaoPaulo(agora);
   const mes = mesDe(hoje);
-  const momento = { agora: agora.toISOString(), mes };
+  const momento = { agora: agora.toISOString(), hoje, mes };
   // Um dia do mês de hoje que já passou (ou hoje, se ainda é cedo no mês).
   const diaJaPassado = (dia: number) => {
     const data = diaNoMes(mes, dia);

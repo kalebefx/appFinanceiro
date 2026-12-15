@@ -1,14 +1,13 @@
 // Lançamento à mão (RF10, RF11; docs/api.md, bloco 4). Feito na tela: `origem = tela`, já conferido,
-// e o mês de caixa sai da data (RN01). O cartão (forma de pagamento e `cartao_id`) entra na S02.
-import { type Data, formatarReais, mesDe } from '@appfinanceiro/core';
+// e o mês de caixa sai da data (RN01); no cartão, é o mês da fatura da compra (RN08).
+import { type Data, formatarReais, mesDaFatura, mesDe } from '@appfinanceiro/core';
 import { z } from 'zod';
 import type { Banco } from '../db/abrir';
 import { FORMAS_PAGAMENTO, SENTIDOS } from '../db/schema';
 import { ErroApi, erroDeValidacao } from '../erros';
-import { centavos, conferirAlcance, data, texto, umDe, type Edicao } from './cadastro';
+import { centavos, conferirAlcance, data, semNumeroDeCartao, texto, umDe, type Edicao } from './cadastro';
+import { cartaoDe, temLigacao } from './cartoes';
 import type { Comando, Linha } from './executar';
-
-const CARTAO_DEPOIS = 'Cartão entra na próxima versão.';
 
 /** Um id que aponta para outra tabela: número inteiro positivo. */
 export const idDe = (oQue: string) =>
@@ -24,20 +23,40 @@ const campos = z.object({
   descricao: texto,
   categoria_id: idDe('a categoria').nullish(),
   forma_pagamento: umDe(FORMAS_PAGAMENTO).nullish(),
-  // Só para recusar com a mensagem certa enquanto o cartão não existe.
-  cartao_id: z.unknown().optional(),
+  cartao_id: z
+    .number({ error: 'escolha o cartão' })
+    .int('escolha o cartão')
+    .positive('escolha o cartão')
+    .nullish(),
 });
 
-/** As travas que envolvem mais de um campo, iguais às do banco: saída tem forma de pagamento; cartão só na S02. */
+/**
+ * As travas que envolvem mais de um campo, iguais às do banco: saída tem forma de pagamento; no cartão,
+ * o `cartao_id` vem junto (e só nele), e cartão é só para gasto.
+ */
+export function travasDoCartao(
+  l: {
+    sentido?: string | undefined;
+    forma_pagamento?: string | null | undefined;
+    cartao_id?: number | null | undefined;
+  },
+  ctx: z.RefinementCtx,
+): void {
+  const temCartao = l.cartao_id !== undefined && l.cartao_id !== null;
+  if (l.forma_pagamento === 'cartao' && l.sentido === 'entra') {
+    ctx.addIssue({ code: 'custom', path: ['forma_pagamento'], message: 'cartão só vale para gasto' });
+  } else if (l.forma_pagamento === 'cartao' && !temCartao) {
+    ctx.addIssue({ code: 'custom', path: ['cartao_id'], message: 'escolha o cartão' });
+  } else if (l.forma_pagamento !== 'cartao' && temCartao) {
+    ctx.addIssue({ code: 'custom', path: ['cartao_id'], message: 'cartão só com forma_pagamento = cartao' });
+  }
+}
+
 const lancamentoInteiro = campos.superRefine((l, ctx) => {
-  if (l.forma_pagamento === 'cartao') {
-    ctx.addIssue({ code: 'custom', path: ['forma_pagamento'], message: CARTAO_DEPOIS });
-  } else if (l.sentido === 'sai' && !l.forma_pagamento) {
+  if (l.sentido === 'sai' && !l.forma_pagamento) {
     ctx.addIssue({ code: 'custom', path: ['forma_pagamento'], message: 'informe como foi pago' });
   }
-  if (l.cartao_id !== undefined && l.cartao_id !== null) {
-    ctx.addIssue({ code: 'custom', path: ['cartao_id'], message: CARTAO_DEPOIS });
-  }
+  travasDoCartao(l, ctx);
 });
 
 export type NovoLancamento = z.infer<typeof campos>;
@@ -48,6 +67,7 @@ const edicao = campos.pick({
   descricao: true,
   categoria_id: true,
   forma_pagamento: true,
+  cartao_id: true,
 });
 
 export type EdicaoLancamento = Edicao<z.infer<typeof edicao>>;
@@ -76,7 +96,7 @@ export function lerLancamento(tx: Banco, id: number): Linha {
 }
 
 /** A categoria tem de existir, não estar excluída e ser do tipo do lançamento (gasto para saída). */
-function conferirCategoria(tx: Banco, categoriaId: number | null | undefined, sentido: string): void {
+export function conferirCategoria(tx: Banco, categoriaId: number | null | undefined, sentido: string): void {
   if (categoriaId === null || categoriaId === undefined) return;
   const categoria = tx.$client
     .prepare('SELECT tipo FROM categoria WHERE id = ? AND excluido_em IS NULL')
@@ -100,26 +120,28 @@ function resumo(linha: Linha): string {
 
 /**
  * Lançar à mão. A data pode ser futura (o gasto conta no mês dele, decisão de 14/12/2026), mas não a
- * mais de 10 anos de hoje.
+ * mais de 10 anos de hoje. No cartão, o mês de caixa é o da fatura (RN08).
  */
 export function comandoCriarLancamento(hoje: Data): Comando<NovoLancamento, Linha> {
   return {
     nome: 'criar_lancamento',
-    esquema: lancamentoInteiro,
+    esquema: semNumeroDeCartao(lancamentoInteiro),
     executar(reg, l, tx) {
       conferirAlcance('data', l.data, hoje);
       conferirCategoria(tx, l.categoria_id, l.sentido);
       const categoria = l.categoria_id ?? null;
+      const cartao = l.cartao_id ?? null;
       const id = reg.inserir('lancamento', {
         origem: 'tela',
         sentido: l.sentido,
         valor_centavos: l.valor_centavos,
         data: l.data,
-        mes_caixa: mesDe(l.data),
+        mes_caixa: cartao === null ? mesDe(l.data) : mesDaFatura(l.data, cartaoDe(tx, cartao)),
         descricao: l.descricao,
         categoria_id: categoria,
         categoria_definida_por: categoria === null ? null : 'pessoa',
         forma_pagamento: l.forma_pagamento ?? null,
+        cartao_id: cartao,
         conferido: 1,
         estado: 'interpretado',
       });
@@ -131,20 +153,29 @@ export function comandoCriarLancamento(hoje: Data): Comando<NovoLancamento, Linh
 
 /**
  * Corrigir (docs/api.md, bloco 4): só os campos que vieram, e o lançamento inteiro, como vai ficar,
- * passa pelas mesmas travas. Valor e data de lançamento do banco não mudam. Mudar a data muda o mês
- * de caixa, menos no lançamento ligado a uma previsão, que fica no mês dela (RN06).
+ * passa pelas mesmas travas. Valor e data de lançamento do banco não mudam. Mudar a data, o cartão ou a
+ * forma de pagamento recalcula o mês de caixa (o da data, ou o da fatura no cartão, RN08), menos no
+ * lançamento ligado a uma previsão, que fica no mês dela (RN06).
  */
 export function comandoEditarLancamento(id: number, hoje: Data): Comando<EdicaoLancamento, Linha> {
   return {
     nome: 'editar_lancamento',
     alvo: id,
-    esquema: esquemaEdicao,
+    esquema: semNumeroDeCartao(esquemaEdicao),
     executar(reg, campos, tx) {
       const mudancas: Linha = Object.fromEntries(Object.entries(campos).filter(([, v]) => v !== undefined));
       if (Object.keys(mudancas).length === 0) {
         throw new ErroApi('VALIDACAO', 'Nada para mudar. Mande ao menos um campo.');
       }
       const atual = lerLancamento(tx, id);
+      // Saiu do cartão: o cartão sai junto, sem a pessoa precisar mandar `cartao_id: null`.
+      if (
+        typeof mudancas['forma_pagamento'] === 'string' &&
+        mudancas['forma_pagamento'] !== 'cartao' &&
+        !('cartao_id' in mudancas)
+      ) {
+        mudancas['cartao_id'] = null;
+      }
       if (atual['origem'] === 'banco') {
         const travado: Record<string, string> = {};
         if ('valor_centavos' in mudancas) travado['valor_centavos'] = 'o valor do banco não muda';
@@ -161,8 +192,18 @@ export function comandoEditarLancamento(id: number, hoje: Data): Comando<EdicaoL
         conferirCategoria(tx, mudancas['categoria_id'] as number | null, String(atual['sentido']));
         mudancas['categoria_definida_por'] = mudancas['categoria_id'] === null ? null : 'pessoa';
       }
-      const ligado = atual['entrada_id'] !== null || atual['conta_fixa_id'] !== null;
-      if (typeof mudancas['data'] === 'string' && !ligado) mudancas['mes_caixa'] = mesDe(mudancas['data']);
+      const mudouOMes = 'data' in mudancas || 'cartao_id' in mudancas;
+      if (mudouOMes && !temLigacao(atual)) {
+        const dataFinal = String(mudancas['data'] ?? atual['data']);
+        const cartao = (('cartao_id' in mudancas ? mudancas['cartao_id'] : atual['cartao_id']) ?? null) as
+          number | null;
+        mudancas['mes_caixa'] =
+          cartao === null
+            ? mesDe(dataFinal)
+            : mesDaFatura(dataFinal, cartaoDe(tx, cartao, cartao === atual['cartao_id']));
+      } else if ('cartao_id' in mudancas && mudancas['cartao_id'] !== null) {
+        cartaoDe(tx, mudancas['cartao_id'] as number, mudancas['cartao_id'] === atual['cartao_id']);
+      }
 
       reg.atualizar('lancamento', id, mudancas);
       const item = lerLancamento(tx, id);
