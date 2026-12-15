@@ -17,10 +17,11 @@ import { executarComando } from '../comandos/executar';
 import type { Banco } from '../db/abrir';
 import { lerChave, lerCorpo, lerId } from './corpo';
 
-/** O carimbo de agora e o mês de hoje, no dia de São Paulo. */
+/** O carimbo de agora, o dia e o mês de hoje, no dia de São Paulo. */
 export function momentoDe(relogio: () => Date): Momento {
   const agora = relogio();
-  return { agora: agora.toISOString(), mes: mesDe(hojeEmSaoPaulo(agora)) };
+  const hoje = hojeEmSaoPaulo(agora);
+  return { agora: agora.toISOString(), hoje, mes: mesDe(hoje) };
 }
 
 export function rotasDeCadastro<T extends object>(
@@ -46,7 +47,7 @@ export function rotasDeCadastro<T extends object>(
     const id = lerId(c, 'id');
     const chave = lerChave(c);
     const corpo = await lerCorpo(c, z.unknown());
-    const r = executarComando(db, comandoEditar(def, id), corpo, pessoa(chave));
+    const r = executarComando(db, comandoEditar(def, id, momentoDe(relogio)), corpo, pessoa(chave));
     return c.json({ operacao_id: r.operacao_id, item: r.resultado });
   });
 

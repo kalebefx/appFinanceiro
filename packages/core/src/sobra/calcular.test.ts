@@ -679,6 +679,28 @@ describe('RN09 parcelas', () => {
     expect(linhaDoDiaADia(d, '2027-02')?.real_centavos).toBeNull();
   });
 
+  test('RN09 parcela paga sem o número da parcela aparece sem número, nunca "(null/3)"', () => {
+    const d = dados({
+      cartoes: [nubank],
+      compras_parceladas: [compra()],
+      lancamentos: [
+        lancamento({
+          valor_centavos: 3334,
+          data: '2027-01-10',
+          mes_caixa: '2027-02',
+          cartao_id: 1,
+          compra_parcelada_id: 1,
+          numero_parcela: null,
+        }),
+      ],
+    });
+    const descricoes = detalharMes(d, '2027-02')
+      .linhas.filter((l) => l.tipo === 'parcela')
+      .map((l) => l.descricao);
+    expect(descricoes).toContain('Fone');
+    expect(descricoes.join(' ')).not.toContain('null');
+  });
+
   test('RN09 parcela que o banco trouxe em outro mês conta só no mês em que saiu', () => {
     // A 2ª parcela estava prevista para março, mas o banco a pôs na fatura de abril.
     const d = dados({
