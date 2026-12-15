@@ -87,6 +87,7 @@ test('RN28 a mesma chave com outro corpo dá CONFLITO e não grava nada', () => 
   );
 
   expect(erro.codigo).toBe('CONFLITO');
+  expect(erro.message).toBe('Essa chave já foi usada em outro pedido. Tente de novo.');
   expect(contar(db, categoria)).toBe(antes);
   expect(contar(db, operacao)).toBe(1);
 });

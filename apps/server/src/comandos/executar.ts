@@ -1,5 +1,5 @@
-// A porta Ãºnica para mudar dados (design 5.7, RNF05, RN28). Toda rota e toda ferramenta da IA
-// que muda algo passa por aqui: Zod, transaÃ§Ã£o, Chave-Comando e o registro de operaÃ§Ãµes do Desfazer.
+// A porta única para mudar dados (design 5.7, RNF05, RN28). Toda rota e toda ferramenta da IA
+// que muda algo passa por aqui: Zod, transação, Chave-Comando e o registro de operações do Desfazer.
 import { createHash } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import { getTableConfig, type SQLiteTable } from 'drizzle-orm/sqlite-core';
@@ -10,7 +10,7 @@ import { ErroApi, erroDeValidacao } from '../erros';
 
 export type Quem = (typeof schema.QUEM)[number];
 
-// As tabelas que um comando pode mudar. OperaÃ§Ã£o, sessÃ£o e execuÃ§Ã£o sÃ£o do prÃ³prio sistema e ficam de fora.
+// As tabelas que um comando pode mudar. Operação, sessão e execução são do próprio sistema e ficam de fora.
 const TABELAS = {
   entrada: schema.entrada,
   excecao_mes: schema.excecao_mes,
@@ -36,7 +36,7 @@ export interface Registro {
 
 export interface Comando<E, R> {
   nome: string;
-  /** O item que o comando muda, quando vem do caminho (`PATCH /lancamentos/7`): entra na impressÃ£o do pedido. */
+  /** O item que o comando muda, quando vem do caminho (`PATCH /lancamentos/7`): entra na impressão do pedido. */
   alvo?: number | string;
   esquema: z.ZodType<E>;
   executar(reg: Registro, entrada: E, tx: Banco): { descricao: string; resultado: R };
@@ -68,7 +68,7 @@ export function executarComando<E, R>(
   return rodarComando(db, cmd, entrada, ctx, null);
 }
 
-/** O mesmo que `executarComando`, com a operaÃ§Ã£o que esta desfaz (usado sÃ³ pelo Desfazer). */
+/** O mesmo que `executarComando`, com a operação que esta desfaz (usado só pelo Desfazer). */
 export function rodarComando<E, R>(
   db: Banco,
   cmd: Comando<E, R>,
@@ -85,7 +85,7 @@ export function rodarComando<E, R>(
   if (!lido.success) throw erroDeValidacao(lido.error);
 
   return db.$client.transaction((): Resposta<R> => {
-    // Confere de novo dentro da transaÃ§Ã£o: nada passa entre a leitura e a gravaÃ§Ã£o.
+    // Confere de novo dentro da transação: nada passa entre a leitura e a gravação.
     const deNovo = respostaGuardada<R>(db, ctx.chave, cmd.nome, impressao);
     if (deNovo) return deNovo;
 
@@ -108,8 +108,8 @@ export function rodarComando<E, R>(
       .get();
 
     for (const m of mudancas) {
-      // VersÃ£o = maior versÃ£o daquele registro + 1. Calculada item a item, entÃ£o um registro
-      // mudado duas vezes no mesmo comando ganha duas versÃµes seguidas.
+      // Versão = maior versão daquele registro + 1. Calculada item a item, então um registro
+      // mudado duas vezes no mesmo comando ganha duas versões seguidas.
       const { versao } = db
         .select({ versao: sql<number>`coalesce(max(${schema.operacao_item.versao}), 0) + 1` })
         .from(schema.operacao_item)
@@ -153,16 +153,16 @@ function emOrdem(valor: unknown): unknown {
   return valor;
 }
 
-/** A impressÃ£o do pedido: o comando, o item do caminho e o corpo. O SHA-256 vai em `operacao.pedido_hash`. */
+/** A impressão do pedido: o comando, o item do caminho e o corpo. O SHA-256 vai em `operacao.pedido_hash`. */
 function impressaoDoPedido(cmd: { nome: string; alvo?: number | string }, entrada: unknown): string {
   const texto = JSON.stringify([cmd.nome, cmd.alvo ?? null, emOrdem(entrada ?? null)]);
   return createHash('sha256').update(texto).digest('hex');
 }
 
 /**
- * A resposta guardada da chave. A chave vale para um pedido sÃ³: usada em outro comando (um desfazer com
- * a chave de um lanÃ§amento), em outro item ou com outro corpo, devolver a resposta antiga fingiria que o
- * pedido novo deu certo. OperaÃ§Ã£o gravada antes de existir a impressÃ£o (`pedido_hash` vazio) sÃ³ confere o comando.
+ * A resposta guardada da chave. A chave vale para um pedido só: usada em outro comando (um desfazer com
+ * a chave de um lançamento), em outro item ou com outro corpo, devolver a resposta antiga fingiria que o
+ * pedido novo deu certo. Operação gravada antes de existir a impressão (`pedido_hash` vazio) só confere o comando.
  */
 function respostaGuardada<R>(
   db: Banco,
@@ -181,13 +181,13 @@ function respostaGuardada<R>(
     .get();
   if (!linha) return undefined;
   if (linha.comando !== comando || (linha.pedido_hash !== null && linha.pedido_hash !== impressao)) {
-    throw new ErroApi('CONFLITO', 'Essa chave jÃ¡ foi usada em outro pedido. Tente de novo.');
+    throw new ErroApi('CONFLITO', 'Essa chave já foi usada em outro pedido. Tente de novo.');
   }
   if (!linha.resposta_json) return undefined;
   return JSON.parse(linha.resposta_json) as Resposta<R>;
 }
 
-// ---- O registro: muda o banco e anota cada mudanÃ§a ----
+// ---- O registro: muda o banco e anota cada mudança ----
 
 const COLUNAS = new Map<NomeTabela, Set<string>>(
   Object.entries(TABELAS).map(([nome, tabela]) => [
@@ -196,18 +196,18 @@ const COLUNAS = new Map<NomeTabela, Set<string>>(
   ]),
 );
 
-/** SÃ³ nomes de coluna que existem no schema chegam ao SQL; o resto Ã© recusado. */
+/** Só nomes de coluna que existem no schema chegam ao SQL; o resto é recusado. */
 function colunasDe(tabela: NomeTabela, campos: Linha): string[] {
   const conhecidas = COLUNAS.get(tabela);
   const nomes = Object.keys(campos).filter((k) => campos[k] !== undefined);
   for (const nome of nomes) {
-    if (!conhecidas?.has(nome)) throw new Error(`A coluna ${tabela}.${nome} nÃ£o existe.`);
+    if (!conhecidas?.has(nome)) throw new Error(`A coluna ${tabela}.${nome} não existe.`);
   }
   return nomes;
 }
 
-// Os filhos que o banco apaga em cascata junto com cada tabela (ex.: as exceÃ§Ãµes de uma entrada).
-// O Registro apaga e anota cada um antes da linha-mÃ£e, para o Desfazer conseguir devolver tudo.
+// Os filhos que o banco apaga em cascata junto com cada tabela (ex.: as exceções de uma entrada).
+// O Registro apaga e anota cada um antes da linha-mãe, para o Desfazer conseguir devolver tudo.
 const FILHOS_EM_CASCATA = new Map<NomeTabela, { tabela: NomeTabela; coluna: string }[]>();
 for (const [nome, tabela] of Object.entries(TABELAS) as [NomeTabela, SQLiteTable][]) {
   for (const fk of getTableConfig(tabela).foreignKeys) {
@@ -227,7 +227,7 @@ function lerLinha(db: Banco, tabela: NomeTabela, id: number): Linha | undefined 
 
 function lerOuFalhar(db: Banco, tabela: NomeTabela, id: number): Linha {
   const linha = lerLinha(db, tabela, id);
-  if (!linha) throw new ErroApi('NAO_ENCONTRADO', 'NÃ£o achei esse item. Ele pode ter sido apagado.');
+  if (!linha) throw new ErroApi('NAO_ENCONTRADO', 'Não achei esse item. Ele pode ter sido apagado.');
   return linha;
 }
 
