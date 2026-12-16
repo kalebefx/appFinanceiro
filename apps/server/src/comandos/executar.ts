@@ -26,6 +26,7 @@ const TABELAS = {
   configuracao: schema.configuracao,
   conexao_pluggy: schema.conexao_pluggy,
   conta_banco: schema.conta_banco,
+  regra_aprendida: schema.regra_aprendida,
 } satisfies Record<string, SQLiteTable>;
 
 export type NomeTabela = keyof typeof TABELAS;

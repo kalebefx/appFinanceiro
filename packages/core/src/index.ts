@@ -40,4 +40,4 @@ export type {
 export { calcularFolga, situacaoDoMes } from './sobra/folga';
 export { diaADia } from './sobra/dia-a-dia';
 export { comprasDaFatura, parteSemRegistro } from './sobra/fatura';
-export { calcularMeses, detalharMes } from './sobra/calcular';
+export { calcularMeses, detalharMes, fixaAtiva } from './sobra/calcular';

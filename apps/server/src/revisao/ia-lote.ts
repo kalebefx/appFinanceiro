@@ -56,14 +56,16 @@ export function mascararDocumento(documento: string): string {
 }
 
 const CNPJ_NO_TEXTO = /\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g;
+// Quebras de linha e outros caracteres de controle, que poderiam fingir o fim do bloco de dados.
+// eslint-disable-next-line no-control-regex
+const CONTROLE = /[\x00-\x1f\x7f\u2028\u2029]+/g;
 const CPF_NO_TEXTO = /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g;
 
 /** O texto do banco como vai para a IA: sem quebra de linha, com o CPF e o CNPJ mascarados, até 80 caracteres. */
 export function embalar(texto: string): string {
   return (
     texto
-      // eslint-disable-next-line no-control-regex
-      .replace(/[\u0000-\u001f\u007f  ]+/g, ' ')
+      .replace(CONTROLE, ' ')
       .replace(CNPJ_NO_TEXTO, mascararDocumento)
       .replace(CPF_NO_TEXTO, mascararDocumento)
       .replace(/\s+/g, ' ')

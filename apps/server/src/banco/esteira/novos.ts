@@ -11,6 +11,8 @@ export type NovoDoBanco = {
   sentido: 'entra' | 'sai';
   valor_centavos: number;
   data: Data;
+  descricao: string;
+  categoria_definida_por: string | null;
   mes_caixa: string;
   estado: string;
   cartao_id: number | null;
@@ -20,6 +22,8 @@ export type NovoDoBanco = {
   fatura_cartao_id: number | null;
   pendente: boolean;
   documento_contraparte: string | null;
+  /** A descrição como o banco mandou (a do lançamento a pessoa pode mudar). */
+  descricao_banco: string;
   categoria_pluggy: string | null;
   conta_banco_id: number;
   tipo_conta: 'conta' | 'cartao';
@@ -56,8 +60,9 @@ function doCartao(dadosJson: string): Pick<NovoDoBanco, 'parcela' | 'fatura_venc
 /** O lançamento de cada bruto, na ordem dos brutos. O bruto que não virou lançamento (R$ 0,00) fica de fora. */
 export function lerNovos(db: Banco, brutoIds: number[]): NovoDoBanco[] {
   const ler = db.$client.prepare(
-    `SELECT l.id, l.sentido, l.valor_centavos, l.data, l.mes_caixa, l.estado, l.cartao_id, l.entrada_id,
-       l.conta_fixa_id, l.compra_parcelada_id, l.fatura_cartao_id, b.pendente, b.documento_contraparte,
+    `SELECT l.id, l.sentido, l.valor_centavos, l.data, l.descricao, l.categoria_definida_por, l.mes_caixa, l.estado,
+       l.cartao_id, l.entrada_id, l.conta_fixa_id, l.compra_parcelada_id, l.fatura_cartao_id, b.pendente,
+       b.documento_contraparte, b.descricao AS descricao_banco,
        b.categoria_pluggy, b.dados_json, b.conta_banco_id, c.tipo AS tipo_conta, c.nome AS nome_conta
      FROM lancamento_bruto b
      JOIN lancamento l ON l.lancamento_bruto_id = b.id

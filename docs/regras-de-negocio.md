@@ -156,6 +156,7 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Por quê:** quem lança pelo chat na hora da compra não pode ser punido quando o banco chega depois com a mesma compra.
 - **Exemplo:** "gastei 40 no lanche" na sexta; no sábado o banco traz R$ 40 na mesma conta, com data de sexta: um gasto só, com a categoria que a pessoa deu.
 - **Casos difíceis:** a pessoa disse R$ 40, e o banco trouxe R$ 44 (gorjeta). Valor diferente não liga sozinho: a revisão pergunta "É o lanche de R$ 40?".
+- **Como a busca aplica (16/12/2026, Tarefa 8 da S02):** vale para o lançado pela tela ou pelo chat que ainda conta, no mesmo sentido. "Mesma conta ou cartão" = o lançado à mão sem cartão bate com qualquer conta; com cartão, só com aquele cartão. Com mais de um igual, fica o de data mais perto. O lançamento do banco fica com a categoria da pessoa e, se o de mão tinha baixa (a pessoa marcou "paguei"), com a baixa e o mês dela (RN06). A pergunta só aparece para valor até 20% diferente; mais que isso é outro gasto. As parcelas da compra parcelada ficam com a esteira do cartão (Tarefa 7).
 
 ### RN22 · O que some do banco (aprovada em 12/12/2026)
 - **Regra:** a cada busca, o servidor relê os últimos 7 dias e, no cartão, a fatura aberta inteira. Um lançamento que sumiu nessa janela (compra cancelada antes de confirmar) é marcado "sumiu" e sai da conta, com aviso se já tinha sido classificado.
@@ -171,6 +172,14 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Por quê:** dar baixa sozinho é o que tira trabalho da pessoa. Mas uma baixa errada esconde uma conta que ainda vai sair, então na dúvida o código pergunta.
 - **Exemplo:** aluguel de R$ 1.200 no dia 10; Pix de R$ 1.200 para o mesmo CPF no dia 9 → baixa. Luz prevista em R$ 130; CEMIG R$ 143 → baixa, conta R$ 143 (RN03).
 - **Casos difíceis:** duas fixas com o mesmo CNPJ (duas linhas da Vivo) e um pagamento só: a revisão pergunta qual é.
+- **Como a busca aplica (16/12/2026, Tarefa 8 da S02):**
+  - O nome do extrato é comparado sem acento e em maiúsculas, contido na descrição do banco. Entrada vale só para dinheiro que entra; conta fixa, só para o que sai.
+  - A janela vale no mês anterior, no mês da data e no seguinte; a previsão tem de valer naquele mês (conta fixa ativa, RN24; entrada de um mês só, no mês dela) e não ter baixa ainda. Se dois meses servem, fica o de janela mais perto da data.
+  - Entrada incerta aceita qualquer valor, como a fixa que varia: o freela raramente vem no valor previsto, e ela só conta quando cai (RN05).
+  - Primeiro valem as previsões na tolerância: se é uma só, dá baixa, mesmo que outra com o mesmo documento esteja fora (Vivo de R$ 99 e de R$ 50, pagamento de R$ 99). Se são duas ou mais na tolerância, ou nenhuma, a revisão pergunta, com as opções na ordem do valor mais perto. Até a resposta, o lançamento ocupa a primeira (RN03).
+  - Previsão que já tem baixa no mês não recebe outra: o segundo pagamento igual conta como gasto avulso.
+  - A entrada com data nova (RN05) espera até a data nova: a janela daquele mês vai até ela, mais os 7 dias.
+  - A busca só decide no lançamento confirmado: o pendente espera confirmar, como na transferência e na fatura. A baixa que a pessoa deu num pendente passa para o confirmado quando os dois são juntados (RN20), junto com a categoria dela.
 
 ### RN24 · Conta fixa ativa ou pausada (aprovada em 12/12/2026)
 - **Regra:** pausada sai da sobra a partir do mês em que foi pausada; reativada volta a partir do mês do pagamento (RF68). A revisão pergunta "[Pausei] [Paguei por fora] [Ainda vou pagar]" 5 dias depois do vencimento sem pagamento. "Paguei por fora" dá baixa com o valor previsto, que a pessoa pode corrigir. "Ainda vou pagar" pergunta de novo 5 dias depois. Fixa pausada que volta a aparecer pergunta "[Reativar] [Foi só este mês]"; "Foi só este mês" conta o pagamento como gasto daquele mês e a conta continua pausada.
@@ -189,6 +198,7 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Por quê:** se a IA desfizesse uma correção da pessoa, ela deixaria de confiar no app e teria de corrigir de novo todo dia.
 - **Exemplo:** a pessoa muda "JOAO S." de Transferência para Lanche. Na busca seguinte, a Pluggy diz "Transferência" e a IA diz "Outros": continua Lanche.
 - **Casos difíceis:** a pessoa ensina "JOAO S. = Lanche" (regra aprendida), mas num dia muda um lançamento só para Presente. Aquele lançamento fica Presente; os próximos seguem a regra.
+- **Como a busca aplica (16/12/2026, Tarefa 8 da S02):** a categoria da Pluggy entra traduzida para as 8 de começo, só no gasto, com `categoria_definida_por = pluggy`; a que não tem tradução fica para a IA. A regra aprendida troca a da Pluggy e só vale se a categoria é do tipo do lançamento (gasto ou entrada). Corrigir a categoria de um lançamento do banco cria a regra se ela ainda não existe; se já existe, a correção vale só para aquele lançamento (o caso do Presente). Os passos da busca só olham os lançamentos novos e confirmados, sem ligação, depois do cartão, da transferência e da parcela; nenhum escreve num campo que a pessoa definiu.
 
 ### RN27 · Datas no dia local (aprovada em 12/12/2026)
 - **Regra:** data com horário (UTC) é convertida para o horário de São Paulo antes de achar o mês. Data sem horário (meia-noite UTC) fica como veio.
