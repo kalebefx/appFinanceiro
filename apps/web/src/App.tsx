@@ -1,13 +1,13 @@
-// A raiz: sem sessão mostra o Entrar; com sessão, a tela do mês. As leituras ficam guardadas para abrir sem internet.
+// A raiz: sem sessão mostra o Entrar; com sessão, as abas. As leituras ficam guardadas para abrir sem internet.
 import { onlineManager, useQuery } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { useState } from 'react';
 import { ErroDaApi, pedir } from './api';
+import { Abas } from './componentes/Abas';
 import { ErroDaTela } from './componentes/ErroDaTela';
 import { SemConexao } from './componentes/SemConexao';
 import { criarCliente, criarPersistencia, mensagemDe } from './consultas';
 import { Entrar } from './telas/Entrar';
-import { Mes } from './telas/Mes';
 
 interface Sessao {
   aparelho: string;
@@ -37,7 +37,7 @@ function Raiz() {
   });
 
   if (sessao.error instanceof ErroDaApi && sessao.error.codigo === 'NAO_AUTENTICADO') return <Entrar />;
-  if (sessao.data) return <Mes />;
+  if (sessao.data) return <Abas />;
   if (sessao.isError) {
     return (
       <main className="app">

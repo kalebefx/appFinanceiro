@@ -1,6 +1,6 @@
 // O aviso de baixo depois de salvar, com "Desfazer" (RNF05, RN28: POST /api/v1/operacoes/{id}/desfazer).
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { ErroDaApi, novaChave, pedir } from '../api';
 import { mensagemDe } from '../consultas';
 import { useConectado } from './SemConexao';
@@ -14,6 +14,13 @@ export interface DadosDoAviso {
 }
 
 const TEMPO_NA_TELA_MS = 6000;
+
+/** Mostra o aviso de baixo de qualquer tela (as abas guardam um só para o app inteiro). */
+export const AvisoContexto = createContext<(aviso: DadosDoAviso | null) => void>(() => undefined);
+
+export function useAvisar(): (aviso: DadosDoAviso | null) => void {
+  return useContext(AvisoContexto);
+}
 
 export function Aviso({
   aviso,
@@ -47,7 +54,8 @@ export function Aviso({
         chave: chave.current.chave,
       });
       chave.current = null;
-      void cliente.invalidateQueries({ queryKey: ['mes'] });
+      // O Desfazer volta qualquer comando: toda leitura pode ter mudado (menos a sessão).
+      void cliente.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'sessao' });
       aoMudar({ texto: 'Desfeito', operacaoId: null });
     } catch (erro) {
       const semConexao = erro instanceof ErroDaApi && erro.codigo === 'SEM_CONEXAO';

@@ -1,0 +1,118 @@
+// As peças dos formulários (Novo, Cartões, Parcelados, Banco): o formulário com o botão e o erro, o campo
+// com o problema debaixo dele, e a leitura dos valores digitados. Nenhuma conta: o valor só vira centavos.
+import { paraCentavos, type Centavos } from '@appfinanceiro/core';
+import { cloneElement, useId, type FormEvent, type ReactElement, type ReactNode } from 'react';
+import type { Comando } from '../comando';
+
+export function Formulario({
+  comando,
+  botao,
+  aoEnviar,
+  children,
+}: {
+  comando: Comando;
+  botao: string;
+  aoEnviar: (form: HTMLFormElement) => void;
+  children: ReactNode;
+}) {
+  function aoSubmeter(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    aoEnviar(e.currentTarget);
+  }
+  return (
+    <form className="form" noValidate onSubmit={aoSubmeter}>
+      {children}
+      {comando.erro && (
+        <p className="erro" role="alert">
+          {comando.erro.mensagem}
+        </p>
+      )}
+      <button
+        className="btn"
+        disabled={comando.executando || !comando.conectado}
+        aria-busy={comando.executando}
+      >
+        {botao}
+      </button>
+      {!comando.conectado && <p className="fraco">Sem conexão. Dá para salvar quando a internet voltar.</p>}
+    </form>
+  );
+}
+
+export function Campo({
+  rotulo,
+  nome,
+  comando,
+  children,
+}: {
+  rotulo: string;
+  /** O nome do campo na API: é onde o servidor diz o que está errado. */
+  nome: string;
+  comando: Comando;
+  /** Um campo só (input ou select): ele ganha a ligação com o erro, para o leitor de tela ler junto. */
+  children: ReactElement<{ 'aria-describedby'?: string | undefined; 'aria-invalid'?: boolean | undefined }>;
+}) {
+  const id = useId();
+  const problema = comando.erro?.campos[nome];
+  return (
+    <div className="campo">
+      <label className="campo">
+        {rotulo}
+        {cloneElement(children, {
+          'aria-describedby': problema ? id : undefined,
+          'aria-invalid': problema ? true : undefined,
+        })}
+      </label>
+      {problema && (
+        <span className="erro" id={id}>
+          {problema}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function texto(form: HTMLFormElement, nome: string): string {
+  const campo = form.elements.namedItem(nome);
+  return campo instanceof HTMLInputElement || campo instanceof HTMLSelectElement ? campo.value : '';
+}
+
+export function marcado(form: HTMLFormElement, nome: string): boolean {
+  const campo = form.elements.namedItem(nome);
+  return campo instanceof HTMLInputElement && campo.checked;
+}
+
+/** "19,90" → 1990. Vazio ou fora do formato marca o erro em `campos[campo]`. */
+export function lerValor(
+  texto: string,
+  campos: Record<string, string>,
+  campo = 'valor_centavos',
+): Centavos | null {
+  try {
+    const valor = paraCentavos(texto);
+    if (valor > 0) return valor;
+    campos[campo] = 'O valor precisa ser maior que zero.';
+  } catch {
+    campos[campo] = texto.trim() === '' ? 'Digite o valor.' : 'Use o formato 19,90.';
+  }
+  return null;
+}
+
+/** Um número inteiro de `min` a `max`, ou o erro em `campos[campo]`. */
+export function lerInteiro(
+  texto: string,
+  campo: string,
+  campos: Record<string, string>,
+  min: number,
+  max: number,
+  mensagem: string,
+): number | null {
+  const n = Number(texto);
+  if (texto.trim() !== '' && Number.isInteger(n) && n >= min && n <= max) return n;
+  campos[campo] = mensagem;
+  return null;
+}
+
+export function lerDia(texto: string, campo: string, campos: Record<string, string>): number | null {
+  return lerInteiro(texto, campo, campos, 1, 31, 'Um dia de 1 a 31.');
+}
