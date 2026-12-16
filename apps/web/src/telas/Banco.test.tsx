@@ -1,0 +1,86 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { expect, test } from 'vitest';
+import { App } from '../App';
+import { SESSAO_ABERTA, type Rota, detalheDoMes, erro, instalarApiFalsa } from '../teste/api-falsa';
+
+const CONEXAO = {
+  id: 1,
+  banco_nome: 'Nubank',
+  status_pluggy: 'LOGIN_ERROR',
+  ultima_atualizacao_pluggy_em: '2026-12-15T09:02:00Z',
+  autorizacao_vence_em: '2027-01-17T12:00:00Z',
+  data_inicio: '2026-12-01',
+  contas: [{ id: 7, tipo: 'conta', nome: 'Conta corrente', saldo_centavos: 125050, saldo_em: null }],
+  ultima_busca: null,
+};
+
+async function abrirBanco(rotas: Record<string, Rota>) {
+  const api = instalarApiFalsa({
+    'GET /api/v1/sessao': SESSAO_ABERTA,
+    'GET /api/v1/meses/*': { status: 200, corpo: detalheDoMes() },
+    'GET /api/v1/cartoes': { status: 200, corpo: [] },
+    'GET /api/v1/compras-parceladas': { status: 200, corpo: [] },
+    'GET /api/v1/banco/conexoes/1/renovar': { status: 200, corpo: { url: 'https://meu.pluggy.ai' } },
+    ...rotas,
+  });
+  render(<App />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Mais' }));
+  fireEvent.click(await screen.findByRole('button', { name: /Banco|Nubank/ }));
+  return api;
+}
+
+test('RNF08 sem a Pluggy configurada, a tela diz isso e lembra que à mão continua', async () => {
+  await abrirBanco({
+    'GET /api/v1/banco': {
+      status: 503,
+      corpo: erro('BANCO_FORA', 'O banco não está configurado neste servidor.'),
+    },
+  });
+
+  expect(await screen.findByText('O banco não está configurado neste servidor.')).toBeTruthy();
+  expect(screen.getByText('Lançar à mão continua funcionando.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Ligar um banco' })).toBeNull();
+});
+
+test('RF44 RF59 a conexão mostra a última atualização, o status, o saldo e o Renovar', async () => {
+  await abrirBanco({ 'GET /api/v1/banco': { status: 200, corpo: [CONEXAO] } });
+
+  expect(await screen.findByText('precisa entrar de novo')).toBeTruthy();
+  expect(screen.getByText('15/12, 06:02')).toBeTruthy();
+  expect(screen.getByText('01/12/2026')).toBeTruthy();
+  expect(screen.getByText('R$ 1.250,50')).toBeTruthy();
+  expect(screen.getByText(/A autorização vence dia 17\/01\/2027/)).toBeTruthy();
+  const renovar = await screen.findByRole('link', { name: 'Renovar a autorização' });
+  expect(renovar.getAttribute('href')).toBe('https://meu.pluggy.ai');
+});
+
+test('RF45 ligar um banco manda o id do item e a data, e o erro da Pluggy aparece', async () => {
+  let tentativa = 0;
+  const { chamadas } = await abrirBanco({
+    'GET /api/v1/banco': { status: 200, corpo: [] },
+    'POST /api/v1/banco/conexoes': () =>
+      ++tentativa === 1
+        ? {
+            status: 404,
+            corpo: erro('NAO_ENCONTRADO', 'Não achei esse banco no Meu Pluggy. Confira o id copiado.'),
+          }
+        : { status: 201, corpo: { operacao_id: 30, item: CONEXAO } },
+  });
+
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Ligar um banco' }))[0]!);
+  fireEvent.click(screen.getByRole('button', { name: 'Ligar' }));
+  expect(await screen.findByText('Cole o id do banco copiado do Meu Pluggy.')).toBeTruthy();
+
+  fireEvent.change(screen.getByLabelText('Id do banco no Meu Pluggy'), { target: { value: 'abc-123' } });
+  fireEvent.change(screen.getByLabelText('Trazer lançamentos desde'), { target: { value: '2026-12-01' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Ligar' }));
+  expect(await screen.findByText('Não achei esse banco no Meu Pluggy. Confira o id copiado.')).toBeTruthy();
+
+  fireEvent.change(screen.getByLabelText('Id do banco no Meu Pluggy'), { target: { value: 'abc-124' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Ligar' }));
+  expect(await screen.findByText('Nubank ligado')).toBeTruthy();
+  expect(chamadas.filter((c) => c.metodo === 'POST').map((c) => c.corpo)).toEqual([
+    { item_id_pluggy: 'abc-123', data_inicio: '2026-12-01' },
+    { item_id_pluggy: 'abc-124', data_inicio: '2026-12-01' },
+  ]);
+});

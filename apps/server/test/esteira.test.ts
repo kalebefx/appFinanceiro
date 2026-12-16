@@ -148,7 +148,8 @@ describe('esteira 1: bruto e interpretado', () => {
     });
     expect(t1!['conta_banco_id']).not.toBeNull();
     expect(t2).toMatchObject({ sentido: 'entra', valor_centavos: 200000, forma_pagamento: 'pix' });
-    // Cartão sem `cartao` cadastrado: fica `outro` até a esteira do cartão (Tarefa 7; modelo de dados, item 9).
+    // Cartão sem `cartao` cadastrado: fica `outro`, no mês da data, e a revisão pede o cadastro (modelo de dados,
+    // item 9; esteira-cartao.test.ts).
     expect(t3).toMatchObject({ sentido: 'sai', forma_pagamento: 'outro', cartao_id: null });
 
     const conta = db.$client
@@ -163,6 +164,7 @@ describe('esteira 1: bruto e interpretado', () => {
       'trazer_do_banco',
       'trazer_do_banco',
       'trazer_do_banco',
+      'pedir_cadastro_do_cartao',
     ]);
   });
 

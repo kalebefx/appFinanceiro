@@ -10,20 +10,10 @@ import { lerLancamento } from '../../comandos/lancamentos';
 import { normalizarTexto } from '../texto';
 import { baixaAutomatica, carregarPrevisoes, type Previsoes } from './baixa';
 import { carregarLancadosAMao, juntarLancadoAMao, type LancadoAMao } from './lancado-a-mao';
+import { confirmadoSolto, lerNovos, type NovoDoBanco } from './novos';
 
-/** O lançamento do banco que os passos olham, com o documento e a descrição do bruto. */
-export interface DoBanco {
-  id: number;
-  sentido: 'entra' | 'sai';
-  valor_centavos: number;
-  data: string;
-  descricao: string;
-  cartao_id: number | null;
-  categoria_definida_por: string | null;
-  documento: string | null;
-  /** A descrição do banco, normalizada. */
-  texto: string;
-}
+/** O lançamento do banco que o passo 6 olha, com a descrição do banco normalizada. */
+export type DoBanco = NovoDoBanco & { texto: string };
 
 interface Categoria {
   nome: string;
@@ -64,23 +54,11 @@ export function carregarRegras(db: Banco): Regras {
   };
 }
 
-/** Roda o passo 6 nos lançamentos dos brutos novos desta conta. */
+/** Roda o passo 6 nos confirmados soltos (sem ligação) dos brutos novos desta conta: o pendente espera confirmar. */
 export function aplicarRegras(db: Banco, regras: Regras, brutosNovos: number[], execucaoId: number): void {
-  if (brutosNovos.length === 0) return;
-  const lancamentos = (
-    db.$client
-      .prepare(
-        `SELECT l.id, l.sentido, l.valor_centavos, l.data, l.descricao, l.cartao_id, l.categoria_definida_por,
-                b.documento_contraparte AS documento, b.descricao AS descricao_banco
-           FROM lancamento l JOIN lancamento_bruto b ON b.id = l.lancamento_bruto_id
-          WHERE b.id IN (SELECT value FROM json_each(?)) AND l.estado = 'interpretado'
-            AND l.entrada_id IS NULL AND l.conta_fixa_id IS NULL
-            AND l.compra_parcelada_id IS NULL AND l.fatura_cartao_id IS NULL
-          ORDER BY l.id`,
-      )
-      .all(JSON.stringify(brutosNovos)) as (Omit<DoBanco, 'texto'> & { descricao_banco: string })[]
-  ).map(({ descricao_banco, ...l }): DoBanco => ({ ...l, texto: normalizarTexto(descricao_banco) }));
-
+  const lancamentos = lerNovos(db, brutosNovos)
+    .filter(confirmadoSolto)
+    .map((n): DoBanco => ({ ...n, texto: normalizarTexto(n.descricao_banco) }));
   for (const l of lancamentos) {
     if (juntarLancadoAMao(db, regras.aMao, l, execucaoId)) continue;
     baixaAutomatica(db, regras.previsoes, l, execucaoId);
@@ -112,7 +90,7 @@ function categoriaPorRegra(db: Banco, regras: Regras, l: DoBanco, execucaoId: nu
   if (l.categoria_definida_por === 'pessoa' || l.categoria_definida_por === 'regra') return;
   const tipo = l.sentido === 'sai' ? 'gasto' : 'entrada';
   const categoriaId = [
-    l.documento === null ? undefined : regras.porDocumento.get(l.documento),
+    l.documento_contraparte === null ? undefined : regras.porDocumento.get(l.documento_contraparte),
     regras.porDescricao.get(l.texto),
   ].find((id) => id !== undefined && regras.categorias.get(id)?.tipo === tipo);
   if (categoriaId === undefined) return;

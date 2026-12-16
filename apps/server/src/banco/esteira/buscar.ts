@@ -8,11 +8,16 @@ import type { Banco } from '../../db/abrir';
 import { ErroApi } from '../../erros';
 import { atualizarSaldo, gravarBrutos, type ContaDaBusca } from './bruto';
 import { inicioDaFaturaAberta, maiorData, menorData, somarDias } from './datas';
+import { passarNoCartao } from './cartao';
+import { carregarConhecidos } from './conhecidos';
+import { ligarPagamentosDeFatura } from './fatura';
 import { interpretar } from './interpretar';
+import { ligarParcelas } from './parcelas';
 import { juntarRepetidos } from './repetidos';
-import { aplicarRegras, carregarRegras } from './regras';
+import { aplicarRegras } from './regras';
 import { conferirSaldo } from './saldo';
 import { marcarSumidos } from './sumiu';
+import { separarTransferencias } from './transferencia';
 
 /** RN22: a busca relê pelo menos os últimos 7 dias. */
 const DIAS_RELIDOS = 7;
@@ -59,15 +64,23 @@ export async function buscarNoBanco(
 
 /** Passo 1 a 6, dentro da transação. Devolve quantos lançamentos novos entraram. */
 function processar(db: Banco, lidas: ContaLida[], execucaoId: number, agora: string): number {
+  const conhecidos = carregarConhecidos(db);
+  const brutosDaBusca: number[] = [];
   let novos = 0;
-  const regras = carregarRegras(db);
   for (const lida of lidas) {
     if (lida.saldo !== null) atualizarSaldo(db, lida.conta.id, lida.saldo, agora);
     const gravados = gravarBrutos(db, lida.conta, lida.lancamentos, execucaoId, agora);
     novos += interpretar(db, gravados.novos, execucaoId);
     // Juntar antes de marcar o que sumiu: o pendente que voltou confirmado é juntado, não "sumiu".
+    // E antes do cartão, da transferência e da parcela: a decisão fica no confirmado, não no pendente juntado.
     juntarRepetidos(db, gravados.novos, execucaoId);
-    aplicarRegras(db, regras, gravados.novos, execucaoId);
+    // O pendente que chegou confirmado com o mesmo id também passa pelos passos: só agora ele pode ser decidido.
+    const aDecidir = [...gravados.novos, ...gravados.confirmados];
+    passarNoCartao(db, aDecidir, conhecidos, execucaoId);
+    separarTransferencias(db, aDecidir, conhecidos, execucaoId);
+    ligarParcelas(db, aDecidir, conhecidos, execucaoId);
+    aplicarRegras(db, conhecidos.regras, aDecidir, execucaoId);
+    brutosDaBusca.push(...aDecidir);
     marcarSumidos(
       db,
       { conta_banco_id: lida.conta.id, desde: lida.desde, janela: lida.janela },
@@ -77,6 +90,8 @@ function processar(db: Banco, lidas: ContaLida[], execucaoId: number, agora: str
     );
     if (lida.saldo !== null) conferirSaldo(db, lida.conta.id, lida.saldo, execucaoId);
   }
+  // A fatura depois de todas as contas: o total de cada fatura já tem as compras que chegaram nesta busca.
+  ligarPagamentosDeFatura(db, brutosDaBusca, conhecidos, execucaoId, hojeEmSaoPaulo(new Date(agora)));
   return novos;
 }
 

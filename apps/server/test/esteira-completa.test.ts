@@ -9,7 +9,7 @@ import { buscarNoBanco } from '../src/banco/esteira/buscar';
 import { comandoLigarBanco } from '../src/comandos/banco';
 import { executarComando } from '../src/comandos/executar';
 import type { Banco } from '../src/db/abrir';
-import { json, prepararComRelogio } from './ajuda';
+import { erroDe, json, prepararComRelogio } from './ajuda';
 import {
   contaFalsa,
   criarPluggyFalso,
@@ -265,7 +265,7 @@ describe('esteira 3: baixa automática (RN23, RN06, RF04, RF09)', () => {
     expect(doBruto(db, 't1')).toMatchObject({ entrada_id: entrada, mes_caixa: '2027-01' });
   });
 
-  test('RN20 a baixa do pendente passa para o confirmado', async () => {
+  test('RN20 a baixa que a pessoa deu no pendente passa para o confirmado', async () => {
     const { db, mudar, pluggy, buscar } = await preparar();
     const aluguel = await fixa(mudar, {
       nome: 'Aluguel',
@@ -276,7 +276,15 @@ describe('esteira 3: baixa automática (RN23, RN06, RF04, RF09)', () => {
     const pix = { valor_centavos: -120000, documento: CPF_DO_LOCADOR };
     chegam(pluggy, transacao({ id: 'pendente', data_hora: carimbo(9), pendente: true, ...pix }));
     await buscar(jan(9));
-    expect(doBruto(db, 'pendente')['conta_fixa_id']).toBe(aluguel);
+    // O pendente espera confirmar: a busca não dá baixa nele, mas a pessoa pode.
+    const pendente = doBruto(db, 'pendente');
+    expect(pendente['conta_fixa_id']).toBeNull();
+    const baixa = await mudar('POST', '/api/v1/baixas', {
+      tipo: 'conta_fixa',
+      id: aluguel,
+      lancamento_id: pendente['id'],
+    });
+    expect(baixa.status).toBe(200);
 
     pluggy.cenario.lancamentos = [transacao({ id: 'confirmado', data_hora: carimbo(10), ...pix })];
     await buscar(jan(11));
@@ -284,7 +292,7 @@ describe('esteira 3: baixa automática (RN23, RN06, RF04, RF09)', () => {
     expect(doBruto(db, 'pendente')['estado']).toBe('juntado');
     expect(doBruto(db, 'confirmado')).toMatchObject({
       conta_fixa_id: aluguel,
-      ligacao_definida_por: 'regra',
+      ligacao_definida_por: 'pessoa',
       mes_caixa: '2027-01',
     });
   });
@@ -577,6 +585,28 @@ describe('esteira 3: regra aprendida e quem definiu (RN26, RF28)', () => {
   });
 });
 
+describe('conferir um lançamento (RN03)', () => {
+  test('RN03 conferir marca o lançamento do banco como conferido, com Desfazer', async () => {
+    const { db, mudar, pluggy, buscar } = await preparar();
+    chegam(pluggy, transacao({ id: 't1', data_hora: carimbo(10) }));
+    await buscar();
+    const id = String(doBruto(db, 't1')['id']);
+
+    const resposta = await mudar('POST', `/api/v1/lancamentos/${id}/conferir`);
+    expect(resposta.status).toBe(200);
+    const { operacao_id, item } = await json<{ operacao_id: number; item: Linha }>(resposta);
+    expect(item).toMatchObject({ conferido: 1 });
+
+    const deNovo = await mudar('POST', `/api/v1/lancamentos/${id}/conferir`);
+    expect(deNovo.status).toBe(409);
+    expect((await erroDe(deNovo)).mensagem).toBe('Esse lançamento já foi conferido.');
+
+    expect((await mudar('POST', `/api/v1/operacoes/${operacao_id}/desfazer`)).status).toBe(200);
+    expect(doBruto(db, 't1')['conferido']).toBe(0);
+    expect((await mudar('POST', '/api/v1/lancamentos/9999/conferir')).status).toBe(404);
+  });
+});
+
 describe('esteira 3: conferência de saldo', () => {
   test('saldo que não bate vira aviso uma vez', async () => {
     const { db, pluggy, buscar } = await preparar();
@@ -612,9 +642,7 @@ describe('esteira 3: conferência de saldo', () => {
 });
 
 describe('esteira completa', () => {
-  // Depende da esteira do cartão (Tarefa 7): transferência, compra parcelada e pagamento da fatura.
-  // Vira `test` quando a Tarefa 7 entrar na main.
-  test.todo('o mês inteiro de mentira passa pela esteira com a sobra certa', async () => {
+  test('o mês inteiro de mentira passa pela esteira com a sobra certa', async () => {
     const { db, mudar, ler, pluggy, buscar } = await preparar(jan(1));
     const [contaCorrente, poupanca] = pluggy.cenario.itens['item-a']!.contas;
     const cartaoBanco = um(db, "SELECT id FROM conta_banco WHERE conta_id_pluggy = 'cartao-a'")['id'];

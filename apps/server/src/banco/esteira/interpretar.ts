@@ -1,7 +1,7 @@
 // A nossa leitura do bruto (modelo de dados, bloco 5, item 3): cada bruto vira exatamente um `lancamento`,
 // pelo comando `trazer_do_banco` (quem = busca). O de R$ 0,00 fica só no bruto: não muda dinheiro (15/12/2026).
-// O cartão (mês da fatura, `cartao_id`) é a Tarefa 7: aqui a compra fica no mês da data. O gasto já entra com a
-// categoria da Pluggy traduzida (`categoria_definida_por = pluggy`), sem operação própria (Tarefa 8).
+// O cartão (mês da fatura, `cartao_id`) é o passo seguinte (`cartao.ts`): aqui a compra fica no mês da data.
+// O gasto já entra com a categoria da Pluggy traduzida (`categoria_definida_por = pluggy`), sem operação própria.
 import { dataLocal, formatarReais, mesDe } from '@appfinanceiro/core';
 import { z } from 'zod';
 import type { Banco } from '../../db/abrir';
@@ -21,8 +21,8 @@ function ehPix(dadosJson: string): boolean {
 }
 
 /**
- * `pix` quando a Pluggy diz Pix; `outro` no resto. A compra na conta de cartão também fica `outro` por enquanto:
- * `cartao` exige o `cartao_id`, que só a esteira do cartão (Tarefa 7) liga (modelo de dados, pontos decididos, 9).
+ * `pix` quando a Pluggy diz Pix; `outro` no resto. A compra na conta de cartão também fica `outro` aqui:
+ * `cartao` exige o `cartao_id`, que só o passo do cartão (`cartao.ts`) liga (modelo de dados, pontos decididos, 9).
  */
 function formaDePagamento(bruto: Linha, tipoConta: string): 'pix' | 'outro' {
   if (tipoConta === 'cartao') return 'outro';

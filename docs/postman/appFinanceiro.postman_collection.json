@@ -895,7 +895,7 @@
                 "conferir"
               ]
             },
-            "description": "Marcar como conferido"
+            "description": "Marcar como conferido (RN03): sem corpo, grava conferido = 1, com Desfazer. → 200 { operacao_id, item }. Erros: 404 NAO_ENCONTRADO, 409 CONFLITO (já conferido)."
           },
           "event": [
             {

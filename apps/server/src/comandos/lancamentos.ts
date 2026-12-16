@@ -218,6 +218,25 @@ export function comandoEditarLancamento(id: number, hoje: Data): Comando<EdicaoL
 }
 
 /**
+ * Conferir (docs/api.md, bloco 4; RN03): a pessoa viu o lançamento e ele está certo. Só muda o `conferido`; o
+ * que já foi conferido dá `CONFLITO`, para o botão repetido não gravar um Desfazer que não desfaz nada.
+ */
+export function comandoConferirLancamento(id: number): Comando<Record<string, never>, Linha> {
+  return {
+    nome: 'conferir_lancamento',
+    alvo: id,
+    esquema: z.object({}),
+    executar(reg, _entrada, tx) {
+      const atual = lerLancamento(tx, id);
+      if (atual['conferido'] === 1) throw new ErroApi('CONFLITO', 'Esse lançamento já foi conferido.');
+      reg.atualizar('lancamento', id, { conferido: 1 });
+      const item = lerLancamento(tx, id);
+      return { descricao: `Conferiu ${resumo(item)}`, resultado: item };
+    },
+  };
+}
+
+/**
  * Tirar da conta (docs/api.md, bloco 4): o feito à mão é apagado (o registro guarda como era); o do
  * banco nunca some, vira `fora_da_conta` com `motivo_fora = pessoa`.
  */

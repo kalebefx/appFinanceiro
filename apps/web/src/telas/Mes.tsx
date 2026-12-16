@@ -10,14 +10,12 @@ import {
   type Situacao,
 } from '@appfinanceiro/core';
 import { useQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
 import { pedir } from '../api';
-import { Aviso, type DadosDoAviso } from '../componentes/Aviso';
 import { Fita } from '../componentes/Fita';
+import { ICONE, Icone } from '../componentes/Icone';
 import { SemConexao } from '../componentes/SemConexao';
 import { mensagemDe } from '../consultas';
 import { nomeDoMes, reaisSemSinal } from '../formatar';
-import { ICONE, Icone, Novo } from './Novo';
 
 const SELO: Record<Situacao, { classe: string; texto: string }> = {
   cabe: { classe: 'selo', texto: 'cabe' },
@@ -25,38 +23,12 @@ const SELO: Record<Situacao, { classe: string; texto: string }> = {
   negativo: { classe: 'selo bad', texto: 'ajustar' },
 };
 
-export function Mes() {
+export function Mes({ aoNovo }: { aoNovo: () => void }) {
   const mes = mesDe(hojeEmSaoPaulo(new Date()));
   const detalhe = useQuery({
     queryKey: ['mes', mes],
     queryFn: () => pedir<DetalheMes>('GET', `/api/v1/meses/${mes}`),
   });
-  const [novoAberto, setNovoAberto] = useState(false);
-  const [aviso, setAviso] = useState<DadosDoAviso | null>(null);
-
-  // A folha "Novo" entra no histórico: o "voltar" do Android ou do navegador fecha a folha, em vez de
-  // sair do app. Fechar pela tela (Fechar, Esc, véu, salvar) também volta uma casa no histórico.
-  // Já pediu para voltar e o popstate ainda não chegou: um segundo toque não volta outra casa (sairia do app).
-  const voltando = useRef(false);
-  useEffect(() => {
-    const aoVoltar = () => {
-      voltando.current = false;
-      setNovoAberto(false);
-    };
-    window.addEventListener('popstate', aoVoltar);
-    return () => window.removeEventListener('popstate', aoVoltar);
-  }, []);
-  const fecharNovo = useCallback(() => {
-    if (voltando.current) return;
-    if ((window.history.state as { novo?: boolean } | null)?.novo) {
-      voltando.current = true;
-      window.history.back();
-    } else setNovoAberto(false);
-  }, []);
-  const abrirNovo = () => {
-    window.history.pushState({ novo: true }, '');
-    setNovoAberto(true);
-  };
 
   return (
     <main className="app">
@@ -66,8 +38,8 @@ export function Mes() {
           <h1>{nomeDoMes(mes)}</h1>
           <p className="sub">{mes.slice(0, 4)} · o que sobra no mês</p>
         </div>
-        <button type="button" className="btn-p" onClick={abrirNovo}>
-          <Icone d="M12 5v14M5 12h14" />
+        <button type="button" className="btn-p" onClick={aoNovo}>
+          <Icone d={ICONE.mais1} />
           Novo
         </button>
       </div>
@@ -79,7 +51,7 @@ export function Mes() {
               {mensagemDe(detalhe.error)}
             </p>
           )}
-          <Conteudo detalhe={detalhe.data} mes={mes} aoCadastrar={abrirNovo} />
+          <Conteudo detalhe={detalhe.data} mes={mes} aoCadastrar={aoNovo} />
         </>
       ) : detalhe.isError ? (
         <div className="card estado" role="alert">
@@ -95,11 +67,6 @@ export function Mes() {
       ) : (
         <Carregando />
       )}
-
-      {novoAberto && (
-        <Novo aoFechar={fecharNovo} aoSalvar={(texto, operacaoId) => setAviso({ texto, operacaoId })} />
-      )}
-      <Aviso aviso={aviso} aoMudar={setAviso} />
     </main>
   );
 }
@@ -191,12 +158,20 @@ function LinhaDaConta({ rotulo, valor }: { rotulo: string; valor: string }) {
   );
 }
 
+const ICONE_DA_LINHA: Record<LinhaMes['tipo'], string> = {
+  entrada: ICONE.entra,
+  conta_fixa: ICONE.cal,
+  parcela: ICONE.camadas,
+  fatura_sem_registro: ICONE.cartao,
+  dia_a_dia: ICONE.sacola,
+};
+
 function Linha({ linha }: { linha: LinhaMes }) {
   const { detalhe, selo, destaque } = descrever(linha);
   const entra = linha.tipo === 'entrada';
   const valor =
     linha.tipo === 'dia_a_dia' ? linha.previsto_centavos : (linha.real_centavos ?? linha.previsto_centavos);
-  const icone = entra ? ICONE.entra : linha.tipo === 'conta_fixa' ? ICONE.cal : ICONE.sacola;
+  const icone = ICONE_DA_LINHA[linha.tipo];
   return (
     <div className="item">
       <span className={entra ? 'ico ent' : 'ico'}>
@@ -225,8 +200,15 @@ function descrever(linha: LinhaMes): { detalhe: string; selo: string | null; des
       ? { detalhe: 'Reservado para o mês', selo: null }
       : { detalhe: `${formatarReais(linha.real_centavos)} gastos até agora`, selo: null };
   }
+  if (linha.tipo === 'fatura_sem_registro') {
+    // RN10: a parte do pagamento da fatura que nenhuma compra explica.
+    return { detalhe: 'Pagamento da fatura sem compra registrada', selo: 'a conferir', destaque: true };
+  }
   const entrada = linha.tipo === 'entrada';
   switch (linha.estado as string) {
+    case 'a_conferir':
+      // RN03: um lançamento do banco ocupou esta linha e ainda falta a pessoa dizer se é ela.
+      return { detalhe: 'Chegou um lançamento parecido, falta conferir', selo: 'a conferir', destaque: true };
     case 'real':
       return { detalhe: entrada ? 'Recebida' : 'Paga', selo: null };
     case 'atrasado':
@@ -238,6 +220,7 @@ function descrever(linha: LinhaMes): { detalhe: string; selo: string | null; des
     case 'a_receber':
       return { detalhe: 'A receber', selo: 'a receber' };
     default:
+      if (linha.tipo === 'parcela') return { detalhe: 'Parcela do mês', selo: null };
       return { detalhe: entrada ? 'Prevista' : 'Ainda não paga', selo: entrada ? null : 'a pagar' };
   }
 }

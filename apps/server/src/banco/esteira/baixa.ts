@@ -153,7 +153,7 @@ export function carregarPrevisoes(db: Banco): Previsoes {
 function reconhece(p: Previsao, l: DoBanco): boolean {
   return (
     COMO[p.tipo].sentido === l.sentido &&
-    ((p.documento !== null && p.documento === l.documento) ||
+    ((p.documento !== null && p.documento === l.documento_contraparte) ||
       (p.nomeExtrato !== null && l.texto.includes(p.nomeExtrato)))
   );
 }

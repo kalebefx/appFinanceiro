@@ -19,6 +19,8 @@ export interface ContaDaBusca {
 export interface Gravados {
   /** Os brutos que entraram agora, na ordem em que vieram. */
   novos: number[];
+  /** Os que já existiam pendentes e chegaram confirmados com o mesmo id da Pluggy. */
+  confirmados: number[];
   /** Todo bruto desta conta que veio nesta busca, novo ou não. */
   vistos: Set<number>;
 }
@@ -35,8 +37,11 @@ export function gravarBrutos(
   agora: string,
 ): Gravados {
   const novos: number[] = [];
+  const confirmados: number[] = [];
   const vistos = new Set<number>();
-  const existente = db.$client.prepare('SELECT id FROM lancamento_bruto WHERE transacao_id_pluggy = ?');
+  const existente = db.$client.prepare(
+    'SELECT id, pendente FROM lancamento_bruto WHERE transacao_id_pluggy = ?',
+  );
   const atualizar = db.$client.prepare(
     'UPDATE lancamento_bruto SET visto_por_ultimo_em = ?, pendente = ?, dados_json = ? WHERE id = ?',
   );
@@ -54,9 +59,10 @@ export function gravarBrutos(
     const { data, colunas } = paraBruto(l);
     if (data < conta.data_inicio) continue;
 
-    const ja = existente.get(colunas.transacao_id_pluggy) as { id: number } | undefined;
+    const ja = existente.get(colunas.transacao_id_pluggy) as { id: number; pendente: number } | undefined;
     if (ja) {
       atualizar.run(agora, colunas.pendente, colunas.dados_json, ja.id);
+      if (ja.pendente === 1 && colunas.pendente === 0) confirmados.push(ja.id);
       vistos.add(ja.id);
       continue;
     }
@@ -71,7 +77,7 @@ export function gravarBrutos(
     novos.push(id);
     vistos.add(id);
   }
-  return { novos, vistos };
+  return { novos, confirmados, vistos };
 }
 
 /** O saldo que a Pluggy informa, para a conferência diária e o aviso do Guardado (RN17). */

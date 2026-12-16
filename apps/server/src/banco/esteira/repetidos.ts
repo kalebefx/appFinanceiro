@@ -5,17 +5,11 @@
 import { formatarReais } from '@appfinanceiro/core';
 import { z } from 'zod';
 import type { Banco } from '../../db/abrir';
-import { ErroApi } from '../../erros';
-import { executarComando, type Comando, type Linha } from '../../comandos/executar';
+import { executarComando, type Comando } from '../../comandos/executar';
 import { diasEntre } from './datas';
+import { lancamentoOuFalhar } from './novos';
 
 const DIAS_DE_DIFERENCA = 3;
-
-function lancamentoOuFalhar(tx: Banco, id: number): Linha {
-  const linha = tx.$client.prepare('SELECT * FROM lancamento WHERE id = ?').get(id) as Linha | undefined;
-  if (!linha) throw new ErroApi('NAO_ENCONTRADO', 'Não achei esse lançamento.');
-  return linha;
-}
 
 const comandoJuntarRepetido: Comando<{ pendente_id: number; confirmado_id: number }, null> = {
   nome: 'juntar_repetido',
