@@ -1,5 +1,6 @@
 // Web Push (RF27, RF46): a única porta para o serviço de push do navegador. Nos testes entra um Enviador falso.
-import webpush from 'web-push';
+// O web-push 4 é só ESM, sem export padrão: importar pelos nomes.
+import { sendNotification, WebPushError, type PushSubscription } from 'web-push';
 
 export interface ConteudoPush {
   titulo: string;
@@ -26,19 +27,15 @@ export function criarEnviador(chaves: ChavesVapid): Enviador {
   };
   return async (assinatura, conteudo) => {
     try {
-      await webpush.sendNotification(
-        assinatura as webpush.PushSubscription,
-        JSON.stringify(conteudo),
-        opcoes,
-      );
+      await sendNotification(assinatura as PushSubscription, JSON.stringify(conteudo), opcoes);
       return 'ok';
     } catch (erro) {
-      if (erro instanceof webpush.WebPushError && (erro.statusCode === 404 || erro.statusCode === 410)) {
+      if (erro instanceof WebPushError && (erro.statusCode === 404 || erro.statusCode === 410)) {
         return 'sumiu';
       }
       // Só o código vai para a mensagem (que vai para a execução e o log): a resposta do serviço pode trazer
       // o endereço do aparelho. O erro original fica só na `cause`, na memória.
-      const codigo = erro instanceof webpush.WebPushError ? erro.statusCode : 'sem resposta';
+      const codigo = erro instanceof WebPushError ? erro.statusCode : 'sem resposta';
       throw new Error(`O serviço de push recusou a notificação (${codigo}).`, { cause: erro });
     }
   };
