@@ -8,9 +8,14 @@ import type { Banco } from '../../db/abrir';
 import { ErroApi } from '../../erros';
 import { atualizarSaldo, gravarBrutos, type ContaDaBusca } from './bruto';
 import { inicioDaFaturaAberta, maiorData, menorData, somarDias } from './datas';
+import { passarNoCartao } from './cartao';
+import { carregarConhecidos } from './conhecidos';
+import { ligarPagamentosDeFatura } from './fatura';
 import { interpretar } from './interpretar';
+import { ligarParcelas } from './parcelas';
 import { juntarRepetidos } from './repetidos';
 import { marcarSumidos } from './sumiu';
+import { separarTransferencias } from './transferencia';
 
 /** RN22: a busca relê pelo menos os últimos 7 dias. */
 const DIAS_RELIDOS = 7;
@@ -57,13 +62,20 @@ export async function buscarNoBanco(
 
 /** Passo 1 a 6, dentro da transação. Devolve quantos lançamentos novos entraram. */
 function processar(db: Banco, lidas: ContaLida[], execucaoId: number, agora: string): number {
+  const conhecidos = carregarConhecidos(db);
+  const brutosDaBusca: number[] = [];
   let novos = 0;
   for (const lida of lidas) {
     if (lida.saldo !== null) atualizarSaldo(db, lida.conta.id, lida.saldo, agora);
     const gravados = gravarBrutos(db, lida.conta, lida.lancamentos, execucaoId, agora);
     novos += interpretar(db, gravados.novos, execucaoId);
     // Juntar antes de marcar o que sumiu: o pendente que voltou confirmado é juntado, não "sumiu".
+    // E antes do cartão, da transferência e da parcela: a decisão fica no confirmado, não no pendente juntado.
     juntarRepetidos(db, gravados.novos, execucaoId);
+    passarNoCartao(db, gravados.novos, conhecidos, execucaoId);
+    separarTransferencias(db, gravados.novos, conhecidos, execucaoId);
+    ligarParcelas(db, gravados.novos, conhecidos, execucaoId);
+    brutosDaBusca.push(...gravados.novos);
     marcarSumidos(
       db,
       { conta_banco_id: lida.conta.id, desde: lida.desde, janela: lida.janela },
@@ -72,6 +84,8 @@ function processar(db: Banco, lidas: ContaLida[], execucaoId: number, agora: str
       agora,
     );
   }
+  // A fatura depois de todas as contas: o total de cada fatura já tem as compras que chegaram nesta busca.
+  ligarPagamentosDeFatura(db, brutosDaBusca, conhecidos, execucaoId, hojeEmSaoPaulo(new Date(agora)));
   return novos;
 }
 
