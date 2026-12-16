@@ -15,6 +15,8 @@ test('S01: entrar, cadastrar salário, lançar gasto e desfazer', async ({ page 
   await page.goto('/');
   await page.getByLabel('Senha').fill(senha);
   await page.getByRole('button', { name: 'Entrar' }).click();
+  // O app abre no Chat; a tela do mês fica em Seu ano.
+  await page.getByRole('navigation', { name: 'Telas' }).getByRole('button', { name: 'Seu ano' }).click();
 
   await page.getByRole('button', { name: 'Novo' }).click();
   await page.getByRole('button', { name: 'Entrada' }).click();

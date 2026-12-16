@@ -1,7 +1,8 @@
 // Banco, em Mais (RF44, RF45, RF59, RF65; docs/api.md, bloco 6): cada conexão com a última atualização, o
 // status e a autorização; ligar pelo id do item copiado do Meu Pluggy, desligar e renovar. Sem as chaves da
 // Pluggy no servidor, a tela diz isso, e lançar à mão continua funcionando (RNF08).
-// "Atualizar agora", o horário da revisão e as notificações chegam com a parte B da Tarefa 12.
+// "Atualizar agora" roda a busca de todos os bancos de uma vez (RF44); a busca roda no servidor, e o estado
+// diz quando ela termina.
 import { formatarReais, hojeEmSaoPaulo } from '@appfinanceiro/core';
 import { useQuery } from '@tanstack/react-query';
 import { ErroDaApi, pedir } from '../api';
@@ -14,7 +15,7 @@ import { SemConexao } from '../componentes/SemConexao';
 import { Voltar } from '../componentes/Voltar';
 import { mensagemDe } from '../consultas';
 import { dataCurta, diaDoCarimbo, quando } from '../formatar';
-import { useBanco, type Conexao } from '../leituras';
+import { useBanco, useEstado, type Conexao } from '../leituras';
 
 const MUDA_BANCO: readonly Leitura[] = ['banco'];
 
@@ -55,7 +56,12 @@ export function Banco({ aoVoltar }: { aoVoltar: () => void }) {
             </button>
           </div>
         ) : (
-          banco.data.map((c) => <CartaoDaConexao key={c.id} conexao={c} />)
+          <>
+            <AtualizarAgora />
+            {banco.data.map((c) => (
+              <CartaoDaConexao key={c.id} conexao={c} />
+            ))}
+          </>
         )
       ) : naoConfigurado ? (
         <div className="card estado">
@@ -204,5 +210,48 @@ function FormLigar({ aoFechar }: { aoFechar: () => void }) {
         <input name="data_inicio" type="date" max={hoje} defaultValue={`${hoje.slice(0, 7)}-01`} />
       </Campo>
     </Formulario>
+  );
+}
+
+/** "Atualizar agora": com uma busca já rodando, o servidor responde 409 com a mensagem pronta, que aparece aqui. */
+function AtualizarAgora() {
+  const comando = useComando(['estado']);
+  const avisar = useAvisar();
+  const estado = useEstado();
+  const busca = estado.data?.ultima_busca;
+  const rodando = busca?.resultado === 'rodando';
+
+  async function atualizar() {
+    const r = await comando.executar<{ execucao_id: number }>('POST', '/api/v1/banco/atualizar');
+    if (r) avisar({ texto: 'Buscando no banco', operacaoId: null });
+  }
+
+  return (
+    <div className="card atualizar">
+      <div className="conta">
+        <span>Última busca</span>
+        <span>
+          {rodando ? 'buscando agora' : busca ? quando(busca.fim_em ?? busca.inicio_em) : 'ainda não'}
+        </span>
+      </div>
+      {busca?.resultado === 'falhou' && busca.erro && (
+        <p className="erro">A última busca falhou: {busca.erro}</p>
+      )}
+      <button
+        type="button"
+        className="btn sec"
+        disabled={rodando || comando.executando || !comando.conectado}
+        aria-busy={rodando || comando.executando}
+        onClick={() => void atualizar()}
+      >
+        <Icone d={ICONE.atualizar} />
+        {rodando ? 'Buscando…' : 'Atualizar agora'}
+      </button>
+      {comando.erro && (
+        <p className="erro" role="alert">
+          {comando.erro.mensagem}
+        </p>
+      )}
+    </div>
   );
 }

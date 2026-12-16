@@ -4,11 +4,12 @@ import { useState } from 'react';
 import { Lancamentos } from '../telas/Lancamentos';
 import { Mais } from '../telas/Mais';
 import { Mes } from '../telas/Mes';
+import { Revisao } from '../telas/Revisao';
 import { Novo } from '../telas/Novo';
 import { Aviso, AvisoContexto, type DadosDoAviso } from './Aviso';
+import { useFimDaBusca } from './Avisos';
 import { useCamada } from './Folha';
 import { ICONE, Icone } from './Icone';
-import { SemConexao } from './SemConexao';
 
 export type Aba = 'chat' | 'ano' | 'lancamentos' | 'mais';
 
@@ -19,12 +20,23 @@ const ABAS: { aba: Aba; rotulo: string; icone: string }[] = [
   { aba: 'mais', rotulo: 'Mais', icone: ICONE.mais },
 ];
 
-/**
- * Abre em "Seu ano" enquanto a aba Chat é só o lugar da revisão do dia; quando a revisão chegar (Tarefa 12,
- * parte B), o app passa a abrir no Chat, como no protótipo.
- */
-export function Abas({ inicial = 'ano' }: { inicial?: Aba }) {
-  const [aba, setAba] = useState<Aba>(inicial);
+// A notificação da revisão abre "/?aba=revisao" (sw.ts); sem nada, o app abre no Chat, como no protótipo.
+const DA_URL: Record<string, Aba> = {
+  revisao: 'chat',
+  chat: 'chat',
+  ano: 'ano',
+  lancamentos: 'lancamentos',
+  mais: 'mais',
+};
+
+function abaDaUrl(): Aba {
+  const pedida = new URLSearchParams(window.location.search).get('aba') ?? '';
+  return Object.hasOwn(DA_URL, pedida) ? (DA_URL[pedida] ?? 'chat') : 'chat';
+}
+
+export function Abas() {
+  const [aba, setAba] = useState<Aba>(abaDaUrl);
+  useFimDaBusca();
   const novo = useCamada<true>();
   const [aviso, setAviso] = useState<DadosDoAviso | null>(null);
   const abrirNovo = () => novo.abrir(true);
@@ -37,7 +49,7 @@ export function Abas({ inicial = 'ano' }: { inicial?: Aba }) {
   return (
     <AvisoContexto.Provider value={setAviso}>
       <div className="com-abas">
-        {aba === 'chat' && <Chat />}
+        {aba === 'chat' && <Revisao aoVerOAno={() => irPara('ano')} />}
         {aba === 'ano' && <Mes aoNovo={abrirNovo} />}
         {aba === 'lancamentos' && <Lancamentos aoNovo={abrirNovo} />}
         {aba === 'mais' && <Mais />}
@@ -62,23 +74,5 @@ export function Abas({ inicial = 'ano' }: { inicial?: Aba }) {
         <Aviso aviso={aviso} aoMudar={setAviso} />
       </div>
     </AvisoContexto.Provider>
-  );
-}
-
-/** O lugar da revisão do dia. O chat entra em volta dela na S03. */
-function Chat() {
-  return (
-    <main className="app">
-      <SemConexao />
-      <div className="cab">
-        <div>
-          <h1>Chat</h1>
-          <p className="sub">A revisão do dia</p>
-        </div>
-      </div>
-      <div className="card estado">
-        <p>A revisão do dia aparece aqui quando o banco estiver ligado.</p>
-      </div>
-    </main>
   );
 }

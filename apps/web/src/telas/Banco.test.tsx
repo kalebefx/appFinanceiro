@@ -84,3 +84,61 @@ test('RF45 ligar um banco manda o id do item e a data, e o erro da Pluggy aparec
     { item_id_pluggy: 'abc-124', data_inicio: '2026-12-01' },
   ]);
 });
+
+const BUSCA_RODANDO = {
+  ultima_busca: { inicio_em: '2026-12-16T09:00:00Z', fim_em: null, resultado: 'rodando', erro: null },
+  ultima_revisao: null,
+  ultimo_backup: null,
+  avisos: [],
+};
+
+test('RF44 Atualizar agora pede a busca e avisa', async () => {
+  const api = await abrirBanco({
+    'GET /api/v1/banco': { status: 200, corpo: [CONEXAO] },
+    'GET /api/v1/estado': {
+      status: 200,
+      corpo: {
+        ...BUSCA_RODANDO,
+        ultima_busca: { ...BUSCA_RODANDO.ultima_busca, resultado: 'ok', fim_em: '2026-12-16T09:01:00Z' },
+      },
+    },
+    'POST /api/v1/banco/atualizar': { status: 202, corpo: { execucao_id: 4 } },
+  });
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Atualizar agora' }));
+
+  expect(await screen.findByText('Buscando no banco')).toBeTruthy();
+  expect(api.chamadas.some((c) => c.metodo === 'POST' && c.caminho === '/api/v1/banco/atualizar')).toBe(true);
+});
+
+test('Atualizar agora com busca rodando mostra a mensagem do CONFLITO', async () => {
+  await abrirBanco({
+    'GET /api/v1/banco': { status: 200, corpo: [CONEXAO] },
+    'GET /api/v1/estado': {
+      status: 200,
+      corpo: {
+        ...BUSCA_RODANDO,
+        ultima_busca: { ...BUSCA_RODANDO.ultima_busca, resultado: 'ok', fim_em: '2026-12-16T09:01:00Z' },
+      },
+    },
+    'POST /api/v1/banco/atualizar': {
+      status: 409,
+      corpo: erro('CONFLITO', 'Já estou buscando no banco. Espere terminar.'),
+    },
+  });
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Atualizar agora' }));
+
+  expect(await screen.findByText('Já estou buscando no banco. Espere terminar.')).toBeTruthy();
+});
+
+test('com a busca rodando, o botão espera e diz que está buscando', async () => {
+  await abrirBanco({
+    'GET /api/v1/banco': { status: 200, corpo: [CONEXAO] },
+    'GET /api/v1/estado': { status: 200, corpo: BUSCA_RODANDO },
+  });
+
+  const botao = await screen.findByRole('button', { name: 'Buscando…' });
+  expect((botao as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.getByText('buscando agora')).toBeTruthy();
+});

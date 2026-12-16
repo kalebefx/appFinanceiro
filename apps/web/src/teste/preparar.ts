@@ -37,4 +37,5 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   window.dispatchEvent(new Event('online'));
+  window.history.replaceState(null, '', '/');
 });

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { expect, test } from 'vitest';
+import { beforeEach, expect, test } from 'vitest';
 import { App } from '../App';
 import {
   CARTOES,
@@ -10,6 +10,9 @@ import {
   erro,
   instalarApiFalsa,
 } from '../teste/api-falsa';
+import { abrirEmSeuAno } from '../teste/api-falsa';
+
+beforeEach(abrirEmSeuAno);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
