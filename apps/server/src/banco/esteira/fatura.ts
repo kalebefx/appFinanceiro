@@ -13,12 +13,13 @@ import {
   somarMeses,
   vencimentoDaFatura,
   type Data,
+  type DiasDoCartao,
   type Mes,
 } from '@appfinanceiro/core';
 import { z } from 'zod';
 import type { Banco } from '../../db/abrir';
 import { mes } from '../../comandos/cadastro';
-import { executarComando, type Comando } from '../../comandos/executar';
+import { executarComando, type Comando, type Registro } from '../../comandos/executar';
 import { carregarDadosSobra } from '../../sobra/carregar';
 import type { CartaoConhecido, Conhecidos } from './conhecidos';
 import { diasEntre } from './datas';
@@ -31,12 +32,54 @@ const DIAS_DO_VENCIMENTO = 10;
 
 const id = z.number().int().positive();
 
-interface LigarFatura {
+export interface LigarFatura {
   lancamento_id: number;
   cartao_id: number;
   fatura_mes: string;
   /** A parte sem compra registrada, do core (`parteSemRegistro`), para o aviso. */
   sem_registro_centavos: number;
+}
+
+/**
+ * Liga o pagamento à fatura e avisa, uma vez por fatura, a parte sem compra registrada. Usada pela busca
+ * (`regra`) e pela resposta da pessoa à pergunta "é de qual cartão?" (`pessoa`).
+ */
+export function ligarFatura(
+  reg: Registro,
+  tx: Banco,
+  { lancamento_id, cartao_id, fatura_mes, sem_registro_centavos }: LigarFatura,
+  definidoPor: 'regra' | 'pessoa',
+): { descricao: string; resultado: null } {
+  const l = lancamentoOuFalhar(tx, lancamento_id);
+  reg.atualizar('lancamento', lancamento_id, {
+    estado: 'fora_da_conta',
+    motivo_fora: 'fatura',
+    fatura_cartao_id: cartao_id,
+    fatura_mes,
+    ligacao_definida_por: definidoPor,
+    estado_definido_por: definidoPor,
+  });
+
+  // O aviso de uma vez só por fatura (modelo de dados, bloco 6, item 1). O número da tela continua vindo do
+  // core na hora: cadastrar a compra que faltava zera a linha "a conferir" do mês (RF42).
+  const chave = `fatura_sem_registro:${cartao_id}:${fatura_mes}`;
+  const jaAvisou = tx.$client.prepare('SELECT 1 FROM pergunta WHERE chave = ?').get(chave);
+  if (sem_registro_centavos > 0 && !jaAvisou) {
+    const apelido = tx.$client.prepare('SELECT apelido FROM cartao WHERE id = ?').pluck().get(cartao_id);
+    reg.inserir('pergunta', {
+      tipo: 'aviso',
+      texto: `${formatarReais(sem_registro_centavos)} da fatura do ${String(apelido)} sem compras registradas.`,
+      opcoes_json: JSON.stringify(['Ok']),
+      chave,
+      lancamento_id,
+      mes: l['mes_caixa'],
+      criada_por: 'busca',
+    });
+  }
+  return {
+    descricao: `Pagamento da fatura de ${fatura_mes}, fora da conta: ${formatarReais(Number(l['valor_centavos']))}`,
+    resultado: null,
+  };
 }
 
 const comandoLigarFatura: Comando<LigarFatura, null> = {
@@ -47,38 +90,7 @@ const comandoLigarFatura: Comando<LigarFatura, null> = {
     fatura_mes: mes,
     sem_registro_centavos: z.number().int().min(0),
   }),
-  executar(reg, { lancamento_id, cartao_id, fatura_mes, sem_registro_centavos }, tx) {
-    const l = lancamentoOuFalhar(tx, lancamento_id);
-    reg.atualizar('lancamento', lancamento_id, {
-      estado: 'fora_da_conta',
-      motivo_fora: 'fatura',
-      fatura_cartao_id: cartao_id,
-      fatura_mes,
-      ligacao_definida_por: 'regra',
-      estado_definido_por: 'regra',
-    });
-
-    // O aviso de uma vez só por fatura (modelo de dados, bloco 6, item 1). O número da tela continua vindo do
-    // core na hora: cadastrar a compra que faltava zera a linha "a conferir" do mês (RF42).
-    const chave = `fatura_sem_registro:${cartao_id}:${fatura_mes}`;
-    const jaAvisou = tx.$client.prepare('SELECT 1 FROM pergunta WHERE chave = ?').get(chave);
-    if (sem_registro_centavos > 0 && !jaAvisou) {
-      const apelido = tx.$client.prepare('SELECT apelido FROM cartao WHERE id = ?').pluck().get(cartao_id);
-      reg.inserir('pergunta', {
-        tipo: 'aviso',
-        texto: `${formatarReais(sem_registro_centavos)} da fatura do ${String(apelido)} sem compras registradas.`,
-        opcoes_json: JSON.stringify(['Ok']),
-        chave,
-        lancamento_id,
-        mes: l['mes_caixa'],
-        criada_por: 'busca',
-      });
-    }
-    return {
-      descricao: `Pagamento da fatura de ${fatura_mes}, fora da conta: ${formatarReais(Number(l['valor_centavos']))}`,
-      resultado: null,
-    };
-  },
+  executar: (reg, entrada, tx) => ligarFatura(reg, tx, entrada, 'regra'),
 };
 
 const comandoPerguntarCartao: Comando<{ lancamento_id: number; cartoes: string[] }, null> = {
@@ -105,17 +117,53 @@ interface Fatura {
   mes: Mes;
 }
 
+/** O mês da fatura com o vencimento mais perto da data, e a quantos dias ele está. */
+function vencimentoMaisPerto(cartao: DiasDoCartao, data: Data): { mes: Mes; dias: number } {
+  return [-1, 0, 1]
+    .map((desvio) => somarMeses(mesDe(data), desvio))
+    .map((m) => ({ mes: m, dias: Math.abs(diasEntre(vencimentoDaFatura(m, cartao), data)) }))
+    .reduce((perto, f) => (f.dias < perto.dias ? f : perto));
+}
+
 /** A fatura do cartão com o vencimento mais perto da data do pagamento, a até 10 dias. */
 function faturaPerto(cartao: CartaoConhecido, data: Data): Fatura | null {
-  let perto: { fatura: Fatura; dias: number } | null = null;
-  for (const desvio of [-1, 0, 1]) {
-    const mesDaFatura = somarMeses(mesDe(data), desvio);
-    const dias = Math.abs(diasEntre(vencimentoDaFatura(mesDaFatura, cartao), data));
-    if (dias <= DIAS_DO_VENCIMENTO && (perto === null || dias < perto.dias)) {
-      perto = { fatura: { cartao, mes: mesDaFatura }, dias };
-    }
-  }
-  return perto?.fatura ?? null;
+  const { mes: mesDaFatura, dias } = vencimentoMaisPerto(cartao, data);
+  return dias <= DIAS_DO_VENCIMENTO ? { cartao, mes: mesDaFatura } : null;
+}
+
+/**
+ * A pessoa disse de qual cartão é o pagamento (resposta à pergunta da busca): liga na fatura com o vencimento
+ * mais perto da data, sem o limite de 10 dias, porque agora quem decidiu foi ela.
+ */
+export function ligarFaturaDaPessoa(
+  reg: Registro,
+  tx: Banco,
+  lancamentoId: number,
+  cartaoId: number,
+  hoje: Data,
+) {
+  const cartao = tx.$client
+    .prepare('SELECT dia_fechamento, dia_vencimento FROM cartao WHERE id = ?')
+    .get(cartaoId) as DiasDoCartao;
+  const dados = carregarDadosSobra(tx, hoje);
+  const pagamento = dados.lancamentos.find((l) => l.id === lancamentoId);
+  if (!pagamento) throw new Error(`O pagamento ${lancamentoId} não está nos dados da sobra.`);
+  const faturaMes = vencimentoMaisPerto(cartao, pagamento.data).mes;
+  const semRegistro = parteSemRegistro(
+    { ...pagamento, fatura_cartao_id: cartaoId, fatura_mes: faturaMes },
+    dados,
+  );
+  return ligarFatura(
+    reg,
+    tx,
+    {
+      lancamento_id: lancamentoId,
+      cartao_id: cartaoId,
+      fatura_mes: faturaMes,
+      sem_registro_centavos: semRegistro,
+    },
+    'pessoa',
+  );
 }
 
 /** A fatura cujo total registrado está mais perto do valor pago; empate não é claro. */

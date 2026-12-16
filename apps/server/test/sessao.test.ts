@@ -385,6 +385,7 @@ describe('.env', () => {
       RCLONE_DESTINO: 'backup:',
       pluggy: null,
       vapid: null,
+      ia: null,
     });
     expect(() => lerEnv({ ...COMPLETO, PORTA: 'tres mil' })).toThrow('PORTA');
   });
@@ -410,6 +411,17 @@ describe('.env', () => {
       contato: 'mailto:a@b.test',
     });
     expect(() => lerEnv({ ...COMPLETO, ...vapid, VAPID_CONTATO: '' })).toThrow('Falta VAPID_CONTATO no .env');
+  });
+
+  test('a chave da IA é opcional: sem ela a revisão roda sem a IA; sem modelo, vale o padrão', () => {
+    expect(lerEnv({ ...COMPLETO, GROQ_API_KEY: ' ' }).ia).toBeNull();
+    expect(lerEnv({ ...COMPLETO, GROQ_API_KEY: 'chave-de-teste' }).ia).toEqual({
+      chave: 'chave-de-teste',
+      modelo: 'openai/gpt-oss-120b',
+    });
+    expect(
+      lerEnv({ ...COMPLETO, GROQ_API_KEY: 'chave-de-teste', GROQ_MODELO: 'outro-modelo' }).ia?.modelo,
+    ).toBe('outro-modelo');
   });
 
   test('só uma das chaves da Pluggy: o servidor não sobe e diz qual falta', () => {

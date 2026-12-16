@@ -5,7 +5,7 @@
 import { formatarReais } from '@appfinanceiro/core';
 import { z } from 'zod';
 import type { Banco } from '../../db/abrir';
-import { executarComando, type Comando } from '../../comandos/executar';
+import { executarComando, type Comando, type Registro } from '../../comandos/executar';
 import { lerLancamento } from '../../comandos/lancamentos';
 import { diasEntre } from './datas';
 import { perguntarUmaVez } from './pergunta';
@@ -24,39 +24,51 @@ export interface LancadoAMao {
   cartao_id: number | null;
 }
 
+/**
+ * O de mão vira `juntado` no do banco, que fica com a categoria e a baixa do de mão. Usada pela busca (`regra`),
+ * pela resposta "Sim" à pergunta e pela rota de juntar (`pessoa`). Devolve a descrição da operação.
+ */
+export function juntarNoDoBanco(
+  reg: Registro,
+  tx: Banco,
+  aMaoId: number,
+  bancoId: number,
+  definidoPor: 'regra' | 'pessoa',
+): string {
+  const aMao = lerLancamento(tx, aMaoId);
+  const doBanco = lerLancamento(tx, bancoId);
+  reg.atualizar('lancamento', aMaoId, {
+    estado: 'juntado',
+    juntado_com_id: bancoId,
+    estado_definido_por: definidoPor,
+  });
+  reg.atualizar('lancamento', bancoId, {
+    // RN26: a categoria que a pessoa deu vale mais que a da Pluggy ou da IA.
+    ...(aMao['categoria_id'] !== null && doBanco['categoria_definida_por'] !== 'pessoa'
+      ? { categoria_id: aMao['categoria_id'], categoria_definida_por: aMao['categoria_definida_por'] }
+      : {}),
+    // A baixa feita à mão passa para o do banco, no mês dela (RN06).
+    ...(aMao['ligacao_definida_por'] !== null
+      ? {
+          entrada_id: aMao['entrada_id'],
+          conta_fixa_id: aMao['conta_fixa_id'],
+          ligacao_definida_por: aMao['ligacao_definida_por'],
+          mes_caixa: aMao['mes_caixa'],
+        }
+      : {}),
+  });
+  return `Juntou o que você lançou com o do banco: ${String(aMao['descricao'])} (${formatarReais(
+    Number(doBanco['valor_centavos']),
+  )})`;
+}
+
 const comandoJuntarLancadoAMao: Comando<{ a_mao_id: number; banco_id: number }, null> = {
   nome: 'juntar_lancado_a_mao',
   esquema: z.object({ a_mao_id: z.number().int().positive(), banco_id: z.number().int().positive() }),
-  executar(reg, { a_mao_id, banco_id }, tx) {
-    const aMao = lerLancamento(tx, a_mao_id);
-    const doBanco = lerLancamento(tx, banco_id);
-    reg.atualizar('lancamento', a_mao_id, {
-      estado: 'juntado',
-      juntado_com_id: banco_id,
-      estado_definido_por: 'regra',
-    });
-    reg.atualizar('lancamento', banco_id, {
-      // RN26: a categoria que a pessoa deu vale mais que a da Pluggy ou da IA.
-      ...(aMao['categoria_id'] !== null && doBanco['categoria_definida_por'] !== 'pessoa'
-        ? { categoria_id: aMao['categoria_id'], categoria_definida_por: aMao['categoria_definida_por'] }
-        : {}),
-      // A baixa feita à mão passa para o do banco, no mês dela (RN06).
-      ...(aMao['ligacao_definida_por'] !== null
-        ? {
-            entrada_id: aMao['entrada_id'],
-            conta_fixa_id: aMao['conta_fixa_id'],
-            ligacao_definida_por: aMao['ligacao_definida_por'],
-            mes_caixa: aMao['mes_caixa'],
-          }
-        : {}),
-    });
-    return {
-      descricao: `Juntou o que você lançou com o do banco: ${String(aMao['descricao'])} (${formatarReais(
-        Number(doBanco['valor_centavos']),
-      )})`,
-      resultado: null,
-    };
-  },
+  executar: (reg, { a_mao_id, banco_id }, tx) => ({
+    descricao: juntarNoDoBanco(reg, tx, a_mao_id, banco_id, 'regra'),
+    resultado: null,
+  }),
 };
 
 /** Os lançados à mão que ainda contam, lidos uma vez por busca. */

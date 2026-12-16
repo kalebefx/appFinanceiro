@@ -6,6 +6,7 @@ import { comandoLigarBanco } from '../src/comandos/banco';
 import { executarComando } from '../src/comandos/executar';
 import type { Banco } from '../src/db/abrir';
 import type { Enviador } from '../src/push/enviar';
+import { rodarRevisao } from '../src/revisao/ia-lote';
 import { rodarNotificacao } from '../src/rotinas/notificacao';
 import { cookieDaResposta, criarAppDeTeste, pedir, SENHA_DE_TESTE } from './ajuda';
 import { contaFalsa, itemFalso } from './pluggy-falso';
@@ -118,6 +119,19 @@ test('RF27 uma coisa só fica no singular', async () => {
   await rodarNotificacao(db, enviar, as(8));
 
   expect(enviados[0]?.corpo).toBe('1 coisa para conferir.');
+});
+
+test('a revisão de verdade, sem a IA, libera a notificação do dia', async () => {
+  const { db } = await preparar();
+  perguntar(db, 2);
+  const { enviar, enviados } = enviadorFalso();
+
+  await rodarNotificacao(db, enviar, as(8));
+  expect(enviados).toEqual([]);
+  await rodarRevisao(db, null, as(9));
+  await rodarNotificacao(db, enviar, as(9, 1));
+
+  expect(enviados.map((e) => e.corpo)).toEqual(['2 coisas para conferir.', '2 coisas para conferir.']);
 });
 
 test('RF66 horário 21:30 manda às 21:30', async () => {

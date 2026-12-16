@@ -6,6 +6,8 @@ import { criarClientePluggy } from './banco/cliente';
 import { abrirBanco } from './db/abrir';
 import { lerEnv, type Env } from './env';
 import { criarEnviador } from './push/enviar';
+import { criarClassificadorGroq } from './revisao/classificador';
+import { rodarRevisao } from './revisao/ia-lote';
 import { iniciarAgendador } from './rotinas/agendador';
 
 let env: Env;
@@ -25,6 +27,11 @@ const db = abrirBanco(env.CAMINHO_BANCO, { pastaBackups: env.PASTA_BACKUPS });
 const pluggy = env.pluggy ? criarClientePluggy(env.pluggy) : null;
 if (!pluggy) console.log('Banco desligado: faltam as chaves da Pluggy no .env.');
 
+// Depois de cada busca, a revisão do dia (passo 7). Sem a chave da Groq, ela roda sem a IA ("IA pausada").
+const ia = env.ia ? criarClassificadorGroq(env.ia) : null;
+if (!ia) console.log('IA pausada: falta a chave GROQ_API_KEY no .env.');
+const aoTerminarBusca = () => rodarRevisao(db, ia, new Date());
+
 // O backup das 3h (RF39) e a conferência do banco de hora em hora (RF66). Uma falha vira aviso no
 // GET /api/v1/estado e não derruba o servidor.
 // Sem as chaves VAPID, não há notificação no celular; o GET /api/v1/estado avisa se há banco ligado.
@@ -35,10 +42,11 @@ const pararAgendador = iniciarAgendador(db, {
   pastaBackups: env.PASTA_BACKUPS,
   rcloneDestino: env.RCLONE_DESTINO,
   pluggy,
+  aoTerminarBusca,
   enviar,
 });
 
-const app = criarApp(db, { pluggy, chavePublicaPush: env.vapid?.publica ?? null });
+const app = criarApp(db, { pluggy, aoTerminarBusca, chavePublicaPush: env.vapid?.publica ?? null });
 const servidor = serve({ fetch: app.fetch, port: env.PORTA }, (info) => {
   console.log(`Servidor no ar na porta ${info.port}`);
 });

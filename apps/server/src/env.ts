@@ -19,6 +19,8 @@ const esquema = z.object({
 export type Env = Omit<z.infer<typeof esquema>, 'RCLONE_CONFIG_BACKUP_PASSWORD'> & {
   /** As chaves da Pluggy, ou `null` quando o banco fica desligado. Nunca vão para um log. */
   pluggy: { clientId: string; clientSecret: string } | null;
+  /** A chave e o modelo da Groq, ou `null`: sem a chave, a revisão sai com "IA pausada". Nunca vão para um log. */
+  ia: { chave: string; modelo: string } | null;
   /** As chaves VAPID da notificação, ou `null`: sem elas, o servidor não manda notificação. */
   vapid: { publica: string; privada: string; contato: string } | null;
 };
@@ -30,6 +32,15 @@ function lerGrupo<const C extends readonly string[]>(env: NodeJS.ProcessEnv, cha
   const falta = chaves.find((_, i) => !valores[i]);
   if (falta) throw new Error(`Falta ${falta} no .env.`);
   return valores;
+}
+
+/** O modelo grátis da Groq candidato para dados reais (docs/agente.md, item 9). `GROQ_MODELO` troca. */
+const MODELO_PADRAO = 'openai/gpt-oss-120b';
+
+function lerIa(env: NodeJS.ProcessEnv): Env['ia'] {
+  const chave = env['GROQ_API_KEY']?.trim();
+  if (!chave) return null;
+  return { chave, modelo: env['GROQ_MODELO']?.trim() || MODELO_PADRAO };
 }
 
 function lerPluggy(env: NodeJS.ProcessEnv): Env['pluggy'] {
@@ -52,6 +63,7 @@ export function lerEnv(env: NodeJS.ProcessEnv): Env {
       PASTA_BACKUPS,
       RCLONE_DESTINO,
       pluggy: lerPluggy(env),
+      ia: lerIa(env),
       vapid: lerVapid(env),
     };
   }

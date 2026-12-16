@@ -18,6 +18,8 @@ import { rotasEstado } from './rotas/estado';
 import { rotasLancamentos } from './rotas/lancamentos';
 import { rotasMeses } from './rotas/meses';
 import { rotasOperacoes } from './rotas/operacoes';
+import { rotasPerguntas } from './rotas/perguntas';
+import { rotasRevisao } from './rotas/revisao';
 import { rotasSaude } from './rotas/saude';
 import { rotasSessao } from './rotas/sessao';
 
@@ -82,6 +84,8 @@ export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
   app.route('/api/v1/lancamentos', rotasLancamentos(db, relogio));
   app.route('/api/v1/baixas', rotasBaixas(db, relogio));
   app.route('/api/v1/meses', rotasMeses(db, relogio));
+  app.route('/api/v1/revisao', rotasRevisao(db, relogio));
+  app.route('/api/v1/perguntas', rotasPerguntas(db, relogio));
   app.route('/api/v1/banco', rotasBanco(db, relogio, opcoes.pluggy ?? null, opcoes.aoTerminarBusca));
   app.route('/api/v1/configuracao', rotasConfiguracao(db));
   app.route(
