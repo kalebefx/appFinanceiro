@@ -1,11 +1,9 @@
 // A busca no banco fora da esteira: a conferência de hora em hora do agendador e o "Atualizar agora"
 // (RF44, RF59, RF66; design, seção 5.7). A esteira em si é o `buscarNoBanco`.
 import { hojeEmSaoPaulo, mesDe } from '@appfinanceiro/core';
-import { z } from 'zod';
-import { ErroPluggy, type ClientePluggy, type ItemPluggy } from '../banco/cliente';
+import { ErroPluggy, type ClientePluggy, type ContaPluggy, type ItemPluggy } from '../banco/cliente';
 import { comecarBusca, ultimaBuscaOk } from '../banco/esteira/buscar';
-import { mes } from '../comandos/cadastro';
-import { executarComando, type Comando } from '../comandos/executar';
+import { perguntarUmaVez } from '../banco/esteira/pergunta';
 import type { Banco } from '../db/abrir';
 import { ErroApi } from '../erros';
 
@@ -53,6 +51,7 @@ export async function conferirBanco(db: Banco, cfg: ConfigBusca, agora: Date): P
     .all() as Conexao[];
 
   let atualizou = false;
+  const contasNovas: { conexao: Conexao; conta: ContaPluggy }[] = [];
   for (const conexao of conexoes) {
     const item = await daPluggy(conexao, () => cfg.pluggy.item(conexao.item_id_pluggy));
     if (!item) continue;
@@ -60,17 +59,21 @@ export async function conferirBanco(db: Banco, cfg: ConfigBusca, agora: Date): P
     const nova = item.ultima_atualizacao_em;
     if (nova === null || (ultimaOk !== null && nova <= ultimaOk)) continue;
     atualizou = true;
-    await avisarContasNovas(db, cfg.pluggy, conexao, agora);
+    const contas = await daPluggy(conexao, () => cfg.pluggy.contas(conexao.item_id_pluggy));
+    for (const conta of contas ?? []) contasNovas.push({ conexao, conta });
   }
   if (!atualizou) return;
 
+  let busca: ReturnType<typeof rodarBusca>;
   try {
-    await rodarBusca(db, cfg, agora, 'agenda').terminou;
+    busca = rodarBusca(db, cfg, agora, 'agenda');
   } catch (erro) {
     // A pessoa tocou em "Atualizar agora" um pouco antes: essa busca já traz o que a Pluggy tem.
     if (erro instanceof ErroApi && erro.codigo === 'CONFLITO') return;
     throw erro;
   }
+  avisarContasNovas(db, contasNovas, busca.execucao_id, agora);
+  await busca.terminou;
 }
 
 /** O dado da Pluggy sobre o item, não da pessoa: gravado direto, como o saldo, sem operação a cada hora. */
@@ -96,46 +99,27 @@ async function daPluggy<T>(conexao: Conexao, pedido: () => Promise<T>): Promise<
 
 /**
  * Uma conta que a Pluggy passou a mandar depois de o banco ser ligado não é lida pela busca: ligar de novo é
- * o que a põe para dentro. A revisão avisa uma vez por conta.
+ * o que a põe para dentro. A revisão avisa uma vez por conta, antes de a busca terminar e a revisão rodar.
  */
-async function avisarContasNovas(db: Banco, pluggy: ClientePluggy, conexao: Conexao, agora: Date) {
-  const contas = await daPluggy(conexao, () => pluggy.contas(conexao.item_id_pluggy));
-  if (!contas) return;
+function avisarContasNovas(
+  db: Banco,
+  contas: { conexao: Conexao; conta: ContaPluggy }[],
+  execucaoId: number,
+  agora: Date,
+): void {
   const conhecida = db.$client.prepare('SELECT 1 FROM conta_banco WHERE conta_id_pluggy = ?');
-  const jaAvisou = db.$client.prepare('SELECT 1 FROM pergunta WHERE chave = ?');
-  for (const conta of contas) {
-    if (conhecida.get(conta.id) || jaAvisou.get(chaveDaContaNova(conta.id))) continue;
-    executarComando(
+  for (const { conexao, conta } of contas) {
+    if (conhecida.get(conta.id)) continue;
+    perguntarUmaVez(
       db,
-      comandoAvisarContaNova,
       {
-        conta_id_pluggy: conta.id,
-        banco: conexao.banco_nome,
-        nome: conta.nome,
+        tipo: 'aviso',
+        texto: `O ${conexao.banco_nome} mandou uma conta nova, ${conta.nome}. Para ela entrar, desligue e ligue o banco de novo.`,
+        opcoes: ['Ok'],
+        chave: `conta_nova:${conta.id}`,
         mes: mesDe(hojeEmSaoPaulo(agora)),
       },
-      { chave: `agenda:${chaveDaContaNova(conta.id)}`, quem: 'busca' },
+      execucaoId,
     );
   }
 }
-
-const chaveDaContaNova = (contaIdPluggy: string) => `conta_nova:${contaIdPluggy}`;
-
-const comandoAvisarContaNova: Comando<
-  { conta_id_pluggy: string; banco: string; nome: string; mes: string },
-  null
-> = {
-  nome: 'avisar_conta_nova',
-  esquema: z.object({ conta_id_pluggy: z.string(), banco: z.string(), nome: z.string(), mes }),
-  executar(reg, { conta_id_pluggy, banco, nome, mes }) {
-    reg.inserir('pergunta', {
-      tipo: 'aviso',
-      texto: `O ${banco} mandou uma conta nova, ${nome}. Para ela entrar, desligue e ligue o banco de novo.`,
-      opcoes_json: JSON.stringify(['Ok']),
-      chave: chaveDaContaNova(conta_id_pluggy),
-      mes,
-      criada_por: 'busca',
-    });
-    return { descricao: `Avisou da conta nova ${nome} do ${banco}`, resultado: null };
-  },
-};
