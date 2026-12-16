@@ -43,17 +43,12 @@ Use só os códigos da lista e não escreva nenhum outro texto.`;
 
 // Formato pedido ao modelo. A conferência de verdade (código na lista, até 3 opções) é feita na revisão.
 const formato = z.object({
-  itens: z.array(
-    z.object({ id: z.number(), categoria: z.string().nullable(), opcoes: z.array(z.string()) }),
-  ),
+  itens: z.array(z.object({ id: z.number(), categoria: z.string().nullable(), opcoes: z.array(z.string()) })),
 });
 
 /** O pedido para a IA: as categorias e os itens num bloco de dados, em JSON (sem quebra de linha solta). */
 export function montarPedido(itens: ItemParaClassificar[], categorias: CategoriaParaClassificar[]): string {
-  return [
-    `Categorias: ${JSON.stringify(categorias)}`,
-    `<dados>${JSON.stringify(itens)}</dados>`,
-  ].join('\n');
+  return [`Categorias: ${JSON.stringify(categorias)}`, `<dados>${JSON.stringify(itens)}</dados>`].join('\n');
 }
 
 export function criarClassificadorGroq(cfg: { chave: string; modelo: string }): Classificador {

@@ -135,7 +135,13 @@ function faturaPerto(cartao: CartaoConhecido, data: Data): Fatura | null {
  * A pessoa disse de qual cartão é o pagamento (resposta à pergunta da busca): liga na fatura com o vencimento
  * mais perto da data, sem o limite de 10 dias, porque agora quem decidiu foi ela.
  */
-export function ligarFaturaDaPessoa(reg: Registro, tx: Banco, lancamentoId: number, cartaoId: number, hoje: Data) {
+export function ligarFaturaDaPessoa(
+  reg: Registro,
+  tx: Banco,
+  lancamentoId: number,
+  cartaoId: number,
+  hoje: Data,
+) {
   const cartao = tx.$client
     .prepare('SELECT dia_fechamento, dia_vencimento FROM cartao WHERE id = ?')
     .get(cartaoId) as DiasDoCartao;
@@ -150,7 +156,12 @@ export function ligarFaturaDaPessoa(reg: Registro, tx: Banco, lancamentoId: numb
   return ligarFatura(
     reg,
     tx,
-    { lancamento_id: lancamentoId, cartao_id: cartaoId, fatura_mes: faturaMes, sem_registro_centavos: semRegistro },
+    {
+      lancamento_id: lancamentoId,
+      cartao_id: cartaoId,
+      fatura_mes: faturaMes,
+      sem_registro_centavos: semRegistro,
+    },
     'pessoa',
   );
 }

@@ -42,7 +42,9 @@ function lancamentoDa(tx: Banco, p: Pergunta): Linha {
 
 const idPeloNome = (tx: Banco, tabela: string, coluna: string, nome: string, extra = '') =>
   tx.$client
-    .prepare(`SELECT id FROM ${tabela} WHERE ${coluna} = ? AND excluido_em IS NULL ${extra} ORDER BY id LIMIT 1`)
+    .prepare(
+      `SELECT id FROM ${tabela} WHERE ${coluna} = ? AND excluido_em IS NULL ${extra} ORDER BY id LIMIT 1`,
+    )
     .pluck()
     .get(nome) as number | undefined;
 
@@ -52,8 +54,12 @@ const responderCategoria: Aplicar = (reg, tx, p, resposta) => {
   const tipo = l['sentido'] === 'sai' ? 'gasto' : 'entrada';
   const categoriaId = idPeloNome(tx, 'categoria', 'nome', resposta, `AND tipo = '${tipo}'`);
   if (categoriaId === undefined) throw invalida('essa categoria não existe mais');
-  reg.atualizar('lancamento', l['id'] as number, { categoria_id: categoriaId, categoria_definida_por: 'pessoa' });
-  if (l['lancamento_bruto_id'] !== null) ensinarRegra(reg, tx, l['lancamento_bruto_id'] as number, categoriaId);
+  reg.atualizar('lancamento', l['id'] as number, {
+    categoria_id: categoriaId,
+    categoria_definida_por: 'pessoa',
+  });
+  if (l['lancamento_bruto_id'] !== null)
+    ensinarRegra(reg, tx, l['lancamento_bruto_id'] as number, categoriaId);
 };
 
 /**
@@ -112,15 +118,21 @@ const APLICAR: Partial<Record<string, Aplicar>> = {
   aviso: () => undefined, // "Ok" só fecha.
 };
 
-export function comandoResponderPergunta(perguntaId: number, hoje: Data): Comando<{ resposta: string }, Pergunta> {
+export function comandoResponderPergunta(
+  perguntaId: number,
+  hoje: Data,
+): Comando<{ resposta: string }, Pergunta> {
   return {
     nome: 'responder_pergunta',
     alvo: perguntaId,
-    esquema: z.object({ resposta: z.string({ error: 'escolha uma resposta' }).min(1, 'escolha uma resposta') }),
+    esquema: z.object({
+      resposta: z.string({ error: 'escolha uma resposta' }).min(1, 'escolha uma resposta'),
+    }),
     executar(reg, { resposta }, tx) {
       const p = lerPergunta(tx, perguntaId);
       if (p.resposta !== null) throw new ErroApi('CONFLITO', 'Essa pergunta já foi respondida.');
-      if (!(JSON.parse(p.opcoes_json) as string[]).includes(resposta)) throw invalida('escolha uma das opções');
+      if (!(JSON.parse(p.opcoes_json) as string[]).includes(resposta))
+        throw invalida('escolha uma das opções');
       const aplicar = APLICAR[p.tipo];
       if (!aplicar) throw new ErroApi('VALIDACAO', 'Essa pergunta ainda não pode ser respondida por aqui.');
       aplicar(reg, tx, p, resposta, hoje);

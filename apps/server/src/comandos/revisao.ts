@@ -4,7 +4,6 @@ import { formatarReais, type Data } from '@appfinanceiro/core';
 import { z } from 'zod';
 import { juntarNoDoBanco } from '../banco/esteira/lancado-a-mao';
 import { somarDias } from '../banco/esteira/datas';
-import type { Banco } from '../db/abrir';
 import { ErroApi } from '../erros';
 import { data } from './cadastro';
 import type { Comando, Linha } from './executar';

@@ -3788,7 +3788,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/revisao?dia=",
+              "raw": "{{baseUrl}}/api/v1/revisao",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -3796,13 +3796,6 @@
                 "api",
                 "v1",
                 "revisao"
-              ],
-              "query": [
-                {
-                  "key": "dia",
-                  "value": "",
-                  "disabled": true
-                }
               ]
             },
             "description": "A revisão do dia"
@@ -3850,7 +3843,7 @@
             "description": "Tocar num botão da revisão",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"resposta\": \"Comida\"\n}",
+              "raw": "{\n  \"resposta\": \"Alimentação\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4076,7 +4069,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/operacoes?quem=&dia=&cursor=",
+              "raw": "{{baseUrl}}/api/v1/operacoes?quem=busca",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -4088,18 +4081,7 @@
               "query": [
                 {
                   "key": "quem",
-                  "value": "",
-                  "disabled": true
-                },
-                {
-                  "key": "dia",
-                  "value": "",
-                  "disabled": true
-                },
-                {
-                  "key": "cursor",
-                  "value": "",
-                  "disabled": true
+                  "value": "busca"
                 }
               ]
             },

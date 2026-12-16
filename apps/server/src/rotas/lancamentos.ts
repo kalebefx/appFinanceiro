@@ -65,8 +65,8 @@ export function rotasLancamentos(db: Banco, relogio: () => Date): Hono {
     const id = lerId(c, 'id');
     const chave = lerChave(c);
     const r = executarComando(db, comandoConferirLancamento(id), {}, pessoa(chave));
-      return c.json({ operacao_id: r.operacao_id, item: r.resultado });
-    });
+    return c.json({ operacao_id: r.operacao_id, item: r.resultado });
+  });
 
   // RF43, RN21: o lançado à mão e o do banco são o mesmo. Responde com o do banco, que fica valendo.
   rotas.post('/:id/juntar', async (c) => {

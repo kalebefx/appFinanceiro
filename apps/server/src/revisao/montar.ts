@@ -22,7 +22,12 @@ export interface Revisao {
 
 // Não entram no "feito": o lançamento que só chegou do banco e as operações que só criam pergunta (a pergunta
 // já aparece na lista dela).
-const FORA_DO_FEITO = ['trazer_do_banco', 'criar_pergunta', 'perguntar_cartao_da_fatura', 'perguntar_categoria'];
+const FORA_DO_FEITO = [
+  'trazer_do_banco',
+  'criar_pergunta',
+  'perguntar_cartao_da_fatura',
+  'perguntar_categoria',
+];
 
 export function montarRevisao(db: Banco, dia: Data): Revisao {
   const [inicio, fim] = limitesDoDia(dia);

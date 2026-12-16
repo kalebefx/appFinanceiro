@@ -63,15 +63,13 @@ const CPF_NO_TEXTO = /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g;
 
 /** O texto do banco como vai para a IA: sem quebra de linha, com o CPF e o CNPJ mascarados, até 80 caracteres. */
 export function embalar(texto: string): string {
-  return (
-    texto
-      .replace(CONTROLE, ' ')
-      .replace(CNPJ_NO_TEXTO, mascararDocumento)
-      .replace(CPF_NO_TEXTO, mascararDocumento)
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, TAMANHO_DO_TEXTO)
-  );
+  return texto
+    .replace(CONTROLE, ' ')
+    .replace(CNPJ_NO_TEXTO, mascararDocumento)
+    .replace(CPF_NO_TEXTO, mascararDocumento)
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, TAMANHO_DO_TEXTO);
 }
 
 // ---- Leituras ----
@@ -124,7 +122,10 @@ function maisUsadas(db: Banco, mes: string): Record<Tipo, number[]> {
 }
 
 function pedidosHoje(db: Banco, dia: Data): number {
-  return db.$client.prepare('SELECT coalesce(sum(pedidos), 0) FROM uso_ia WHERE dia = ?').pluck().get(dia) as number;
+  return db.$client
+    .prepare('SELECT coalesce(sum(pedidos), 0) FROM uso_ia WHERE dia = ?')
+    .pluck()
+    .get(dia) as number;
 }
 
 /** O uso é medição, como a `execucao`: entra direto, sem comando nem Desfazer. */
@@ -230,7 +231,10 @@ function aplicar(
   for (const item of itens) {
     if (!aindaSemCategoria.get(item.id)) continue;
     const sugestao = sugestoes.get(item.id);
-    const ctx = (passo: string) => ({ chave: `revisao:${execucaoId}:${passo}:${item.id}`, quem: 'ia' as const });
+    const ctx = (passo: string) => ({
+      chave: `revisao:${execucaoId}:${passo}:${item.id}`,
+      quem: 'ia' as const,
+    });
     if (sugestao?.categoriaId != null) {
       executarComando(
         db,
@@ -241,7 +245,8 @@ function aplicar(
     } else {
       const ids = sugestao?.opcoes.length ? sugestao.opcoes : usadas[tipoDe(item.sentido)];
       // "Outro" no fim, quando é do tipo: a pessoa sempre tem uma saída.
-      const comOutro = outro && outro.tipo === tipoDe(item.sentido) && !ids.includes(outro.id) ? [...ids, outro.id] : ids;
+      const comOutro =
+        outro && outro.tipo === tipoDe(item.sentido) && !ids.includes(outro.id) ? [...ids, outro.id] : ids;
       executarComando(
         db,
         comandoPerguntarCategoria,
