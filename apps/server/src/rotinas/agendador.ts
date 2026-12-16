@@ -4,13 +4,20 @@ import { hojeEmSaoPaulo, horaEmSaoPaulo } from '@appfinanceiro/core';
 import { and, desc, eq } from 'drizzle-orm';
 import type { ClientePluggy } from '../banco/cliente';
 import type { Banco } from '../db/abrir';
-import { execucao } from '../db/schema';
+import { execucao, ROTINAS } from '../db/schema';
 import { fazerBackup, type ConfigBackup, type Rclone } from './backup';
 import { conferirBanco } from './busca';
 
 const MINUTO = 60 * 1000;
 const HORA = 60 * MINUTO;
 const HORA_DO_BACKUP = '03:00';
+
+const PARADA_NO_MEIO: Record<(typeof ROTINAS)[number], string> = {
+  backup: 'O servidor parou no meio da cópia.',
+  busca: 'O servidor parou no meio da busca.',
+  revisao: 'O servidor parou no meio da revisão.',
+  notificacao: 'O servidor parou no meio da notificação.',
+};
 
 export interface ConfigAgendador extends Omit<ConfigBackup, 'gatilho'> {
   rclone?: Rclone;
@@ -32,8 +39,7 @@ export function iniciarAgendador(
   cfg: ConfigAgendador,
   agora: () => Date = () => new Date(),
 ): () => void {
-  fecharPresas(db, 'backup', 'O servidor parou no meio da cópia.', agora());
-  fecharPresas(db, 'busca', 'O servidor parou no meio da busca.', agora());
+  for (const rotina of ROTINAS) fecharPresas(db, rotina, PARADA_NO_MEIO[rotina], agora());
 
   const backup = umaPorVez('o backup', async () => {
     const momento = agora();
@@ -96,7 +102,7 @@ function backupJaTentadoHoje(db: Banco, agora: Date): boolean {
  * Uma execução que ficou "rodando" é de um servidor que parou no meio dela. Ao subir, ela vira "falhou";
  * senão travaria as próximas (só pode haver uma rodando por rotina).
  */
-function fecharPresas(db: Banco, rotina: 'backup' | 'busca', erro: string, agora: Date): void {
+function fecharPresas(db: Banco, rotina: (typeof ROTINAS)[number], erro: string, agora: Date): void {
   const presas = db
     .update(execucao)
     .set({ resultado: 'falhou', erro, fim_em: agora.toISOString() })

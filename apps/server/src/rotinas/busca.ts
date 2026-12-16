@@ -43,7 +43,6 @@ export function rodarBusca(
  * A Pluggy fora aqui só vai para o log: sem busca boa, o aviso de 30 horas aparece no app (RNF11).
  */
 export async function conferirBanco(db: Banco, cfg: ConfigBusca, agora: Date): Promise<void> {
-  const ultimaOk = ultimaBuscaOk(db);
   const conexoes = db.$client
     .prepare(
       'SELECT id, item_id_pluggy, banco_nome FROM conexao_pluggy WHERE excluido_em IS NULL ORDER BY id',
@@ -57,6 +56,8 @@ export async function conferirBanco(db: Banco, cfg: ConfigBusca, agora: Date): P
     if (!item) continue;
     gravarItem(db, conexao.id, item);
     const nova = item.ultima_atualizacao_em;
+    // Lida a cada conexão, depois de esperar a Pluggy: um "Atualizar agora" que terminou nesse meio conta.
+    const ultimaOk = ultimaBuscaOk(db);
     if (nova === null || (ultimaOk !== null && nova <= ultimaOk)) continue;
     atualizou = true;
     const contas = await daPluggy(conexao, () => cfg.pluggy.contas(conexao.item_id_pluggy));

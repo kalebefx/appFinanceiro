@@ -146,6 +146,11 @@ test('Atualizar agora responde 202 com a execução e busca por trás, e depois 
 test('busca presa em rodando vira falhou quando o servidor sobe', async () => {
   const { db, pluggy } = await preparar();
   gravarBusca(db, antes(5), 'rodando');
+  db.$client
+    .prepare(
+      `INSERT INTO execucao (criado_em, rotina, gatilho, inicio_em, resultado) VALUES (?, 'revisao', 'agenda', ?, 'rodando')`,
+    )
+    .run(antes(5), antes(5));
   vi.spyOn(console, 'error').mockImplementation(() => {});
 
   const parar = iniciarAgendador(
@@ -156,6 +161,10 @@ test('busca presa em rodando vira falhou quando o servidor sobe', async () => {
   parar();
 
   expect(buscas(db)[0]).toMatchObject({ resultado: 'falhou', erro: 'O servidor parou no meio da busca.' });
+  expect(db.$client.prepare("SELECT resultado, erro FROM execucao WHERE rotina = 'revisao'").get()).toEqual({
+    resultado: 'falhou',
+    erro: 'O servidor parou no meio da revisão.',
+  });
   // E não trava a próxima.
   await conferirBanco(db, { pluggy }, AGORA);
   expect(buscas(db)[1]).toMatchObject({ resultado: 'sem_novidade' });

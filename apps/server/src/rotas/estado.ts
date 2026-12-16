@@ -39,7 +39,7 @@ export function rotasEstado(db: Banco, relogio: () => Date, bancoConfigurado: bo
     const ultimaBusca = ultimaExecucao(db, 'busca');
     const ultimaRevisao = ultimaExecucao(db, 'revisao');
     const avisos = [
-      ...avisosDoBanco(db, agora, ultimaBusca, ultimaRevisao),
+      ...avisosDoBanco(db, agora, ultimaRevisao),
       ...avisosDoBackup(db, agora),
       ...avisosDaConfiguracao(db, bancoConfigurado),
     ];
@@ -87,12 +87,7 @@ interface ConexaoDoAviso {
  * - o banco pediu para entrar de novo; a autorização vence em 7 dias ou menos;
  * - passou do horário da notificação e a revisão de hoje não rodou.
  */
-function avisosDoBanco(
-  db: Banco,
-  agora: Date,
-  ultimaBusca: Execucao | null,
-  ultimaRevisao: Execucao | null,
-): Aviso[] {
+function avisosDoBanco(db: Banco, agora: Date, ultimaRevisao: Execucao | null): Aviso[] {
   const conexoes = db.$client
     .prepare(
       `SELECT banco_nome, status_pluggy, ultima_atualizacao_pluggy_em, autorizacao_vence_em, criado_em
@@ -107,7 +102,14 @@ function avisosDoBanco(
     ultimaBuscaOk(db) ?? maisVelha(conexoes.map((c) => c.criado_em)),
     ...conexoes.flatMap((c) => (c.ultima_atualizacao_pluggy_em ? [c.ultima_atualizacao_pluggy_em] : [])),
   ]);
-  const falhou = ultimaBusca?.resultado === 'falhou';
+  // A última terminada: a falha anterior não some enquanto uma busca nova roda.
+  const ultimaTerminada = db.$client
+    .prepare(
+      `SELECT resultado FROM execucao WHERE rotina = 'busca' AND resultado <> 'rodando'
+       ORDER BY inicio_em DESC, id DESC LIMIT 1`,
+    )
+    .get() as { resultado: string } | undefined;
+  const falhou = ultimaTerminada?.resultado === 'falhou';
   if (falhou || agora.getTime() - Date.parse(desde) > LIMITE_SEM_BUSCA_MS) {
     avisos.push({ tipo: 'banco', mensagem: `O banco não atualiza desde ${diaMes(desde)}.` });
   }
