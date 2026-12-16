@@ -10,6 +10,8 @@ import { atualizarSaldo, gravarBrutos, type ContaDaBusca } from './bruto';
 import { inicioDaFaturaAberta, maiorData, menorData, somarDias } from './datas';
 import { interpretar } from './interpretar';
 import { juntarRepetidos } from './repetidos';
+import { aplicarRegras, carregarRegras } from './regras';
+import { conferirSaldo } from './saldo';
 import { marcarSumidos } from './sumiu';
 
 /** RN22: a busca relê pelo menos os últimos 7 dias. */
@@ -58,12 +60,14 @@ export async function buscarNoBanco(
 /** Passo 1 a 6, dentro da transação. Devolve quantos lançamentos novos entraram. */
 function processar(db: Banco, lidas: ContaLida[], execucaoId: number, agora: string): number {
   let novos = 0;
+  const regras = carregarRegras(db);
   for (const lida of lidas) {
     if (lida.saldo !== null) atualizarSaldo(db, lida.conta.id, lida.saldo, agora);
     const gravados = gravarBrutos(db, lida.conta, lida.lancamentos, execucaoId, agora);
     novos += interpretar(db, gravados.novos, execucaoId);
     // Juntar antes de marcar o que sumiu: o pendente que voltou confirmado é juntado, não "sumiu".
     juntarRepetidos(db, gravados.novos, execucaoId);
+    aplicarRegras(db, regras, gravados.novos, execucaoId);
     marcarSumidos(
       db,
       { conta_banco_id: lida.conta.id, desde: lida.desde, janela: lida.janela },
@@ -71,6 +75,7 @@ function processar(db: Banco, lidas: ContaLida[], execucaoId: number, agora: str
       execucaoId,
       agora,
     );
+    if (lida.saldo !== null) conferirSaldo(db, lida.conta.id, lida.saldo, execucaoId);
   }
   return novos;
 }

@@ -6,6 +6,7 @@ import type { Banco } from '../db/abrir';
 import { FORMAS_PAGAMENTO, SENTIDOS } from '../db/schema';
 import { ErroApi, erroDeValidacao } from '../erros';
 import { centavos, conferirAlcance, data, semNumeroDeCartao, texto, umDe, type Edicao } from './cadastro';
+import { ensinarRegra } from '../banco/esteira/regras';
 import { cartaoDe, temLigacao } from './cartoes';
 import type { Comando, Linha } from './executar';
 
@@ -191,6 +192,10 @@ export function comandoEditarLancamento(id: number, hoje: Data): Comando<EdicaoL
       if ('categoria_id' in mudancas) {
         conferirCategoria(tx, mudancas['categoria_id'] as number | null, String(atual['sentido']));
         mudancas['categoria_definida_por'] = mudancas['categoria_id'] === null ? null : 'pessoa';
+        // RF28: a correção no lançamento do banco ensina a regra, no mesmo comando.
+        if (atual['origem'] === 'banco' && mudancas['categoria_id'] !== null) {
+          ensinarRegra(reg, tx, atual['lancamento_bruto_id'] as number, mudancas['categoria_id'] as number);
+        }
       }
       const mudouOMes = 'data' in mudancas || 'cartao_id' in mudancas;
       if (mudouOMes && !temLigacao(atual)) {
