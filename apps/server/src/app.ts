@@ -11,6 +11,7 @@ import type { ClientePluggy } from './banco/cliente';
 import { rotasAjustes } from './rotas/ajustes';
 import { rotasBanco } from './rotas/banco';
 import { rotasBaixas } from './rotas/baixas';
+import { rotasConfiguracao } from './rotas/configuracao';
 import { rotasDeCadastro } from './rotas/cadastros';
 import { rotasEntradas } from './rotas/entradas';
 import { rotasEstado } from './rotas/estado';
@@ -29,6 +30,8 @@ export interface OpcoesApp {
   pluggy?: ClientePluggy | null;
   /** Depois de cada busca do "Atualizar agora" (o agendador recebe o mesmo): a revisão do dia. */
   aoTerminarBusca?: () => Promise<void>;
+  /** A chave VAPID pública, para o app assinar a notificação. `null` (ou ausente): sem as chaves no .env. */
+  chavePublicaPush?: string | null;
 }
 
 // As únicas rotas da API abertas sem sessão: entrar e a saúde.
@@ -70,7 +73,7 @@ export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
   app.use('/api/v1/*', (c, next) => (ehRotaLivre(c.req.method, c.req.path) ? next() : sessao(c, next)));
 
   app.route('/api/v1', rotasSaude(db));
-  app.route('/api/v1', rotasSessao(db, relogio));
+  app.route('/api/v1', rotasSessao(db, relogio, opcoes.chavePublicaPush ?? null));
   app.route('/api/v1/operacoes', rotasOperacoes(db));
   app.route('/api/v1/entradas', rotasEntradas(db, relogio));
   app.route('/api/v1/contas-fixas', rotasDeCadastro(db, relogio, cadastroContasFixas));
@@ -84,7 +87,14 @@ export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
   app.route('/api/v1/revisao', rotasRevisao(db, relogio));
   app.route('/api/v1/perguntas', rotasPerguntas(db, relogio));
   app.route('/api/v1/banco', rotasBanco(db, relogio, opcoes.pluggy ?? null, opcoes.aoTerminarBusca));
-  app.route('/api/v1', rotasEstado(db, relogio, Boolean(opcoes.pluggy)));
+  app.route('/api/v1/configuracao', rotasConfiguracao(db));
+  app.route(
+    '/api/v1',
+    rotasEstado(db, relogio, {
+      banco: Boolean(opcoes.pluggy),
+      notificacao: Boolean(opcoes.chavePublicaPush),
+    }),
+  );
 
   return app;
 }

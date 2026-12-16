@@ -181,6 +181,39 @@
           ]
         },
         {
+          "name": "GET /sessao/push",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessao/push",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessao",
+                "push"
+              ]
+            },
+            "description": "A chave VAPID pública, para o app assinar a notificação (Tarefa 11 da S02): { chave_publica: string | null }. null quando o servidor está sem as chaves VAPID no .env. Pede sessão."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Logado (200)', () => pm.response.to.have.status(200));",
+                  "pm.test('Traz aparelho e expira_em', () => pm.expect(pm.response.json()).to.have.keys('aparelho', 'expira_em'));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "PUT /sessao/push",
           "request": {
             "method": "PUT",
@@ -206,10 +239,10 @@
                 "push"
               ]
             },
-            "description": "Guardar a assinatura de notificação deste aparelho",
+            "description": "Guardar a assinatura de notificação deste aparelho (RF27, RF46): o PushSubscription.toJSON() do navegador, com endpoint HTTPS. Responde 204. Não passa pela camada de comandos (estado do aparelho, como a sessão). Assinatura sem endpoint HTTPS ou sem keys dá VALIDACAO. Pede sessão.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"assinatura\": {\n    \"endpoint\": \"https://exemplo.invalid/push\",\n    \"keys\": {\n      \"p256dh\": \"x\",\n      \"auth\": \"y\"\n    }\n  }\n}",
+              "raw": "{\n  \"assinatura\": {\n    \"endpoint\": \"https://push.exemplo.invalid/push\",\n    \"keys\": {\n      \"p256dh\": \"x\",\n      \"auth\": \"y\"\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4161,7 +4194,7 @@
                 "configuracao"
               ]
             },
-            "description": "Mudar horário ou tema",
+            "description": "Mudar horário da notificação ou tema (RF66), pela camada de comandos, com Chave-Comando e Desfazer: { horario_notificacao?: 'HH:MM', tema?: 'claro' | 'escuro' | 'sistema' } (pelo menos um) → { operacao_id, item: { horario_notificacao, tema } }. O registro de operações guarda só essas duas colunas da configuracao, nunca a senha. Horário fora de HH:MM ou campo desconhecido dá VALIDACAO.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"horario_notificacao\": \"08:00\"\n}",

@@ -5,6 +5,7 @@ import { criarApp } from './app';
 import { criarClientePluggy } from './banco/cliente';
 import { abrirBanco } from './db/abrir';
 import { lerEnv, type Env } from './env';
+import { criarEnviador } from './push/enviar';
 import { criarClassificadorGroq } from './revisao/classificador';
 import { rodarRevisao } from './revisao/ia-lote';
 import { iniciarAgendador } from './rotinas/agendador';
@@ -33,19 +34,22 @@ const aoTerminarBusca = () => rodarRevisao(db, ia, new Date());
 
 // O backup das 3h (RF39) e a conferência do banco de hora em hora (RF66). Uma falha vira aviso no
 // GET /api/v1/estado e não derruba o servidor.
+// Sem as chaves VAPID, não há notificação no celular; o GET /api/v1/estado avisa se há banco ligado.
+const enviar = env.vapid ? criarEnviador(env.vapid) : null;
+if (!enviar) console.log('Notificação desligada: faltam as chaves VAPID no .env.');
+
 const pararAgendador = iniciarAgendador(db, {
   pastaBackups: env.PASTA_BACKUPS,
   rcloneDestino: env.RCLONE_DESTINO,
   pluggy,
   aoTerminarBusca,
+  enviar,
 });
 
-const servidor = serve(
-  { fetch: criarApp(db, { pluggy, aoTerminarBusca }).fetch, port: env.PORTA },
-  (info) => {
-    console.log(`Servidor no ar na porta ${info.port}`);
-  },
-);
+const app = criarApp(db, { pluggy, aoTerminarBusca, chavePublicaPush: env.vapid?.publica ?? null });
+const servidor = serve({ fetch: app.fetch, port: env.PORTA }, (info) => {
+  console.log(`Servidor no ar na porta ${info.port}`);
+});
 
 // Ao desligar (systemd manda SIGTERM): para o relógio, termina os pedidos e fecha o banco.
 for (const sinal of ['SIGINT', 'SIGTERM'] as const) {

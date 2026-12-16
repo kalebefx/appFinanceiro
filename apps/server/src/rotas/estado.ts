@@ -25,7 +25,13 @@ const DIAS_ANTES_DA_AUTORIZACAO = 7;
 // O `status` da Pluggy que pede a pessoa no Meu Pluggy.
 const PEDE_ENTRAR_DE_NOVO = new Set(['LOGIN_ERROR', 'OUTDATED']);
 
-export function rotasEstado(db: Banco, relogio: () => Date, bancoConfigurado: boolean): Hono<AmbienteApp> {
+/** As chaves opcionais que o servidor tem (plano da S02, decisão 1). */
+export interface ChavesDoServidor {
+  banco: boolean;
+  notificacao: boolean;
+}
+
+export function rotasEstado(db: Banco, relogio: () => Date, chaves: ChavesDoServidor): Hono<AmbienteApp> {
   const rotas = new Hono<AmbienteApp>();
 
   rotas.get('/estado', (c) => {
@@ -38,11 +44,7 @@ export function rotasEstado(db: Banco, relogio: () => Date, bancoConfigurado: bo
       .get();
     const ultimaBusca = ultimaExecucao(db, 'busca');
     const ultimaRevisao = ultimaExecucao(db, 'revisao');
-    const avisos = [
-      ...avisosDoBanco(db, agora, ultimaRevisao),
-      ...avisosDoBackup(db, agora),
-      ...avisosDaConfiguracao(db, bancoConfigurado),
-    ];
+    const avisos = [...avisosDoServidor(db, agora), ...avisosDaConfiguracao(db, chaves)];
     return c.json({
       ultima_busca: ultimaBusca,
       ultima_revisao: ultimaRevisao,
@@ -52,6 +54,11 @@ export function rotasEstado(db: Banco, relogio: () => Date, bancoConfigurado: bo
   });
 
   return rotas;
+}
+
+/** Os avisos das rotinas (banco, autorização, revisão e backup). A notificação de falha também lê daqui. */
+export function avisosDoServidor(db: Banco, agora: Date): Aviso[] {
+  return [...avisosDoBanco(db, agora, ultimaExecucao(db, 'revisao')), ...avisosDoBackup(db, agora)];
 }
 
 interface Execucao {
@@ -177,18 +184,30 @@ function avisosDoBackup(db: Banco, agora: Date): Aviso[] {
 }
 
 /**
- * Decisão 1 do plano da S02: as chaves da Pluggy são opcionais. Sem elas e sem banco ligado, nada a avisar
- * (o app segue no manual, RNF08); com um banco ligado, o banco parou e a pessoa precisa saber.
+ * Decisão 1 do plano da S02: as chaves da Pluggy e do VAPID são opcionais. Sem banco ligado, nada a avisar
+ * (o app segue no manual, RNF08); com um banco ligado, o que parou (a busca, a notificação) a pessoa precisa saber.
  */
-function avisosDaConfiguracao(db: Banco, bancoConfigurado: boolean): Aviso[] {
-  if (bancoConfigurado) return [];
+function avisosDaConfiguracao(db: Banco, chaves: ChavesDoServidor): Aviso[] {
+  if (chaves.banco && chaves.notificacao) return [];
   const ligado = db
     .select({ id: conexao_pluggy.id })
     .from(conexao_pluggy)
     .where(isNull(conexao_pluggy.excluido_em))
     .get();
   if (!ligado) return [];
-  return [
-    { tipo: 'configuracao', mensagem: 'Falta a chave PLUGGY_CLIENT_ID no servidor: o banco não atualiza.' },
-  ];
+  const avisos: Aviso[] = [];
+  if (!chaves.banco) {
+    avisos.push({
+      tipo: 'configuracao',
+      mensagem: 'Falta a chave PLUGGY_CLIENT_ID no servidor: o banco não atualiza.',
+    });
+  }
+  // A notificação é a da revisão do banco: sem banco ligado, não há o que avisar no celular.
+  if (!chaves.notificacao) {
+    avisos.push({
+      tipo: 'configuracao',
+      mensagem: 'Falta a chave VAPID_CHAVE_PUBLICA no servidor: as notificações não chegam.',
+    });
+  }
+  return avisos;
 }

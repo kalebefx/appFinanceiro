@@ -384,6 +384,7 @@ describe('.env', () => {
       PASTA_BACKUPS: 'backups',
       RCLONE_DESTINO: 'backup:',
       pluggy: null,
+      vapid: null,
       ia: null,
     });
     expect(() => lerEnv({ ...COMPLETO, PORTA: 'tres mil' })).toThrow('PORTA');
@@ -396,6 +397,20 @@ describe('.env', () => {
       lerEnv({ ...COMPLETO, PLUGGY_CLIENT_ID: 'id-de-teste', PLUGGY_CLIENT_SECRET: 'segredo-de-teste' })
         .pluggy,
     ).toEqual({ clientId: 'id-de-teste', clientSecret: 'segredo-de-teste' });
+  });
+
+  test('as chaves VAPID são opcionais, mas vêm as três juntas', () => {
+    const vapid = {
+      VAPID_CHAVE_PUBLICA: 'publica',
+      VAPID_CHAVE_PRIVADA: 'privada',
+      VAPID_CONTATO: 'mailto:a@b.test',
+    };
+    expect(lerEnv({ ...COMPLETO, ...vapid }).vapid).toEqual({
+      publica: 'publica',
+      privada: 'privada',
+      contato: 'mailto:a@b.test',
+    });
+    expect(() => lerEnv({ ...COMPLETO, ...vapid, VAPID_CONTATO: '' })).toThrow('Falta VAPID_CONTATO no .env');
   });
 
   test('a chave da IA é opcional: sem ela a revisão roda sem a IA; sem modelo, vale o padrão', () => {
