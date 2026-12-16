@@ -18,6 +18,21 @@ export function hojeEmSaoPaulo(agora: Date): Data {
   return DIA_EM_SAO_PAULO.format(agora);
 }
 
+const HORA_EM_SAO_PAULO = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'America/Sao_Paulo',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+// A hora de agora em São Paulo, "HH:MM", para comparar com um horário como o da notificação ("08:00").
+export function horaEmSaoPaulo(agora: Date): string {
+  if (Number.isNaN(agora.getTime())) {
+    throw new Error('Data inválida.');
+  }
+  return HORA_EM_SAO_PAULO.format(agora);
+}
+
 // Só o dia, ou meia-noite UTC exata: o banco mandou uma data sem horário de verdade.
 const SEM_HORARIO = /^(\d{4}-\d{2}-\d{2})(?:T00:00:00(?:\.0+)?(?:Z|\+00:00))?$/;
 

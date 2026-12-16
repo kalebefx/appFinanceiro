@@ -57,13 +57,16 @@ O risco: a Oracle desliga ou recolhe máquinas grátis. Há relatos disso, e ela
 4. **Apagar os dados e por quanto tempo ficam.** O botão "apagar tudo" continua para depois da V01 (RF61). Na V01, um comando no servidor apaga o banco, as cópias do Drive e a conexão na Pluggy, depois de a pessoa digitar "apagar". Nada se apaga sozinho, exceto sessões vencidas e logs com mais de 30 dias.
    *Por quê:* o histórico, o Desfazer e o Guardado dependem dos dados antigos. E sair do app de vez precisa ser possível desde o primeiro dia, mesmo sem o botão.
 
+5. **Como a busca roda (S02, Tarefa 9, 16/12/2026).** O mesmo agendador do backup, um relógio só de minuto em minuto, confere o banco no primeiro minuto depois de subir e depois de hora em hora: lê o item de cada conexão na Pluggy, grava o `status_pluggy`, a `ultima_atualizacao_pluggy_em` e a `autorizacao_vence_em` (direto, sem operação: é dado da Pluggy, como o saldo) e busca se a Pluggy atualizou depois da última busca boa. A Pluggy fora nessa conferência vai só para o log, com o motivo; sem busca boa, o aviso de 30 horas aparece. Só uma busca roda por vez: a do agendador e o "Atualizar agora" disputam a mesma trava, e quem chega depois recebe `CONFLITO` (o agendador só deixa para a hora seguinte). Uma busca que ficou "rodando" porque o servidor parou vira "falhou" ("O servidor parou no meio da busca.") quando ele sobe. Uma conta que a Pluggy passa a mandar depois de o banco ser ligado não é lida: a revisão avisa uma vez ("Para ela entrar, desligue e ligue o banco de novo."). Ao desligar o servidor (SIGTERM), o relógio para e o banco fecha.
+   *Por quê:* a Pluggy atualiza uma vez por dia, em hora que não controlamos; olhar de hora em hora pega a atualização sem buscar à toa. E um agendador só, sem biblioteca, é menos uma peça para quebrar.
+
 ### Lista de avisos de falha
 
 | Aviso | Quando aparece | Onde | Quando some |
 | --- | --- | --- | --- |
-| Banco sem atualizar | A busca falhou, ou 30 horas sem dados novos (RF44, RNF11) | No app ao abrir e numa notificação no mesmo dia | Na próxima busca que der certo, que já pega o que faltou |
-| Revisão do dia não rodou | O servidor estava fora ou a revisão falhou (RNF11) | No app ao abrir | Quando a revisão roda, o que o servidor faz sozinho ao voltar |
-| Autorização do banco perto de vencer | Alguns dias antes do vencimento (RF59) | No app ao abrir e numa notificação | Quando a pessoa renova no Meu Pluggy |
+| Banco sem atualizar | A busca falhou, ou 30 horas sem dados novos: a última busca boa ou a última atualização da Pluggy passou de 30 horas; ou o banco pediu para entrar de novo no Meu Pluggy (RF44, RNF11) | No app ao abrir e numa notificação no mesmo dia | Na próxima busca que der certo, que já pega o que faltou |
+| Revisão do dia não rodou | Passou do horário da notificação e a revisão de hoje não rodou: o servidor estava fora ou a revisão falhou (RNF11) | No app ao abrir | Quando a revisão roda, o que o servidor faz sozinho ao voltar |
+| Autorização do banco perto de vencer | 7 dias antes do vencimento (RF59) | No app ao abrir e numa notificação | Quando a pessoa renova no Meu Pluggy |
 | Backup falhou ou está velho | A cópia falhou, ou a última tem mais de 36 horas (bloco 2) | No app ao abrir e numa notificação | Quando sai uma cópia nova |
 | Teste de restauração falhou | O teste semanal não conseguiu abrir ou conferir a cópia (bloco 2) | No app ao abrir, em "Mais", e numa notificação | Quando um teste novo passa |
 | IA perto do limite ou pausada | Perto do limite de pedidos do dia, ou limite batido e modelo fora do ar (`docs/agente.md`) | Dentro do chat e na lista ao abrir; o formulário segue funcionando | Quando a IA volta |

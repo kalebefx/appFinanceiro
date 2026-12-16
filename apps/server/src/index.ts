@@ -19,14 +19,30 @@ try {
 mkdirSync(dirname(env.CAMINHO_BANCO), { recursive: true });
 const db = abrirBanco(env.CAMINHO_BANCO, { pastaBackups: env.PASTA_BACKUPS });
 
-// O backup das 3h (RF39). Uma falha vira aviso no GET /api/v1/estado e não derruba o servidor.
-iniciarAgendador(db, { pastaBackups: env.PASTA_BACKUPS, rcloneDestino: env.RCLONE_DESTINO });
-
 // Sem as chaves da Pluggy, o banco fica desligado: as rotas do banco dizem isso, e o GET /api/v1/estado
 // avisa se já havia um banco ligado (plano da S02, decisão 1).
 const pluggy = env.pluggy ? criarClientePluggy(env.pluggy) : null;
 if (!pluggy) console.log('Banco desligado: faltam as chaves da Pluggy no .env.');
 
-serve({ fetch: criarApp(db, { pluggy }).fetch, port: env.PORTA }, (info) => {
+// O backup das 3h (RF39) e a conferência do banco de hora em hora (RF66). Uma falha vira aviso no
+// GET /api/v1/estado e não derruba o servidor.
+const pararAgendador = iniciarAgendador(db, {
+  pastaBackups: env.PASTA_BACKUPS,
+  rcloneDestino: env.RCLONE_DESTINO,
+  pluggy,
+});
+
+const servidor = serve({ fetch: criarApp(db, { pluggy }).fetch, port: env.PORTA }, (info) => {
   console.log(`Servidor no ar na porta ${info.port}`);
 });
+
+// Ao desligar (systemd manda SIGTERM): para o relógio, termina os pedidos e fecha o banco.
+for (const sinal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(sinal, () => {
+    pararAgendador();
+    servidor.close(() => {
+      db.$client.close();
+      process.exit(0);
+    });
+  });
+}
