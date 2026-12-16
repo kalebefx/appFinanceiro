@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { App } from '../App';
 import {
+  CARTOES,
   CATEGORIAS,
   SESSAO_ABERTA,
   type Rota,
@@ -184,9 +185,84 @@ test('fechar a folha pela tela também tira a folha do histórico', async () => 
   await screen.findByText('R$ 420');
 
   fireEvent.click(screen.getByRole('button', { name: 'Novo' }));
-  expect((window.history.state as { novo?: boolean } | null)?.novo).toBe(true);
+  expect((window.history.state as { camadas?: string[] } | null)?.camadas).toHaveLength(1);
   fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
 
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo' })).toBeNull());
   await waitFor(() => expect(window.history.state).toEqual({ casa: 'antes do Novo' }));
+});
+
+test('RF16 gasto no cartão pede o cartão e manda o cartao_id', async () => {
+  const { chamadas } = await abrirMes({
+    'GET /api/v1/cartoes': { status: 200, corpo: CARTOES },
+    'POST /api/v1/lancamentos': { status: 201, corpo: { operacao_id: 9, item: { id: 51 } } },
+  });
+
+  fireEvent.click(screen.getByRole('button', { name: 'Gasto' }));
+  await screen.findByRole('option', { name: 'Alimentação' });
+  expect(screen.queryByLabelText('Cartão')).toBeNull();
+  preencher('O que foi', 'Farmácia');
+  preencher('Valor (R$)', '30');
+  preencher('Forma de pagamento', 'cartao');
+  await screen.findByRole('option', { name: 'Nubank' });
+  fireEvent.click(screen.getByRole('button', { name: 'Anotar' }));
+
+  expect(await screen.findByText('Escolha o cartão.')).toBeTruthy();
+  expect(chamadas.some((c) => c.metodo === 'POST')).toBe(false);
+
+  preencher('Cartão', '3');
+  fireEvent.click(screen.getByRole('button', { name: 'Anotar' }));
+
+  expect(await screen.findByText('Gasto anotado')).toBeTruthy();
+  const post = chamadas.find((c) => c.metodo === 'POST');
+  expect(post?.corpo).toMatchObject({ forma_pagamento: 'cartao', cartao_id: 3, valor_centavos: 3000 });
+  expect(screen.queryByText('Cartão de crédito entra na próxima versão.')).toBeNull();
+});
+
+test('RN09 parcelado no cartão mostra as parcelas que o servidor mandou, sem conta na tela', async () => {
+  const { chamadas } = await abrirMes({
+    'GET /api/v1/cartoes': { status: 200, corpo: CARTOES },
+    'POST /api/v1/compras-parceladas': {
+      status: 201,
+      corpo: {
+        operacao_id: 12,
+        item: {
+          id: 5,
+          parcelas: [
+            { numero: 1, mes: '2027-01', valor_centavos: 3334 },
+            { numero: 2, mes: '2027-02', valor_centavos: 3333 },
+            { numero: 3, mes: '2027-03', valor_centavos: 3333 },
+          ],
+        },
+      },
+    },
+  });
+
+  fireEvent.click(screen.getByRole('button', { name: 'Gasto' }));
+  await screen.findByRole('option', { name: 'Alimentação' });
+  preencher('O que foi', 'Fone');
+  preencher('Forma de pagamento', 'cartao');
+  await screen.findByRole('option', { name: 'Nubank' });
+  preencher('Cartão', '3');
+  fireEvent.click(screen.getByLabelText('Parcelado'));
+  preencher('Valor total (R$)', '100');
+  preencher('Data da compra', '2026-12-25');
+  preencher('Número de parcelas', '1');
+  fireEvent.click(screen.getByRole('button', { name: 'Anotar' }));
+  expect(await screen.findByText('Use de 2 a 72 parcelas.')).toBeTruthy();
+
+  preencher('Número de parcelas', '3');
+  fireEvent.click(screen.getByRole('button', { name: 'Anotar' }));
+
+  expect(await screen.findByText('Parcelado anotado: R$ 33,34 + 2 × R$ 33,33')).toBeTruthy();
+  const post = chamadas.find((c) => c.metodo === 'POST');
+  expect(post?.caminho).toBe('/api/v1/compras-parceladas');
+  expect(post?.corpo).toEqual({
+    descricao: 'Fone',
+    numero_parcelas: 3,
+    total_centavos: 10000,
+    categoria_id: 1,
+    cartao_id: 3,
+    data_compra: '2026-12-25',
+  });
 });
