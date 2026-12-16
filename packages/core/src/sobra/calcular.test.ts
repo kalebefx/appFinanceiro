@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { calcularMeses, detalharMes } from './calcular';
-import { parteSemRegistro } from './fatura';
+import { comprasDaFatura as totalDaFatura, parteSemRegistro } from './fatura';
 import type {
   CartaoSobra,
   CompraParceladaSobra,
@@ -831,6 +831,13 @@ describe('RN10 pagamento da fatura', () => {
     expect(linhaDoDiaADia(d, '2027-02')?.real_centavos).toBe(108000);
     // Faltam 22 de 28 dias: 1.080 + 1.000 × 22 ÷ 28 = 1.080 + 785,71.
     expect(detalhe.dia_a_dia_centavos).toBe(108000 + 78571);
+  });
+
+  test('RN10 o total registrado de cada fatura, para achar o cartão do pagamento', () => {
+    const d = fevereiro([...comprasDaFatura(), pagamento(95000)]);
+    expect(totalDaFatura(1, '2027-02', d)).toBe(80000);
+    expect(totalDaFatura(2, '2027-02', d)).toBe(9000);
+    expect(totalDaFatura(1, '2027-03', d)).toBe(7000);
   });
 
   test('RN10 cadastrar o jantar de R$ 150 zera a parte sem registro', () => {
