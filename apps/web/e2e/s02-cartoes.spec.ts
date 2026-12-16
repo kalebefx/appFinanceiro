@@ -45,7 +45,10 @@ test('S02: cadastrar cartão e ver o gasto no cartão no mês da fatura', async 
   // No mês da compra ele não está; no mês da fatura, está.
   const meses = listaMeses(mesDe(hoje), mesEsperado);
   for (const mes of meses.slice(1)) {
+    // Espera a lista do mês chegar antes de conferir, para o "não está" valer de verdade.
+    const lista = page.waitForResponse((r) => r.url().includes(`/api/v1/lancamentos?mes=${mes}`) && r.ok());
     await page.getByRole('button', { name: 'Próximo mês' }).click();
+    await lista;
     const gasto = page.getByText('Farmácia do e2e');
     if (mes === mesEsperado) await expect(gasto).toBeVisible();
     else await expect(gasto).toBeHidden();

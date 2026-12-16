@@ -1,7 +1,7 @@
 // Lançamentos: a lista do mês, com o filtro "a conferir" (RF10, RF21, RN03). Tocar num lançamento abre
 // "Trocar categoria", "Conferir" e "Excluir". Os valores vêm do servidor; aqui só se formata e filtra.
 import { formatarReais, hojeEmSaoPaulo, mesDe, somarMeses, type Data } from '@appfinanceiro/core';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useComando, type RespostaDeMudanca } from '../comando';
 import { useAvisar } from '../componentes/Aviso';
 import { Folha, useCamada } from '../componentes/Folha';
@@ -58,6 +58,13 @@ export function Lancamentos({ aoNovo }: { aoNovo: () => void }) {
     filtro === 'tudo' ? true : filtro === 'a_conferir' ? aConferir(l) : l.sentido === filtro,
   );
   const aberto = detalhe.aberta === null ? undefined : itens.find((l) => l.id === detalhe.aberta);
+  // O lançamento saiu da lista com a folha aberta (Desfazer, outro aparelho): a folha fecha de verdade,
+  // para a casa dela não ficar no histórico.
+  const sumiu = detalhe.aberta !== null && lista.data !== undefined && aberto === undefined;
+  const fecharDetalhe = detalhe.fechar;
+  useEffect(() => {
+    if (sumiu) fecharDetalhe();
+  }, [sumiu, fecharDetalhe]);
 
   return (
     <main className="app">
@@ -267,7 +274,9 @@ function DetalheDoLancamento({
         {formatarReais(l.valor_centavos)} · {diaEMes(l.data)} · {descrever(l, categorias, cartoes)}
       </p>
 
-      {trocando ? (
+      {trocando && doTipo.length === 0 ? (
+        <p className="erro">Nenhuma categoria de {l.sentido === 'sai' ? 'gasto' : 'entrada'} cadastrada.</p>
+      ) : trocando ? (
         <div className="chips">
           {doTipo.map((c) => (
             <button
