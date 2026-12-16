@@ -844,7 +844,7 @@
                 "1"
               ]
             },
-            "description": "Corrigir: `valor_centavos`, `data`, `descricao`, `categoria_id`, `forma_pagamento` ou `cartao_id`, só os que vierem (corpo vazio é VALIDACAO). Mudar a categoria marca `categoria_definida_por = pessoa`. Mudar a data ou o cartão recalcula o `mes_caixa` (no cartão, o mês da fatura, RN08), menos no lançamento com ligação, que fica no mês dela (RN06). Sair do cartão (`forma_pagamento` ≠ cartao) tira o `cartao_id` junto. Valor e data de lançamento do banco dão VALIDACAO. → 200 { operacao_id, item }. Erros: 404 NAO_ENCONTRADO, 400 VALIDACAO.",
+            "description": "Corrigir: `valor_centavos`, `data`, `descricao`, `categoria_id`, `forma_pagamento` ou `cartao_id`, só os que vierem (corpo vazio é VALIDACAO). Mudar a categoria marca `categoria_definida_por = pessoa`. Mudar a data ou o cartão recalcula o `mes_caixa` (no cartão, o mês da fatura, RN08), menos no lançamento com ligação, que fica no mês dela (RN06). Sair do cartão (`forma_pagamento` ≠ cartao) tira o `cartao_id` junto. Valor e data de lançamento do banco dão VALIDACAO. Mudar a categoria de um lançamento do banco ensina a regra (RF28): pelo documento do bruto, ou pela descrição normalizada; a regra que já existe não muda (RN26). O Desfazer volta as duas. → 200 { operacao_id, item }. Erros: 404 NAO_ENCONTRADO, 400 VALIDACAO.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"categoria_id\": 2\n}",
@@ -895,7 +895,7 @@
                 "conferir"
               ]
             },
-            "description": "Marcar como conferido"
+            "description": "Marcar como conferido (RN03): sem corpo, grava conferido = 1, com Desfazer. → 200 { operacao_id, item }. Erros: 404 NAO_ENCONTRADO, 409 CONFLITO (já conferido)."
           },
           "event": [
             {

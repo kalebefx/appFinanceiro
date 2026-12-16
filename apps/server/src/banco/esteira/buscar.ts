@@ -14,6 +14,8 @@ import { ligarPagamentosDeFatura } from './fatura';
 import { interpretar } from './interpretar';
 import { ligarParcelas } from './parcelas';
 import { juntarRepetidos } from './repetidos';
+import { aplicarRegras } from './regras';
+import { conferirSaldo } from './saldo';
 import { marcarSumidos } from './sumiu';
 import { separarTransferencias } from './transferencia';
 
@@ -101,6 +103,7 @@ function processar(db: Banco, lidas: ContaLida[], execucaoId: number, agora: str
     passarNoCartao(db, aDecidir, conhecidos, execucaoId);
     separarTransferencias(db, aDecidir, conhecidos, execucaoId);
     ligarParcelas(db, aDecidir, conhecidos, execucaoId);
+    aplicarRegras(db, conhecidos.regras, aDecidir, execucaoId);
     brutosDaBusca.push(...aDecidir);
     marcarSumidos(
       db,
@@ -109,6 +112,7 @@ function processar(db: Banco, lidas: ContaLida[], execucaoId: number, agora: str
       execucaoId,
       agora,
     );
+    if (lida.saldo !== null) conferirSaldo(db, lida.conta.id, lida.saldo, execucaoId);
   }
   // A fatura depois de todas as contas: o total de cada fatura já tem as compras que chegaram nesta busca.
   ligarPagamentosDeFatura(db, brutosDaBusca, conhecidos, execucaoId, hojeEmSaoPaulo(new Date(agora)));

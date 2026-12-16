@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { mes } from '../comandos/cadastro';
 import { executarComando } from '../comandos/executar';
 import {
+  comandoConferirLancamento,
   comandoCriarLancamento,
   comandoEditarLancamento,
   comandoExcluirLancamento,
@@ -56,6 +57,13 @@ export function rotasLancamentos(db: Banco, relogio: () => Date): Hono {
     const chave = lerChave(c);
     const corpo = await lerCorpo(c, z.unknown());
     const r = executarComando(db, comandoEditarLancamento(id, hoje()), corpo, pessoa(chave));
+    return c.json({ operacao_id: r.operacao_id, item: r.resultado });
+  });
+
+  rotas.post('/:id/conferir', (c) => {
+    const id = lerId(c, 'id');
+    const chave = lerChave(c);
+    const r = executarComando(db, comandoConferirLancamento(id), {}, pessoa(chave));
     return c.json({ operacao_id: r.operacao_id, item: r.resultado });
   });
 

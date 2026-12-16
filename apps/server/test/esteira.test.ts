@@ -257,6 +257,13 @@ test('banco religado relê desde a data de início o tempo em que ficou desligad
 
   expect(pluggy.chamadas).toContain('lancamentos:conta-a:2026-12-01');
   expect(lancamentoDoBruto(db, 'desligado')).toMatchObject({ estado: 'interpretado' });
+  // Religada, a conta refaz o saldo inicial: o lançamento relido não vira aviso de saldo.
+  expect(
+    db.$client
+      .prepare("SELECT saldo_inicial_centavos FROM conta_banco WHERE conta_id_pluggy = 'conta-a'")
+      .get(),
+  ).toEqual({ saldo_inicial_centavos: 104500 });
+  expect(todos(db, "SELECT id FROM pergunta WHERE chave LIKE 'saldo:%'")).toEqual([]);
 });
 
 describe('esteira 1: repetidos (RN20)', () => {

@@ -1,7 +1,8 @@
 // O que a busca precisa saber dos cadastros, lido uma vez por busca, antes do laço de lançamentos: os cartões,
-// as compras parceladas no cartão e o CPF ou CNPJ de quem tem as conexões (RN19).
+// as compras parceladas no cartão, o CPF ou CNPJ de quem tem as conexões (RN19) e o que o passo 6 usa.
 import type { DiasDoCartao, Mes } from '@appfinanceiro/core';
 import type { Banco } from '../../db/abrir';
+import { carregarRegras, type Regras } from './regras';
 
 export interface CartaoConhecido extends DiasDoCartao {
   id: number;
@@ -27,6 +28,8 @@ export interface Conhecidos {
   /** As parcelas que já têm lançamento contando (`{compra}:{numero}`). A busca acrescenta as que ela liga. */
   parcelasLigadas: Set<string>;
   titulares: Set<string>;
+  /** Entradas, contas fixas, lançados à mão e regras aprendidas, para o passo 6 (Tarefa 8). */
+  regras: Regras;
 }
 
 export const parcelaLigada = (compraId: number, numero: number) => `${compraId}:${numero}`;
@@ -69,5 +72,6 @@ export function carregarConhecidos(db: Banco): Conhecidos {
     comprasDoCartao,
     parcelasLigadas: new Set(ligadas.map((l) => parcelaLigada(l.compra_parcelada_id, l.numero_parcela))),
     titulares: new Set(titulares),
+    regras: carregarRegras(db),
   };
 }
