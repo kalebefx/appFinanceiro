@@ -21,7 +21,16 @@ export interface ErroDoComando {
  * As raízes das chaves do TanStack Query. Cada comando diz quais leituras ele deixa velhas, e só elas
  * são buscadas de novo.
  */
-export type Leitura = 'mes' | 'lancamentos' | 'cartoes' | 'compras-parceladas' | 'banco' | 'categorias';
+export type Leitura =
+  | 'mes'
+  | 'lancamentos'
+  | 'cartoes'
+  | 'compras-parceladas'
+  | 'banco'
+  | 'categorias'
+  | 'estado'
+  | 'revisao'
+  | 'configuracao';
 
 /**
  * Manda o comando com uma chave por toque. A chave vale para o mesmo pedido: se a rede cair e a pessoa

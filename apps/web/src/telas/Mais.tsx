@@ -1,4 +1,4 @@
-// Mais: o banco e os cadastros de cartões e parcelados (RF14, RF16, RF44, RF45, RF65). Cada um abre uma
+// Mais: o banco, os cadastros de cartões e parcelados e a revisão do dia (RF14, RF16, RF27, RF44, RF45, RF65). Cada um abre uma
 // tela de dentro, com "Mais" para voltar; o "voltar" do celular também volta.
 import { ErroDaApi } from '../api';
 import { useCamada } from '../componentes/Folha';
@@ -7,6 +7,7 @@ import { SemConexao } from '../componentes/SemConexao';
 import { mensagemDe } from '../consultas';
 import { quando } from '../formatar';
 import { useBanco, useCartoes, useComprasParceladas } from '../leituras';
+import { AjustesDaRevisao } from './AjustesDaRevisao';
 import { Banco } from './Banco';
 import { Cartoes, Parcelados } from './Cartoes';
 
@@ -25,12 +26,13 @@ export function Mais() {
       <div className="cab">
         <div>
           <h1>Mais</h1>
-          <p className="sub">Banco e cadastros</p>
+          <p className="sub">Banco, cadastros e revisão</p>
         </div>
       </div>
       <ResumoDoBanco aoAbrir={() => dentro.abrir('banco')} />
       <h2>Cadastros</h2>
       <Cadastros aoAbrir={dentro.abrir} />
+      <AjustesDaRevisao />
     </main>
   );
 }

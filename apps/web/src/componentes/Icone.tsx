@@ -19,6 +19,10 @@ export const ICONE = {
   seta: 'm9 18 6-6-6-6',
   volta: 'm15 18-6-6 6-6',
   mais1: 'M12 5v14M5 12h14',
+  check: 'M20 6 9 17l-5-5',
+  atualizar: 'M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5',
+  relogio: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM12 6v6l4 2',
+  sino: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0',
 };
 
 export function Icone({ d, tamanho = 18 }: { d: string; tamanho?: number }) {

@@ -146,3 +146,8 @@ export function lancamento(parcial: Record<string, unknown> = {}) {
     ...parcial,
   };
 }
+
+/** O app abre no Chat; os testes do mês e do Novo começam em Seu ano, como quem toca na aba. */
+export function abrirEmSeuAno() {
+  window.history.replaceState(null, '', '/?aba=ano');
+}

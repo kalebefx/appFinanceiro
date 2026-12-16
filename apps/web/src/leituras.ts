@@ -98,3 +98,66 @@ export function useBanco() {
     queryFn: () => pedir<Conexao[]>('GET', '/api/v1/banco'),
   });
 }
+
+export interface Execucao {
+  inicio_em: string;
+  fim_em: string | null;
+  resultado: 'rodando' | 'ok' | 'falhou' | string;
+  erro: string | null;
+}
+
+/** Um aviso da lista única (docs/seguranca-e-operacao.md, bloco 4), com a mensagem pronta do servidor. */
+export interface AvisoDoEstado {
+  tipo: 'backup' | 'banco' | 'autorizacao' | 'revisao' | 'configuracao';
+  mensagem: string;
+}
+
+export interface Estado {
+  ultima_busca: Execucao | null;
+  ultima_revisao: Execucao | null;
+  avisos: AvisoDoEstado[];
+}
+
+const BUSCA_RODANDO_MS = 3000;
+
+/** O `GET /estado`. Enquanto uma busca roda, pergunta de novo a cada 3 s, até ela terminar. */
+export function useEstado() {
+  return useQuery({
+    queryKey: ['estado'],
+    queryFn: () => pedir<Estado>('GET', '/api/v1/estado'),
+    refetchInterval: (q) => (q.state.data?.ultima_busca?.resultado === 'rodando' ? BUSCA_RODANDO_MS : false),
+  });
+}
+
+export interface PerguntaDaRevisao {
+  id: number;
+  tipo: string;
+  texto: string;
+  opcoes: string[];
+  lancamento_id: number | null;
+}
+
+export interface Revisao {
+  feito: { operacao_id: number; descricao: string; quem: string }[];
+  perguntas: PerguntaDaRevisao[];
+  ia_pausada: boolean;
+}
+
+export function useRevisao(dia: Data) {
+  return useQuery({
+    queryKey: ['revisao', dia],
+    queryFn: () => pedir<Revisao>('GET', `/api/v1/revisao?dia=${dia}`),
+  });
+}
+
+export interface Configuracao {
+  horario_notificacao: string;
+  tema: string;
+}
+
+export function useConfiguracao() {
+  return useQuery({
+    queryKey: ['configuracao'],
+    queryFn: () => pedir<Configuracao>('GET', '/api/v1/configuracao'),
+  });
+}

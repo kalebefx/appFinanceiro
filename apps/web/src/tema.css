@@ -923,3 +923,155 @@ a.btn {
 .parcela + .parcela {
   border-top: 1px solid var(--line);
 }
+
+/* S02 parte B: a revisão do dia no Chat, os avisos do estado, "Atualizar agora" e os ajustes da revisão */
+.avisos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.avisos li {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--warn-bg);
+  color: var(--ink);
+  font-size: 14px;
+}
+.sobra-linha {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink2);
+  font-size: 16px;
+  text-align: left;
+}
+.sobra-linha b {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.sobra-linha .ver {
+  color: var(--accent-ink);
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.dia {
+  margin: 12px 0 6px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.msg-ia p + p {
+  margin-top: 6px;
+}
+.pausada {
+  margin-bottom: 8px;
+}
+.rev {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+}
+.rev-i {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.rev-i .ok {
+  flex: none;
+  margin-top: 2px;
+  color: var(--ok);
+}
+.rev-i.duv .ok {
+  color: var(--accent-ink);
+}
+.rev-i .txt {
+  flex: 1;
+}
+.rev-i small {
+  display: block;
+  font-size: 14px;
+}
+.respostas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.resp {
+  min-height: 44px;
+  padding: 0 15px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font-weight: 500;
+  font-size: 15px;
+  transition:
+    transform 0.12s,
+    opacity 0.2s;
+}
+.resp:active {
+  transform: scale(0.97);
+}
+.resp:disabled {
+  opacity: 0.45;
+}
+.resp.pri {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.tudo-certo {
+  margin-top: 12px;
+}
+.atualizar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.atualizar .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.ajuste {
+  flex-wrap: wrap;
+}
+.ajuste .t small {
+  display: block;
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--muted);
+}
+.ajuste input[type='time'] {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+.ajuste .btn.link {
+  min-height: 44px;
+}
+.ajuste .erro {
+  flex-basis: 100%;
+}
