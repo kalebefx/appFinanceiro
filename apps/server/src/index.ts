@@ -5,6 +5,7 @@ import { criarApp } from './app';
 import { criarClientePluggy } from './banco/cliente';
 import { abrirBanco } from './db/abrir';
 import { lerEnv, type Env } from './env';
+import { criarEnviador } from './push/enviar';
 import { iniciarAgendador } from './rotinas/agendador';
 
 let env: Env;
@@ -26,13 +27,19 @@ if (!pluggy) console.log('Banco desligado: faltam as chaves da Pluggy no .env.')
 
 // O backup das 3h (RF39) e a conferência do banco de hora em hora (RF66). Uma falha vira aviso no
 // GET /api/v1/estado e não derruba o servidor.
+// Sem as chaves VAPID, não há notificação no celular; o GET /api/v1/estado avisa se há banco ligado.
+const enviar = env.vapid ? criarEnviador(env.vapid) : null;
+if (!enviar) console.log('Notificação desligada: faltam as chaves VAPID no .env.');
+
 const pararAgendador = iniciarAgendador(db, {
   pastaBackups: env.PASTA_BACKUPS,
   rcloneDestino: env.RCLONE_DESTINO,
   pluggy,
+  enviar,
 });
 
-const servidor = serve({ fetch: criarApp(db, { pluggy }).fetch, port: env.PORTA }, (info) => {
+const app = criarApp(db, { pluggy, chavePublicaPush: env.vapid?.publica ?? null });
+const servidor = serve({ fetch: app.fetch, port: env.PORTA }, (info) => {
   console.log(`Servidor no ar na porta ${info.port}`);
 });
 

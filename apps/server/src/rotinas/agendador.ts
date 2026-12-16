@@ -1,5 +1,6 @@
 // Agendador das rotinas do servidor: o backup das 3h de São Paulo (RF39; docs/seguranca-e-operacao.md,
-// bloco 2) e a conferência do banco de hora em hora (RF66; design, seção 5.7). Um relógio só, de minuto em minuto.
+// bloco 2), a conferência do banco de hora em hora (RF66; design, seção 5.7) e a notificação no celular
+// (RF27, RF46). Um relógio só, de minuto em minuto.
 import { hojeEmSaoPaulo, horaEmSaoPaulo } from '@appfinanceiro/core';
 import { and, desc, eq } from 'drizzle-orm';
 import type { ClientePluggy } from '../banco/cliente';
@@ -7,6 +8,8 @@ import type { Banco } from '../db/abrir';
 import { execucao, ROTINAS } from '../db/schema';
 import { fazerBackup, type ConfigBackup, type Rclone } from './backup';
 import { conferirBanco } from './busca';
+import { rodarNotificacao } from './notificacao';
+import type { Enviador } from '../push/enviar';
 
 const MINUTO = 60 * 1000;
 const HORA = 60 * MINUTO;
@@ -24,13 +27,16 @@ export interface ConfigAgendador extends Omit<ConfigBackup, 'gatilho'> {
   /** Sem as chaves da Pluggy, `null`: o banco fica desligado e só o backup roda. */
   pluggy: ClientePluggy | null;
   aoTerminarBusca?: () => Promise<void>;
+  /** Sem as chaves VAPID, `null` (ou ausente): não há notificação. */
+  enviar?: Enviador | null;
 }
 
 /**
  * Confere de minuto em minuto:
  * - o backup: das 3h em diante, se ainda não rodou hoje (São Paulo), roda. Um servidor que estava fora às 3h
  *   faz a cópia quando volta. Tenta uma vez por dia: se falhar, o aviso aparece no app;
- * - o banco: no primeiro minuto e depois de hora em hora, `conferirBanco`.
+ * - o banco: no primeiro minuto e depois de hora em hora, `conferirBanco`;
+ * - a notificação: `rodarNotificacao`, que sabe se já é hora e se já mandou hoje.
  * Cada rotina roda uma vez por vez, e uma não espera a outra. Erro nunca derruba o servidor.
  * Devolve a função que para o agendador.
  */
@@ -57,9 +63,12 @@ export function iniciarAgendador(
     await conferirBanco(db, { pluggy, ...(aoTerminarBusca ? { aoTerminarBusca } : {}) }, momento);
   });
 
+  const notificacao = umaPorVez('a notificação', () => rodarNotificacao(db, cfg.enviar ?? null, agora()));
+
   const relogio = setInterval(() => {
     void backup();
     void banco();
+    void notificacao();
   }, MINUTO);
   return () => clearInterval(relogio);
 }

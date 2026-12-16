@@ -31,8 +31,10 @@ Todos os blocos foram aprovados por Kalebe em 12/12/2026: o bloco 1 sozinho, e o
 | `GET /api/v1/sessao` | O app saber se está logado | → `{ aparelho, expira_em }` | — | RNF13 |
 | `DELETE /api/v1/sessao` | Sair (Mais) | → `204` | — | RNF13 |
 | `PUT /api/v1/senha` | Trocar senha (Mais) | `{ senha_atual, senha_nova }` → `204`; fecha as outras sessões | `NAO_AUTENTICADO` (senha atual errada) | RNF13 |
-| `PUT /api/v1/sessao/push` | Guardar a assinatura de notificação deste aparelho | `{ assinatura }` → `204` | — | RF27, RF46 |
+| `GET /api/v1/sessao/push` | A chave pública para o app assinar a notificação (S02, Tarefa 11, 16/12/2026) | → `{ chave_publica }`, `null` sem as chaves VAPID | — | RF27, RF46 |
+| `PUT /api/v1/sessao/push` | Guardar a assinatura de notificação deste aparelho | `{ assinatura }` → `204` | `VALIDACAO` | RF27, RF46 |
 
+- **A assinatura de notificação (S02, Tarefa 11, 16/12/2026)** é a do navegador (`PushSubscription.toJSON()`: `endpoint` HTTPS e `keys.p256dh`, `keys.auth`) e fica na sessão do aparelho (`sessao.push_assinatura_json`), gravada direto, como a sessão. Sair apaga a sessão e, com ela, a assinatura. Quando o serviço de push responde que ela não vale mais (404 ou 410), o servidor apaga a assinatura daquela sessão.
 - **A primeira senha é criada na instalação**, por um comando no servidor, e não por uma rota da API.
   *Por quê:* entre subir o servidor e abrir o app pela primeira vez, qualquer pessoa na internet poderia criar a senha antes do dono.
 - **A sessão dura 90 dias** e é renovada a cada uso; ao trocar a senha, as outras sessões caem.
@@ -185,7 +187,7 @@ Rotas próprias:
   - `banco` "O {banco} pediu para entrar de novo no Meu Pluggy.": o `status_pluggy` é `LOGIN_ERROR` ou `OUTDATED`.
   - `autorizacao` "A autorização do {banco} vence em N dias. Renove no Meu Pluggy.": faltam 7 dias ou menos (RF59, decisão 5). No dia, "vence hoje"; depois, "venceu".
   - `revisao` "A revisão de hoje não rodou.": passou do horário da notificação (`horario_notificacao`, padrão 08:00) e não há revisão de hoje que tenha rodado ou esteja rodando.
-  - A falta da chave da Groq e das do VAPID entra no `tipo: configuracao` com as Tarefas 10 e 11, que criam essas chaves.
+  - A falta da chave da Groq entra no `tipo: configuracao` com a Tarefa 10. Sem as chaves VAPID e com um banco ligado: `configuracao` "Falta a chave VAPID_CHAVE_PUBLICA no servidor: as notificações não chegam." (Tarefa 11, 16/12/2026).
 - **Formato de cada aviso (13/12/2026, na S01):** `{ tipo, mensagem }`, com `tipo` fixo (na S01 só `backup`) e a `mensagem` já escrita para a pessoa. Na S01 a rota devolve só `{ ultimo_backup: { criado_em, resultado } | null, avisos }`; `ultima_busca`, `ultima_revisao` e `ia` entram na S02 e na S03. O aviso do backup diz "A cópia de segurança não roda desde DD/MM." quando a última cópia terminada falhou ou a última boa tem mais de 36 horas, e "Ainda não há cópia de segurança." antes da primeira (`docs/seguranca-e-operacao.md`, bloco 2).
   *Por quê:* o `tipo` deixa a tela escolher o ícone e o lugar do aviso sem ler o texto; o texto vem pronto para a voz ser a mesma em todo lugar.
 
@@ -225,11 +227,13 @@ Rotas próprias:
 | `POST /api/v1/operacoes/{id}/desfazer` | Desfazer | → muda dado (a operação do desfazer) | `NAO_ENCONTRADO`, `CONFLITO` (algo mudou depois; ou a operação `trazer_do_banco`, que não se desfaz: "O que veio do banco não some. Para tirar da conta, exclua o lançamento.", 15/12/2026) | RNF05, RN28 |
 | `GET /api/v1/operacoes?quem=&dia=&cursor=` | O que foi feito, e por quem | → `{ itens: [...], proximo_cursor }` | — | RF27, RN28 |
 | `GET /api/v1/configuracao` | Horário da revisão e tema (Mais) | → `{ horario_notificacao, tema }` | — | RF66 |
-| `PATCH /api/v1/configuracao` | Mudar horário ou tema | `{ horario_notificacao?, tema? }` → muda dado | — | RF66 |
+| `PATCH /api/v1/configuracao` | Mudar horário ou tema | `{ horario_notificacao?, tema? }` → muda dado | `VALIDACAO` | RF66 |
 | `GET /api/v1/uso-ia?mes=` | Uso da IA no mês (Mais) | → `{ pedidos, tokens_entrada, tokens_saida, por_dia: [...] }` | — | RNF04 |
 | `GET /api/v1/saude` | O UptimeRobot saber se o servidor e o banco estão de pé (sem login; incluída em 13/12/2026, etapa 12) | → `200 { ok: true }`; `503 { ok: false }` se o banco não responder | — | RNF11 |
 | `GET /api/v1/backups` | Última cópia de segurança e as disponíveis | → `[{ arquivo, criado_em, tamanho }]` | — | RF39 |
 | `POST /api/v1/backups/restaurar` | Restaurar uma cópia | `{ arquivo, senha }` → `202 { execucao_id }` | `NAO_AUTENTICADO` (senha errada), `NAO_ENCONTRADO` | RF39 |
+
+- **Configuração (S02, Tarefa 11, 16/12/2026):** o `PATCH /configuracao` passa pela camada de comandos (`mudar_configuracao`, com `Chave-Comando` e Desfazer) e responde `{ operacao_id, item: { horario_notificacao, tema } }`. O horário é `HH:MM` (00:00 a 23:59); vem pelo menos um dos dois; outro campo dá `VALIDACAO`. A `configuracao` divide a linha com a senha: o registro de operações guarda dela só `horario_notificacao` e `tema`, e o Desfazer volta só eles.
 
 - **Restaurar pede a senha de novo.** E antes de restaurar, o servidor faz uma cópia do estado atual.
   *Por quê:* restaurar troca todos os dados; uma sessão esquecida aberta não pode fazer isso, e uma restauração errada precisa ter volta.
