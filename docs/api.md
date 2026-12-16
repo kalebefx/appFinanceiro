@@ -34,7 +34,7 @@ Todos os blocos foram aprovados por Kalebe em 12/12/2026: o bloco 1 sozinho, e o
 | `GET /api/v1/sessao/push` | A chave pública para o app assinar a notificação (S02, Tarefa 11, 16/12/2026) | → `{ chave_publica }`, `null` sem as chaves VAPID | — | RF27, RF46 |
 | `PUT /api/v1/sessao/push` | Guardar a assinatura de notificação deste aparelho | `{ assinatura }` → `204` | `VALIDACAO` | RF27, RF46 |
 
-- **A assinatura de notificação (S02, Tarefa 11, 16/12/2026)** é a do navegador (`PushSubscription.toJSON()`: `endpoint` HTTPS e `keys.p256dh`, `keys.auth`) e fica na sessão do aparelho (`sessao.push_assinatura_json`), gravada direto, como a sessão. Sair apaga a sessão e, com ela, a assinatura. Quando o serviço de push responde que ela não vale mais (404 ou 410), o servidor apaga a assinatura daquela sessão.
+- **A assinatura de notificação (S02, Tarefa 11, 16/12/2026)** é a do navegador (`PushSubscription.toJSON()`: `endpoint` HTTPS e `keys.p256dh`, `keys.auth`) e fica na sessão do aparelho (`sessao.push_assinatura_json`), gravada direto, como a sessão. Sair apaga a sessão e, com ela, a assinatura. Quando o serviço de push responde que ela não vale mais (404 ou 410), o servidor apaga a assinatura daquela sessão. O `endpoint` aceita qualquer endereço HTTPS: só quem tem sessão grava, e o conteúdo vai criptografado; limitar aos serviços conhecidos (Google, Apple, Mozilla) fica para depois, se precisar.
 - **A primeira senha é criada na instalação**, por um comando no servidor, e não por uma rota da API.
   *Por quê:* entre subir o servidor e abrir o app pela primeira vez, qualquer pessoa na internet poderia criar a senha antes do dono.
 - **A sessão dura 90 dias** e é renovada a cada uso; ao trocar a senha, as outras sessões caem.

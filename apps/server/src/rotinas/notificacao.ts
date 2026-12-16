@@ -60,9 +60,12 @@ interface Execucao {
   novos: number | null;
 }
 
-/** As execuções da rotina que começaram hoje em São Paulo. Hoje começa no máximo 27 horas atrás, em UTC. */
+/**
+ * As execuções da rotina que começaram hoje em São Paulo. A meia-noite de lá é 03:00 UTC (sem horário de verão),
+ * então `hojeT00:00Z` já pega o dia inteiro; o filtro pelo dia de São Paulo corta as 3 horas que sobram.
+ */
 function execucoesDeHoje(db: Banco, rotina: 'notificacao' | 'revisao', hoje: string): Execucao[] {
-  const desde = new Date(Date.parse(`${hoje}T00:00:00Z`) - 3 * 60 * 60 * 1000).toISOString();
+  const desde = `${hoje}T00:00:00.000Z`;
   const linhas = db.$client
     .prepare(
       'SELECT inicio_em, resultado, novos FROM execucao WHERE rotina = ? AND inicio_em >= ? ORDER BY id',
