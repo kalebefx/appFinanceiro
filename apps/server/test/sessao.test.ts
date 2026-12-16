@@ -384,6 +384,7 @@ describe('.env', () => {
       PASTA_BACKUPS: 'backups',
       RCLONE_DESTINO: 'backup:',
       pluggy: null,
+      ia: null,
     });
     expect(() => lerEnv({ ...COMPLETO, PORTA: 'tres mil' })).toThrow('PORTA');
   });
@@ -395,6 +396,17 @@ describe('.env', () => {
       lerEnv({ ...COMPLETO, PLUGGY_CLIENT_ID: 'id-de-teste', PLUGGY_CLIENT_SECRET: 'segredo-de-teste' })
         .pluggy,
     ).toEqual({ clientId: 'id-de-teste', clientSecret: 'segredo-de-teste' });
+  });
+
+  test('a chave da IA é opcional: sem ela a revisão roda sem a IA; sem modelo, vale o padrão', () => {
+    expect(lerEnv({ ...COMPLETO, GROQ_API_KEY: ' ' }).ia).toBeNull();
+    expect(lerEnv({ ...COMPLETO, GROQ_API_KEY: 'chave-de-teste' }).ia).toEqual({
+      chave: 'chave-de-teste',
+      modelo: 'openai/gpt-oss-120b',
+    });
+    expect(
+      lerEnv({ ...COMPLETO, GROQ_API_KEY: 'chave-de-teste', GROQ_MODELO: 'outro-modelo' }).ia?.modelo,
+    ).toBe('outro-modelo');
   });
 
   test('só uma das chaves da Pluggy: o servidor não sobe e diz qual falta', () => {

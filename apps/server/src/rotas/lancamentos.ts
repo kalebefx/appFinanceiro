@@ -12,6 +12,7 @@ import {
   comandoExcluirLancamento,
   lerLancamento,
 } from '../comandos/lancamentos';
+import { comandoJuntar } from '../comandos/revisao';
 import type { Banco } from '../db/abrir';
 import { ErroApi } from '../erros';
 import { lerChave, lerConsulta, lerCorpo, lerId } from './corpo';
@@ -64,6 +65,15 @@ export function rotasLancamentos(db: Banco, relogio: () => Date): Hono {
     const id = lerId(c, 'id');
     const chave = lerChave(c);
     const r = executarComando(db, comandoConferirLancamento(id), {}, pessoa(chave));
+    return c.json({ operacao_id: r.operacao_id, item: r.resultado });
+  });
+
+  // RF43, RN21: o lançado à mão e o do banco são o mesmo. Responde com o do banco, que fica valendo.
+  rotas.post('/:id/juntar', async (c) => {
+    const id = lerId(c, 'id');
+    const chave = lerChave(c);
+    const corpo = await lerCorpo(c, z.unknown());
+    const r = executarComando(db, comandoJuntar(id), corpo, pessoa(chave));
     return c.json({ operacao_id: r.operacao_id, item: r.resultado });
   });
 

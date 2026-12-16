@@ -11,9 +11,11 @@
     "seed": "tsx src/cli/seed.ts"
   },
   "dependencies": {
+    "@ai-sdk/groq": "4.0.96",
     "@appfinanceiro/core": "workspace:*",
     "@hono/node-server": "2.1.11",
     "@node-rs/argon2": "2.2.2",
+    "ai": "7.1.7",
     "better-sqlite3": "13.2.0",
     "drizzle-orm": "0.45.4",
     "hono": "5.0.2",

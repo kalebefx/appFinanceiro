@@ -5,6 +5,8 @@ import { criarApp } from './app';
 import { criarClientePluggy } from './banco/cliente';
 import { abrirBanco } from './db/abrir';
 import { lerEnv, type Env } from './env';
+import { criarClassificadorGroq } from './revisao/classificador';
+import { rodarRevisao } from './revisao/ia-lote';
 import { iniciarAgendador } from './rotinas/agendador';
 
 let env: Env;
@@ -24,17 +26,26 @@ const db = abrirBanco(env.CAMINHO_BANCO, { pastaBackups: env.PASTA_BACKUPS });
 const pluggy = env.pluggy ? criarClientePluggy(env.pluggy) : null;
 if (!pluggy) console.log('Banco desligado: faltam as chaves da Pluggy no .env.');
 
+// Depois de cada busca, a revisão do dia (passo 7). Sem a chave da Groq, ela roda sem a IA ("IA pausada").
+const ia = env.ia ? criarClassificadorGroq(env.ia) : null;
+if (!ia) console.log('IA pausada: falta a chave GROQ_API_KEY no .env.');
+const aoTerminarBusca = () => rodarRevisao(db, ia, new Date());
+
 // O backup das 3h (RF39) e a conferência do banco de hora em hora (RF66). Uma falha vira aviso no
 // GET /api/v1/estado e não derruba o servidor.
 const pararAgendador = iniciarAgendador(db, {
   pastaBackups: env.PASTA_BACKUPS,
   rcloneDestino: env.RCLONE_DESTINO,
   pluggy,
+  aoTerminarBusca,
 });
 
-const servidor = serve({ fetch: criarApp(db, { pluggy }).fetch, port: env.PORTA }, (info) => {
-  console.log(`Servidor no ar na porta ${info.port}`);
-});
+const servidor = serve(
+  { fetch: criarApp(db, { pluggy, aoTerminarBusca }).fetch, port: env.PORTA },
+  (info) => {
+    console.log(`Servidor no ar na porta ${info.port}`);
+  },
+);
 
 // Ao desligar (systemd manda SIGTERM): para o relógio, termina os pedidos e fecha o banco.
 for (const sinal of ['SIGINT', 'SIGTERM'] as const) {

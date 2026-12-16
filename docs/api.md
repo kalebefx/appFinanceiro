@@ -101,6 +101,9 @@ Tudo aqui é resultado da mesma função pura de `packages/core` (seção 5.7 do
   - `POST /baixas`, na S01 só com `tipo` = `entrada` ou `conta_fixa`. Sem `lancamento_id`, cria o lançamento ligado com o nome da previsão, o `valor_centavos` informado ou o previsto, a `data` informada ou hoje e, na conta fixa, a `forma_pagamento` informada ou `outro`; responde `201`. Com `lancamento_id`, liga o lançamento que já existe e responde `200`; nesse caso `valor_centavos`, `data` e `forma_pagamento` não vão (dão `VALIDACAO`), porque valem os do lançamento. O `mes` padrão é o mês da data. Conta fixa paga no cartão (S02, 15/12/2026): `forma_pagamento = cartao` com o `cartao_id`, que só vem junto com ela; o lançamento continua no mês da conta (RN06), não no da fatura. Entrada de um mês só aceita baixa no mês dela. `409 CONFLITO`: a previsão já tem baixa naquele mês, ou o lançamento já está ligado a outra previsão ou fora da conta.
   *Por quê:* o lançamento assume o mês da previsão (RN06) sem a tela mandar conta pronta; e nenhum campo é ignorado calado.
 
+- **Juntar à mão (16/12/2026, Tarefa 10 da S02):** `POST /lancamentos/{id}/juntar` `{ com_id }` junta um lançado à mão (tela ou chat) com um do banco, em qualquer ordem. Fica valendo o do banco, com o valor e a data dele e a categoria e a baixa da pessoa; o de mão vira `juntado` (RN21), com `estado_definido_por = pessoa`. Responde `{ operacao_id, item }`, com o do banco, e tem Desfazer. `409 CONFLITO`: os dois são do banco ou os dois à mão, um deles já não conta (fora da conta ou juntado), um entrou e o outro saiu, ou os dois já têm baixa.
+  *Por quê:* a busca só junta sozinha o que é igual e pergunta o parecido; a pessoa precisa de um jeito de juntar o resto.
+
 ## Bloco 5 · Cadastros (aprovado em 12/12/2026)
 
 Todos os cadastros seguem o mesmo padrão de cinco rotas. `{recurso}` é um de: `entradas`, `contas-fixas`, `cartoes`, `compras-parceladas`, `contas-futuras`, `dividas`, `valores-a-receber`, `desejos`, `categorias`. Os campos do corpo são as colunas da tabela correspondente no modelo de dados.
@@ -189,6 +192,12 @@ Rotas próprias:
 - **Formato de cada aviso (13/12/2026, na S01):** `{ tipo, mensagem }`, com `tipo` fixo (na S01 só `backup`) e a `mensagem` já escrita para a pessoa. Na S01 a rota devolve só `{ ultimo_backup: { criado_em, resultado } | null, avisos }`; `ultima_busca`, `ultima_revisao` e `ia` entram na S02 e na S03. O aviso do backup diz "A cópia de segurança não roda desde DD/MM." quando a última cópia terminada falhou ou a última boa tem mais de 36 horas, e "Ainda não há cópia de segurança." antes da primeira (`docs/seguranca-e-operacao.md`, bloco 2).
   *Por quê:* o `tipo` deixa a tela escolher o ícone e o lugar do aviso sem ler o texto; o texto vem pronto para a voz ser a mesma em todo lugar.
 
+- **A revisão do dia (16/12/2026, Tarefa 10 da S02):**
+  - `GET /revisao?dia=` (padrão: hoje). `feito` são as operações da busca e da IA no dia (de São Paulo), menos o `trazer_do_banco`, as que só criam pergunta e as já desfeitas, cada uma com o `operacao_id` para o Desfazer. `perguntas` são as sem resposta, com `perguntar_de_novo_em` vencido ou vazio, no formato `{ id, tipo, texto, opcoes, lancamento_id }`; corrigir a categoria pelo `PATCH /lancamentos/{id}` responde a pergunta de categoria aberta, com o nome da categoria escolhida. `ia_pausada` é `true` quando a última revisão do dia rodou sem a IA.
+  - `POST /perguntas/{id}/responder` `{ resposta }`: a resposta tem de ser uma das `opcoes` (senão `400 VALIDACAO` no campo `resposta`), e pergunta respondida dá `409 CONFLITO`. Responde `{ operacao_id, item }`, com a pergunta respondida, e um Desfazer volta tudo. O que cada tipo faz: `categoria` classifica com a categoria daquele nome e ensina a regra (como o `PATCH`); `ligacao` de pagamento de fatura liga no cartão escolhido, na fatura com o vencimento mais perto; `ligacao` de previsão: "Sim" dá a baixa na previsão que o lançamento ocupa, o nome de outra dá a baixa nela, no mesmo mês, e "Não" ou "Nenhuma" deixam avulso (a baixa passa pelas travas do `POST /baixas`); `juntar` com "Sim" junta, como o `/juntar`; `transferencia_propria`: "É minha" deixa fora da conta e "Foi gasto" (ou "Foi entrada") volta a contar; `aviso` só fecha. Os outros tipos chegam com a S03.
+  - `POST /revisao/tudo-certo` `{ dia }` marca `conferido = 1`, numa operação só, nos lançamentos do banco que chegaram até o fim daquele dia e ainda esperam conferência, menos os que têm pergunta aberta (a pessoa responde antes). Responde `{ operacao_id, item: { conferidos } }`; sem nada para conferir, `409 CONFLITO` "Não há nada para conferir.".
+  *Por quê:* a revisão é a lista do que o app fez sozinho, com Desfazer, e do que ele não sabe; "tudo certo" não pode passar por cima de uma pergunta sem resposta.
+
 ## Bloco 7 · Chat e ferramentas da IA (aprovado em 12/12/2026)
 
 | Rota | Para quê | Corpo → resposta | Erros | Atende |
@@ -234,6 +243,8 @@ Rotas próprias:
 - **Restaurar pede a senha de novo.** E antes de restaurar, o servidor faz uma cópia do estado atual.
   *Por quê:* restaurar troca todos os dados; uma sessão esquecida aberta não pode fazer isso, e uma restauração errada precisa ter volta.
 - **Exportar planilha (RF40) e apagar todos os dados (RF61) ficam fora da V01**, como nos requisitos ("Depois da v1").
+
+- **O registro de operações (16/12/2026, Tarefa 10 da S02):** `GET /operacoes?quem=&dia=&cursor=` devolve as operações das mais novas para as mais velhas, 50 por página: `{ itens: [{ id, criado_em, comando, quem, descricao, desfaz_operacao_id }], proximo_cursor }`. `quem` é `pessoa`, `ia` ou `busca`; `dia` é o dia de São Paulo; o `proximo_cursor` vem `null` na última página. Filtro errado dá `400 VALIDACAO` no campo.
 
 ## Cobertura: telas e ações
 

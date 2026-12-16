@@ -19,7 +19,18 @@ const esquema = z.object({
 export type Env = Omit<z.infer<typeof esquema>, 'RCLONE_CONFIG_BACKUP_PASSWORD'> & {
   /** As chaves da Pluggy, ou `null` quando o banco fica desligado. Nunca vão para um log. */
   pluggy: { clientId: string; clientSecret: string } | null;
+  /** A chave e o modelo da Groq, ou `null`: sem a chave, a revisão sai com "IA pausada". Nunca vão para um log. */
+  ia: { chave: string; modelo: string } | null;
 };
+
+/** O modelo grátis da Groq candidato para dados reais (docs/agente.md, item 9). `GROQ_MODELO` troca. */
+const MODELO_PADRAO = 'openai/gpt-oss-120b';
+
+function lerIa(env: NodeJS.ProcessEnv): Env['ia'] {
+  const chave = env['GROQ_API_KEY']?.trim();
+  if (!chave) return null;
+  return { chave, modelo: env['GROQ_MODELO']?.trim() || MODELO_PADRAO };
+}
 
 const CHAVES_PLUGGY = ['PLUGGY_CLIENT_ID', 'PLUGGY_CLIENT_SECRET'] as const;
 
@@ -35,7 +46,7 @@ export function lerEnv(env: NodeJS.ProcessEnv): Env {
   const lido = esquema.safeParse(env);
   if (lido.success) {
     const { PORTA, CAMINHO_BANCO, PASTA_BACKUPS, RCLONE_DESTINO } = lido.data;
-    return { PORTA, CAMINHO_BANCO, PASTA_BACKUPS, RCLONE_DESTINO, pluggy: lerPluggy(env) };
+    return { PORTA, CAMINHO_BANCO, PASTA_BACKUPS, RCLONE_DESTINO, pluggy: lerPluggy(env), ia: lerIa(env) };
   }
   const problema = lido.error.issues[0];
   const chave = String(problema?.path[0] ?? '');
