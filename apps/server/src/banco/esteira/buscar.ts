@@ -39,14 +39,38 @@ export async function buscarNoBanco(
   agora: Date,
   gatilho: 'agenda' | 'pessoa',
 ): Promise<{ execucao_id: number; novos: number }> {
+  const busca = comecarBusca(db, pluggy, agora, gatilho);
+  return { execucao_id: busca.execucao_id, novos: await busca.terminou };
+}
+
+/**
+ * Abre a execução na hora (ou dá `CONFLITO`, se já houver uma busca rodando) e devolve a busca andando:
+ * o "Atualizar agora" responde com o `execucao_id` sem esperar a Pluggy. O `terminou` nunca rejeita.
+ */
+export function comecarBusca(
+  db: Banco,
+  pluggy: ClientePluggy,
+  agora: Date,
+  gatilho: 'agenda' | 'pessoa',
+): { execucao_id: number; terminou: Promise<number> } {
   // Antes de abrir a execução nova: a última busca que deu certo diz de onde reler.
   const ultimaOk = ultimaBuscaOk(db);
   const execucaoId = abrirExecucao(db, gatilho, agora);
+  return { execucao_id: execucaoId, terminou: terminarBusca(db, pluggy, agora, execucaoId, ultimaOk) };
+}
+
+async function terminarBusca(
+  db: Banco,
+  pluggy: ClientePluggy,
+  agora: Date,
+  execucaoId: number,
+  ultimaOk: string | null,
+): Promise<number> {
   try {
     const lidas = await lerDaPluggy(db, pluggy, agora, ultimaOk);
     const novos = db.$client.transaction(() => processar(db, lidas, execucaoId, agora.toISOString()))();
     fecharExecucao(db, execucaoId, agora, novos > 0 ? 'ok' : 'sem_novidade', null, novos);
-    return { execucao_id: execucaoId, novos };
+    return novos;
   } catch (erro) {
     const motivo = (erro instanceof Error ? erro.message : String(erro)).trim().slice(0, TAMANHO_DO_ERRO);
     console.error(`Busca no banco ${execucaoId} falhou: ${motivo}`);
@@ -56,7 +80,7 @@ export async function buscarNoBanco(
       // Nem gravar a falha deu certo (disco cheio, banco travado): fica no log, e a busca não derruba ninguém.
       console.error(`Busca no banco ${execucaoId}: não gravou a falha: ${String(erroAoFechar)}`);
     }
-    return { execucao_id: execucaoId, novos: 0 };
+    return 0;
   }
 }
 
@@ -162,7 +186,8 @@ function janelaDaConta(
   return { desde, janela };
 }
 
-function ultimaBuscaOk(db: Banco): string | null {
+/** O início da última busca que deu certo (com ou sem novidade). */
+export function ultimaBuscaOk(db: Banco): string | null {
   const linha = db.$client
     .prepare(
       `SELECT max(inicio_em) AS inicio FROM execucao

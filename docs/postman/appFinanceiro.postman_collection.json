@@ -3600,7 +3600,7 @@
                 "atualizar"
               ]
             },
-            "description": "\"Atualizar agora\""
+            "description": "\"Atualizar agora\" (RF66): responde 202 { execucao_id } na hora e a busca roda por trás; o app acompanha pelo GET /estado (ultima_busca). Com uma busca rodando (a do agendador ou outro toque), 409 CONFLITO \"Já tem uma busca no banco rodando. Espere ela terminar.\". Sem as chaves da Pluggy, 502 BANCO_FORA. Não precisa de Chave-Comando: a trava da busca já impede a repetida. Pede sessão."
           },
           "event": [
             {
@@ -3675,7 +3675,7 @@
                 "estado"
               ]
             },
-            "description": "O que o app checa ao abrir. Na S01: { ultimo_backup: { criado_em, resultado } | null, avisos: [{ tipo, mensagem }] }. O aviso do backup aparece quando a última cópia falhou ou a última boa tem mais de 36 horas (RF39). Pede sessão."
+            "description": "O que o app checa ao abrir: { ultima_busca: { inicio_em, resultado, erro } | null, ultima_revisao: { inicio_em, resultado, erro } | null, ultimo_backup: { criado_em, resultado } | null, avisos: [{ tipo, mensagem }] }. Tipos de aviso: banco (busca falhou, 30 horas sem dado novo, banco pediu para entrar de novo; RF44, RNF11), autorizacao (vence em 7 dias ou menos; RF59), revisao (passou do horário e a revisão de hoje não rodou), backup (RF39) e configuracao (chave que falta). Pede sessão."
           },
           "event": [
             {

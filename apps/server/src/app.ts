@@ -25,6 +25,8 @@ export interface OpcoesApp {
   agora?: () => Date;
   /** O Meu Pluggy. `null` (ou ausente): sem as chaves no .env, o banco fica desligado. */
   pluggy?: ClientePluggy | null;
+  /** Depois de cada busca do "Atualizar agora" (o agendador recebe o mesmo): a revisão do dia. */
+  aoTerminarBusca?: () => Promise<void>;
 }
 
 // As únicas rotas da API abertas sem sessão: entrar e a saúde.
@@ -77,7 +79,7 @@ export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
   app.route('/api/v1/lancamentos', rotasLancamentos(db, relogio));
   app.route('/api/v1/baixas', rotasBaixas(db, relogio));
   app.route('/api/v1/meses', rotasMeses(db, relogio));
-  app.route('/api/v1/banco', rotasBanco(db, relogio, opcoes.pluggy ?? null));
+  app.route('/api/v1/banco', rotasBanco(db, relogio, opcoes.pluggy ?? null, opcoes.aoTerminarBusca));
   app.route('/api/v1', rotasEstado(db, relogio, Boolean(opcoes.pluggy)));
 
   return app;

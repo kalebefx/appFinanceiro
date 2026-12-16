@@ -1,53 +1,78 @@
-// Agendador das rotinas do servidor. Na S01, só o backup das 3h de São Paulo (RF39;
-// docs/seguranca-e-operacao.md, bloco 2). A busca e a revisão do dia entram na S02.
-import { hojeEmSaoPaulo } from '@appfinanceiro/core';
+// Agendador das rotinas do servidor: o backup das 3h de São Paulo (RF39; docs/seguranca-e-operacao.md,
+// bloco 2) e a conferência do banco de hora em hora (RF66; design, seção 5.7). Um relógio só, de minuto em minuto.
+import { hojeEmSaoPaulo, horaEmSaoPaulo } from '@appfinanceiro/core';
 import { and, desc, eq } from 'drizzle-orm';
+import type { ClientePluggy } from '../banco/cliente';
 import type { Banco } from '../db/abrir';
 import { execucao } from '../db/schema';
 import { fazerBackup, type ConfigBackup, type Rclone } from './backup';
+import { conferirBanco } from './busca';
 
 const MINUTO = 60 * 1000;
-const HORA_DO_BACKUP = 3;
+const HORA = 60 * MINUTO;
+const HORA_DO_BACKUP = '03:00';
 
-const HORA_EM_SAO_PAULO = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/Sao_Paulo',
-  hour: '2-digit',
-  hourCycle: 'h23',
-});
+export interface ConfigAgendador extends Omit<ConfigBackup, 'gatilho'> {
+  rclone?: Rclone;
+  /** Sem as chaves da Pluggy, `null`: o banco fica desligado e só o backup roda. */
+  pluggy: ClientePluggy | null;
+  aoTerminarBusca?: () => Promise<void>;
+}
 
 /**
- * Confere de minuto em minuto. Das 3h em diante, se o backup ainda não rodou hoje (São Paulo),
- * roda. Assim, um servidor que estava fora às 3h faz a cópia quando volta. Tenta uma vez por dia:
- * se falhar, o aviso aparece no app e a próxima tentativa é no dia seguinte.
+ * Confere de minuto em minuto:
+ * - o backup: das 3h em diante, se ainda não rodou hoje (São Paulo), roda. Um servidor que estava fora às 3h
+ *   faz a cópia quando volta. Tenta uma vez por dia: se falhar, o aviso aparece no app;
+ * - o banco: no primeiro minuto e depois de hora em hora, `conferirBanco`.
+ * Cada rotina roda uma vez por vez, e uma não espera a outra. Erro nunca derruba o servidor.
  * Devolve a função que para o agendador.
  */
 export function iniciarAgendador(
   db: Banco,
-  cfg: Omit<ConfigBackup, 'gatilho'> & { rclone?: Rclone },
+  cfg: ConfigAgendador,
   agora: () => Date = () => new Date(),
 ): () => void {
-  fecharCopiasPresas(db, agora());
+  fecharPresas(db, 'backup', 'O servidor parou no meio da cópia.', agora());
+  fecharPresas(db, 'busca', 'O servidor parou no meio da busca.', agora());
 
+  const backup = umaPorVez('o backup', async () => {
+    const momento = agora();
+    if (horaEmSaoPaulo(momento) < HORA_DO_BACKUP || backupJaTentadoHoje(db, momento)) return;
+    const { pastaBackups, rcloneDestino, rclone } = cfg;
+    await fazerBackup(db, { pastaBackups, rcloneDestino, gatilho: 'agenda' }, momento, rclone);
+  });
+
+  const { pluggy, aoTerminarBusca } = cfg;
+  let proximaConferencia = 0;
+  const banco = umaPorVez('a conferência do banco', async () => {
+    const momento = agora();
+    if (!pluggy || momento.getTime() < proximaConferencia) return;
+    proximaConferencia = momento.getTime() + HORA;
+    await conferirBanco(db, { pluggy, ...(aoTerminarBusca ? { aoTerminarBusca } : {}) }, momento);
+  });
+
+  const relogio = setInterval(() => {
+    void backup();
+    void banco();
+  }, MINUTO);
+  return () => clearInterval(relogio);
+}
+
+/** A rotina não começa de novo enquanto a anterior roda, e o erro vai para o log em vez de derrubar o servidor. */
+function umaPorVez(nome: string, rotina: () => Promise<void>): () => Promise<void> {
   let ocupado = false;
-  const conferir = async () => {
+  return async () => {
     if (ocupado) return;
     ocupado = true;
     try {
-      const momento = agora();
-      if (Number(HORA_EM_SAO_PAULO.format(momento)) < HORA_DO_BACKUP) return;
-      if (backupJaTentadoHoje(db, momento)) return;
-      const { pastaBackups, rcloneDestino, rclone } = cfg;
-      await fazerBackup(db, { pastaBackups, rcloneDestino, gatilho: 'agenda' }, momento, rclone);
+      await rotina();
     } catch (erro) {
-      // Nunca derruba o servidor. Sem cópia nova, o aviso de 36 horas aparece no app.
-      console.error('Agendador: o backup não rodou.', erro);
+      // O backup sem cópia nova e o banco sem busca boa viram aviso no app (36 e 30 horas).
+      console.error(`Agendador: ${nome} não rodou.`, erro);
     } finally {
       ocupado = false;
     }
   };
-
-  const relogio = setInterval(() => void conferir(), MINUTO);
-  return () => clearInterval(relogio);
 }
 
 /** Hoje já teve uma cópia boa, uma tentativa do agendador ou uma cópia rodando. */
@@ -68,15 +93,15 @@ function backupJaTentadoHoje(db: Banco, agora: Date): boolean {
 }
 
 /**
- * Uma cópia que ficou "rodando" é de um servidor que parou no meio dela. Ao subir, ela vira
- * "falhou"; senão travaria as próximas (só pode haver uma rodando por rotina).
+ * Uma execução que ficou "rodando" é de um servidor que parou no meio dela. Ao subir, ela vira "falhou";
+ * senão travaria as próximas (só pode haver uma rodando por rotina).
  */
-function fecharCopiasPresas(db: Banco, agora: Date): void {
+function fecharPresas(db: Banco, rotina: 'backup' | 'busca', erro: string, agora: Date): void {
   const presas = db
     .update(execucao)
-    .set({ resultado: 'falhou', erro: 'O servidor parou no meio da cópia.', fim_em: agora.toISOString() })
-    .where(and(eq(execucao.rotina, 'backup'), eq(execucao.resultado, 'rodando')))
+    .set({ resultado: 'falhou', erro, fim_em: agora.toISOString() })
+    .where(and(eq(execucao.rotina, rotina), eq(execucao.resultado, 'rodando')))
     .returning({ id: execucao.id })
     .all();
-  if (presas.length > 0) console.error('Backup: uma cópia ficou pela metade quando o servidor parou.');
+  if (presas.length > 0) console.error(`Agendador: ${erro}`);
 }
