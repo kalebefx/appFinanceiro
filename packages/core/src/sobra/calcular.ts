@@ -34,7 +34,7 @@ function ajusteDoMes(ajustes: AjusteSobra[], mes: Mes): AjusteSobra {
 }
 
 // RN24: a fixa vale pelo último status que já começou no mês. Sem nenhum, ainda não existia.
-function fixaAtiva(fixa: ContaFixaSobra, mes: Mes): boolean {
+export function fixaAtiva(fixa: Pick<ContaFixaSobra, 'status'>, mes: Mes): boolean {
   let ultimo: ContaFixaSobra['status'][number] | undefined;
   for (const s of fixa.status) {
     if (s.desde_mes <= mes && (!ultimo || s.desde_mes >= ultimo.desde_mes)) ultimo = s;
