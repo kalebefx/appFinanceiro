@@ -7,7 +7,7 @@ import { z } from 'zod';
 import type { Banco } from '../../db/abrir';
 import { ErroApi } from '../../erros';
 import { executarComando, type Comando, type Linha, type Registro } from '../../comandos/executar';
-import type { CompraConhecida, Conhecidos } from './conhecidos';
+import { parcelaLigada, type CompraConhecida, type Conhecidos } from './conhecidos';
 import { confirmadoSolto, daBusca, lancamentoOuFalhar, lerNovos, type NovoDoBanco } from './novos';
 
 const DIFERENCA_DA_PARCELA = 5;
@@ -88,10 +88,18 @@ const comandoCriarParceladoDoBanco: Comando<
   },
 };
 
-/** A compra parcelada desta parcela: a do mês certo, se houver mais de uma parecida. */
-function compraDaParcela(compras: CompraConhecida[], n: NovoDoBanco, numero: number, total: number) {
-  const parecidas = compras
-    .filter((c) => c.numero_parcelas === total)
+/** A compra parcelada desta parcela, com ela ainda livre: a do mês certo, se houver mais de uma parecida. */
+function compraDaParcela(
+  conhecidos: Conhecidos,
+  n: NovoDoBanco,
+  cartaoId: number,
+  numero: number,
+  total: number,
+) {
+  const parecidas = (conhecidos.comprasDoCartao.get(cartaoId) ?? [])
+    .filter(
+      (c) => c.numero_parcelas === total && !conhecidos.parcelasLigadas.has(parcelaLigada(c.id, numero)),
+    )
     .map((c) => ({ compra: c, parcela: parcelasDe(c)[numero - 1] }))
     .filter(
       ({ parcela }) => parcela && Math.abs(parcela.valor_centavos - n.valor_centavos) <= DIFERENCA_DA_PARCELA,
@@ -110,8 +118,7 @@ export function ligarParcelas(
     const { numero, total } = n.parcela;
     if (total < 2 || numero < 1 || numero > total) continue;
 
-    const doCartao = conhecidos.comprasDoCartao.get(n.cartao_id) ?? [];
-    const compra = compraDaParcela(doCartao, n, numero, total);
+    let compra = compraDaParcela(conhecidos, n, n.cartao_id, numero, total);
     if (compra) {
       executarComando(
         db,
@@ -119,15 +126,19 @@ export function ligarParcelas(
         { lancamento_id: n.id, compra_parcelada_id: compra.id, numero_parcela: numero },
         daBusca(execucaoId, 'parcela', n.id),
       );
-      continue;
+    } else {
+      compra = executarComando(
+        db,
+        comandoCriarParceladoDoBanco,
+        { lancamento_id: n.id, numero_parcela: numero, numero_parcelas: total },
+        daBusca(execucaoId, 'parcelado', n.id),
+      ).resultado;
+      // As parcelas seguintes desta mesma busca ligam na compra que acabou de nascer.
+      conhecidos.comprasDoCartao.set(n.cartao_id, [
+        ...(conhecidos.comprasDoCartao.get(n.cartao_id) ?? []),
+        compra,
+      ]);
     }
-    const { resultado } = executarComando(
-      db,
-      comandoCriarParceladoDoBanco,
-      { lancamento_id: n.id, numero_parcela: numero, numero_parcelas: total },
-      daBusca(execucaoId, 'parcelado', n.id),
-    );
-    // As parcelas seguintes desta mesma busca ligam na compra que acabou de nascer.
-    conhecidos.comprasDoCartao.set(n.cartao_id, [...doCartao, resultado]);
+    conhecidos.parcelasLigadas.add(parcelaLigada(compra.id, numero));
   }
 }

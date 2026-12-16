@@ -72,10 +72,12 @@ function processar(db: Banco, lidas: ContaLida[], execucaoId: number, agora: str
     // Juntar antes de marcar o que sumiu: o pendente que voltou confirmado é juntado, não "sumiu".
     // E antes do cartão, da transferência e da parcela: a decisão fica no confirmado, não no pendente juntado.
     juntarRepetidos(db, gravados.novos, execucaoId);
-    passarNoCartao(db, gravados.novos, conhecidos, execucaoId);
-    separarTransferencias(db, gravados.novos, conhecidos, execucaoId);
-    ligarParcelas(db, gravados.novos, conhecidos, execucaoId);
-    brutosDaBusca.push(...gravados.novos);
+    // O pendente que chegou confirmado com o mesmo id também passa pelos passos: só agora ele pode ser decidido.
+    const aDecidir = [...gravados.novos, ...gravados.confirmados];
+    passarNoCartao(db, aDecidir, conhecidos, execucaoId);
+    separarTransferencias(db, aDecidir, conhecidos, execucaoId);
+    ligarParcelas(db, aDecidir, conhecidos, execucaoId);
+    brutosDaBusca.push(...aDecidir);
     marcarSumidos(
       db,
       { conta_banco_id: lida.conta.id, desde: lida.desde, janela: lida.janela },

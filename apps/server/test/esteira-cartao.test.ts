@@ -199,7 +199,7 @@ describe('RN19 transferência entre contas próprias', () => {
     expect(lista).toHaveLength(1);
     expect(lista[0]).toMatchObject({
       lancamento_id: pix['id'],
-      texto: 'A transferência de R$ 300 para o seu CPF foi para outra conta sua?',
+      texto: 'A transferência de R$ 300 foi para outra conta sua?',
       opcoes_json: JSON.stringify(['É minha', 'Foi gasto']),
       criada_por: 'busca',
       resposta: null,
@@ -409,6 +409,49 @@ describe('RN10 pagamento da fatura', () => {
 });
 
 describe('RN09 parcela que vem do banco', () => {
+  test('RN09 parcela pendente que confirma com o mesmo id liga na compra', async () => {
+    const p = preparar();
+    cadastrarCartao(p.db);
+    const parcela = compra('parcela', '2027-01-10', 20000, { parcela: { numero: 3, total: 5 } });
+    p.pluggy.cenario.lancamentos = [{ ...parcela, pendente: true }];
+
+    await buscar(p, '2027-01-11');
+    // Pendente é provisório (RN20): ainda sem compra parcelada.
+    expect(lancamentoDe(p.db, 'parcela')['compra_parcelada_id']).toBeNull();
+
+    p.pluggy.cenario.lancamentos = [parcela];
+    await buscar(p, '2027-01-12');
+
+    expect(lancamentoDe(p.db, 'parcela')).toMatchObject({ numero_parcela: 3, mes_caixa: '2027-02' });
+    expect(todos(p.db, 'SELECT id FROM compra_parcelada')).toHaveLength(1);
+  });
+
+  test('RN09 duas compras iguais no mesmo cartão: cada parcela liga numa compra', async () => {
+    const p = preparar();
+    const cartaoId = cadastrarCartao(p.db);
+    const fone = {
+      descricao: 'Fone',
+      numero_parcelas: 3,
+      total_centavos: 30000,
+      cartao_id: cartaoId,
+      data_compra: '2026-12-10',
+    };
+    for (let i = 0; i < 2; i++) {
+      executarComando(p.db, comandoCriar(cadastroComprasParceladas, momento('2027-01-01')), fone, pessoa());
+    }
+    p.pluggy.cenario.lancamentos = [
+      compra('p-a', '2027-01-10', 10000, { parcela: { numero: 2, total: 3 } }),
+      compra('p-b', '2027-01-10', 10000, { parcela: { numero: 2, total: 3 } }),
+    ];
+
+    await buscar(p, '2027-01-11');
+
+    const compras = [lancamentoDe(p.db, 'p-a'), lancamentoDe(p.db, 'p-b')].map(
+      (l) => l['compra_parcelada_id'],
+    );
+    expect(new Set(compras).size).toBe(2);
+  });
+
   test('RN09 parcela 3 de 5 sem cadastro cria a compra e liga na parcela 3', async () => {
     const p = preparar();
     const cartaoId = cadastrarCartao(p.db);

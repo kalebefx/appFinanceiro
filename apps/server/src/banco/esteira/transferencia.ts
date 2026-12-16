@@ -23,8 +23,8 @@ const DIAS_ENTRE_OS_LADOS = 3;
 function textoDaPergunta(l: Linha): string {
   const valor = formatarReais(Number(l['valor_centavos']));
   return l['sentido'] === 'sai'
-    ? `A transferência de ${valor} para o seu CPF foi para outra conta sua?`
-    : `A transferência de ${valor} do seu CPF veio de outra conta sua?`;
+    ? `A transferência de ${valor} foi para outra conta sua?`
+    : `A transferência de ${valor} veio de outra conta sua?`;
 }
 
 /** O outro lado do mesmo dinheiro, numa conta conectada, já separado como transferência. */

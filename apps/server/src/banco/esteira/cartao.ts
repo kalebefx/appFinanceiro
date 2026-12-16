@@ -62,7 +62,8 @@ export function passarNoCartao(
   execucaoId: number,
 ): void {
   const compras = lerNovos(db, brutosNovos).filter(
-    (n) => n.tipo_conta === 'cartao' && n.sentido === 'sai' && n.estado === 'interpretado',
+    (n) =>
+      n.tipo_conta === 'cartao' && n.sentido === 'sai' && n.estado === 'interpretado' && n.cartao_id === null,
   );
   const jaPediu = db.$client.prepare('SELECT 1 FROM pergunta WHERE chave = ?');
   const pedidos = new Set<number>();

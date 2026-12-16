@@ -24,8 +24,12 @@ export interface Conhecidos {
   cartaoDaConta: Map<number, CartaoConhecido>;
   /** As compras parceladas de cada cartão. A busca acrescenta aqui as que ela cria. */
   comprasDoCartao: Map<number, CompraConhecida[]>;
+  /** As parcelas que já têm lançamento contando (`{compra}:{numero}`). A busca acrescenta as que ela liga. */
+  parcelasLigadas: Set<string>;
   titulares: Set<string>;
 }
+
+export const parcelaLigada = (compraId: number, numero: number) => `${compraId}:${numero}`;
 
 export function carregarConhecidos(db: Banco): Conhecidos {
   const cartoes = db.$client
@@ -48,6 +52,13 @@ export function carregarConhecidos(db: Banco): Conhecidos {
     .pluck()
     .all() as string[];
 
+  const ligadas = db.$client
+    .prepare(
+      `SELECT compra_parcelada_id, numero_parcela FROM lancamento
+       WHERE compra_parcelada_id IS NOT NULL AND estado = 'interpretado'`,
+    )
+    .all() as { compra_parcelada_id: number; numero_parcela: number }[];
+
   const comprasDoCartao = new Map<number, CompraConhecida[]>();
   for (const c of compras) comprasDoCartao.set(c.cartao_id, [...(comprasDoCartao.get(c.cartao_id) ?? []), c]);
   return {
@@ -56,6 +67,7 @@ export function carregarConhecidos(db: Banco): Conhecidos {
       cartoes.filter((c) => c.conta_banco_id !== null).map((c) => [c.conta_banco_id as number, c]),
     ),
     comprasDoCartao,
+    parcelasLigadas: new Set(ligadas.map((l) => parcelaLigada(l.compra_parcelada_id, l.numero_parcela))),
     titulares: new Set(titulares),
   };
 }
