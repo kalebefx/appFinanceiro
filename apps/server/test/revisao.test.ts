@@ -338,6 +338,37 @@ describe('revisão do dia: responder as perguntas (RF28)', () => {
     expect(ia.chamadas).toHaveLength(0);
   });
 
+  test('corrigir a categoria pela tela responde a pergunta aberta, e o Está tudo certo confere', async () => {
+    const { db, pergunta, mudar, revisao } = await comPergunta();
+
+    await mudar('PATCH', `/api/v1/lancamentos/${pergunta.lancamento_id}`, {
+      categoria_id: categoriaId(db, 'Lazer'),
+    });
+
+    expect(um(db, 'SELECT resposta FROM pergunta WHERE id = ?', pergunta.id)['resposta']).toBe('Lazer');
+    expect((await revisao()).perguntas).toHaveLength(0);
+    expect((await mudar('POST', '/api/v1/revisao/tudo-certo', { dia: hojeDeVerdade() })).status).toBe(200);
+    expect(doBanco(db, 't1')['conferido']).toBe(1);
+  });
+
+  test('a revisão que ficou presa em rodando não trava as próximas', async () => {
+    const { db, chegam } = await preparar();
+    await chegam({ id: 't1' });
+    db.$client
+      .prepare(
+        "INSERT INTO execucao (criado_em, rotina, gatilho, inicio_em, resultado) VALUES ('x', 'revisao', 'agenda', ?, 'rodando')",
+      )
+      .run(new Date(Date.now() - 60 * 60 * 1000).toISOString());
+
+    await rodarRevisao(db, null, new Date());
+
+    const resultados = db.$client
+      .prepare("SELECT resultado FROM execucao WHERE rotina = 'revisao' ORDER BY id")
+      .pluck()
+      .all();
+    expect(resultados).toEqual(['falhou', 'ok']);
+  });
+
   test('responder duas vezes dá CONFLITO', async () => {
     const { pergunta, responder } = await comPergunta();
     await responder(pergunta.id, 'Alimentação');

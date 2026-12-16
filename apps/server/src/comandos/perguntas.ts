@@ -8,6 +8,7 @@ import { ensinarRegra } from '../banco/esteira/regras';
 import type { Banco } from '../db/abrir';
 import { ErroApi } from '../erros';
 import { comandoDarBaixa } from './baixas';
+import { paraJuntar } from './revisao';
 import type { Comando, Linha, Registro } from './executar';
 import { lerLancamento } from './lancamentos';
 
@@ -72,6 +73,9 @@ const responderLigacao: Aplicar = (reg, tx, p, resposta, hoje) => {
   if (p.chave.startsWith('fatura:')) {
     const cartaoId = idPeloNome(tx, 'cartao', 'apelido', resposta);
     if (cartaoId === undefined) throw invalida('esse cartão não existe mais');
+    if (l['estado'] !== 'interpretado' || l['ligacao_definida_por'] !== null) {
+      throw new ErroApi('CONFLITO', 'Esse pagamento já foi ligado ou tirado da conta.');
+    }
     ligarFaturaDaPessoa(reg, tx, l['id'] as number, cartaoId, hoje);
     return;
   }
@@ -90,12 +94,10 @@ const responderLigacao: Aplicar = (reg, tx, p, resposta, hoje) => {
 /** "É o lanche de R$ 40?" (RN21): "Sim" junta; "Não" deixa os dois. O id do lançado à mão está na chave. */
 const responderJuntar: Aplicar = (reg, tx, p, resposta) => {
   if (resposta !== 'Sim') return;
-  const [, aMao, doBanco] = p.chave.split(':').map(Number);
-  if (!aMao || !doBanco) throw new Error(`A chave da pergunta ${p.id} não tem os dois lançamentos.`);
-  if (lerLancamento(tx, aMao)['estado'] !== 'interpretado') {
-    throw new ErroApi('CONFLITO', 'O lançamento feito à mão já foi juntado ou tirado da conta.');
-  }
-  juntarNoDoBanco(reg, tx, aMao, doBanco, 'pessoa');
+  const [, aMaoId, bancoId] = p.chave.split(':').map(Number);
+  if (!aMaoId || !bancoId) throw new Error(`A chave da pergunta ${p.id} não tem os dois lançamentos.`);
+  const [doBanco, aMao] = paraJuntar(lerLancamento(tx, bancoId), lerLancamento(tx, aMaoId));
+  juntarNoDoBanco(reg, tx, aMao['id'] as number, doBanco['id'] as number, 'pessoa');
 };
 
 /** "É minha" deixa fora da conta; "Foi gasto" (ou "Foi entrada") volta a contar. Quem decidiu passa a ser a pessoa. */

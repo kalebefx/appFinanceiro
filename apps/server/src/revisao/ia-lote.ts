@@ -263,8 +263,21 @@ function aplicar(
   return decididos;
 }
 
+/** A IA desiste em 30 s: uma revisão "rodando" há mais de 5 minutos é de um servidor que parou no meio dela. */
+const PRESA_MS = 5 * 60 * 1000;
+
+/**
+ * Abre a execução. A revisão que ficou presa em "rodando" vira "falhou" antes, senão travaria as próximas (só pode
+ * haver uma rodando por rotina).
+ */
 function abrirExecucao(db: Banco, agora: Date): number {
   const inicio = agora.toISOString();
+  db.$client
+    .prepare(
+      `UPDATE execucao SET resultado = 'falhou', erro = 'o servidor parou no meio da revisão', fim_em = ?
+        WHERE rotina = 'revisao' AND resultado = 'rodando' AND inicio_em < ?`,
+    )
+    .run(inicio, new Date(agora.getTime() - PRESA_MS).toISOString());
   const info = db.$client
     .prepare(
       `INSERT INTO execucao (criado_em, rotina, gatilho, inicio_em, resultado) VALUES (?, 'revisao', 'agenda', ?, 'rodando')`,
@@ -291,7 +304,14 @@ function fecharExecucao(
 
 /** Roda a revisão. Nunca derruba quem chamou: a falha fica na `execucao` e no log. */
 export async function rodarRevisao(db: Banco, ia: Classificador | null, agora: Date): Promise<void> {
-  const execucaoId = abrirExecucao(db, agora);
+  let execucaoId: number;
+  try {
+    execucaoId = abrirExecucao(db, agora);
+  } catch (erro) {
+    // Outra revisão está rodando agora: esta não roda, e a próxima busca chama de novo.
+    console.error(`Revisão não começou: ${erro instanceof Error ? erro.message : String(erro)}`);
+    return;
+  }
   try {
     const dia = hojeEmSaoPaulo(agora);
     const categorias = lerCategorias(db);

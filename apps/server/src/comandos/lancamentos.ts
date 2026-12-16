@@ -8,7 +8,7 @@ import { ErroApi, erroDeValidacao } from '../erros';
 import { centavos, conferirAlcance, data, semNumeroDeCartao, texto, umDe, type Edicao } from './cadastro';
 import { ensinarRegra } from '../banco/esteira/regras';
 import { cartaoDe, temLigacao } from './cartoes';
-import type { Comando, Linha } from './executar';
+import type { Comando, Linha, Registro } from './executar';
 
 /** Um id que aponta para outra tabela: número inteiro positivo. */
 export const idDe = (oQue: string) =>
@@ -88,6 +88,21 @@ const esquemaEdicao = edicao
     }
   })
   .transform(({ sentido: _sentido, ...resto }): EdicaoLancamento => resto);
+
+function fecharPerguntaDeCategoria(
+  reg: Registro,
+  tx: Banco,
+  lancamentoId: number,
+  categoriaId: number,
+): void {
+  const aberta = tx.$client
+    .prepare("SELECT id FROM pergunta WHERE lancamento_id = ? AND tipo = 'categoria' AND resposta IS NULL")
+    .pluck()
+    .get(lancamentoId) as number | undefined;
+  if (aberta === undefined) return;
+  const nome = tx.$client.prepare('SELECT nome FROM categoria WHERE id = ?').pluck().get(categoriaId);
+  reg.atualizar('pergunta', aberta, { resposta: String(nome), respondida_em: new Date().toISOString() });
+}
 
 /** O lançamento como a API devolve, ou `NAO_ENCONTRADO`. */
 export function lerLancamento(tx: Banco, id: number): Linha {
@@ -196,6 +211,9 @@ export function comandoEditarLancamento(id: number, hoje: Data): Comando<EdicaoL
         if (atual['origem'] === 'banco' && mudancas['categoria_id'] !== null) {
           ensinarRegra(reg, tx, atual['lancamento_bruto_id'] as number, mudancas['categoria_id'] as number);
         }
+        // A pergunta "foi o quê?" ainda aberta fica respondida com a categoria escolhida aqui.
+        if (mudancas['categoria_id'] !== null)
+          fecharPerguntaDeCategoria(reg, tx, id, mudancas['categoria_id'] as number);
       }
       const mudouOMes = 'data' in mudancas || 'cartao_id' in mudancas;
       if (mudouOMes && !temLigacao(atual)) {

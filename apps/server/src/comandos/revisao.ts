@@ -85,6 +85,28 @@ export const comandoTudoCerto: Comando<{ dia: Data }, { conferidos: number }> = 
 };
 
 /**
+ * As travas de juntar, para a rota e para o "Sim" da pergunta: um do banco e um feito à mão, os dois ainda
+ * valendo, no mesmo sentido e nunca os dois com baixa. Devolve `[doBanco, aMao]`.
+ */
+export function paraJuntar(a: Linha, b: Linha): [Linha, Linha] {
+  const doBanco = [a, b].find((l) => l['origem'] === 'banco');
+  const aMao = [a, b].find((l) => l['origem'] !== 'banco');
+  if (!doBanco || !aMao) {
+    throw new ErroApi('CONFLITO', 'Só dá para juntar um lançamento feito à mão com um do banco.');
+  }
+  if (doBanco['estado'] !== 'interpretado' || aMao['estado'] !== 'interpretado') {
+    throw new ErroApi('CONFLITO', 'Um dos dois já está fora da conta ou juntado.');
+  }
+  if (doBanco['sentido'] !== aMao['sentido']) {
+    throw new ErroApi('CONFLITO', 'Um é dinheiro que entrou e o outro, que saiu: não são o mesmo.');
+  }
+  if (aMao['ligacao_definida_por'] !== null && doBanco['ligacao_definida_por'] !== null) {
+    throw new ErroApi('CONFLITO', 'Os dois já têm baixa. Desfaça uma delas antes de juntar.');
+  }
+  return [doBanco, aMao];
+}
+
+/**
  * Juntar à mão (RF43, RN21): o lançado à mão e o do banco são o mesmo. O do banco fica valendo, com o valor e a
  * data dele e a categoria e a baixa da pessoa; o de mão vira `juntado`. A ordem do pedido não importa.
  */
@@ -94,21 +116,7 @@ export function comandoJuntar(lancamentoId: number): Comando<{ com_id: number },
     alvo: lancamentoId,
     esquema: z.object({ com_id: idDe('o outro lançamento') }),
     executar(reg, { com_id }, tx) {
-      const par = [lerLancamento(tx, lancamentoId), lerLancamento(tx, com_id)];
-      const doBanco = par.find((l) => l['origem'] === 'banco');
-      const aMao = par.find((l) => l['origem'] !== 'banco');
-      if (!doBanco || !aMao) {
-        throw new ErroApi('CONFLITO', 'Só dá para juntar um lançamento feito à mão com um do banco.');
-      }
-      if (par.some((l) => l['estado'] !== 'interpretado')) {
-        throw new ErroApi('CONFLITO', 'Um dos dois já está fora da conta ou juntado.');
-      }
-      if (doBanco['sentido'] !== aMao['sentido']) {
-        throw new ErroApi('CONFLITO', 'Um é dinheiro que entrou e o outro, que saiu: não são o mesmo.');
-      }
-      if (aMao['ligacao_definida_por'] !== null && doBanco['ligacao_definida_por'] !== null) {
-        throw new ErroApi('CONFLITO', 'Os dois já têm baixa. Desfaça uma delas antes de juntar.');
-      }
+      const [doBanco, aMao] = paraJuntar(lerLancamento(tx, lancamentoId), lerLancamento(tx, com_id));
       const descricao = juntarNoDoBanco(reg, tx, aMao['id'] as number, doBanco['id'] as number, 'pessoa');
       return { descricao, resultado: lerLancamento(tx, doBanco['id'] as number) };
     },

@@ -43,15 +43,12 @@ export function montarRevisao(db: Banco, dia: Data): Revisao {
     )
     .all(inicio, fim, JSON.stringify(FORA_DO_FEITO)) as Revisao['feito'];
 
-  // A pergunta de categoria some quando a pessoa já classificou o lançamento por outro caminho.
   const perguntas = (
     db.$client
       .prepare(
-        `SELECT p.id, p.tipo, p.texto, p.opcoes_json, p.lancamento_id FROM pergunta p
-           LEFT JOIN lancamento l ON l.id = p.lancamento_id
-          WHERE p.resposta IS NULL AND (p.perguntar_de_novo_em IS NULL OR p.perguntar_de_novo_em <= ?)
-            AND NOT (p.tipo = 'categoria' AND l.categoria_id IS NOT NULL)
-          ORDER BY p.id`,
+        `SELECT id, tipo, texto, opcoes_json, lancamento_id FROM pergunta
+          WHERE resposta IS NULL AND (perguntar_de_novo_em IS NULL OR perguntar_de_novo_em <= ?)
+          ORDER BY id`,
       )
       .all(dia) as (Omit<PerguntaDaTela, 'opcoes'> & { opcoes_json: string })[]
   ).map(({ opcoes_json, ...p }) => ({ ...p, opcoes: JSON.parse(opcoes_json) as string[] }));
