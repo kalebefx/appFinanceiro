@@ -174,6 +174,8 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
   - Entrada incerta aceita qualquer valor, como a fixa que varia: o freela raramente vem no valor previsto, e ela só conta quando cai (RN05).
   - Primeiro valem as previsões na tolerância: se é uma só, dá baixa, mesmo que outra com o mesmo documento esteja fora (Vivo de R$ 99 e de R$ 50, pagamento de R$ 99). Se são duas ou mais na tolerância, ou nenhuma, a revisão pergunta, com as opções na ordem do valor mais perto. Até a resposta, o lançamento ocupa a primeira (RN03).
   - Previsão que já tem baixa no mês não recebe outra: o segundo pagamento igual conta como gasto avulso.
+  - A entrada com data nova (RN05) espera até a data nova: a janela daquele mês vai até ela, mais os 7 dias.
+  - A baixa que um pendente ganhou passa para o confirmado quando os dois são juntados (RN20), junto com a categoria da pessoa.
 
 ### RN24 · Conta fixa ativa ou pausada (aprovada em 12/12/2026)
 - **Regra:** pausada sai da sobra a partir do mês em que foi pausada; reativada volta a partir do mês do pagamento (RF68). A revisão pergunta "[Pausei] [Paguei por fora] [Ainda vou pagar]" 5 dias depois do vencimento sem pagamento. "Paguei por fora" dá baixa com o valor previsto, que a pessoa pode corrigir. "Ainda vou pagar" pergunta de novo 5 dias depois. Fixa pausada que volta a aparecer pergunta "[Reativar] [Foi só este mês]"; "Foi só este mês" conta o pagamento como gasto daquele mês e a conta continua pausada.

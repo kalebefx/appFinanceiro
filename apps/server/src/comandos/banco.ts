@@ -87,6 +87,8 @@ export function comandoLigarBanco(
           nome: conta.nome,
           saldo_centavos: conta.saldo_centavos,
           saldo_em: momento.agora,
+          // Religada, a conta relê desde a data de início nova: a primeira busca refaz o saldo inicial.
+          saldo_inicial_centavos: null,
         };
         const jaTinha = tx.$client
           .prepare('SELECT id, conexao_id, excluido_em FROM conta_banco WHERE conta_id_pluggy = ?')

@@ -7,11 +7,11 @@ import { diaNoMes, fixaAtiva, formatarReais, mesDe, somarMeses, type Mes } from 
 import { z } from 'zod';
 import type { Banco } from '../../db/abrir';
 import { ErroApi } from '../../erros';
-import { itemAtivo } from '../../comandos/cadastro';
+import { itemAtivo, mes as esquemaMes } from '../../comandos/cadastro';
 import { executarComando, type Comando } from '../../comandos/executar';
 import { lerLancamento } from '../../comandos/lancamentos';
 import { normalizarTexto } from '../texto';
-import { diasEntre, somarDias } from './datas';
+import { diasEntre, maiorData, somarDias } from './datas';
 import { perguntarUmaVez } from './pergunta';
 import type { DoBanco } from './regras';
 
@@ -38,6 +38,8 @@ interface Previsao {
   nomeExtrato: string | null;
   diaInicio: number;
   diaFim: number;
+  /** A data nova que a pessoa informou para a entrada, por mês (RN05): a janela vai até ela. */
+  datasNovas: Map<string, string>;
   valeNoMes: (mes: Mes) => boolean;
 }
 
@@ -58,7 +60,7 @@ const comandoBaixaAutomatica: Comando<
     lancamento_id: z.number().int().positive(),
     tipo: z.enum(['entrada', 'conta_fixa']),
     previsao_id: z.number().int().positive(),
-    mes: z.string(),
+    mes: esquemaMes,
   }),
   executar(reg, { lancamento_id, tipo, previsao_id, mes }, tx) {
     const l = lerLancamento(tx, lancamento_id);
@@ -104,6 +106,12 @@ export function carregarPrevisoes(db: Banco): Previsoes {
        FROM conta_fixa WHERE excluido_em IS NULL AND (documento IS NOT NULL OR nome_extrato IS NOT NULL)
      ORDER BY tipo, id`,
   );
+  const datasNovas = new Map<number, Map<string, string>>();
+  for (const e of ler<{ entrada_id: number; mes: string; data_nova: string }>(
+    "SELECT entrada_id, mes, data_nova FROM excecao_mes WHERE tipo = 'data_nova'",
+  )) {
+    datasNovas.set(e.entrada_id, (datasNovas.get(e.entrada_id) ?? new Map()).set(e.mes, e.data_nova));
+  }
   const status = new Map<number, { status: 'ativa' | 'pausada'; desde_mes: string }[]>();
   for (const s of ler<{ conta_fixa_id: number; status: 'ativa' | 'pausada'; desde_mes: string }>(
     'SELECT conta_fixa_id, status, desde_mes FROM conta_fixa_status',
@@ -122,6 +130,7 @@ export function carregarPrevisoes(db: Banco): Previsoes {
     // Entrada de um mês só pode vir sem janela: espera o mês inteiro.
     diaInicio: p.dia_inicio ?? 1,
     diaFim: p.dia_fim ?? 31,
+    datasNovas: (p.tipo === 'entrada' && datasNovas.get(p.id)) || new Map(),
     valeNoMes:
       p.tipo === 'conta_fixa'
         ? (mes) => fixaAtiva({ status: status.get(p.id) ?? [] }, mes)
@@ -150,8 +159,8 @@ function reconhece(p: Previsao, l: DoBanco): boolean {
 }
 
 /**
- * O mês da previsão em que o lançamento cai: a janela (vencimento, ou do dia de início ao de fim da entrada)
- * com 7 dias de folga para cada lado, num mês em que ela vale e ainda não tem baixa. Se dois meses servem,
+ * O mês da previsão em que o lançamento cai: a janela (vencimento, ou do dia de início ao de fim da entrada,
+ * esticada até a data nova que a pessoa informou) com 7 dias de folga para cada lado, num mês em que ela vale e ainda não tem baixa. Se dois meses servem,
  * fica o de janela mais perto da data.
  */
 function mesDaPrevisao(p: Previsao, l: DoBanco, comBaixa: Set<string>): Mes | undefined {
@@ -160,7 +169,7 @@ function mesDaPrevisao(p: Previsao, l: DoBanco, comBaixa: Set<string>): Mes | un
   for (const mes of [-1, 0, 1].map((n) => somarMeses(mesDe(l.data), n))) {
     if (!p.valeNoMes(mes) || comBaixa.has(chaveDaBaixa(p.tipo, p.id, mes))) continue;
     const inicio = diaNoMes(mes, p.diaInicio);
-    const fim = diaNoMes(mes, p.diaFim);
+    const fim = maiorData(diaNoMes(mes, p.diaFim), p.datasNovas.get(mes) ?? '');
     if (l.data < somarDias(inicio, -DIAS_DA_JANELA) || l.data > somarDias(fim, DIAS_DA_JANELA)) continue;
     const distancia = l.data < inicio ? diasEntre(l.data, inicio) : l.data > fim ? diasEntre(fim, l.data) : 0;
     if (distancia < menor) [escolhido, menor] = [mes, distancia];

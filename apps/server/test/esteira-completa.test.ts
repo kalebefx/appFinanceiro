@@ -246,6 +246,49 @@ describe('esteira 3: baixa automática (RN23, RN06, RF04, RF09)', () => {
     });
   });
 
+  test('RN05 entrada com data nova dá baixa quando cai na data nova', async () => {
+    const { db, mudar, pluggy, buscar } = await preparar(jan(25));
+    const entrada = await salario(mudar);
+    const excecao = await mudar('POST', `/api/v1/entradas/${entrada}/excecoes`, {
+      mes: '2027-01',
+      tipo: 'data_nova',
+      data_nova: '2027-01-20',
+    });
+    expect(excecao.status).toBe(201);
+    chegam(
+      pluggy,
+      transacao({ id: 't1', data_hora: carimbo(20), valor_centavos: 300000, documento: CNPJ_DA_EMPRESA }),
+    );
+
+    await buscar();
+
+    expect(doBruto(db, 't1')).toMatchObject({ entrada_id: entrada, mes_caixa: '2027-01' });
+  });
+
+  test('RN20 a baixa do pendente passa para o confirmado', async () => {
+    const { db, mudar, pluggy, buscar } = await preparar();
+    const aluguel = await fixa(mudar, {
+      nome: 'Aluguel',
+      valor_centavos: 120000,
+      dia_vencimento: 10,
+      documento: CPF_DO_LOCADOR,
+    });
+    const pix = { valor_centavos: -120000, documento: CPF_DO_LOCADOR };
+    chegam(pluggy, transacao({ id: 'pendente', data_hora: carimbo(9), pendente: true, ...pix }));
+    await buscar(jan(9));
+    expect(doBruto(db, 'pendente')['conta_fixa_id']).toBe(aluguel);
+
+    pluggy.cenario.lancamentos = [transacao({ id: 'confirmado', data_hora: carimbo(10), ...pix })];
+    await buscar(jan(11));
+
+    expect(doBruto(db, 'pendente')['estado']).toBe('juntado');
+    expect(doBruto(db, 'confirmado')).toMatchObject({
+      conta_fixa_id: aluguel,
+      ligacao_definida_por: 'regra',
+      mes_caixa: '2027-01',
+    });
+  });
+
   test('RF04 baixa automática na entrada aparece como operação da busca', async () => {
     const { db, mudar, pluggy, buscar } = await preparar();
     await salario(mudar, { documento: null, nome_extrato: 'Empresa de Mentira' });

@@ -1,6 +1,6 @@
 // RN20: o pendente que volta confirmado com outro id é o mesmo lançamento. Um bruto novo confirmado é juntado
 // num pendente da mesma conta com o mesmo valor, a data a até 3 dias e o mesmo documento quando os dois têm.
-// O do pendente vira `juntado` apontando para o novo, e a categoria que a pessoa deu passa para o novo.
+// O do pendente vira `juntado` apontando para o novo, e a categoria que a pessoa deu e a baixa passam para o novo.
 // Dois confirmados nunca são juntados pelo conteúdo (dois cafés de R$ 5 são dois gastos).
 import { formatarReais } from '@appfinanceiro/core';
 import { z } from 'zod';
@@ -36,6 +36,18 @@ const comandoJuntarRepetido: Comando<{ pendente_id: number; confirmado_id: numbe
       reg.atualizar('lancamento', confirmado_id, {
         categoria_id: pendente['categoria_id'],
         categoria_definida_por: 'pessoa',
+      });
+    }
+    // A baixa que o pendente ganhou passa para o confirmado, no mês dela (RN06): sem isso, a previsão ficaria
+    // sem pagamento e o confirmado contaria como gasto avulso (16/12/2026, Tarefa 8).
+    if (pendente['ligacao_definida_por'] !== null && confirmado['ligacao_definida_por'] === null) {
+      reg.atualizar('lancamento', confirmado_id, {
+        entrada_id: pendente['entrada_id'],
+        conta_fixa_id: pendente['conta_fixa_id'],
+        compra_parcelada_id: pendente['compra_parcelada_id'],
+        numero_parcela: pendente['numero_parcela'],
+        ligacao_definida_por: pendente['ligacao_definida_por'],
+        mes_caixa: pendente['mes_caixa'],
       });
     }
     return {
