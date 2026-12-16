@@ -1,5 +1,5 @@
 // Rotas do banco (docs/api.md, bloco 6; RF44, RF45, RF59, RF65). Sem as chaves da Pluggy no .env, o banco fica
-// desligado e toda rota daqui diz isso; o resto do app segue no manual (RNF08). O "Atualizar agora" é da Tarefa 9.
+// desligado e toda rota daqui diz isso; o resto do app segue no manual (RNF08).
 import { hojeEmSaoPaulo } from '@appfinanceiro/core';
 import { Hono } from 'hono';
 import { ErroPluggy, type ClientePluggy } from '../banco/cliente';
@@ -17,6 +17,7 @@ import { executarComando, respostaRepetida } from '../comandos/executar';
 import type { Banco } from '../db/abrir';
 import { ErroApi } from '../erros';
 import { momentoDe } from './cadastros';
+import { rodarBusca, type ConfigBusca } from '../rotinas/busca';
 import { lerChave, lerCorpo, lerId } from './corpo';
 
 const NAO_CONFIGURADO = 'O banco não está configurado neste servidor.';
@@ -26,7 +27,12 @@ const ITEM_NAO_ACHADO = 'Não achei esse banco no Meu Pluggy. Confira o id copia
 /** Até o endereço certo ser conferido com a conta do Meu Pluggy (docs/api.md, pontos decididos, item 3). */
 const ENDERECO_RENOVAR = 'https://meu.pluggy.ai';
 
-export function rotasBanco(db: Banco, relogio: () => Date, pluggy: ClientePluggy | null): Hono {
+export function rotasBanco(
+  db: Banco,
+  relogio: () => Date,
+  pluggy: ClientePluggy | null,
+  aoTerminarBusca?: ConfigBusca['aoTerminarBusca'],
+): Hono {
   const rotas = new Hono();
 
   if (!pluggy) {
@@ -81,6 +87,14 @@ export function rotasBanco(db: Banco, relogio: () => Date, pluggy: ClientePluggy
       { chave, quem: 'pessoa' },
     );
     return c.json({ operacao_id: r.operacao_id });
+  });
+
+  // RF66, "Atualizar agora": responde na hora, e o app acompanha a busca pelo GET /estado. Com uma busca
+  // rodando (a do agendador ou outro toque), `CONFLITO` com a mensagem pronta para a tela.
+  rotas.post('/atualizar', (c) => {
+    const cfg = { pluggy, ...(aoTerminarBusca ? { aoTerminarBusca } : {}) };
+    const { execucao_id } = rodarBusca(db, cfg, relogio(), 'pessoa');
+    return c.json({ execucao_id }, 202);
   });
 
   rotas.get('/conexoes/:id/renovar', (c) => {

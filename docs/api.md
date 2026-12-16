@@ -169,6 +169,7 @@ Rotas próprias:
   *Por quê:* são regras do código, que valem mesmo com a IA pausada; o app só precisa ver o resultado.
 - **"Atualizar agora" responde na hora e a busca roda por trás.** O app acompanha pelo `GET /api/v1/estado`.
   *Por quê:* a busca pode levar mais que o tempo de uma requisição; e a trava única (seção 5.7) vira o `409 CONFLITO` se já houver uma rodando.
+  - Detalhes decididos na Tarefa 9 da S02 (16/12/2026): a resposta é `202 { execucao_id }`, sem `Chave-Comando` (a trava da busca já impede a repetida). Com uma busca rodando, a do agendador ou outro toque, `409 CONFLITO` "Já tem uma busca no banco rodando. Espere ela terminar.". Depois de cada busca, com ou sem erro, roda a revisão do dia (Tarefa 10).
 - **Responder uma pergunta aplica a resposta no mesmo comando.** "Pausei" pausa a fixa; "Sim, é conta fixa" cria a `conta_fixa`; "Comida" classifica e cria a `regra_aprendida`. Tudo com um Desfazer só.
   *Por quê:* a pessoa toca um botão e acabou; sem passo extra (RNF07).
 - **Ligar o banco pelo id do item, copiado do Meu Pluggy** (plano da S02, decisão 2, 15/12/2026). Detalhes decididos na Tarefa 5 da S02 (15/12/2026):
@@ -182,6 +183,12 @@ Rotas próprias:
   *Por quê:* o widget de conexão da Pluggy pediria uma rota de token e uma biblioteca a mais para 2 pessoas; o manual tem de funcionar sem o banco (RNF08).
 - **O app avisa ao abrir pelo `GET /api/v1/estado`.** Busca que não rodou, autorização perto de vencer, backup velho e IA pausada aparecem em `avisos`.
   *Por quê:* nunca falhar calado (RNF11), num lugar só.
+- **O `GET /api/v1/estado` na S02 (Tarefa 9, 16/12/2026):** `{ ultima_busca, ultima_revisao, ultimo_backup, avisos }`. `ultima_busca` e `ultima_revisao` são `{ inicio_em, resultado, erro } | null`, a última execução da rotina, mesmo rodando. O `ia` entra na S03. Os avisos novos, só com um banco ligado:
+  - `banco` "O banco não atualiza desde DD/MM.": a última busca terminou em falha, ou o dado mais velho passou de 30 horas (RF44, RNF11). O dado é tão novo quanto a última busca boa (ou a ligação do banco, antes da primeira) e a última atualização da Pluggy em cada banco. A data é a do mais velho dos dois.
+  - `banco` "O {banco} pediu para entrar de novo no Meu Pluggy.": o `status_pluggy` é `LOGIN_ERROR` ou `OUTDATED`.
+  - `autorizacao` "A autorização do {banco} vence em N dias. Renove no Meu Pluggy.": faltam 7 dias ou menos (RF59, decisão 5). No dia, "vence hoje"; depois, "venceu".
+  - `revisao` "A revisão de hoje não rodou.": passou do horário da notificação (`horario_notificacao`, padrão 08:00) e não há revisão de hoje que tenha rodado ou esteja rodando.
+  - A falta da chave da Groq e das do VAPID entra no `tipo: configuracao` com as Tarefas 10 e 11, que criam essas chaves.
 - **Formato de cada aviso (13/12/2026, na S01):** `{ tipo, mensagem }`, com `tipo` fixo (na S01 só `backup`) e a `mensagem` já escrita para a pessoa. Na S01 a rota devolve só `{ ultimo_backup: { criado_em, resultado } | null, avisos }`; `ultima_busca`, `ultima_revisao` e `ia` entram na S02 e na S03. O aviso do backup diz "A cópia de segurança não roda desde DD/MM." quando a última cópia terminada falhou ou a última boa tem mais de 36 horas, e "Ainda não há cópia de segurança." antes da primeira (`docs/seguranca-e-operacao.md`, bloco 2).
   *Por quê:* o `tipo` deixa a tela escolher o ícone e o lugar do aviso sem ler o texto; o texto vem pronto para a voz ser a mesma em todo lugar.
 

@@ -1,5 +1,14 @@
 import { expect, test } from 'vitest';
-import { dataLocal, diaNoMes, diasNoMes, hojeEmSaoPaulo, listaMeses, mesDe, somarMeses } from './datas';
+import {
+  dataLocal,
+  diaNoMes,
+  diasNoMes,
+  hojeEmSaoPaulo,
+  horaEmSaoPaulo,
+  listaMeses,
+  mesDe,
+  somarMeses,
+} from './datas';
 
 test('RN27 compra às 22h de 31/01 em SP fica em janeiro', () =>
   expect(dataLocal('2026-02-01T01:00:00Z')).toBe('2026-01-31'));
@@ -45,4 +54,10 @@ test('RN27 meia-noite UTC com +00:00 também fica como veio', () =>
 test('mês fora de 01 a 12 lança erro', () => {
   expect(() => diasNoMes('2026-13')).toThrow();
   expect(() => diaNoMes('2026-00', 5)).toThrow();
+});
+
+test('horaEmSaoPaulo usa o horário de São Paulo, com 24 horas', () => {
+  expect(horaEmSaoPaulo(new Date('2026-12-15T06:00:00Z'))).toBe('03:00');
+  expect(horaEmSaoPaulo(new Date('2026-02-01T01:05:00Z'))).toBe('22:05');
+  expect(horaEmSaoPaulo(new Date('2026-12-15T03:00:00Z'))).toBe('00:00');
 });

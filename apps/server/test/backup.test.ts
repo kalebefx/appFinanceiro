@@ -153,6 +153,8 @@ test('RF39 último backup com mais de 36 horas vira aviso no estado', async () =
 
   expect(resposta.status).toBe(200);
   expect(await resposta.json()).toEqual({
+    ultima_busca: null,
+    ultima_revisao: null,
     ultimo_backup: { criado_em: '2026-12-15T02:00:00.000Z', resultado: 'ok' },
     avisos: [{ tipo: 'backup', mensagem: 'A cópia de segurança não roda desde 14/12.' }],
   });
@@ -189,6 +191,8 @@ test('RF39 sem nenhuma cópia ainda, o estado avisa', async () => {
   const corpo = await (await pedir(app, 'GET', '/api/v1/estado', { cookie })).json();
 
   expect(corpo).toEqual({
+    ultima_busca: null,
+    ultima_revisao: null,
     ultimo_backup: null,
     avisos: [{ tipo: 'backup', mensagem: 'Ainda não há cópia de segurança.' }],
   });
@@ -204,7 +208,7 @@ test('agendador roda às 3h de São Paulo e só uma vez por dia', async () => {
   const db = abrirBanco(':memory:');
   const { rclone, noDrive } = driveFalso();
   let agora = new Date('2026-12-15T05:58:00.000Z'); // 02:58 em SP
-  const parar = iniciarAgendador(db, { ...cfg(), rclone }, () => agora);
+  const parar = iniciarAgendador(db, { ...cfg(), rclone, pluggy: null }, () => agora);
 
   agora = new Date('2026-12-15T05:59:00.000Z');
   await vi.advanceTimersByTimeAsync(60_000);
@@ -234,7 +238,7 @@ test('agendador tenta uma vez só por dia, mesmo quando a cópia falha', async (
   const { rclone } = driveFalso([], 'o Drive não respondeu');
   const erroNoLog = vi.spyOn(console, 'error').mockImplementation(() => {});
   let agora = TERCA_3H;
-  const parar = iniciarAgendador(db, { ...cfg(), rclone }, () => agora);
+  const parar = iniciarAgendador(db, { ...cfg(), rclone, pluggy: null }, () => agora);
 
   await vi.advanceTimersByTimeAsync(60_000);
   await vi.waitFor(() => expect(execucoesDeBackup(db)[0]?.resultado).toBe('falhou'));
@@ -260,7 +264,7 @@ test('agendador fecha como falhou a cópia que ficou rodando quando o servidor c
 
   const erroNoLog = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-  const parar = iniciarAgendador(db, cfg(), () => new Date('2026-12-15T09:00:00.000Z'));
+  const parar = iniciarAgendador(db, { ...cfg(), pluggy: null }, () => new Date('2026-12-15T09:00:00.000Z'));
   parar();
 
   const [presa] = execucoesDeBackup(db);

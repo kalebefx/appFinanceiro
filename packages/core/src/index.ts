@@ -10,6 +10,7 @@ export {
   diaNoMes,
   diasNoMes,
   hojeEmSaoPaulo,
+  horaEmSaoPaulo,
   listaMeses,
   mesDe,
   somarMeses,
