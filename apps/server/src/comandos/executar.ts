@@ -251,6 +251,18 @@ function lerOuFalhar(db: Banco, tabela: NomeTabela, id: number): Linha {
   return linha;
 }
 
+// Tabelas que dividem a linha com o que não pode ir para o registro: só estas colunas entram no antes e no
+// depois. A `configuracao` guarda o hash da senha e o bloqueio na mesma linha do horário e do tema
+// (foco da revisão 5 do plano da S02). O Desfazer volta só elas.
+const COLUNAS_NO_REGISTRO: Partial<Record<NomeTabela, readonly string[]>> = {
+  configuracao: ['id', 'horario_notificacao', 'tema'],
+};
+
+function paraRegistro(tabela: NomeTabela, linha: Linha): Linha {
+  const colunas = COLUNAS_NO_REGISTRO[tabela];
+  return colunas ? Object.fromEntries(colunas.map((c) => [c, linha[c]])) : linha;
+}
+
 function criarRegistro(db: Banco, mudancas: Mudanca[]): Registro {
   return {
     inserir(tabela, linha) {
@@ -262,21 +274,31 @@ function criarRegistro(db: Banco, mudancas: Mudanca[]): Registro {
         )
         .run(...nomes.map((n) => campos[n]));
       const id = Number(info.lastInsertRowid);
-      mudancas.push({ tabela, registro_id: id, antes: null, depois: lerOuFalhar(db, tabela, id) });
+      mudancas.push({
+        tabela,
+        registro_id: id,
+        antes: null,
+        depois: paraRegistro(tabela, lerOuFalhar(db, tabela, id)),
+      });
       return id;
     },
     atualizar(tabela, id, campos) {
-      const antes = lerOuFalhar(db, tabela, id);
+      const antes = paraRegistro(tabela, lerOuFalhar(db, tabela, id));
       const nomes = colunasDe(tabela, campos as Linha).filter((n) => n !== 'id');
       if (nomes.length > 0) {
         db.$client
           .prepare(`UPDATE "${tabela}" SET ${nomes.map((n) => `"${n}" = ?`).join(', ')} WHERE id = ?`)
           .run(...nomes.map((n) => (campos as Linha)[n]), id);
       }
-      mudancas.push({ tabela, registro_id: id, antes, depois: lerOuFalhar(db, tabela, id) });
+      mudancas.push({
+        tabela,
+        registro_id: id,
+        antes,
+        depois: paraRegistro(tabela, lerOuFalhar(db, tabela, id)),
+      });
     },
     apagar(tabela, id) {
-      const antes = lerOuFalhar(db, tabela, id);
+      const antes = paraRegistro(tabela, lerOuFalhar(db, tabela, id));
       for (const filho of FILHOS_EM_CASCATA.get(tabela) ?? []) {
         const ids = db.$client
           .prepare(`SELECT id FROM "${filho.tabela}" WHERE "${filho.coluna}" = ? ORDER BY id`)
