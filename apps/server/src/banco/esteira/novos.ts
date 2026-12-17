@@ -57,21 +57,28 @@ function doCartao(dadosJson: string): Pick<NovoDoBanco, 'parcela' | 'fatura_venc
   };
 }
 
-/** O lançamento de cada bruto, na ordem dos brutos. O bruto que não virou lançamento (R$ 0,00) fica de fora. */
+/**
+ * O lançamento de cada bruto, na ordem dos brutos, numa consulta só. O bruto que não virou lançamento
+ * (R$ 0,00) fica de fora.
+ */
 export function lerNovos(db: Banco, brutoIds: number[]): NovoDoBanco[] {
-  const ler = db.$client.prepare(
-    `SELECT l.id, l.sentido, l.valor_centavos, l.data, l.descricao, l.categoria_definida_por, l.mes_caixa, l.estado,
-       l.cartao_id, l.entrada_id, l.conta_fixa_id, l.compra_parcelada_id, l.fatura_cartao_id, b.pendente,
-       b.documento_contraparte, b.descricao AS descricao_banco,
-       b.categoria_pluggy, b.dados_json, b.conta_banco_id, c.tipo AS tipo_conta, c.nome AS nome_conta
-     FROM lancamento_bruto b
-     JOIN lancamento l ON l.lancamento_bruto_id = b.id
-     JOIN conta_banco c ON c.id = b.conta_banco_id
-     WHERE b.id = ?`,
-  );
+  if (brutoIds.length === 0) return [];
+  const linhas = db.$client
+    .prepare(
+      `SELECT b.id AS bruto_id, l.id, l.sentido, l.valor_centavos, l.data, l.descricao, l.categoria_definida_por,
+         l.mes_caixa, l.estado, l.cartao_id, l.entrada_id, l.conta_fixa_id, l.compra_parcelada_id,
+         l.fatura_cartao_id, b.pendente, b.documento_contraparte, b.descricao AS descricao_banco,
+         b.categoria_pluggy, b.dados_json, b.conta_banco_id, c.tipo AS tipo_conta, c.nome AS nome_conta
+       FROM lancamento_bruto b
+       JOIN lancamento l ON l.lancamento_bruto_id = b.id
+       JOIN conta_banco c ON c.id = b.conta_banco_id
+       WHERE b.id IN (SELECT value FROM json_each(?))`,
+    )
+    .all(JSON.stringify(brutoIds)) as (LinhaNovo & { bruto_id: number })[];
+  const porBruto = new Map(linhas.map(({ bruto_id, ...l }) => [bruto_id, l]));
   const novos: NovoDoBanco[] = [];
   for (const brutoId of brutoIds) {
-    const linha = ler.get(brutoId) as LinhaNovo | undefined;
+    const linha = porBruto.get(brutoId);
     if (!linha) continue;
     const { dados_json, pendente, ...resto } = linha;
     novos.push({ ...resto, pendente: pendente === 1, ...doCartao(dados_json) });

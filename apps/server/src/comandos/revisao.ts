@@ -59,30 +59,29 @@ export const comandoPerguntarCategoria: Comando<
 };
 
 /**
- * Os lançamentos do banco que chegaram até o fim do dia e ainda esperam conferência, menos os que têm pergunta
- * aberta. A revisão mostra "Está tudo certo" sempre que houver algum, mesmo num dia sem nada novo.
+ * Os lançamentos do banco que a revisão pede para conferir: ainda contando (nem juntado, nem sumido, nem fora
+ * da conta), não conferidos, sem pergunta aberta (essa a pessoa responde primeiro) e, com `ate`, criados antes dele.
+ * O "Está tudo certo" confere estes, e a notificação e o `a_conferir` do `GET /revisao` contam estes: os três
+ * olham a mesma lista. A revisão mostra "Está tudo certo" sempre que houver algum, mesmo num dia sem nada novo.
  */
-export function aConferir(tx: Banco, dia: Data): number[] {
+export function lancamentosAConferir(tx: Banco, ate = '9999'): number[] {
   return tx.$client
     .prepare(
       `SELECT l.id FROM lancamento l
-        WHERE l.origem = 'banco' AND l.conferido = 0 AND l.criado_em < ?
+        WHERE l.origem = 'banco' AND l.conferido = 0 AND l.estado = 'interpretado' AND l.criado_em < ?
           AND NOT EXISTS (SELECT 1 FROM pergunta p WHERE p.lancamento_id = l.id AND p.resposta IS NULL)
         ORDER BY l.id`,
     )
     .pluck()
-    .all(limitesDoDia(dia)[1]) as number[];
+    .all(ate) as number[];
 }
 
-/**
- * "Está tudo certo" (RF27): confere, numa operação só, os lançamentos do banco que chegaram até o fim do dia e
- * ainda esperam conferência, menos os que têm pergunta aberta (esses a pessoa responde primeiro).
- */
+/** "Está tudo certo" (RF27): confere, numa operação só, os lançamentos a conferir que chegaram até o fim do dia. */
 export const comandoTudoCerto: Comando<{ dia: Data }, { conferidos: number }> = {
   nome: 'tudo_certo',
   esquema: z.object({ dia: data }),
   executar(reg, { dia }, tx) {
-    const ids = aConferir(tx, dia);
+    const ids = lancamentosAConferir(tx, limitesDoDia(dia)[1]);
     if (ids.length === 0) throw new ErroApi('CONFLITO', 'Não há nada para conferir.');
     for (const lancamentoId of ids) reg.atualizar('lancamento', lancamentoId, { conferido: 1 });
     const n = ids.length;
