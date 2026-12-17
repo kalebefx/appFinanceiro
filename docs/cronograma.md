@@ -66,7 +66,7 @@ Plano detalhado (14 tarefas, escrito em 14/12/2026 a pedido do amigo; Kalebe apr
 - **27/12:** conferir se o acesso à Pluggy continua depois do trial.
 - Kalebe começa a usar com os dados reais.
 
-**Andamento (15/12/2026, adiantado):** as tarefas 1 a 6 do plano já estão na `main`: tabelas (#27), mês da fatura e parcelas no `core` (#26), a sobra com cartão, parcelas, fatura e o "a conferir" (#28), cliente do Meu Pluggy e ligar o banco (#29), cadastro de cartões e parcelados com o gasto no mês da fatura (#30) e a esteira 1 da busca: bruto, repetidos e o que sumiu, numa transação só (#31). Próximas: 7 e 8 (resto da esteira), 9 (agendador), 10 (revisão com IA), 11 (notificações), 12 (telas) e 13 (ligar o banco no servidor de Kalebe). O `pluggy-sdk` pede **Node 24.22.1 ou mais novo** (`docs/tech-stack.md`).
+**Andamento (16/12/2026, código pronto):** as tarefas 1 a 12 do plano estão na `main` (#26 a #40): tabelas, cartões e parcelados, a sobra com cartão, parcelas e fatura, o Meu Pluggy, a busca no banco completa (bruto, repetidos, sumiu, cartão, transferência, fatura, parcelas, regras, baixa automática e saldo), o agendador com "Atualizar agora", a revisão do dia com IA em lote, a notificação no celular e as telas. QA (#42) e revisão independente da sprint (#41, #43) feitos, com as falhas consertadas e testadas. **Falta:** a Tarefa 0 (teste com cartão com uso), a Tarefa 13 (ligar o banco no servidor de Kalebe, com a máquina da Oracle) e conferir com dados reais os pontos marcados "a confirmar" (`docs/continuar-s02.md`). O `pluggy-sdk` pede **Node 24.22.1 ou mais novo**.
 
 ## S03 · 28/12 → 31/12 · Chat, Seu ano e entrega
 
