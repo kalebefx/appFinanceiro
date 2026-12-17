@@ -93,6 +93,14 @@ export function lancamentoOuFalhar(tx: Banco, id: number): Linha {
   return linha;
 }
 
+/** As perguntas ainda sem resposta de um lançamento. */
+export function perguntasAbertas(tx: Banco, lancamentoId: number): number[] {
+  return tx.$client
+    .prepare('SELECT id FROM pergunta WHERE lancamento_id = ? AND resposta IS NULL ORDER BY id')
+    .pluck()
+    .all(lancamentoId) as number[];
+}
+
 /** A chave de um comando da busca (`busca:{execucao}:{passo}:{id}`): a mesma busca não decide duas vezes. */
 export function daBusca(execucaoId: number, passo: string, id: number) {
   return { chave: `busca:${execucaoId}:${passo}:${id}`, quem: 'busca' as const };
