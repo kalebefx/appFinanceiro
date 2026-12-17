@@ -7,6 +7,7 @@
 import { hojeEmSaoPaulo, horaEmSaoPaulo } from '@appfinanceiro/core';
 import type { Banco } from '../db/abrir';
 import { lerConfiguracao } from '../comandos/configuracao';
+import { lancamentosAConferir } from '../comandos/revisao';
 import type { ConteudoPush, Enviador } from '../push/enviar';
 import { avisosDoServidor } from '../rotas/estado';
 
@@ -77,21 +78,18 @@ function execucoesDeHoje(db: Banco, rotina: 'notificacao' | 'revisao', hoje: str
 const terminouBem = (e: Execucao) => e.resultado === 'ok' || e.resultado === 'sem_novidade';
 
 /**
- * O que a revisão pede para conferir: as perguntas abertas (sem "pergunte de novo" no futuro) e os
- * lançamentos do banco ainda não conferidos que não têm pergunta aberta (senão contariam duas vezes).
+ * O que a revisão pede para conferir: as perguntas abertas (sem "pergunte de novo" no futuro) e os mesmos
+ * lançamentos que o "Está tudo certo" confere (`lancamentosAConferir`).
  */
 function paraConferir(db: Banco, agora: Date): number {
-  const { n } = db.$client
+  const perguntas = db.$client
     .prepare(
-      `SELECT
-         (SELECT count(*) FROM pergunta
-           WHERE resposta IS NULL AND (perguntar_de_novo_em IS NULL OR perguntar_de_novo_em <= ?))
-       + (SELECT count(*) FROM lancamento l
-           WHERE l.origem = 'banco' AND l.conferido = 0 AND l.estado = 'interpretado'
-             AND NOT EXISTS (SELECT 1 FROM pergunta p WHERE p.lancamento_id = l.id AND p.resposta IS NULL)) AS n`,
+      `SELECT count(*) FROM pergunta
+        WHERE resposta IS NULL AND (perguntar_de_novo_em IS NULL OR perguntar_de_novo_em <= ?)`,
     )
-    .get(agora.toISOString()) as { n: number };
-  return n;
+    .pluck()
+    .get(agora.toISOString()) as number;
+  return perguntas + lancamentosAConferir(db).length;
 }
 
 /**

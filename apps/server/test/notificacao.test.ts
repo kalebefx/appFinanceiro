@@ -2,6 +2,7 @@
 // a assinatura de cada aparelho e o horário em /configuracao. Com um Enviador de mentira: nada sai do computador.
 import { randomUUID } from 'node:crypto';
 import { expect, test } from 'vitest';
+import { buscarNoBanco } from '../src/banco/esteira/buscar';
 import { comandoLigarBanco } from '../src/comandos/banco';
 import { executarComando } from '../src/comandos/executar';
 import type { Banco } from '../src/db/abrir';
@@ -9,7 +10,7 @@ import type { Enviador } from '../src/push/enviar';
 import { rodarRevisao } from '../src/revisao/ia-lote';
 import { rodarNotificacao } from '../src/rotinas/notificacao';
 import { cookieDaResposta, criarAppDeTeste, pedir, SENHA_DE_TESTE } from './ajuda';
-import { contaFalsa, itemFalso } from './pluggy-falso';
+import { contaFalsa, criarPluggyFalso, itemFalso, transacaoFalsa } from './pluggy-falso';
 
 type Linha = Record<string, unknown>;
 
@@ -114,6 +115,42 @@ test('RF27 uma coisa só fica no singular', async () => {
   const { db } = await preparar();
   revisaoTerminou(db, as(6));
   perguntar(db, 1);
+  const { enviar, enviados } = enviadorFalso();
+
+  await rodarNotificacao(db, enviar, as(8));
+
+  expect(enviados[0]?.corpo).toBe('1 coisa para conferir.');
+});
+
+test('RF27 conta os lançamentos do banco que o Está tudo certo confere, não os que saíram da conta', async () => {
+  const { db } = await preparar();
+  const dados = {
+    item: itemFalso('item-a', 'Banco de Mentira'),
+    contas: [contaFalsa('conta-a')],
+    documento: null,
+  };
+  executarComando(
+    db,
+    comandoLigarBanco(dados, '2026-12-15', {
+      agora: as(1).toISOString(),
+      hoje: '2026-12-16',
+      mes: '2026-12',
+    }),
+    { item_id_pluggy: 'item-a', data_inicio: '2026-12-15' },
+    { chave: randomUUID(), quem: 'pessoa' },
+  );
+  const pluggy = criarPluggyFalso({ itens: { 'item-a': dados } });
+  pluggy.cenario.lancamentos = ['fica', 'conferido', 'sumiu'].map((id, i) =>
+    transacaoFalsa({ id, conta_id: 'conta-a', valor_centavos: -4500 - i, data_hora: as(2).toISOString() }),
+  );
+  await buscarNoBanco(db, pluggy, as(5), 'agenda');
+  const marcar = db.$client.prepare(
+    `UPDATE lancamento SET conferido = ?, estado = ? WHERE lancamento_bruto_id =
+       (SELECT id FROM lancamento_bruto WHERE transacao_id_pluggy = ?)`,
+  );
+  marcar.run(1, 'interpretado', 'conferido');
+  marcar.run(0, 'sumiu', 'sumiu');
+  revisaoTerminou(db, as(6));
   const { enviar, enviados } = enviadorFalso();
 
   await rodarNotificacao(db, enviar, as(8));

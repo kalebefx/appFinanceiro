@@ -471,6 +471,22 @@ describe('revisão do dia: baixa, tudo certo, juntar e o registro', () => {
     expect(db.$client.prepare('SELECT count(*) FROM lancamento WHERE conferido = 1').pluck().get()).toBe(0);
   });
 
+  test('Está tudo certo não confere o que já saiu da conta (juntado ou sumido)', async () => {
+    const { db, chegam, mudar } = await preparar();
+    await chegam({ id: 't1' }, { id: 't2', valor_centavos: -100 }, { id: 't3', valor_centavos: -200 });
+    db.$client.prepare("UPDATE lancamento SET estado = 'sumiu' WHERE id = ?").run(doBanco(db, 't2')['id']);
+    db.$client
+      .prepare("UPDATE lancamento SET estado = 'juntado', juntado_com_id = ? WHERE id = ?")
+      .run(doBanco(db, 't1')['id'], doBanco(db, 't3')['id']);
+
+    const resposta = await mudar('POST', '/api/v1/revisao/tudo-certo', { dia: hojeDeVerdade() });
+
+    expect(resposta.status).toBe(200);
+    expect(doBanco(db, 't1')['conferido']).toBe(1);
+    expect(doBanco(db, 't2')['conferido']).toBe(0);
+    expect(doBanco(db, 't3')['conferido']).toBe(0);
+  });
+
   test('juntar à mão o lançado na tela com o do banco: fica o do banco, com a categoria da pessoa', async () => {
     const { db, mudar, chegam } = await preparar();
     const criado = await mudar('POST', '/api/v1/lancamentos', {
