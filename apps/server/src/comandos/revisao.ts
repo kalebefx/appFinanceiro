@@ -60,8 +60,9 @@ export const comandoPerguntarCategoria: Comando<
 
 /**
  * Os lançamentos do banco que a revisão pede para conferir: ainda contando (nem juntado, nem sumido, nem fora
- * da conta), não conferidos, sem pergunta aberta e, com `ate`, criados antes dele (essa a pessoa responde primeiro).
- * O "Está tudo certo" confere estes, e a notificação conta estes: os dois olham a mesma lista.
+ * da conta), não conferidos, sem pergunta aberta (essa a pessoa responde primeiro) e, com `ate`, criados antes dele.
+ * O "Está tudo certo" confere estes, e a notificação e o `a_conferir` do `GET /revisao` contam estes: os três
+ * olham a mesma lista. A revisão mostra "Está tudo certo" sempre que houver algum, mesmo num dia sem nada novo.
  */
 export function lancamentosAConferir(tx: Banco, ate = '9999'): number[] {
   return tx.$client

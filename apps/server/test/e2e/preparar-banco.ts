@@ -10,11 +10,16 @@ import { TAMANHO_MINIMO_SENHA, gerarHashSenha } from '../../src/auth/senha';
 import { trocarSenha } from '../../src/auth/sessao';
 import { abrirBanco } from '../../src/db/abrir';
 
-export async function prepararBancoDeTeste(caminho: string, senha: string): Promise<void> {
+/** O banco do teste de ponta a ponta só vale dentro da pasta temporária do sistema: nunca o banco de verdade. */
+export function exigirPastaTemporaria(caminho: string): void {
   const dentro = relative(resolve(tmpdir()), resolve(caminho));
   if (dentro === '' || dentro.startsWith('..') || isAbsolute(dentro)) {
     throw new Error('O banco do teste de ponta a ponta precisa ficar na pasta temporária do sistema.');
   }
+}
+
+export async function prepararBancoDeTeste(caminho: string, senha: string): Promise<void> {
+  exigirPastaTemporaria(caminho);
   if ([...senha].length < TAMANHO_MINIMO_SENHA) {
     throw new Error(`A senha do teste precisa de pelo menos ${TAMANHO_MINIMO_SENHA} caracteres.`);
   }

@@ -281,6 +281,34 @@ describe('RN08 compra do banco no cartão', () => {
     expect(lancamentoDe(p.db, 'c25')['mes_caixa']).toBe('2027-02');
   });
 
+  test('RN08 estorno no cartão volta na fatura, não vira entrada no mês da data', async () => {
+    const p = preparar();
+    const cartaoId = cadastrarCartao(p.db);
+    // A compra de 10/01 e o estorno dela em 20/01: os dois na fatura que vence em 05/02.
+    p.pluggy.cenario.lancamentos = [
+      compra('c10', '2027-01-10', 10000),
+      transacao({
+        id: 'estorno',
+        conta_id: 'nu-cartao',
+        data: '2027-01-20',
+        valor_centavos: 10000,
+        cartao: {},
+      }),
+    ];
+
+    await buscar(p, '2027-01-21');
+
+    expect(lancamentoDe(p.db, 'estorno')).toMatchObject({
+      sentido: 'entra',
+      cartao_id: cartaoId,
+      mes_caixa: '2027-02',
+    });
+    const livre = (mes: string) => detalharMes(carregarDadosSobra(p.db, '2027-01-21'), mes).livre_centavos;
+    // Antes, o estorno era R$ 100 de entrada em janeiro, e fevereiro ficava com a compra inteira.
+    expect(livre('2027-01')).toBe(0);
+    expect(livre('2027-02')).toBe(0);
+  });
+
   test('cartão sem cadastro: compra no mês da data e pede o cadastro uma vez', async () => {
     const p = preparar();
     p.pluggy.cenario.lancamentos = [compra('c1', '2027-01-25', 10000), compra('c2', '2027-01-26', 5000)];

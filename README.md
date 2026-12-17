@@ -47,7 +47,7 @@ Precisa de Node 24.22.1 ou mais novo (o `pluggy-sdk` pede; o `.npmrc` tem `engin
 4. Se quiser a pessoa de mentira (salário, contas, alguns gastos): `pnpm --filter @appfinanceiro/server seed` (só roda num banco vazio).
 5. `pnpm dev` e abra http://localhost:5173. No navegador, o modo celular (F12) mostra o app no tamanho certo.
 
-Antes de abrir um PR, os mesmos passos do CI: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build` e `pnpm e2e` (na primeira vez, instale o navegador do teste com `pnpm --filter @appfinanceiro/web exec playwright install chromium`).
+Antes de abrir um PR, os mesmos passos do CI: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build` e `pnpm e2e` (na primeira vez, instale o navegador do teste com `pnpm --filter @appfinanceiro/web exec playwright install chromium`). O `pnpm e2e` sobe o servidor do teste (`apps/server/test/e2e/servidor.ts`), com o Meu Pluggy de mentira, ligado só por `E2E_PLUGGY_FALSO=1` e fora do build. Com as portas 3000 ou 5173 ocupadas, use `E2E_PORTA_API` e `E2E_PORTA_TELA`.
 
 ## Onde paramos (15/12/2026)
 
