@@ -72,6 +72,8 @@ Plano detalhado (14 tarefas, escrito em 14/12/2026 a pedido do amigo; Kalebe apr
 
 **Meta:** conversar com a IA para lançar e perguntar "cabe?", planejar o ano, e os dois usando.
 
+Plano detalhado (13 tarefas, escrito em 16/12/2026 a pedido do amigo; o amigo aprovou no mesmo dia; **falta o "sim" de Kalebe**): `docs/superpowers/plans/2026-12-16-s03-chat-e-seu-ano.md`. Ele traz 8 decisões (o Guardado e a restauração pelo app ficam para janeiro, o limite da IA vira configuração, entre outras) e a ordem de corte dentro da sprint. A primeira tarefa de código conserta o estorno no cartão, que hoje conta como entrada (RN08).
+
 - Chat em fluxo com as ferramentas: lançar, corrigir, apagar com confirmação, buscar, "cabe?" (RF12, RF26, RF29, RF56, RF62), freio de uso e IA pausada.
 - Seu ano: os próximos 12 meses, desejos e "Mudar de mês" (RF21–RF25).
 - Dívidas saindo da sobra (RF18, RF20).
