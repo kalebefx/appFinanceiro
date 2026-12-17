@@ -423,7 +423,7 @@ describe('revisão do dia: baixa, tudo certo, juntar e o registro', () => {
   });
 
   test('Está tudo certo confere o que a revisão mostrou, e o Desfazer volta', async () => {
-    const { db, chegam, mudar } = await preparar();
+    const { db, chegam, mudar, ler } = await preparar();
     await chegam({ id: 't1' }, { id: 't2', valor_centavos: -100 });
     await rodarRevisao(
       db,
@@ -431,9 +431,15 @@ describe('revisão do dia: baixa, tudo certo, juntar e o registro', () => {
       new Date(),
     );
 
+    // A revisão diz quantos o "Está tudo certo" confere: a tela mostra o botão com algum, mesmo sem nada novo.
+    const lerRevisao = async () =>
+      json<{ a_conferir: number }>(await ler(`/api/v1/revisao?dia=${hojeDeVerdade()}`));
+    expect((await lerRevisao()).a_conferir).toBe(1);
+
     const resposta = await mudar('POST', '/api/v1/revisao/tudo-certo', { dia: hojeDeVerdade() });
 
     expect(resposta.status).toBe(200);
+    expect((await lerRevisao()).a_conferir).toBe(0);
     // Só o que não tem pergunta aberta é conferido.
     const conferidos = db.$client
       .prepare("SELECT count(*) FROM lancamento WHERE origem = 'banco' AND conferido = 1")

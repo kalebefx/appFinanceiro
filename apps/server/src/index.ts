@@ -1,14 +1,6 @@
-import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
-import { serve } from '@hono/node-server';
-import { criarApp } from './app';
-import { criarClientePluggy } from './banco/cliente';
-import { abrirBanco } from './db/abrir';
+// O servidor de verdade: lê o .env e sobe (src/iniciar.ts).
 import { lerEnv, type Env } from './env';
-import { criarEnviador } from './push/enviar';
-import { criarClassificadorGroq } from './revisao/classificador';
-import { rodarRevisao } from './revisao/ia-lote';
-import { iniciarAgendador } from './rotinas/agendador';
+import { iniciarServidor } from './iniciar';
 
 let env: Env;
 try {
@@ -19,45 +11,4 @@ try {
   process.exit(1);
 }
 
-mkdirSync(dirname(env.CAMINHO_BANCO), { recursive: true });
-const db = abrirBanco(env.CAMINHO_BANCO, { pastaBackups: env.PASTA_BACKUPS });
-
-// Sem as chaves da Pluggy, o banco fica desligado: as rotas do banco dizem isso, e o GET /api/v1/estado
-// avisa se já havia um banco ligado (plano da S02, decisão 1).
-const pluggy = env.pluggy ? criarClientePluggy(env.pluggy) : null;
-if (!pluggy) console.log('Banco desligado: faltam as chaves da Pluggy no .env.');
-
-// Depois de cada busca, a revisão do dia (passo 7). Sem a chave da Groq, ela roda sem a IA ("IA pausada").
-const ia = env.ia ? criarClassificadorGroq(env.ia) : null;
-if (!ia) console.log('IA pausada: falta a chave GROQ_API_KEY no .env.');
-const aoTerminarBusca = () => rodarRevisao(db, ia, new Date());
-
-// O backup das 3h (RF39) e a conferência do banco de hora em hora (RF66). Uma falha vira aviso no
-// GET /api/v1/estado e não derruba o servidor.
-// Sem as chaves VAPID, não há notificação no celular; o GET /api/v1/estado avisa se há banco ligado.
-const enviar = env.vapid ? criarEnviador(env.vapid) : null;
-if (!enviar) console.log('Notificação desligada: faltam as chaves VAPID no .env.');
-
-const pararAgendador = iniciarAgendador(db, {
-  pastaBackups: env.PASTA_BACKUPS,
-  rcloneDestino: env.RCLONE_DESTINO,
-  pluggy,
-  aoTerminarBusca,
-  enviar,
-});
-
-const app = criarApp(db, { pluggy, aoTerminarBusca, chavePublicaPush: env.vapid?.publica ?? null });
-const servidor = serve({ fetch: app.fetch, port: env.PORTA }, (info) => {
-  console.log(`Servidor no ar na porta ${info.port}`);
-});
-
-// Ao desligar (systemd manda SIGTERM): para o relógio, termina os pedidos e fecha o banco.
-for (const sinal of ['SIGINT', 'SIGTERM'] as const) {
-  process.once(sinal, () => {
-    pararAgendador();
-    servidor.close(() => {
-      db.$client.close();
-      process.exit(0);
-    });
-  });
-}
+iniciarServidor(env);

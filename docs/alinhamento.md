@@ -429,3 +429,10 @@ O QA da S01 (PR #21) deixou 10 pontos para a dupla. O amigo decidiu: "Sem teto d
 - **Decidido:** o bloqueio do login conta por aparelho. Quem erra senha de fora fecha só o login de aparelho novo; o celular onde o dono já entrou continua entrando.
 - **Decidido:** o "voltar" do Android fecha a folha Novo; a conta fixa vencida e não paga ganha o selo âmbar "venceu"; o "Tentar de novo" da tela de erro não apaga mais o que está guardado; o `PATCH` com `sentido` diz que o sentido não muda.
 
+## Decisões do QA da S02 (16/12/2026)
+
+O QA da S02 tentou quebrar a busca no banco, a revisão e as telas. Decisões tomadas para seguir, com o motivo:
+
+- **Decidido (líder técnico):** "Está tudo certo" aparece sempre que houver lançamento do banco ainda não conferido, mesmo num dia sem nada novo. Sem isso, o que sobrou de ontem não tinha como ser conferido.
+- **Decidido (líder técnico):** o erro da última busca aparece uma vez só na tela Banco, junto do "Atualizar agora". A busca é uma para todos os bancos; repetir o erro em cada conexão confundia.
+- **Decidido (o mais simples):** o estorno no cartão volta na fatura em que o banco o lança, como a compra (RN08), e reduz o que sai naquele mês, como pede "estorno reduz o gasto real".

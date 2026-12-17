@@ -1,7 +1,7 @@
 // O que a revisão do dia mostra (RF27; docs/agente.md, item 7): o que a busca e a IA fizeram no dia, com
 // Desfazer, as perguntas em aberto, com os botões, e se a IA ficou pausada. Os números dos textos vêm do código.
 import type { Data } from '@appfinanceiro/core';
-import { limitesDoDia } from '../comandos/revisao';
+import { aConferir, limitesDoDia } from '../comandos/revisao';
 import type { Quem } from '../comandos/executar';
 import type { Banco } from '../db/abrir';
 import { PAUSADA } from './ia-lote';
@@ -18,6 +18,8 @@ export interface Revisao {
   feito: { operacao_id: number; descricao: string; quem: Quem }[];
   perguntas: PerguntaDaTela[];
   ia_pausada: boolean;
+  /** Quantos lançamentos do banco o "Está tudo certo" conferiria agora (sem os que têm pergunta aberta). */
+  a_conferir: number;
 }
 
 // Não entram no "feito": o lançamento que só chegou do banco e as operações que só criam pergunta (a pergunta
@@ -61,5 +63,10 @@ export function montarRevisao(db: Banco, dia: Data): Revisao {
     .pluck()
     .get(inicio, fim) as string | null | undefined;
 
-  return { feito, perguntas, ia_pausada: ultima?.startsWith(PAUSADA) ?? false };
+  return {
+    feito,
+    perguntas,
+    ia_pausada: ultima?.startsWith(PAUSADA) ?? false,
+    a_conferir: aConferir(db, dia).length,
+  };
 }

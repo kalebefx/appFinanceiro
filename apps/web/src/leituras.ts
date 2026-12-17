@@ -141,6 +141,8 @@ export interface Revisao {
   feito: { operacao_id: number; descricao: string; quem: string }[];
   perguntas: PerguntaDaRevisao[];
   ia_pausada: boolean;
+  /** Lançamentos do banco ainda não conferidos: com algum, "Está tudo certo" aparece, mesmo sem nada novo. */
+  a_conferir: number;
 }
 
 export function useRevisao(dia: Data) {
