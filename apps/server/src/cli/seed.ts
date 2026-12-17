@@ -32,7 +32,7 @@ export function semear(db: Banco, agora: Date): void {
 
   const hoje = hojeEmSaoPaulo(agora);
   const mes = mesDe(hoje);
-  const momento = { agora: agora.toISOString(), mes };
+  const momento = { agora: agora.toISOString(), hoje, mes };
   // Um dia do mês de hoje que já passou (ou hoje, se ainda é cedo no mês).
   const diaJaPassado = (dia: number) => {
     const data = diaNoMes(mes, dia);
@@ -101,7 +101,7 @@ export function semear(db: Banco, agora: Date): void {
     { descricao: 'Padaria', valor_centavos: 1450, dia: 8, codigo: 'alimentacao', forma: 'dinheiro' },
   ];
   for (const g of gastos) {
-    rodar(comandoCriarLancamento, {
+    rodar(comandoCriarLancamento(hoje), {
       sentido: 'sai',
       valor_centavos: g.valor_centavos,
       data: diaJaPassado(g.dia),

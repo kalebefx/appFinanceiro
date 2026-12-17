@@ -31,13 +31,13 @@ Os valores dos exemplos são de mentira. Cada regra fecha com o "sim" de Kalebe,
 - **Regra:** no mês atual, o que já aconteceu entra pelo valor real; o que ainda não aconteceu, pelo previsto. Um lançamento "a conferir" parecido com uma previsão pendente (valor e data perto) ocupa o lugar dela até a pessoa conferir.
 - **Por quê:** o número fica certo todo dia, sem esperar o mês acabar.
 - **Exemplo:** luz prevista em R$ 130 e paga por R$ 143 → conta R$ 143. Internet de R$ 120 ainda não paga → conta R$ 120 previstos.
-- **Casos difíceis:** o banco trouxe R$ 180 para "CEMIG", mas o pagamento ainda não foi ligado à conta de luz. Sem a regra, contariam R$ 180 + R$ 130 previstos; com ela, os R$ 180 ocupam o lugar dos R$ 130 até a conferência.
+- **Casos difíceis:** o banco trouxe R$ 180 para "CEMIG", mas o pagamento ainda não foi ligado à conta de luz. Sem a regra, contariam R$ 180 + R$ 130 previstos; com ela, os R$ 180 ocupam o lugar dos R$ 130 até a conferência. Se a luz já tem baixa de verdade, os R$ 180 contam como gasto avulso. Conta fixa pausada e entrada marcada "não vai vir" não são previsões pendentes: nada ocupa o lugar delas (decisão de 15/12/2026).
 
 ### RN04 · O dia a dia (aprovada em 12/12/2026)
 - **Regra:** o dia a dia do mês vale o maior entre o valor reservado e "o já gasto + o ritmo normal dos dias que faltam" (ritmo normal = reservado ÷ dias do mês).
 - **Por quê:** quem passa do dia a dia no dia 20 não para de gastar. Considerar zero para os dias que faltam daria um "cabe" falso.
 - **Exemplo:** R$ 1.000 reservados num mês de 30 dias (ritmo de R$ 33 por dia). Dia 10, gastou R$ 200: 200 + 33 × 20 = 867, menor que 1.000 → vale R$ 1.000. Dia 20, gastou R$ 1.100: 1.100 + 33 × 10 = 1.433 → vale R$ 1.433.
-- **Casos difíceis:** desejo comprado (a TV planejada) não entra no dia a dia, porque já foi contado como desejo. Compra no cartão entra no dia a dia do mês da fatura (RN01).
+- **Casos difíceis:** desejo comprado (a TV planejada) não entra no dia a dia, porque já foi contado como desejo. Compra no cartão entra no dia a dia do mês da fatura (RN01). Gasto anotado à mão com data num mês que ainda não chegou conta no dia a dia daquele mês; como faltam todos os dias, vale o gasto + o reservado (decisão de 14/12/2026: antes, ele não contava em mês nenhum). Ex.: R$ 1.000 reservados e R$ 300 anotados para 10/02, vistos em janeiro: fevereiro mostra dia a dia de R$ 1.300.
 
 ## Grupo 2 · Entradas
 
@@ -51,7 +51,7 @@ Os valores dos exemplos são de mentira. Cada regra fecha com o "sim" de Kalebe,
 - **Regra:** quando um lançamento do banco dá baixa numa previsão (entrada ou conta fixa), ele conta no mês da previsão, mesmo que tenha caído até 7 dias antes da janela.
 - **Por quê:** sem isso, o mesmo dinheiro conta duas vezes: no mês em que caiu e como "atrasado" no mês certo.
 - **Exemplo:** o salário de fevereiro (janela do dia 1 ao 5) caiu em 30/01, adiantado pelo fim de semana. Conta em fevereiro: janeiro não ganha um salário a mais e fevereiro não mostra "atrasado".
-- **Casos difíceis:** aluguel que vence dia 1 e foi pago no dia 30 conta no mês do vencimento; o mês anterior não fica com dois aluguéis. Pago adiantado com o mês da previsão ainda no futuro (hoje é 30/01): fevereiro já conta o valor real, mesmo sendo um mês só de previsão (caso acrescentado no QA da S01, 13/12/2026; falta o "sim" de Kalebe).
+- **Casos difíceis:** aluguel que vence dia 1 e foi pago no dia 30 conta no mês do vencimento; o mês anterior não fica com dois aluguéis. Pago adiantado com o mês da previsão ainda no futuro (hoje é 30/01): fevereiro já conta o valor real, mesmo sendo um mês só de previsão (caso acrescentado no QA da S01, 13/12/2026; aprovado por Kalebe em 15/12/2026).
 
 ### RN07 · Valor a receber (aprovada em 12/12/2026)
 - **Regra:** valor a receber aparece no mês de cada parcela, mas só conta na sobra quando o dinheiro entra. Se a pessoa marcar "conta como certo", ele vale como entrada certa: conta desde já e, se atrasar, segue a RN05 (continua contando, com aviso). A parcela fica recebida de dois jeitos: a IA reconhece um Pix daquela pessoa e avisa na revisão, ou a pessoa marca à mão (RF52 a RF54).
@@ -68,18 +68,22 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Por quê:** o "cabe?" pergunta quando o dinheiro sai da conta (RN01). Errar a fatura joga a compra no mês errado.
 - **Exemplo:** cartão que fecha dia 25 e vence dia 5. Compra em 24/01 → fatura de janeiro, paga em 05/02, pesa em fevereiro. Compra em 25/01 → fatura seguinte, paga em 05/03, pesa em março. Cartão que fecha dia 3 e vence dia 10 → a fatura é paga no mesmo mês.
 - **Casos difíceis:** vencimento num sábado, 31/01, pago em 02/02: continua pesando em janeiro, o mês do vencimento (mesma lógica da RN06). A compra do dia do fechamento ir para a fatura seguinte varia de banco para banco. Se a Pluggy mandar a fatura de cada compra, vale o que ela mandar.
+- **Na busca (16/12/2026, S02):** a compra numa conta de cartão do banco com o `cartao` cadastrado ganha o `cartao_id` e o mês da fatura: o do vencimento que a Pluggy manda (`billForecastDate`), ou a conta acima. Sem cartão cadastrado, a compra fica no mês da data, como `outro`, e a revisão pede o cadastro uma vez por cartão. A compra que chegou antes do cadastro continua no mês da data.
+- **Estorno no cartão (16/12/2026, QA da S02):** o crédito na conta do cartão que não é o pagamento da fatura (estorno, devolução) segue a mesma regra da compra: ganha o `cartao_id` e o mês da fatura em que o banco o lança, e reduz o que sai naquele mês. Antes, ele virava entrada no mês da data, e a compra continuava inteira no mês da fatura.
 
 ### RN09 · Parcelas (aprovada em 12/12/2026)
 - **Regra:** cada parcela pesa no mês dela. Numa compra parcelada no cartão, a 1ª parcela vai na fatura da compra (RN08) e as outras, uma por fatura, nas seguintes. Parcelas contam em "parcelas do mês", nunca no dia a dia. Quando o total não divide certinho, os centavos que sobram vão na 1ª parcela.
 - **Por quê:** quem parcela compromete os meses seguintes. Mostrar só o mês da compra faria março parecer livre sem estar. E a parcela no dia a dia contaria duas vezes.
 - **Exemplo:** fone de R$ 100 em 3x, comprado em 10/01, cartão que fecha 25 e vence 5: R$ 33,34 em fevereiro, R$ 33,33 em março e R$ 33,33 em abril (`3334`, `3333`, `3333`).
-- **Casos difíceis:** a pessoa cadastra o fone pelo chat e o banco traz a mesma compra depois. Não conta duas vezes: ver RN21.
+- **Casos difíceis:** a pessoa cadastra o fone pelo chat e o banco traz a mesma compra depois. Não conta duas vezes: ver RN21. A parcela que já tem lançamento ligado conta pelo valor real no mês de caixa dele, e sai do mês em que estava prevista; em mês fechado, só conta a parcela que tem lançamento (decisão de 15/12/2026).
+- **Parcela que vem do banco (16/12/2026, S02):** a compra no cartão com "parcela 3 de 5" liga na compra parcelada do mesmo cartão com o mesmo número de parcelas e o valor da parcela a até R$ 0,05; havendo mais de uma, a que tem aquela parcela no mês da compra. Sem nenhuma, a busca cria a compra, com o 1º mês contado para trás e todas as parcelas no valor que o banco mandou (o total não vem). As duas coisas têm Desfazer. A parcela pendente espera confirmar (com outro id, pela RN20; com o mesmo id, na busca em que confirma) e, até lá, conta como compra do cartão. Uma parcela já ligada não recebe outro lançamento: duas compras iguais no mesmo cartão ficam cada uma com a sua.
 
 ### RN10 · Pagamento da fatura (aprovada em 12/12/2026) *(a confirmar com dados reais)*
 - **Regra:** o pagamento da fatura não é gasto novo. Conta como gasto só a parte sem compra registrada: valor pago − compras registradas naquela fatura, no mínimo zero. Essa parte entra como "a conferir", com aviso na revisão. Cadastrar uma compra antiga naquele cartão refaz a conta sozinho (RF42).
 - **Por quê:** as compras já contaram no mês da fatura (RN08). Contar o pagamento inteiro somaria tudo de novo. Mas ignorar o pagamento inteiro esconderia compras que a pessoa nunca registrou.
 - **Exemplo:** fatura paga em 05/02 com R$ 800 de compras registradas. A pessoa pagou R$ 950: R$ 150 contam como gasto em fevereiro, com o aviso "R$ 150 da fatura sem compras registradas". Depois ela cadastra um jantar de R$ 150 naquela fatura: a parte sem registro vira zero.
-- **Casos difíceis:** pagou só R$ 700 de uma fatura de R$ 800. As compras continuam contando inteiras no mês da fatura (é a visão mais cuidadosa), a revisão avisa "faltaram R$ 100 da fatura", e o que sobrar com juros chega na fatura seguinte como parte sem registro.
+- **Casos difíceis:** pagou só R$ 700 de uma fatura de R$ 800. As compras continuam contando inteiras no mês da fatura (é a visão mais cuidadosa), a revisão avisa "faltaram R$ 100 da fatura", e o que sobrar com juros chega na fatura seguinte como parte sem registro. Pagamento de fatura sem o cartão ou o mês da fatura identificados não tem compra registrada: o valor inteiro fica "a conferir" (decisão de 15/12/2026). Fatura paga em mais de uma vez: vale o total pago; os pagamentos cobrem as compras na ordem em que saíram, e a parte sem registro fica no que passou delas (R$ 800 de compras, pagos R$ 600 e R$ 500: R$ 300 a conferir no segundo, 16/12/2026).
+- **Na busca (16/12/2026, S02):** o pagamento é reconhecido pela categoria de pagamento de cartão da Pluggy, na conta corrente, já confirmado. O mês da fatura é o do vencimento mais perto da data do pagamento, a até 10 dias. Com um cartão nessa janela, é ele; com mais de um, o que tem as compras registradas mais perto do valor pago; empate ou nenhum cartão na janela vira a pergunta "O pagamento de fatura de R$ 950 é de qual cartão?", e até a resposta o valor inteiro fica a conferir. O aviso "R$ 150 da fatura do Nubank sem compras registradas." sai uma vez por fatura. A busca olha a fatura depois de ler todas as contas, para o total já ter as compras que chegaram junto.
 
 ### RN11 · Dívidas e juros (aprovada em 12/12/2026)
 - **Regra:** cada parcela de dívida sai da sobra do mês dela, até acabar (RF18, RF20). Sem juros, parcela = total ÷ número de parcelas, com os centavos na 1ª (como na RN09). Com juros (RF19, "se der tempo"), a pessoa informa a taxa ao mês e o sistema calcula parcelas iguais pela **tabela Price**; total de juros = soma das parcelas − valor emprestado. Juros que mudam (RF51): até a pessoa informar a taxa do mês, a previsão usa a última taxa conhecida.
@@ -140,6 +144,7 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Por quê:** mudar dinheiro de bolso não muda quanto a pessoa tem. Contar os dois lados faria a sobra subir e descer à toa.
 - **Exemplo:** Pix de R$ 500 do Inter para o Nubank, os dois conectados: a saída e a entrada ficam fora da conta.
 - **Casos difíceis:** Pix para o próprio CPF numa conta que não está conectada (uma poupança em outro banco): fica fora da conta, porque o dinheiro continua dela. A revisão mostra isso uma vez para a pessoa confirmar. Um Pix para outra pessoa com o mesmo nome não conta como transferência: vale o CPF, não o nome.
+- **Na busca (16/12/2026, S02):** fica fora da conta o lançamento confirmado com o CPF ou CNPJ de quem tem as conexões, o que a Pluggy marca como transferência da mesma pessoa e, no cartão, o crédito do pagamento da fatura. A pergunta "A transferência de R$ 300 foi para outra conta sua?" [É minha] [Foi gasto] aparece quando o outro lado não está numa conta conectada (mesmo valor, sentido oposto, data a até 3 dias); se o outro lado chega depois, a pergunta ainda sem resposta sai. Os nomes das categorias da Pluggy ficam a confirmar com dados reais.
 
 ### RN20 · Lançamento repetido do banco (aprovada em 12/12/2026)
 - **Regra:** lançamento com o mesmo id da Pluggy é o mesmo. Além do id, um lançamento pendente que é confirmado com outro id é juntado pelo conteúdo (conta, valor, data e documento) (RF43). Pendente é provisório.
@@ -152,12 +157,14 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Por quê:** quem lança pelo chat na hora da compra não pode ser punido quando o banco chega depois com a mesma compra.
 - **Exemplo:** "gastei 40 no lanche" na sexta; no sábado o banco traz R$ 40 na mesma conta, com data de sexta: um gasto só, com a categoria que a pessoa deu.
 - **Casos difíceis:** a pessoa disse R$ 40, e o banco trouxe R$ 44 (gorjeta). Valor diferente não liga sozinho: a revisão pergunta "É o lanche de R$ 40?".
+- **Como a busca aplica (16/12/2026, Tarefa 8 da S02):** vale para o lançado pela tela ou pelo chat que ainda conta, no mesmo sentido. "Mesma conta ou cartão" = o lançado à mão sem cartão bate com qualquer conta; com cartão, só com aquele cartão. Com mais de um igual, fica o de data mais perto. O lançamento do banco fica com a categoria da pessoa e, se o de mão tinha baixa (a pessoa marcou "paguei"), com a baixa e o mês dela (RN06). A pergunta só aparece para valor até 20% diferente; mais que isso é outro gasto. As parcelas da compra parcelada ficam com a esteira do cartão (Tarefa 7).
 
 ### RN22 · O que some do banco (aprovada em 12/12/2026)
 - **Regra:** a cada busca, o servidor relê os últimos 7 dias e, no cartão, a fatura aberta inteira. Um lançamento que sumiu nessa janela (compra cancelada antes de confirmar) é marcado "sumiu" e sai da conta, com aviso se já tinha sido classificado.
 - **Por quê:** compra cancelada continuaria pesando na sobra para sempre. E sumir em silêncio quebra o "nunca falha calado".
 - **Exemplo:** compra pendente de R$ 120 na segunda, cancelada na terça: na busca de quarta ela some, sai da sobra, e a revisão avisa "A compra de R$ 120 foi cancelada pelo banco".
 - **Casos difíceis:** lançamento com mais de 7 dias que some não é relido; continua contando. *(a confirmar com dados reais: o formato dos pendentes ainda não foi testado)*
+- **Como a janela é contada (15/12/2026, Tarefa 6 da S02):** a busca pede à Pluggy desde `max(data de início, min(hoje − 7, dia da última busca que deu certo − 1))`, e no cartão também desde o início da fatura aberta (o dia do último fechamento). Assim, depois de dias com o servidor fora, a busca pega o que faltou, mas só some o que está na janela de 7 dias (ou na fatura aberta). O primeiro dia pedido nunca faz algo sumir, porque a Pluggy pode contar esse dia em outro fuso: na dúvida, o lançamento continua contando. Sumir só tira da conta o que estava valendo (`interpretado`) e não troca um estado que a pessoa definiu (RN26). Desfeito o "sumiu", a busca seguinte não marca de novo.
 
 ## Grupo 7 · Banco e contas fixas
 
@@ -166,12 +173,20 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Por quê:** dar baixa sozinho é o que tira trabalho da pessoa. Mas uma baixa errada esconde uma conta que ainda vai sair, então na dúvida o código pergunta.
 - **Exemplo:** aluguel de R$ 1.200 no dia 10; Pix de R$ 1.200 para o mesmo CPF no dia 9 → baixa. Luz prevista em R$ 130; CEMIG R$ 143 → baixa, conta R$ 143 (RN03).
 - **Casos difíceis:** duas fixas com o mesmo CNPJ (duas linhas da Vivo) e um pagamento só: a revisão pergunta qual é.
+- **Como a busca aplica (16/12/2026, Tarefa 8 da S02):**
+  - O nome do extrato é comparado sem acento e em maiúsculas, contido na descrição do banco. Entrada vale só para dinheiro que entra; conta fixa, só para o que sai.
+  - A janela vale no mês anterior, no mês da data e no seguinte; a previsão tem de valer naquele mês (conta fixa ativa, RN24; entrada de um mês só, no mês dela) e não ter baixa ainda. Se dois meses servem, fica o de janela mais perto da data.
+  - Entrada incerta aceita qualquer valor, como a fixa que varia: o freela raramente vem no valor previsto, e ela só conta quando cai (RN05).
+  - Primeiro valem as previsões na tolerância: se é uma só, dá baixa, mesmo que outra com o mesmo documento esteja fora (Vivo de R$ 99 e de R$ 50, pagamento de R$ 99). Se são duas ou mais na tolerância, ou nenhuma, a revisão pergunta, com as opções na ordem do valor mais perto. Até a resposta, o lançamento ocupa a primeira (RN03).
+  - Previsão que já tem baixa no mês não recebe outra: o segundo pagamento igual conta como gasto avulso.
+  - A entrada com data nova (RN05) espera até a data nova: a janela daquele mês vai até ela, mais os 7 dias.
+  - A busca só decide no lançamento confirmado: o pendente espera confirmar, como na transferência e na fatura. A baixa que a pessoa deu num pendente passa para o confirmado quando os dois são juntados (RN20), junto com a categoria dela.
 
 ### RN24 · Conta fixa ativa ou pausada (aprovada em 12/12/2026)
 - **Regra:** pausada sai da sobra a partir do mês em que foi pausada; reativada volta a partir do mês do pagamento (RF68). A revisão pergunta "[Pausei] [Paguei por fora] [Ainda vou pagar]" 5 dias depois do vencimento sem pagamento. "Paguei por fora" dá baixa com o valor previsto, que a pessoa pode corrigir. "Ainda vou pagar" pergunta de novo 5 dias depois. Fixa pausada que volta a aparecer pergunta "[Reativar] [Foi só este mês]"; "Foi só este mês" conta o pagamento como gasto daquele mês e a conta continua pausada.
 - **Por quê:** academia que a pessoa trancou não pode continuar comendo a sobra dos próximos meses. E guardar a data de cada mudança mantém o histórico certo.
 - **Exemplo:** academia de R$ 90 no dia 8. Dia 13, sem pagamento: a revisão pergunta, a pessoa toca "Pausei" → os R$ 90 saem deste mês e dos seguintes.
-- **Casos difíceis:** a pessoa pausa em março e o banco traz em abril um pagamento atrasado de março. Como está fora da janela da RN23, a revisão pergunta "É o pagamento de março?"; com o "sim", dá baixa em março e a conta continua pausada.
+- **Casos difíceis:** a pessoa pausa em março e o banco traz em abril um pagamento atrasado de março. Como está fora da janela da RN23, a revisão pergunta "É o pagamento de março?"; com o "sim", dá baixa em março e a conta continua pausada. Antes da pergunta da revisão, a tela do mês já mostra a fixa ativa que passou do vencimento sem pagamento como "Já venceu, ainda não paga", com o selo âmbar "venceu", e ela continua contando (14/12/2026).
 
 ### RN25 · Conta fixa nova (aprovada em 12/12/2026)
 - **Regra:** quando o mesmo pagamento aparece 2 meses seguidos perto do mesmo dia, a revisão pergunta uma vez se é conta fixa (RF67). "Mesmo pagamento" = mesmo documento ou nome, valor até 10% diferente e dia até 3 dias de diferença. Um "não" fica guardado e a pergunta não volta.
@@ -184,6 +199,7 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Por quê:** se a IA desfizesse uma correção da pessoa, ela deixaria de confiar no app e teria de corrigir de novo todo dia.
 - **Exemplo:** a pessoa muda "JOAO S." de Transferência para Lanche. Na busca seguinte, a Pluggy diz "Transferência" e a IA diz "Outros": continua Lanche.
 - **Casos difíceis:** a pessoa ensina "JOAO S. = Lanche" (regra aprendida), mas num dia muda um lançamento só para Presente. Aquele lançamento fica Presente; os próximos seguem a regra.
+- **Como a busca aplica (16/12/2026, Tarefa 8 da S02):** a categoria da Pluggy entra traduzida para as 8 de começo, só no gasto, com `categoria_definida_por = pluggy`; a que não tem tradução fica para a IA. A regra aprendida troca a da Pluggy e só vale se a categoria é do tipo do lançamento (gasto ou entrada). Corrigir a categoria de um lançamento do banco cria a regra se ela ainda não existe; se já existe, a correção vale só para aquele lançamento (o caso do Presente). Os passos da busca só olham os lançamentos novos e confirmados, sem ligação, depois do cartão, da transferência e da parcela; nenhum escreve num campo que a pessoa definiu.
 
 ### RN27 · Datas no dia local (aprovada em 12/12/2026)
 - **Regra:** data com horário (UTC) é convertida para o horário de São Paulo antes de achar o mês. Data sem horário (meia-noite UTC) fica como veio.
@@ -194,7 +210,7 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 ## Grupo 8 · Desfazer e segurança dos comandos
 
 ### RN28 · Desfazer e comando repetido (aprovada em 12/12/2026)
-- **Regra:** tudo o que a pessoa ou a IA lança, muda ou exclui mostra "Desfazer" (RNF05). Desfazer aplica o inverso só se nada mudou depois naquele registro; se mudou, avisa que não dá. Um comando que muda várias coisas (juntar repetidos) é desfeito inteiro. Cada comando leva uma chave única: o mesmo comando enviado duas vezes vale uma. Apagar pelo chat pede confirmação antes.
+- **Regra:** tudo o que a pessoa ou a IA lança, muda ou exclui mostra "Desfazer" (RNF05). Desfazer aplica o inverso só se nada mudou depois naquele registro; se mudou, avisa que não dá. Um comando que muda várias coisas (juntar repetidos) é desfeito inteiro. Cada comando leva uma chave única: o mesmo comando enviado duas vezes vale uma. A mesma chave num pedido diferente (outro comando, outro item ou outro corpo) é recusada, nunca respondida com o resultado do primeiro (14/12/2026). Apagar pelo chat pede confirmação antes.
 - **Por quê:** a IA vai errar às vezes; o Desfazer é o que deixa a pessoa confiar nela. E dois toques ou internet ruim não podem lançar o gasto em dobro.
 - **Exemplo:** a IA lança "lanche R$ 40"; a pessoa toca Desfazer e o gasto some, com o livre voltando a ser o de antes. O celular manda "gastei 40" duas vezes por causa da rede: um gasto só.
 - **Casos difíceis:** a IA lançou R$ 40, a pessoa mudou para R$ 45, e depois tocou Desfazer no lançamento original da IA. Como o registro mudou depois, o app avisa que não dá e oferece desfazer a mudança mais recente primeiro.

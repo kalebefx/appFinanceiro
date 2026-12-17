@@ -29,15 +29,43 @@ export interface ExcecaoSobra {
   data_nova: Data | null;
 }
 
+export interface CartaoSobra {
+  id: number;
+  apelido: string;
+  dia_fechamento: number;
+  dia_vencimento: number;
+}
+
+export interface CompraParceladaSobra {
+  id: number;
+  descricao: string;
+  cartao_id: number | null;
+  numero_parcelas: number;
+  valor_parcela_centavos: Centavos;
+  primeira_parcela_centavos: Centavos;
+  primeiro_mes: Mes;
+}
+
 export interface LancamentoSobra {
   id: number;
   sentido: 'entra' | 'sai';
   valor_centavos: Centavos;
   data: Data;
+  // Compra no cartão: o mês da fatura (RN08), já gravado assim pelo servidor.
   mes_caixa: Mes;
   estado: 'interpretado' | 'fora_da_conta' | 'juntado' | 'sumiu';
   entrada_id: number | null;
   conta_fixa_id: number | null;
+  cartao_id: number | null;
+  // A parcela de uma compra parcelada que este lançamento pagou (RN09).
+  compra_parcelada_id: number | null;
+  numero_parcela: number | null;
+  // Pagamento de fatura (RN10): o cartão e o mês da fatura, que é o mes_caixa das compras dela.
+  fatura_cartao_id: number | null;
+  fatura_mes: Mes | null;
+  motivo_fora: 'transferencia' | 'fatura' | 'pessoa' | null;
+  // RN03: a previsão parecida que ele ocupa enquanto a pergunta de ligação não tem resposta.
+  ocupa: { tipo: 'entrada' | 'conta_fixa'; id: number } | null;
 }
 
 export interface AjusteSobra {
@@ -54,6 +82,8 @@ export interface DadosSobra {
   excecoes: ExcecaoSobra[];
   lancamentos: LancamentoSobra[];
   ajustes: AjusteSobra[];
+  cartoes: CartaoSobra[];
+  compras_parceladas: CompraParceladaSobra[];
 }
 
 export type Situacao = 'cabe' | 'apertado' | 'negativo';
@@ -73,11 +103,12 @@ export interface ResumoMes {
 }
 
 export interface LinhaMes {
-  tipo: 'entrada' | 'conta_fixa' | 'dia_a_dia';
+  tipo: 'entrada' | 'conta_fixa' | 'parcela' | 'fatura_sem_registro' | 'dia_a_dia';
   descricao: string;
   previsto_centavos: Centavos;
   real_centavos: Centavos | null;
-  estado: 'previsto' | 'real' | 'atrasado' | 'incerto';
+  estado: 'previsto' | 'real' | 'atrasado' | 'incerto' | 'a_conferir';
+  // A entrada, a conta fixa ou a compra parcelada da linha; na fatura sem registro, o pagamento.
   ligado_a: number | null;
 }
 

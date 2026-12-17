@@ -1,7 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { expect, test, vi } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { App } from '../App';
 import { SESSAO_ABERTA, detalheDoMes, erro, instalarApiFalsa } from '../teste/api-falsa';
+import { abrirEmSeuAno } from '../teste/api-falsa';
+
+beforeEach(abrirEmSeuAno);
 
 function ficarSemConexao() {
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
@@ -130,4 +133,80 @@ test('RNF01 abre sem conexão com a última leitura guardada', async () => {
 
   expect(await screen.findByText('R$ 420')).toBeTruthy();
   expect(screen.getByText('Sem conexão. Mostrando os últimos dados.')).toBeTruthy();
+});
+
+test('conta fixa que já venceu sem pagamento ganha o selo âmbar "venceu"', async () => {
+  const mes = detalheDoMes();
+  instalarApiFalsa({
+    'GET /api/v1/sessao': SESSAO_ABERTA,
+    'GET /api/v1/meses/*': {
+      status: 200,
+      corpo: {
+        ...mes,
+        linhas: mes.linhas.map((l) => (l.tipo === 'conta_fixa' ? { ...l, estado: 'atrasado' as const } : l)),
+      },
+    },
+  });
+  render(<App />);
+
+  expect(await screen.findByText('Já venceu, ainda não paga')).toBeTruthy();
+  expect(screen.getByText('venceu').className).toBe('selo warn');
+});
+
+test('RN03 linha "a_conferir" aparece como "a conferir", nunca como "a pagar"', async () => {
+  const base = detalheDoMes();
+  instalarApiFalsa({
+    'GET /api/v1/sessao': SESSAO_ABERTA,
+    'GET /api/v1/meses/*': {
+      status: 200,
+      corpo: {
+        ...base,
+        linhas: base.linhas.map((l) => (l.tipo === 'conta_fixa' ? { ...l, estado: 'a_conferir' } : l)),
+      },
+    },
+  });
+
+  render(<App />);
+
+  const selo = await screen.findByText('a conferir');
+  expect(selo.classList.contains('warn')).toBe(true);
+  expect(screen.queryByText('a pagar')).toBeNull();
+});
+
+test('RN09 a parcela do mês e a fatura sem registro aparecem com o texto delas', async () => {
+  const base = detalheDoMes();
+  instalarApiFalsa({
+    'GET /api/v1/sessao': SESSAO_ABERTA,
+    'GET /api/v1/meses/*': {
+      status: 200,
+      corpo: {
+        ...base,
+        linhas: [
+          ...base.linhas,
+          {
+            tipo: 'parcela',
+            descricao: 'Fone (1/3)',
+            previsto_centavos: 3334,
+            real_centavos: null,
+            estado: 'previsto',
+            ligado_a: 5,
+          },
+          {
+            tipo: 'fatura_sem_registro',
+            descricao: 'Fatura do Nubank',
+            previsto_centavos: 5000,
+            real_centavos: 5000,
+            estado: 'a_conferir',
+            ligado_a: 9,
+          },
+        ],
+      },
+    },
+  });
+
+  render(<App />);
+
+  expect(await screen.findByText('Parcela do mês')).toBeTruthy();
+  expect(screen.getByText('Pagamento da fatura sem compra registrada')).toBeTruthy();
+  expect(screen.getByText('− R$ 33,34')).toBeTruthy();
 });

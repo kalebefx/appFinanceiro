@@ -1,7 +1,9 @@
-// Lê do banco o que a conta da sobra precisa (design 5.7): os cadastros sem `excluido_em`, as exceções,
-// os lançamentos e os ajustes. A conta em si fica toda no packages/core; aqui só se lê e se dá forma.
+// Lê do banco o que a conta da sobra precisa (design 5.7): os cadastros sem `excluido_em` (cartões e
+// compras parceladas também), as exceções, os lançamentos e os ajustes. A conta em si fica toda no packages/core; aqui só se lê e se dá forma.
 import type {
   AjusteSobra,
+  CartaoSobra,
+  CompraParceladaSobra,
   ContaFixaSobra,
   DadosSobra,
   Data,
@@ -33,6 +35,14 @@ interface LinhaStatus {
   conta_fixa_id: number;
   status: ContaFixaSobra['status'][number]['status'];
   desde_mes: string;
+}
+
+type LinhaLancamento = Omit<LancamentoSobra, 'ocupa'>;
+
+interface LinhaOcupa {
+  lancamento_id: number;
+  entrada_id: number | null;
+  conta_fixa_id: number | null;
 }
 
 export function carregarDadosSobra(db: Banco, hoje: Data): DadosSobra {
@@ -70,9 +80,47 @@ export function carregarDadosSobra(db: Banco, hoje: Data): DadosSobra {
     'SELECT entrada_id, mes, tipo, data_nova FROM excecao_mes ORDER BY mes, id',
   );
 
-  const lancamentos = ler<LancamentoSobra>(
-    `SELECT id, sentido, valor_centavos, data, mes_caixa, estado, entrada_id, conta_fixa_id
+  // RN03: a pergunta de ligação ainda sem resposta faz o lançamento ocupar a previsão dela (a mais antiga,
+  // se houver mais de uma). Lançamento que já tem ligação não ocupa nada.
+  const ocupa = new Map<number, LancamentoSobra['ocupa']>();
+  for (const p of ler<LinhaOcupa>(
+    `SELECT lancamento_id, entrada_id, conta_fixa_id FROM pergunta
+      WHERE tipo = 'ligacao' AND resposta IS NULL AND lancamento_id IS NOT NULL
+        AND (entrada_id IS NOT NULL OR conta_fixa_id IS NOT NULL)
+      ORDER BY id`,
+  )) {
+    if (ocupa.has(p.lancamento_id)) continue;
+    ocupa.set(
+      p.lancamento_id,
+      p.conta_fixa_id !== null
+        ? { tipo: 'conta_fixa', id: p.conta_fixa_id }
+        : { tipo: 'entrada', id: p.entrada_id as number },
+    );
+  }
+
+  const lancamentos: LancamentoSobra[] = ler<LinhaLancamento>(
+    `SELECT id, sentido, valor_centavos, data, mes_caixa, estado, entrada_id, conta_fixa_id, cartao_id,
+            compra_parcelada_id, numero_parcela, fatura_cartao_id, fatura_mes, motivo_fora
        FROM lancamento ORDER BY data, id`,
+  ).map((l) => ({
+    ...l,
+    ocupa:
+      l.entrada_id === null &&
+      l.conta_fixa_id === null &&
+      l.compra_parcelada_id === null &&
+      l.fatura_cartao_id === null
+        ? (ocupa.get(l.id) ?? null)
+        : null,
+  }));
+
+  const cartoes = ler<CartaoSobra>(
+    `SELECT id, apelido, dia_fechamento, dia_vencimento FROM cartao WHERE excluido_em IS NULL ORDER BY id`,
+  );
+
+  const compras_parceladas = ler<CompraParceladaSobra>(
+    `SELECT id, descricao, cartao_id, numero_parcelas, valor_parcela_centavos, primeira_parcela_centavos,
+            primeiro_mes
+       FROM compra_parcelada WHERE excluido_em IS NULL ORDER BY id`,
   );
 
   const ajustes = ler<AjusteSobra>(
@@ -80,5 +128,14 @@ export function carregarDadosSobra(db: Banco, hoje: Data): DadosSobra {
        FROM ajuste_sobra ORDER BY desde_mes`,
   );
 
-  return { hoje, entradas, contas_fixas, excecoes, lancamentos, ajustes };
+  return {
+    hoje,
+    entradas,
+    contas_fixas,
+    excecoes,
+    lancamentos,
+    ajustes,
+    cartoes,
+    compras_parceladas,
+  };
 }

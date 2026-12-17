@@ -64,17 +64,19 @@ O banco entra em duas camadas (seção 5.7): o bruto guarda o que a Pluggy mando
 
 1. **`conexao_pluggy`** (RF44, RF45, RF59, RF65): `item_id_pluggy`, `banco_nome`, `status_pluggy`, `ultima_atualizacao_pluggy_em`, `autorizacao_vence_em`, `data_inicio`, `documento_titular`, `excluido_em`. **`conta_banco`**: `conexao_id`, `conta_id_pluggy`, `tipo` (conta ou cartão), `nome`, `saldo_centavos`, `saldo_em`, `saldo_inicial_centavos`, `cursor_pluggy`, `excluido_em`.
    *Por quê:* toda `conta_banco` e o `documento_titular` definem o que é conta própria, sem cadastro à mão (RN19). O saldo serve à conferência diária (saldo inicial + bruto = saldo da Pluggy) e ao aviso do Guardado longe do real (RN17). Não há coluna para número de conta nem de cartão.
-2. **`lancamento_bruto`**: `conta_banco_id`, `execucao_id` (a busca que trouxe), `transacao_id_pluggy` (único), `data_hora_pluggy` e `valor_centavos` como vieram, `descricao`, `documento_contraparte`, `nome_contraparte`, `categoria_pluggy`, `pendente`, `dados_json`, `visto_por_ultimo_em`, `sumiu_em`. Só a busca escreve nele, e ele nunca é apagado.
+   O `saldo_inicial_centavos` é gravado na primeira busca que traz o saldo da conta: o saldo da Pluggy menos a soma dos brutos confirmados (sem os pendentes e os que sumiram) desde a `data_inicio`. Como o saldo, é o que a Pluggy mandou: a busca grava direto, sem comando. A conferência vale só na conta corrente; no cartão, o saldo da Pluggy é a fatura. Religar o banco apaga o saldo inicial, e a primeira busca depois dele o refaz. *(a confirmar com dados reais: se o saldo da Pluggy já desconta os pendentes, a conta precisa somá-los)* (16/12/2026, Tarefa 8 da S02).
+2. **`lancamento_bruto`**: `conta_banco_id`, `execucao_id` (a busca que trouxe), `transacao_id_pluggy` (único), `data_hora_pluggy` e `valor_centavos` como vieram, `descricao`, `documento_contraparte`, `nome_contraparte`, `categoria_pluggy`, `pendente`, `dados_json`, `visto_por_ultimo_em`, `sumiu_em`. Só a busca escreve nele, e ele nunca é apagado. O bruto e o saldo da `conta_banco` são o que a Pluggy mandou, não a nossa leitura: a busca grava os dois direto, como grava a `execucao`, sem comando nem Desfazer. A nossa leitura (o `lancamento` e as perguntas) passa pelos comandos, com `quem = busca` (15/12/2026, Tarefa 6 da S02).
    *Por quê:* o id único impede gravar a mesma transação duas vezes (RN20). `visto_por_ultimo_em` mostra o que sumiu na releitura dos 7 dias (RN22). Guardar como veio deixa refazer a leitura quando uma regra muda, sem pedir de novo à Pluggy. O `dados_json` é gravado sem o número do cartão.
 3. **`lancamento`** (RF10, RF11): `lancamento_bruto_id` (só no do banco, único), `origem` (banco, chat ou tela), `sentido` (entra ou sai), `valor_centavos`, `data`, `mes_caixa`, `descricao`, `categoria_id`, `forma_pagamento` (Pix, débito, dinheiro, cartão ou outro) com `cartao_id`, `conta_banco_id`, `conferido`, `estado` (interpretado, fora da conta, juntado ou sumiu), `motivo_fora` (transferência, fatura ou tirado pela pessoa), `juntado_com_id`.
-   *Por quê:* todo bruto vira exatamente um lançamento, e cada um fica num estado com nome: nada fica órfão nem sai da conta calado. A sobra lê só os "interpretados"; "a conferir" é `conferido` = não, porque um lançamento pode valer e ainda esperar conferência (RN03). No repetido (RN20, RN21), o do banco fica valendo, o outro vira "juntado" apontando para ele, e a categoria da pessoa passa para o do banco.
+   *Por quê:* todo bruto vira exatamente um lançamento, e cada um fica num estado com nome: nada fica órfão nem sai da conta calado. A exceção é o bruto de R$ 0,00 (tarifa zerada, estorno de teste): ele não muda dinheiro e o `lancamento` não aceita valor zero, então fica só no bruto, sem lançamento; o próprio `valor_centavos = 0` diz por quê (decidido em 15/12/2026, na Tarefa 6 da S02). A sobra lê só os "interpretados"; "a conferir" é `conferido` = não, porque um lançamento pode valer e ainda esperar conferência (RN03). No repetido (RN20, RN21), o do banco fica valendo, o outro vira "juntado" apontando para ele, e a categoria da pessoa passa para o do banco.
 4. **`lancamento`, as ligações** (RN06, RN10, RN26): `entrada_id`, `conta_fixa_id`, `compra_parcelada_id`, `divida_id` e `valor_a_receber_id` (os três com `numero_parcela`), `conta_futura_id`, `desejo_id`, e `fatura_cartao_id` + `fatura_mes` no pagamento de fatura, com trava de no máximo uma. E quem definiu: `categoria_definida_por`, `ligacao_definida_por`, `estado_definido_por` (pessoa, regra, Pluggy ou IA).
    *Por quê:* a ligação é a baixa: o lançamento ocupa o lugar da previsão e assume o mês dela (RN06). A parte da fatura sem compra registrada não é gravada; sai na hora de valor pago − compras daquela fatura, então cadastrar uma compra antiga corrige sozinho (RN10). O `_definido_por` impede a Pluggy ou a IA de desfazer a correção da pessoa (RN26).
 
 ## Bloco 6 · IA e operação (aprovado em 12/12/2026)
 
 1. **`mensagem`** (RF12, RF26): `papel` (pessoa ou IA), `texto`, `resultado_json` (o cartão com o número oficial). **`pergunta`** (RF27, RF28, RF67, RF68): `tipo`, `texto`, `opcoes_json` (os botões), `chave`, `lancamento_id`, `conta_fixa_id`, `entrada_id`, `mes`, `resposta`, `respondida_em`, `perguntar_de_novo_em`, `criada_por` (busca ou IA).
-   *Por quê:* o cartão do número é montado pela tela com o resultado da ferramenta; guardado, a conversa reaberta mostra o mesmo número. A `chave` é única ("fixa nova: CNPJ tal"): um "não" fica guardado e a pergunta não volta (RN25); "Ainda vou pagar" só muda `perguntar_de_novo_em` (RN24). Avisos de uma vez só (fatura sem registro, Guardado longe do saldo, dia a dia longe do real) usam a mesma tabela, com o botão "Ok".
+   *Por quê:* o cartão do número é montado pela tela com o resultado da ferramenta; guardado, a conversa reaberta mostra o mesmo número. A `chave` é única ("fixa nova: CNPJ tal"): um "não" fica guardado e a pergunta não volta (RN25); "Ainda vou pagar" só muda `perguntar_de_novo_em` (RN24). Avisos de uma vez só (fatura sem registro, Guardado longe do saldo, dia a dia longe do real) usam a mesma tabela, com o botão "Ok". Chaves da busca (16/12/2026): `cartao_sem_cadastro:{conta_banco_id}`, `fatura_sem_registro:{cartao_id}:{mes}`, `transferencia_propria:{lancamento_id}` e `fatura:{lancamento_id}` (a pergunta `ligacao` de qual cartão é o pagamento).
+   *Chaves da busca (16/12/2026, Tarefa 8 da S02):* `ligacao:{lancamento_id}` (baixa em dúvida, com a previsão que o lançamento ocupa em `conta_fixa_id` ou `entrada_id` e o `mes` dela), `juntar:{lancado_a_mao_id}:{lancamento_id}` (RN21, valor parecido) e `saldo:{conta_banco_id}:{diferenca}` (aviso da conferência de saldo, uma vez por diferença).
 2. **`regra_aprendida`** (RF28, RF56): `tipo_chave` (documento ou descrição), `chave`, `categoria_id`. **`uso_ia`** (RNF04): `dia`, `modelo`, `pedidos`, `tokens_entrada`, `tokens_saida`.
    *Por quê:* a regra pelo CPF/CNPJ vem antes da regra pela descrição ("JOAO S.") (seção 5.7), e, por ser aplicada pelo código, continua valendo com a IA pausada. O uso é por dia porque o limite grátis do Groq é diário; o mês, em Mais, é a soma.
 3. **`operacao`** (RNF05, RN28): `chave_comando` (única), `comando`, `quem` (pessoa, IA ou busca), `descricao`, `resposta_json`, `mensagem_id`, `desfaz_operacao_id`. **`operacao_item`**: `operacao_id`, `tabela`, `registro_id`, `versao`, `antes_json`, `depois_json`.
@@ -84,7 +86,7 @@ O banco entra em duas camadas (seção 5.7): o bruto guarda o que a Pluggy mando
 
 ## Todas as tabelas
 
-São 27 tabelas: bloco 2 (4), bloco 3 (5), bloco 4 (5), bloco 5 (4) e bloco 6 (9). O desenho está em `modelo-de-dados.drawio`.
+São 28 tabelas: bloco 2 (4), bloco 3 (5), bloco 4 (5), bloco 5 (4) e bloco 6 (10, com a `aparelho_conhecido`, que entrou em 14/12/2026). O desenho está em `modelo-de-dados.drawio`.
 
 Combinados técnicos, além dos do bloco 1:
 - Toda tabela começa com `id INTEGER PRIMARY KEY` e tem `criado_em TEXT NOT NULL`. Eles não se repetem nas tabelas abaixo, só onde o `id` tem regra própria.
@@ -93,6 +95,12 @@ Combinados técnicos, além dos do bloco 1:
 - "data" quer dizer `CHECK (col GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]')`; "mês" quer dizer `CHECK (col GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]')`.
 - **Ao excluir o pai: RESTRICT em quase tudo.** É a rede de segurança do bloco 1, item 4: o banco recusa apagar de vez um cadastro com algo ligado, e o código usa `excluido_em`. CASCADE só onde o filho é parte do pai: `excecao_mes`, `conta_fixa_status`, `pergunta.lancamento_id` e `operacao_item`.
 - `PRAGMA foreign_keys = ON` ao abrir o banco (no SQLite vem desligado).
+- **Migração que reconstrói uma tabela** (15/12/2026, migração `0002`, que troca as travas da `lancamento`): o migrator do Drizzle roda tudo dentro de uma transação, onde o `PRAGMA foreign_keys = OFF` do SQL gerado não vale. Por isso quem desliga as chaves estrangeiras durante a migração é o `abrirBanco`, que no fim confere tudo com `PRAGMA foreign_key_check`: se sobrar alguma ligação quebrada, o banco não abre e a cópia de antes da migração volta. *Por quê:* sem isso, apagar a `lancamento` antiga falharia em todo banco com um lançamento `juntado` (ele aponta para a própria tabela).
+
+**O que já está no banco, por sprint** (15/12/2026):
+- **S01** (`0000`, `0001`): blocos 2, 4 (`categoria` e `ajuste_sobra`) e 6 (`operacao`, `operacao_item`, `configuracao`, `sessao`, `aparelho_conhecido`, `execucao`), e a `lancamento` com as ligações `entrada_id` e `conta_fixa_id`.
+- **S02** (`0002_banco_e_cartao`): `cartao` e `compra_parcelada` (bloco 3, sem o `desejo_id`), o bloco 5 inteiro e `pergunta`, `regra_aprendida` e `uso_ia` (bloco 6). A `lancamento` ganha `lancamento_bruto_id`, `conta_banco_id`, `compra_parcelada_id`, `numero_parcela`, `fatura_cartao_id` e `fatura_mes`, a chave estrangeira do `cartao_id` e as travas delas.
+- **S03 e depois:** `divida`, `valor_a_receber`, `conta_futura`, `desejo`, `reserva_guardado`, `guardado_inicial` e `mensagem`, cada uma com a sua ligação no `lancamento` (`divida_id`, `valor_a_receber_id`, `conta_futura_id`, `desejo_id`) e na `compra_parcelada` (`desejo_id`), e com a sua parte nas travas. Até lá, a trava de uma ligação soma só as ligações que existem, e o `numero_parcela` vale só para a `compra_parcelada`.
 
 ### Bloco 2 · Entradas e contas fixas
 
@@ -434,6 +442,7 @@ UNIQUE (dia, modelo). Custo em reais fica para quando houver modelo pago (seçã
 | quem | TEXT | sim | | IN ('pessoa','ia','busca') |
 | descricao | TEXT | sim | | frase da revisão ("Internet R$ 120: marquei como paga") |
 | resposta_json | TEXT | não | | a resposta da primeira chamada, devolvida quando a mesma `Chave-Comando` chega de novo (13/12/2026) |
+| pedido_hash | TEXT | não | | SHA-256 do comando, do item do caminho e do corpo; a mesma chave com outro pedido dá `CONFLITO` (14/12/2026, migração `0001`). Vazio nas operações gravadas antes |
 | mensagem_id | INTEGER | não | `mensagem` · RESTRICT | |
 | desfaz_operacao_id | INTEGER | não | `operacao` · RESTRICT | UNIQUE |
 
@@ -473,6 +482,17 @@ CHECK `antes_json IS NOT NULL OR depois_json IS NOT NULL`. UNIQUE (tabela, regis
 
 "Sair" e "trocar senha" apagam de vez.
 
+**`aparelho_conhecido`** (entrou em 14/12/2026, migração `0001`, no QA da S01)
+
+| Coluna | Tipo | Obrigatória | Ligação · ao excluir | Observação |
+| --- | --- | --- | --- | --- |
+| token_hash | TEXT | sim | | UNIQUE; SHA-256 do cookie `aparelho`, que o servidor nunca guarda |
+| tentativas_erradas | INTEGER | sim | | >= 0, padrão 0 |
+| bloqueado_ate | TEXT | não | | |
+| ultimo_uso_em | TEXT | sim | | |
+
+Aparelho onde a senha já foi acertada, com a contagem própria de senhas erradas (RNF13, `docs/api.md`, bloco 2). Sem o cookie, a tentativa conta em `configuracao`. *Por quê:* quem erra senha de fora fecha só o login de aparelho novo, nunca o do celular do dono. É estado de segurança, como `sessao`: não passa pela camada de comandos.
+
 **`execucao`**
 
 | Coluna | Tipo | Obrigatória | Ligação · ao excluir | Observação |
@@ -493,7 +513,7 @@ Todos os requisitos Essenciais e Importantes. "Cálculo" quer dizer que o númer
 
 | Requisito | Prioridade | Onde fica |
 | --- | --- | --- |
-| RNF13 login | Essencial | `configuracao`, `sessao` |
+| RNF13 login | Essencial | `configuracao`, `sessao`, `aparelho_conhecido` |
 | RF01 entradas | Essencial | `entrada` |
 | RF02 janela | Essencial | `entrada.dia_inicio`, `entrada.dia_fim` |
 | RF03 confirmar entrada | Essencial | `lancamento` (origem tela, `entrada_id`) |
@@ -558,4 +578,4 @@ Kalebe aprovou a etapa 9 inteira em 12/12/2026. Com isso, cada ponto abaixo fica
 6. **Juros que mudam (RF51) e "faltam 27 dias" (RF58)** são "se der tempo": a `divida_mes` do bloco 3 não entra agora.
 7. **`regra` no `_definido_por`:** a RN26 fala em "regra aprendida"; o modelo põe na mesma força as regras fixas do código (transferência, fatura, repetido, baixa automática), para a IA não desfazer o que o código decidiu. Confirmar.
 8. **Valor a receber "conta como certo" que atrasa (RN07):** o aviso usa a `pergunta` (`entrada_atrasada`, com o id na `chave`), mas não há onde guardar "não vai vir" para ele: a `excecao_mes` só liga a `entrada`. Hoje a saída seria editar o valor a receber. Dizer se precisa da mesma opção da entrada.
-9. **Cartão do banco sem `cartao` cadastrado:** sem dia de fechamento não dá para achar o mês da compra (RN08). A proposta é a revisão pedir o cadastro do cartão na primeira compra e, até lá, a compra ficar "a conferir" no mês da data, com `forma_pagamento = 'outro'`. Confirmar.
+9. **Cartão do banco sem `cartao` cadastrado:** sem dia de fechamento não dá para achar o mês da compra (RN08). A proposta é a revisão pedir o cadastro do cartão na primeira compra e, até lá, a compra ficar "a conferir" no mês da data, com `forma_pagamento = 'outro'`. Confirmar. *Feito na S02 (16/12/2026):* o aviso usa a `pergunta` com a chave `cartao_sem_cadastro:{conta_banco_id}`, uma vez por cartão. As compras que chegaram antes do cadastro ficam no mês da data.

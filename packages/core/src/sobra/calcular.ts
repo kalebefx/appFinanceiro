@@ -1,7 +1,10 @@
+import { parcelasDe } from '../cartao';
 import type { Centavos } from '../dinheiro';
 import { type Mes, diaNoMes, listaMeses, mesDe } from '../datas';
 import { diaADia } from './dia-a-dia';
+import { parteSemRegistro } from './fatura';
 import { calcularFolga, situacaoDoMes } from './folga';
+import { parcelasPrevistas } from './parcelas';
 import type {
   AjusteSobra,
   ContaFixaSobra,
@@ -31,7 +34,7 @@ function ajusteDoMes(ajustes: AjusteSobra[], mes: Mes): AjusteSobra {
 }
 
 // RN24: a fixa vale pelo último status que já começou no mês. Sem nenhum, ainda não existia.
-function fixaAtiva(fixa: ContaFixaSobra, mes: Mes): boolean {
+export function fixaAtiva(fixa: Pick<ContaFixaSobra, 'status'>, mes: Mes): boolean {
   let ultimo: ContaFixaSobra['status'][number] | undefined;
   for (const s of fixa.status) {
     if (s.desde_mes <= mes && (!ultimo || s.desde_mes >= ultimo.desde_mes)) ultimo = s;
@@ -47,6 +50,16 @@ function somar(lancamentos: LancamentoSobra[]): Centavos {
   return lancamentos.reduce((total, l) => total + l.valor_centavos, 0);
 }
 
+// Sem ligação nenhuma: é avulso (entrada avulsa ou gasto do dia a dia), a não ser que ocupe uma previsão.
+function semLigacao(l: LancamentoSobra): boolean {
+  return l.entrada_id === null && l.conta_fixa_id === null && l.compra_parcelada_id === null;
+}
+
+// RN03: os "a conferir" sem ligação que ocupam a previsão. Só valem se ela não tem baixa de verdade.
+function ocupantes(lancamentos: LancamentoSobra[], tipo: 'entrada' | 'conta_fixa', id: number) {
+  return lancamentos.filter((l) => semLigacao(l) && l.ocupa?.tipo === tipo && l.ocupa.id === id);
+}
+
 type Momento = 'fechado' | 'atual' | 'futuro';
 
 // Um mês sem o buraco do anterior: o que entra, o que sai e as linhas do detalhe.
@@ -58,18 +71,15 @@ function montarMes(
   const momento: Momento = mes < mesDeHoje ? 'fechado' : mes === mesDeHoje ? 'atual' : 'futuro';
   const ajuste = ajusteDoMes(dados.ajustes, mes);
 
-  // Só o que está na conta (RN01: pelo mês de caixa). Mês futuro é só previsão, menos a baixa adiantada:
-  // o salário ou o aluguel do mês que vem, já pago, conta o real no mês da previsão (RN06).
-  const doMes = dados.lancamentos.filter(
-    (l) =>
-      l.mes_caixa === mes &&
-      l.estado === 'interpretado' &&
-      (momento !== 'futuro' || l.entrada_id !== null || l.conta_fixa_id !== null),
-  );
+  // Só o que está na conta (RN01: pelo mês de caixa). Vale também no mês futuro: a baixa adiantada
+  // conta o real no mês da previsão (RN06), e o gasto ou a entrada anotados com data futura contam
+  // no mês deles (decisão de 14/12/2026).
+  const doMes = dados.lancamentos.filter((l) => l.mes_caixa === mes && l.estado === 'interpretado');
   const entrou = doMes.filter((l) => l.sentido === 'entra');
   const saiu = doMes.filter((l) => l.sentido === 'sai');
   const pagoEmFixa = saiu.filter((l) => l.conta_fixa_id !== null);
-  const gastoSemLigacao = somar(saiu.filter((l) => l.conta_fixa_id === null));
+  // Os "a conferir" que ficaram no lugar de uma previsão (RN03): saem do dia a dia.
+  const ocupando = new Set<LancamentoSobra>();
 
   const linhas: LinhaMes[] = [];
 
@@ -77,14 +87,18 @@ function montarMes(
   let entradas = somar(entrou);
   for (const e of dados.entradas.filter((e) => entradaNoMes(e, mes))) {
     const excecao = dados.excecoes.find((x) => x.entrada_id === e.id && x.mes === mes);
-    const ligados = entrou.filter((l) => l.entrada_id === e.id);
+    if (excecao?.tipo === 'nao_vai_vir' && !entrou.some((l) => l.entrada_id === e.id)) continue;
+    let ligados = entrou.filter((l) => l.entrada_id === e.id);
+    // O "a conferir" já está em somar(entrou): vira o real da linha, sem somar de novo.
+    const aConferir = ligados.length === 0 ? ocupantes(entrou, 'entrada', e.id) : [];
+    if (aConferir.length > 0) ligados = aConferir;
     const real = ligados.length > 0 ? somar(ligados) : null;
-    if (real === null && excecao?.tipo === 'nao_vai_vir') continue;
     // Mês fechado mostra só o que aconteceu: a entrada pode nem existir ainda naquele mês.
     if (real === null && momento === 'fechado') continue;
 
     let estado: LinhaMes['estado'];
-    if (real !== null) estado = 'real';
+    if (aConferir.length > 0) estado = 'a_conferir';
+    else if (real !== null) estado = 'real';
     else if (e.certeza === 'incerta') estado = 'incerto';
     else {
       const fimDaEspera =
@@ -105,21 +119,101 @@ function montarMes(
   // Contas fixas (RN03, RN24): paga conta o real; ativa e não paga conta o previsto; pausada só o que foi pago.
   let fixas = somar(pagoEmFixa);
   for (const f of dados.contas_fixas) {
-    const ligados = pagoEmFixa.filter((l) => l.conta_fixa_id === f.id);
+    const pagos = pagoEmFixa.filter((l) => l.conta_fixa_id === f.id);
+    // A fixa pausada não espera pagamento: nada ocupa o lugar dela.
+    const aConferir = pagos.length === 0 && fixaAtiva(f, mes) ? ocupantes(saiu, 'conta_fixa', f.id) : [];
+    for (const l of aConferir) ocupando.add(l);
+    fixas += somar(aConferir);
+    const ligados = [...pagos, ...aConferir];
     const real = ligados.length > 0 ? somar(ligados) : null;
     if (real === null && !fixaAtiva(f, mes)) continue;
     // Mês fechado: fixa não paga não entra na conta, então também não aparece no detalhe.
     if (real === null && momento === 'fechado') continue;
     if (real === null) fixas += f.valor_centavos;
+    // No mês atual, passou do vencimento sem pagamento: aparece como vencida e continua contando.
+    const vencida = real === null && momento === 'atual' && dados.hoje > diaNoMes(mes, f.dia_vencimento);
     linhas.push({
       tipo: 'conta_fixa',
       descricao: f.nome,
       previsto_centavos: f.valor_centavos,
       real_centavos: real,
-      estado: real === null ? 'previsto' : 'real',
+      estado:
+        aConferir.length > 0 ? 'a_conferir' : real !== null ? 'real' : vencida ? 'atrasado' : 'previsto',
       ligado_a: f.id,
     });
   }
+
+  // Parcelas do mês (RN09): com lançamento ligado vale o real, no mês de caixa dele; sem, o previsto,
+  // menos em mês fechado. Nunca entram no dia a dia.
+  const pagoEmParcela = saiu.filter((l) => l.compra_parcelada_id !== null);
+  let parcelas = somar(pagoEmParcela);
+  const reais = new Map<string, LancamentoSobra[]>();
+  for (const l of pagoEmParcela) {
+    const chave = `${l.compra_parcelada_id}:${l.numero_parcela}`;
+    reais.set(chave, [...(reais.get(chave) ?? []), l]);
+  }
+  for (const grupo of reais.values()) {
+    const [primeiro] = grupo;
+    if (!primeiro) continue;
+    const compra = dados.compras_parceladas.find((c) => c.id === primeiro.compra_parcelada_id);
+    const prevista = compra && parcelasDe(compra).find((p) => p.numero === primeiro.numero_parcela);
+    const real = somar(grupo);
+    linhas.push({
+      tipo: 'parcela',
+      // Sem o número da parcela, a linha sai só com o nome da compra, nunca "(null/3)".
+      descricao: !compra
+        ? 'Parcela'
+        : primeiro.numero_parcela === null
+          ? compra.descricao
+          : `${compra.descricao} (${primeiro.numero_parcela}/${compra.numero_parcelas})`,
+      previsto_centavos: prevista?.valor_centavos ?? real,
+      real_centavos: real,
+      estado: 'real',
+      ligado_a: primeiro.compra_parcelada_id,
+    });
+  }
+  if (momento !== 'fechado') {
+    for (const { compra, parcela } of parcelasPrevistas(dados, mes)) {
+      parcelas += parcela.valor_centavos;
+      linhas.push({
+        tipo: 'parcela',
+        descricao: `${compra.descricao} (${parcela.numero}/${compra.numero_parcelas})`,
+        previsto_centavos: parcela.valor_centavos,
+        real_centavos: null,
+        estado: 'previsto',
+        ligado_a: compra.id,
+      });
+    }
+  }
+
+  // Pagamento de fatura (RN10): fica fora da conta, menos a parte sem compra registrada, que soma
+  // no gasto do dia a dia do mês em que saiu e aparece "a conferir".
+  let faturaSemRegistro = 0;
+  const pagamentosDeFatura = dados.lancamentos.filter(
+    (l) =>
+      l.mes_caixa === mes &&
+      l.estado === 'fora_da_conta' &&
+      l.motivo_fora === 'fatura' &&
+      l.sentido === 'sai',
+  );
+  for (const pagamento of pagamentosDeFatura) {
+    const parte = parteSemRegistro(pagamento, dados);
+    if (parte === 0) continue;
+    faturaSemRegistro += parte;
+    const cartao = dados.cartoes.find((c) => c.id === pagamento.fatura_cartao_id);
+    linhas.push({
+      tipo: 'fatura_sem_registro',
+      descricao: cartao
+        ? `Fatura ${cartao.apelido} sem compras registradas`
+        : 'Fatura sem compras registradas',
+      previsto_centavos: parte,
+      real_centavos: parte,
+      estado: 'a_conferir',
+      ligado_a: pagamento.id,
+    });
+  }
+
+  const gastoSemLigacao = somar(saiu.filter((l) => semLigacao(l) && !ocupando.has(l))) + faturaSemRegistro;
 
   // Dia a dia (RN04).
   const diaADiaDoMes = diaADia(ajuste.dia_a_dia_centavos, gastoSemLigacao, mes, dados.hoje);
@@ -127,7 +221,8 @@ function montarMes(
     tipo: 'dia_a_dia',
     descricao: 'Dia a dia',
     previsto_centavos: ajuste.dia_a_dia_centavos,
-    real_centavos: momento === 'futuro' ? null : gastoSemLigacao,
+    // Mês futuro só tem real quando há gasto anotado com data nele.
+    real_centavos: momento === 'futuro' && gastoSemLigacao === 0 ? null : gastoSemLigacao,
     estado: momento === 'fechado' ? 'real' : 'previsto',
     ligado_a: null,
   });
@@ -136,8 +231,8 @@ function montarMes(
     mes,
     entradas_certas_centavos: entradas,
     fixas_centavos: fixas,
-    // Parcelas, contas futuras e desejos entram na S02 e na S03.
-    parcelas_centavos: 0,
+    // Contas futuras e desejos entram na S03.
+    parcelas_centavos: parcelas,
     futuras_centavos: 0,
     dia_a_dia_centavos: diaADiaDoMes,
     desejos_centavos: 0,
@@ -157,6 +252,18 @@ function fecharMes(dados: DadosSobra, mes: Mes, buraco: Centavos): DetalheMes {
     m.dia_a_dia_centavos -
     m.desejos_centavos +
     buraco;
+  // Nunca errar calado: acima do maior inteiro exato do JavaScript, a soma perderia centavos.
+  for (const total of [
+    m.entradas_certas_centavos,
+    m.fixas_centavos,
+    m.parcelas_centavos,
+    m.dia_a_dia_centavos,
+    livre,
+  ]) {
+    if (!Number.isSafeInteger(total)) {
+      throw new Error(`A conta de ${mes} passou do maior valor que dá para somar sem erro.`);
+    }
+  }
   return {
     mes: m.mes,
     entradas_certas_centavos: m.entradas_certas_centavos,

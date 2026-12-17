@@ -116,3 +116,38 @@ export const CATEGORIAS = [
   { id: 1, nome: 'Alimentação', tipo: 'gasto', codigo: 'alimentacao', ordem: 1 },
   { id: 2, nome: 'Transporte', tipo: 'gasto', codigo: 'transporte', ordem: 2 },
 ];
+
+export const CARTOES = [
+  {
+    id: 3,
+    apelido: 'Nubank',
+    dia_fechamento: 20,
+    dia_vencimento: 28,
+    limite_centavos: null,
+    conta_banco_id: null,
+  },
+];
+
+/** Um lançamento como o `GET /api/v1/lancamentos` devolve (uma linha da tabela). */
+export function lancamento(parcial: Record<string, unknown> = {}) {
+  return {
+    id: 10,
+    origem: 'tela',
+    sentido: 'sai',
+    valor_centavos: 3000,
+    data: '2026-12-10',
+    mes_caixa: '2026-12',
+    descricao: 'Mercado',
+    categoria_id: 1,
+    forma_pagamento: 'pix',
+    cartao_id: null,
+    conferido: 1,
+    estado: 'interpretado',
+    ...parcial,
+  };
+}
+
+/** O app abre no Chat; os testes do mês e do Novo começam em Seu ano, como quem toca na aba. */
+export function abrirEmSeuAno() {
+  window.history.replaceState(null, '', '/?aba=ano');
+}

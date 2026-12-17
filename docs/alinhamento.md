@@ -418,3 +418,31 @@ Estes surgiram ao consolidar o documento. São sugestões do Claude ainda sem re
 
 - **Decidido:** meta da V01 em **31/12/2026**, pedido de Kalebe. Três sprints (S01 14–20/12, S02 21–27/12, S03 28–31/12), só com o Essencial; o Importante e o "Se der tempo" ficam para janeiro. Detalhe em `docs/cronograma.md`. Falta o "ok" do amigo.
 - **Decidido, substitui a ordem "o amigo aplica primeiro, depois Kalebe":** Kalebe usa desde que o banco funcionar e recebe cada versão primeiro; o amigo recebe pela tag da Review. Em 31/12, os dois estão usando.
+
+**Decisões do QA da S01 (14/12/2026, pedido do amigo)**
+
+O QA da S01 (PR #21) deixou 10 pontos para a dupla. O amigo decidiu: "Sem teto de valor. O resto pode consertar." O conserto entrou pelo PR #24; Kalebe aprovou tudo em 15/12/2026, na revisão do PR #24.
+
+- **Decidido:** sem teto de produto no valor. Fica só o limite técnico de R$ 90 bilhões, onde a conta do mês continua exata; se ainda assim a soma passar do inteiro exato, o `core` dá erro em vez de número errado. Folga até 100% e corpo até 100 KB continuam como proposta.
+- **Decidido:** gasto ou entrada anotados com data futura contam no mês deles. O dia a dia de um mês que ainda não chegou vale o gasto anotado + o reservado (RN04, faltam todos os dias).
+- **Decidido:** data de lançamento ou de baixa até 10 anos antes ou depois de hoje; texto sem caractere de controle; `Chave-Comando` até 128 caracteres; a mesma chave com outro corpo ou noutro item dá `CONFLITO`.
+- **Decidido:** o bloqueio do login conta por aparelho. Quem erra senha de fora fecha só o login de aparelho novo; o celular onde o dono já entrou continua entrando.
+- **Decidido:** o "voltar" do Android fecha a folha Novo; a conta fixa vencida e não paga ganha o selo âmbar "venceu"; o "Tentar de novo" da tela de erro não apaga mais o que está guardado; o `PATCH` com `sentido` diz que o sentido não muda.
+
+## Decisões do QA da S02 (16/12/2026)
+
+O QA da S02 tentou quebrar a busca no banco, a revisão e as telas. Decisões tomadas para seguir, com o motivo:
+
+- **Decidido (líder técnico):** "Está tudo certo" aparece sempre que houver lançamento do banco ainda não conferido, mesmo num dia sem nada novo. Sem isso, o que sobrou de ontem não tinha como ser conferido.
+- **Decidido (líder técnico):** o erro da última busca aparece uma vez só na tela Banco, junto do "Atualizar agora". A busca é uma para todos os bancos; repetir o erro em cada conexão confundia.
+- **Decidido (o mais simples):** o estorno no cartão volta na fatura em que o banco o lança, como a compra (RN08), e reduz o que sai naquele mês, como pede "estorno reduz o gasto real".
+
+## Decisões do plano da S03 (16/12/2026)
+
+O amigo aprovou as 8 decisões do plano da S03 (`docs/superpowers/plans/2026-12-16-s03-chat-e-seu-ano.md`, com o motivo de cada uma). **Falta o "sim" de Kalebe; até lá, são proposta.** As que mudam o produto:
+
+- **O Guardado fica para janeiro.** O "cabe?" da V01 responde só com a sobra do mês.
+- **Apagar pelo chat é sempre o toque da pessoa,** pela rota de excluir que já existe. A IA não tem ferramenta que apaga.
+- **Desejo num mês que passou sem compra sai da conta,** e a tela pede outro mês.
+- **A parcela de dívida é marcada como paga à mão.** O banco não dá baixa nela sozinho na V01.
+- **Restaurar a cópia pelo app fica para janeiro.** Na V01, é pelo guia do `infra/LEIA-ME.md`.

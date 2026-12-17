@@ -1,6 +1,6 @@
 import type { DetalheMes } from '@appfinanceiro/core';
 import { describe, expect, test } from 'vitest';
-import { erroDe, json, prepararComRelogio } from './ajuda';
+import { erroDe, json, pedir, prepararComRelogio } from './ajuda';
 
 // 14/12/2026 ao meio-dia em São Paulo: o "mês de hoje" é 2026-12.
 const AGORA = new Date('2026-12-14T15:00:00.000Z');
@@ -118,7 +118,7 @@ describe('lançamento à mão', () => {
     expect((await erroDe(tudo)).campos?.['mes']).toBe('escolha um mês: são mais de 500 lançamentos');
   });
 
-  test('cartão dá VALIDACAO: entra na próxima versão', async () => {
+  test('RF11 gasto no cartão sem o cartao_id dá VALIDACAO no cartao_id', async () => {
     const { mudar, ler } = await prepararComRelogio(AGORA);
     const resposta = await mudar('POST', '/api/v1/lancamentos', {
       ...gasto(await categoriaDeGasto(ler)),
@@ -127,7 +127,7 @@ describe('lançamento à mão', () => {
     expect(resposta.status).toBe(400);
     const erro = await erroDe(resposta);
     expect(erro.codigo).toBe('VALIDACAO');
-    expect(erro.campos?.['forma_pagamento']).toBe('Cartão entra na próxima versão.');
+    expect(erro.campos?.['cartao_id']).toBe('escolha o cartão');
   });
 
   test('valor zero, negativo ou com vírgula dá VALIDACAO com o campo', async () => {
@@ -143,21 +143,28 @@ describe('lançamento à mão', () => {
     }
   });
 
-  test('RN01 valor gigante dá VALIDACAO: a conta do mês nunca passa do inteiro seguro', async () => {
+  test('RN01 sem teto de valor, só o limite técnico de R$ 90 bilhões: a conta do mês fica exata', async () => {
     const { mudar, ler } = await prepararComRelogio(AGORA);
     const categoria = await categoriaDeGasto(ler);
-    for (const valor of [Number.MAX_SAFE_INTEGER, 1_000_000_001]) {
+    for (const valor of [Number.MAX_SAFE_INTEGER, 9_000_000_000_001]) {
       const resposta = await mudar('POST', '/api/v1/lancamentos', {
         ...gasto(categoria),
         valor_centavos: valor,
       });
       expect(resposta.status, `valor ${valor}`).toBe(400);
-      expect((await erroDe(resposta)).campos).toEqual({ valor_centavos: 'use no máximo R$ 10 milhões' });
+      expect((await erroDe(resposta)).campos).toEqual({ valor_centavos: 'use no máximo R$ 90 bilhões' });
     }
-    // R$ 10 milhões ainda passa.
+    // O antigo teto de R$ 10 milhões não existe mais, e R$ 90 bilhões ainda passa.
+    for (const valor of [1_000_000_001, 9_000_000_000_000]) {
+      const resposta = await mudar('POST', '/api/v1/lancamentos', {
+        ...gasto(categoria),
+        valor_centavos: valor,
+      });
+      expect(resposta.status, `valor ${valor}`).toBe(201);
+    }
     const noLimite = await mudar('POST', '/api/v1/lancamentos', {
       ...gasto(categoria),
-      valor_centavos: 1_000_000_000,
+      valor_centavos: 9_000_000_000_000,
     });
     expect(noLimite.status).toBe(201);
     expect(Number.isSafeInteger((await detalhe(ler, '2026-12')).livre_centavos)).toBe(true);
@@ -374,5 +381,114 @@ describe('baixas', () => {
     const resposta = await mudar('POST', '/api/v1/baixas', { tipo: 'entrada', id: 999 });
     expect(resposta.status).toBe(404);
     expect((await erroDe(resposta)).mensagem).toBe('Não achei esse item. Ele pode ter sido excluído.');
+  });
+});
+
+describe('decisões do QA da S01 (14/12/2026)', () => {
+  test('RN04 gasto anotado com data futura conta no dia a dia do mês dele', async () => {
+    const { mudar, ler } = await prepararComRelogio(AGORA);
+    await criar(mudar, '/api/v1/entradas', SALARIO);
+    const antes = await detalhe(ler, '2027-01');
+
+    await criar(mudar, '/api/v1/lancamentos', { ...gasto(await categoriaDeGasto(ler)), data: '2027-01-10' });
+
+    const depois = await detalhe(ler, '2027-01');
+    expect(depois.dia_a_dia_centavos).toBe(antes.dia_a_dia_centavos + 4000);
+    expect(depois.livre_centavos).toBe(antes.livre_centavos - 4000);
+    // Dezembro não muda.
+    expect((await detalhe(ler, '2026-12')).dia_a_dia_centavos).toBe(antes.dia_a_dia_centavos);
+  });
+
+  test('data a mais de 10 anos de hoje dá VALIDACAO no lançamento, na correção e na baixa', async () => {
+    const { mudar, ler } = await prepararComRelogio(AGORA);
+    const categoria = await categoriaDeGasto(ler);
+    const certo = 'use uma data até 10 anos antes ou depois de hoje';
+    for (const data of ['0000-01-01', '9999-12-31', '2037-01-01', '2016-11-30']) {
+      const resposta = await mudar('POST', '/api/v1/lancamentos', { ...gasto(categoria), data });
+      expect(resposta.status, data).toBe(400);
+      expect((await erroDe(resposta)).campos, data).toEqual({ data: certo });
+    }
+    // 10 anos para cada lado ainda passa.
+    for (const data of ['2036-12-31', '2016-12-01']) {
+      const resposta = await mudar('POST', '/api/v1/lancamentos', { ...gasto(categoria), data });
+      expect(resposta.status, data).toBe(201);
+    }
+
+    const lancado = await criar(mudar, '/api/v1/lancamentos', gasto(categoria));
+    const corrigir = await mudar('PATCH', `/api/v1/lancamentos/${lancado.id}`, { data: '9999-12-31' });
+    expect(corrigir.status).toBe(400);
+    expect((await erroDe(corrigir)).campos).toEqual({ data: certo });
+
+    const salario = await criar(mudar, '/api/v1/entradas', SALARIO);
+    const baixa = await mudar('POST', '/api/v1/baixas', {
+      tipo: 'entrada',
+      id: salario.id,
+      data: '0000-01-01',
+    });
+    expect(baixa.status).toBe(400);
+    expect((await erroDe(baixa)).campos).toEqual({ data: certo });
+  });
+
+  test('corrigir com sentido diz que o sentido não muda, em vez de "Nada para mudar"', async () => {
+    const { mudar, ler } = await prepararComRelogio(AGORA);
+    const lancado = await criar(mudar, '/api/v1/lancamentos', gasto(await categoriaDeGasto(ler)));
+
+    for (const corpo of [{ sentido: 'entra' }, { sentido: 'entra', descricao: 'Feira' }]) {
+      const resposta = await mudar('PATCH', `/api/v1/lancamentos/${lancado.id}`, corpo);
+      expect(resposta.status).toBe(400);
+      expect((await erroDe(resposta)).campos).toEqual({
+        sentido: 'o sentido não muda: exclua e anote de novo',
+      });
+    }
+    const lido = await json<Item>(await ler(`/api/v1/lancamentos/${lancado.id}`));
+    expect(lido).toMatchObject({ sentido: 'sai', descricao: 'Mercado' });
+  });
+
+  test('descrição com caractere de controle dá VALIDACAO', async () => {
+    const { mudar, ler } = await prepararComRelogio(AGORA);
+    const categoria = await categoriaDeGasto(ler);
+    for (const descricao of ['Mer\u0000cado', 'Mer\ncado', 'Mer\u007Fcado']) {
+      const resposta = await mudar('POST', '/api/v1/lancamentos', { ...gasto(categoria), descricao });
+      expect(resposta.status).toBe(400);
+      expect((await erroDe(resposta)).campos).toEqual({
+        descricao: 'tire os caracteres invisíveis, como a quebra de linha',
+      });
+    }
+  });
+
+  test('Chave-Comando comprida demais dá VALIDACAO; até 128 caracteres passa', async () => {
+    const { app, cookie, ler } = await prepararComRelogio(AGORA);
+    const corpo = gasto(await categoriaDeGasto(ler));
+
+    const longa = await pedir(app, 'POST', '/api/v1/lancamentos', { cookie, corpo, chave: 'k'.repeat(129) });
+    expect(longa.status).toBe(400);
+    expect((await erroDe(longa)).campos).toEqual({ 'Chave-Comando': 'use no máximo 128 caracteres' });
+
+    const noLimite = await pedir(app, 'POST', '/api/v1/lancamentos', {
+      cookie,
+      corpo,
+      chave: 'k'.repeat(128),
+    });
+    expect(noLimite.status).toBe(201);
+  });
+
+  test('RN28 a mesma chave noutro lançamento do caminho dá CONFLITO', async () => {
+    const { app, cookie, mudar, ler } = await prepararComRelogio(AGORA);
+    const categoria = await categoriaDeGasto(ler);
+    const um = await criar(mudar, '/api/v1/lancamentos', gasto(categoria));
+    const dois = await criar(mudar, '/api/v1/lancamentos', gasto(categoria));
+    const corpo = { descricao: 'Feira' };
+
+    const primeira = await pedir(app, 'PATCH', `/api/v1/lancamentos/${um.id}`, {
+      cookie,
+      corpo,
+      chave: 'k1',
+    });
+    expect(primeira.status).toBe(200);
+    const outra = await pedir(app, 'PATCH', `/api/v1/lancamentos/${dois.id}`, { cookie, corpo, chave: 'k1' });
+    expect(outra.status).toBe(409);
+    expect(await json<Item>(await ler(`/api/v1/lancamentos/${dois.id}`))).toMatchObject({
+      descricao: 'Mercado',
+    });
   });
 });

@@ -31,7 +31,7 @@ Dicas para explorar:
 
 ## Como rodar no PC
 
-Precisa de Node 24 e pnpm 10 (`npm i -g pnpm@10`).
+Precisa de Node 24.22.1 ou mais novo (o `pluggy-sdk` pede; o `.npmrc` tem `engine-strict`, então o `pnpm install` recusa um Node mais velho) e pnpm 10 (`npm i -g pnpm@10`).
 
 1. `pnpm install`
 2. Copie o `.env.example` para `.env`, na raiz. No PC servem valores de mentira, por exemplo:
@@ -47,9 +47,9 @@ Precisa de Node 24 e pnpm 10 (`npm i -g pnpm@10`).
 4. Se quiser a pessoa de mentira (salário, contas, alguns gastos): `pnpm --filter @appfinanceiro/server seed` (só roda num banco vazio).
 5. `pnpm dev` e abra http://localhost:5173. No navegador, o modo celular (F12) mostra o app no tamanho certo.
 
-Antes de abrir um PR, os mesmos passos do CI: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build` e `pnpm e2e` (na primeira vez, instale o navegador do teste com `pnpm --filter @appfinanceiro/web exec playwright install chromium`).
+Antes de abrir um PR, os mesmos passos do CI: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build` e `pnpm e2e` (na primeira vez, instale o navegador do teste com `pnpm --filter @appfinanceiro/web exec playwright install chromium`). O `pnpm e2e` sobe o servidor do teste (`apps/server/test/e2e/servidor.ts`), com o Meu Pluggy de mentira, ligado só por `E2E_PLUGGY_FALSO=1` e fora do build. Com as portas 3000 ou 5173 ocupadas, use `E2E_PORTA_API` e `E2E_PORTA_TELA`.
 
-## Onde paramos (13/12/2026)
+## Onde paramos (16/12/2026)
 
 - Começamos a engenharia em etapas, uma por vez: ver `docs/engenharia.md`.
 - Etapa 1 (escopo da V01) fechada: o sistema fica no ar num servidor grátis da Oracle, é usado principalmente como app no celular (Android) e já traz os gastos do banco (Meu Pluggy). Detalhes no topo de `docs/requisitos.md`.
@@ -60,7 +60,9 @@ Antes de abrir um PR, os mesmos passos do CI: `pnpm typecheck`, `pnpm lint`, `pn
 - Etapa 6 (stack) fechada com o "ok" dos dois: `docs/tech-stack.md`.
 - Revisão das etapas 1 a 6 feita em 12/12/2026.
 - Etapa 7 (design doc) aprovada: `docs/superpowers/specs/2026-12-12-v01-design.md`. Etapa 8 (regras de negócio) fechada: RN01 a RN28 em `docs/regras-de-negocio.md`. Etapas 9 (modelo de dados), 10 (API, `docs/api.md` e `docs/postman/`) e 11 (diagramas em draw.io, `docs/diagramas/`) fechadas. Etapa 12 (segurança, dados e operação) fechada: `docs/seguranca-e-operacao.md`. Etapa 13 (processo, `docs/processo.md`) aprovada por Kalebe, falta o "ok" do amigo. Etapa 14 (cronograma, `docs/cronograma.md`) aprovada por Kalebe, falta o "ok" do amigo: **V01 até 31/12/2026**, só com o Essencial. Etapa 15 (CLAUDE.md, skill do projeto e `docs/documentacao-inicial.md`) fechada. Etapa 16 (plano de implementação) fechada: plano da S01 em `docs/superpowers/plans/`. **Engenharia concluída.**
-- **S01 (14/12 → 20/12):** as 11 tarefas de código já estão na `main`. Já dá para entrar, cadastrar salário e contas, lançar um gasto, desfazer e ver a sobra do mês. O QA já tentou quebrar o app e as falhas achadas foram consertadas (#21). Detalhe no "Andamento" de `docs/cronograma.md`.
+- **S01 (14/12 → 20/12):** as 11 tarefas de código já estão na `main`. Já dá para entrar, cadastrar salário e contas, lançar um gasto, desfazer e ver a sobra do mês. O QA já tentou quebrar o app e as falhas achadas foram consertadas (#21); os 10 pontos que ele deixou foram decididos e consertados (#24). Detalhe no "Andamento" de `docs/cronograma.md`.
+- **S02 (21/12 → 27/12, o banco entra):** plano em `docs/superpowers/plans/2026-12-14-s02-o-banco-entra.md`, aprovado por Kalebe em 15/12/2026; falta o "sim" do amigo. **Para continuar: `docs/continuar-s02.md`.** **Código pronto em 16/12/2026:** tarefas 1 a 12, QA e revisão independente na `main`; falta ligar o banco de verdade (Tarefas 0 e 13).
+- **S03 (28/12 → 31/12, chat, Seu ano e entrega):** plano em `docs/superpowers/plans/2026-12-16-s03-chat-e-seu-ano.md`, escrito em 16/12/2026. O amigo aprovou em 16/12/2026, com as 8 decisões; falta o "sim" de Kalebe.
 - Em paralelo: identidade da marca (nome, logo, cores), a partir de `docs/referencias/brief-marca.md`.
 - O passo a passo e o jeito de trabalhar estão em "Onde paramos e como continuar", no fim de `docs/engenharia.md`.
 - O código segue o plano da sprint e a skill `.claude/skills/appfinanceiro-dev/`.

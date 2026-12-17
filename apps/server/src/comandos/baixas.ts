@@ -1,15 +1,22 @@
-// Baixa à mão (RF03; docs/api.md, bloco 4): "recebi" ou "paguei" uma previsão. Na S01, só entrada e
-// conta fixa. Sem `lancamento_id`, cria o lançamento ligado; com, liga o que já existe. Nos dois casos
-// o lançamento assume o mês da previsão (RN06), mesmo com a data em outro mês.
+// Baixa à mão (RF03; docs/api.md, bloco 4): "recebi" ou "paguei" uma previsão. Por enquanto, só entrada
+// e conta fixa (a conta fixa pode ser paga no cartão, com o `cartao_id`). Sem `lancamento_id`, cria o
+// lançamento ligado; com, liga o que já existe. Nos dois casos o lançamento assume o mês da previsão
+// (RN06), mesmo com a data em outro mês.
 import { mesDe, type Data } from '@appfinanceiro/core';
 import { z } from 'zod';
 import { FORMAS_PAGAMENTO } from '../db/schema';
 import { ErroApi } from '../erros';
-import { centavos, data, itemAtivo, mes, umDe } from './cadastro';
+import { centavos, conferirAlcance, data, itemAtivo, mes, umDe } from './cadastro';
 import type { Comando, Linha } from './executar';
-import { idDe, lerLancamento } from './lancamentos';
+import { cartaoDe } from './cartoes';
+import { idDe, lerLancamento, travasDoCartao } from './lancamentos';
 
 const TIPOS_BAIXA = ['entrada', 'conta_fixa'] as const;
+
+const COMO = {
+  entrada: { tabela: 'entrada', coluna: 'entrada_id', sentido: 'entra', verbo: 'Recebeu' },
+  conta_fixa: { tabela: 'conta_fixa', coluna: 'conta_fixa_id', sentido: 'sai', verbo: 'Pagou' },
+} as const;
 
 const baixa = z
   .object({
@@ -19,15 +26,16 @@ const baixa = z
     data: data.optional(),
     valor_centavos: centavos.optional(),
     forma_pagamento: umDe(FORMAS_PAGAMENTO).optional(),
+    cartao_id: idDe('o cartão').optional(),
     lancamento_id: idDe('o lançamento').optional(),
   })
   .superRefine((b, ctx) => {
-    if (b.forma_pagamento === 'cartao') {
-      ctx.addIssue({ code: 'custom', path: ['forma_pagamento'], message: 'Cartão entra na próxima versão.' });
+    if (b.lancamento_id === undefined) {
+      travasDoCartao({ ...b, sentido: COMO[b.tipo].sentido }, ctx);
+      return;
     }
-    if (b.lancamento_id === undefined) return;
     // Ligando um lançamento que existe, valem o valor, a data e a forma dele: nada é ignorado calado.
-    for (const campo of ['valor_centavos', 'data', 'forma_pagamento'] as const) {
+    for (const campo of ['valor_centavos', 'data', 'forma_pagamento', 'cartao_id'] as const) {
       if (b[campo] !== undefined) {
         ctx.addIssue({ code: 'custom', path: [campo], message: 'com lancamento_id, vale o do lançamento' });
       }
@@ -42,11 +50,6 @@ export interface ResultadoBaixa {
   criado: boolean;
 }
 
-const COMO = {
-  entrada: { tabela: 'entrada', coluna: 'entrada_id', sentido: 'entra', verbo: 'Recebeu' },
-  conta_fixa: { tabela: 'conta_fixa', coluna: 'conta_fixa_id', sentido: 'sai', verbo: 'Pagou' },
-} as const;
-
 function mesEscrito(m: string): string {
   const [ano, numero] = m.split('-');
   return `${numero ?? ''}/${ano ?? ''}`;
@@ -58,6 +61,8 @@ export function comandoDarBaixa(hoje: Data): Comando<Baixa, ResultadoBaixa> {
     esquema: baixa,
     executar(reg, b, tx) {
       const como = COMO[b.tipo];
+      conferirAlcance('data', b.data, hoje);
+      conferirAlcance('mes', b.mes, hoje);
       const previsao = itemAtivo(tx, como.tabela, b.id);
       const existente = b.lancamento_id === undefined ? undefined : lerLancamento(tx, b.lancamento_id);
       const dataDoDinheiro = existente ? String(existente['data']) : (b.data ?? hoje);
@@ -105,6 +110,8 @@ export function comandoDarBaixa(hoje: Data): Comando<Baixa, ResultadoBaixa> {
         return { descricao, resultado: { item: lerLancamento(tx, id), criado: false } };
       }
 
+      // Pago no cartão: o cartão tem de existir; o mês continua o da previsão (RN06).
+      if (b.cartao_id !== undefined) cartaoDe(tx, b.cartao_id);
       const id = reg.inserir('lancamento', {
         origem: 'tela',
         sentido: como.sentido,
@@ -114,6 +121,7 @@ export function comandoDarBaixa(hoje: Data): Comando<Baixa, ResultadoBaixa> {
         descricao: previsao['nome'],
         // Saída sempre tem forma de pagamento; sem ela, "outro" (paguei por fora).
         forma_pagamento: b.forma_pagamento ?? (como.sentido === 'sai' ? 'outro' : null),
+        cartao_id: b.cartao_id ?? null,
         conferido: 1,
         estado: 'interpretado',
         [como.coluna]: b.id,

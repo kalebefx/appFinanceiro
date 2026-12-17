@@ -1,4 +1,5 @@
-// Tabelas da S01, conforme docs/diagramas/modelo-de-dados.md (blocos 1, 2, 4 e 6 e as colunas da S01 do bloco 5).
+// Tabelas conforme docs/diagramas/modelo-de-dados.md. A S01 trouxe os blocos 1, 2, 4 e 6 e o lançamento à mão;
+// a S02 traz o cartão e as parcelas (bloco 3), o banco (bloco 5) e a pergunta, a regra aprendida e o uso da IA (bloco 6).
 // Nomes em português sem acento, dinheiro em centavos inteiros, data AAAA-MM-DD, mês AAAA-MM e
 // carimbo de hora (criado_em e toda coluna _em) em texto ISO UTC. Previsão, sobra e Guardado nunca são gravados.
 import { sql, type SQL } from 'drizzle-orm';
@@ -57,6 +58,20 @@ export const TEMAS = ['claro', 'escuro', 'sistema'] as const;
 export const ROTINAS = ['busca', 'revisao', 'notificacao', 'backup'] as const;
 export const GATILHOS = ['agenda', 'pessoa'] as const;
 export const RESULTADOS_EXECUCAO = ['rodando', 'ok', 'sem_novidade', 'falhou'] as const;
+export const TIPOS_CONTA_BANCO = ['conta', 'cartao'] as const;
+export const TIPOS_PERGUNTA = [
+  'categoria',
+  'ligacao',
+  'juntar',
+  'fixa_nova',
+  'fixa_sumiu',
+  'fixa_voltou',
+  'entrada_atrasada',
+  'transferencia_propria',
+  'aviso',
+] as const;
+export const CRIADA_POR = ['busca', 'ia'] as const;
+export const TIPOS_CHAVE_REGRA = ['documento', 'descricao'] as const;
 
 // ---- Bloco 2 · Entradas e contas fixas ----
 
@@ -157,6 +172,58 @@ export const conta_fixa_status = sqliteTable(
   ],
 );
 
+// ---- Bloco 3 · Cartão e compras parceladas (dívidas, a receber e contas futuras entram na S03) ----
+
+// Não existe coluna para o número do cartão: fechamento e vencimento bastam para achar o mês (RN08).
+export const cartao = sqliteTable(
+  'cartao',
+  {
+    id: id(),
+    criado_em: criadoEm(),
+    apelido: text('apelido').notNull(),
+    dia_fechamento: integer('dia_fechamento').notNull(),
+    dia_vencimento: integer('dia_vencimento').notNull(),
+    limite_centavos: integer('limite_centavos'),
+    // O cartão vindo do banco, quando houver: um cadastro por cartão do banco.
+    conta_banco_id: integer('conta_banco_id')
+      .unique()
+      .references((): AnySQLiteColumn => conta_banco.id, { onDelete: 'restrict' }),
+    excluido_em: text('excluido_em'),
+  },
+  (t) => [
+    check('cartao_dia_fechamento', diaDoMes(t.dia_fechamento)),
+    check('cartao_dia_vencimento', diaDoMes(t.dia_vencimento)),
+    check('cartao_limite', sql`${t.limite_centavos} > 0`),
+  ],
+);
+
+// As parcelas não são gravadas uma a uma: a função da sobra monta os meses na hora (RN09).
+// O desejo_id entra na S03, com a tabela desejo.
+export const compra_parcelada = sqliteTable(
+  'compra_parcelada',
+  {
+    id: id(),
+    criado_em: criadoEm(),
+    descricao: text('descricao').notNull(),
+    // Carnê e boleto não têm cartão.
+    cartao_id: integer('cartao_id').references(() => cartao.id, { onDelete: 'restrict' }),
+    categoria_id: integer('categoria_id').references(() => categoria.id, { onDelete: 'restrict' }),
+    numero_parcelas: integer('numero_parcelas').notNull(),
+    valor_parcela_centavos: integer('valor_parcela_centavos').notNull(),
+    // Coluna própria por causa dos centavos que sobram: R$ 100 em 3x = 3334 + 3333 + 3333 (RN09).
+    primeira_parcela_centavos: integer('primeira_parcela_centavos').notNull(),
+    // Mês de caixa da 1ª parcela.
+    primeiro_mes: text('primeiro_mes').notNull(),
+    excluido_em: text('excluido_em'),
+  },
+  (t) => [
+    check('compra_parcelada_numero_parcelas', sql`${t.numero_parcelas} >= 2`),
+    check('compra_parcelada_valor_parcela', sql`${t.valor_parcela_centavos} > 0`),
+    check('compra_parcelada_primeira_parcela', sql`${t.primeira_parcela_centavos} > 0`),
+    check('compra_parcelada_primeiro_mes', ehMes(t.primeiro_mes)),
+  ],
+);
+
 // ---- Bloco 4 · Categorias e ajustes do mês ----
 
 export const categoria = sqliteTable(
@@ -197,7 +264,88 @@ export const ajuste_sobra = sqliteTable(
   ],
 );
 
-// ---- Bloco 5 · Lançamento (só as colunas da S01; as outras entram na S02, por migração) ----
+// ---- Bloco 5 · Banco ----
+// O banco entra em duas camadas: o bruto guarda o que a Pluggy mandou, como veio; o lançamento é a nossa leitura.
+// Não há coluna para número de conta nem de cartão.
+
+export const conexao_pluggy = sqliteTable(
+  'conexao_pluggy',
+  {
+    id: id(),
+    criado_em: criadoEm(),
+    item_id_pluggy: text('item_id_pluggy').notNull().unique(),
+    banco_nome: text('banco_nome').notNull(),
+    // Sem CHECK: é o valor da Pluggy (UPDATED, LOGIN_ERROR, OUTDATED...), lido pelo código.
+    status_pluggy: text('status_pluggy').notNull(),
+    ultima_atualizacao_pluggy_em: text('ultima_atualizacao_pluggy_em'),
+    autorizacao_vence_em: text('autorizacao_vence_em'),
+    data_inicio: text('data_inicio').notNull(),
+    // CPF ou CNPJ do titular, só dígitos: o que é conta própria (RN19).
+    documento_titular: text('documento_titular'),
+    excluido_em: text('excluido_em'),
+  },
+  (t) => [
+    check('conexao_pluggy_data_inicio', ehData(t.data_inicio)),
+    check('conexao_pluggy_documento_titular', soDigitos(t.documento_titular)),
+  ],
+);
+
+export const conta_banco = sqliteTable(
+  'conta_banco',
+  {
+    id: id(),
+    criado_em: criadoEm(),
+    conexao_id: integer('conexao_id')
+      .notNull()
+      .references(() => conexao_pluggy.id, { onDelete: 'restrict' }),
+    conta_id_pluggy: text('conta_id_pluggy').notNull().unique(),
+    tipo: text('tipo', { enum: TIPOS_CONTA_BANCO }).notNull(),
+    // O nome que a Pluggy dá, sem número.
+    nome: text('nome').notNull(),
+    saldo_centavos: integer('saldo_centavos'),
+    saldo_em: text('saldo_em'),
+    // Saldo em data_inicio, para a conferência diária (saldo inicial + bruto = saldo da Pluggy).
+    saldo_inicial_centavos: integer('saldo_inicial_centavos'),
+    cursor_pluggy: text('cursor_pluggy'),
+    excluido_em: text('excluido_em'),
+  },
+  (t) => [check('conta_banco_tipo', emLista(t.tipo, TIPOS_CONTA_BANCO))],
+);
+
+// Só a busca escreve no bruto, e ele nunca é apagado.
+export const lancamento_bruto = sqliteTable(
+  'lancamento_bruto',
+  {
+    id: id(),
+    criado_em: criadoEm(),
+    conta_banco_id: integer('conta_banco_id')
+      .notNull()
+      .references(() => conta_banco.id, { onDelete: 'restrict' }),
+    // A busca que trouxe.
+    execucao_id: integer('execucao_id')
+      .notNull()
+      .references(() => execucao.id, { onDelete: 'restrict' }),
+    // Único: a mesma transação não é gravada duas vezes (RN20).
+    transacao_id_pluggy: text('transacao_id_pluggy').notNull().unique(),
+    // Como vieram: carimbo UTC e valor com sinal.
+    data_hora_pluggy: text('data_hora_pluggy').notNull(),
+    valor_centavos: integer('valor_centavos').notNull(),
+    descricao: text('descricao').notNull(),
+    documento_contraparte: text('documento_contraparte'),
+    nome_contraparte: text('nome_contraparte'),
+    categoria_pluggy: text('categoria_pluggy'),
+    pendente: integer('pendente').notNull(),
+    // O objeto inteiro da Pluggy, sem o número do cartão nem o da conta.
+    dados_json: text('dados_json').notNull(),
+    visto_por_ultimo_em: text('visto_por_ultimo_em').notNull(),
+    sumiu_em: text('sumiu_em'),
+  },
+  (t) => [
+    check('lancamento_bruto_pendente', simNao(t.pendente)),
+    // Para a releitura dos 7 dias (RN22) e a junção por conteúdo (RN20).
+    index('lancamento_bruto_conta_data').on(t.conta_banco_id, t.data_hora_pluggy),
+  ],
+);
 
 export const lancamento = sqliteTable(
   'lancamento',
@@ -212,8 +360,7 @@ export const lancamento = sqliteTable(
     descricao: text('descricao').notNull(),
     categoria_id: integer('categoria_id').references(() => categoria.id, { onDelete: 'restrict' }),
     forma_pagamento: text('forma_pagamento', { enum: FORMAS_PAGAMENTO }),
-    // A tabela cartao entra na S02; a chave estrangeira entra com ela.
-    cartao_id: integer('cartao_id'),
+    cartao_id: integer('cartao_id').references(() => cartao.id, { onDelete: 'restrict' }),
     conferido: integer('conferido').notNull(),
     estado: text('estado', { enum: ESTADOS_LANCAMENTO }).notNull().default('interpretado'),
     motivo_fora: text('motivo_fora', { enum: MOTIVOS_FORA }),
@@ -222,6 +369,19 @@ export const lancamento = sqliteTable(
     }),
     entrada_id: integer('entrada_id').references(() => entrada.id, { onDelete: 'restrict' }),
     conta_fixa_id: integer('conta_fixa_id').references(() => conta_fixa.id, { onDelete: 'restrict' }),
+    // Colunas da S02. Todas aceitam vazio: o código da S01 continua gravando sem elas.
+    // Só no lançamento do banco; um bruto vira exatamente um lançamento.
+    lancamento_bruto_id: integer('lancamento_bruto_id')
+      .unique()
+      .references(() => lancamento_bruto.id, { onDelete: 'restrict' }),
+    conta_banco_id: integer('conta_banco_id').references(() => conta_banco.id, { onDelete: 'restrict' }),
+    compra_parcelada_id: integer('compra_parcelada_id').references(() => compra_parcelada.id, {
+      onDelete: 'restrict',
+    }),
+    numero_parcela: integer('numero_parcela'),
+    // O pagamento de fatura (RN10): o cartão e o mês da fatura (= mes_caixa das compras dela).
+    fatura_cartao_id: integer('fatura_cartao_id').references(() => cartao.id, { onDelete: 'restrict' }),
+    fatura_mes: text('fatura_mes'),
     categoria_definida_por: text('categoria_definida_por', { enum: DEFINIDO_POR }),
     ligacao_definida_por: text('ligacao_definida_por', { enum: DEFINIDO_POR }),
     estado_definido_por: text('estado_definido_por', { enum: DEFINIDO_POR }),
@@ -239,16 +399,38 @@ export const lancamento = sqliteTable(
     check('lancamento_categoria_definida_por', emLista(t.categoria_definida_por, DEFINIDO_POR)),
     check('lancamento_ligacao_definida_por', emLista(t.ligacao_definida_por, DEFINIDO_POR)),
     check('lancamento_estado_definido_por', emLista(t.estado_definido_por, DEFINIDO_POR)),
-    // Trava de uma ligação (bloco 5, item 4). Na S02 entram as outras ligações nesta soma.
+    check('lancamento_numero_parcela', sql`${t.numero_parcela} >= 1`),
+    check('lancamento_fatura_mes', ehMes(t.fatura_mes)),
+    // Trava de uma ligação (bloco 5, item 4). desejo_id, divida_id, valor_a_receber_id e conta_futura_id
+    // entram na S03 e depois, com as tabelas delas, e entram nesta soma.
     check(
       'lancamento_uma_ligacao',
-      sql`(${t.entrada_id} IS NOT NULL) + (${t.conta_fixa_id} IS NOT NULL) <= 1`,
+      sql`(${t.entrada_id} IS NOT NULL) + (${t.conta_fixa_id} IS NOT NULL) + (${t.compra_parcelada_id} IS NOT NULL) + (${t.fatura_cartao_id} IS NOT NULL) <= 1`,
     ),
     check('lancamento_entrada_entra', sql`${t.entrada_id} IS NULL OR ${t.sentido} = 'entra'`),
     check('lancamento_conta_fixa_sai', sql`${t.conta_fixa_id} IS NULL OR ${t.sentido} = 'sai'`),
+    check('lancamento_parcela_sai', sql`${t.compra_parcelada_id} IS NULL OR ${t.sentido} = 'sai'`),
+    check('lancamento_fatura_sai', sql`${t.fatura_cartao_id} IS NULL OR ${t.sentido} = 'sai'`),
     check(
       'lancamento_ligacao_definida',
-      sql`(${t.ligacao_definida_por} IS NOT NULL) = (${t.entrada_id} IS NOT NULL OR ${t.conta_fixa_id} IS NOT NULL)`,
+      sql`(${t.ligacao_definida_por} IS NOT NULL) = (${t.entrada_id} IS NOT NULL OR ${t.conta_fixa_id} IS NOT NULL OR ${t.compra_parcelada_id} IS NOT NULL OR ${t.fatura_cartao_id} IS NOT NULL)`,
+    ),
+    check(
+      'lancamento_parcela_tem_numero',
+      sql`(${t.numero_parcela} IS NOT NULL) = (${t.compra_parcelada_id} IS NOT NULL)`,
+    ),
+    check(
+      'lancamento_fatura_tem_mes',
+      sql`(${t.fatura_mes} IS NOT NULL) = (${t.fatura_cartao_id} IS NOT NULL)`,
+    ),
+    // IS em vez de =: motivo_fora vazio tem de dar falso, não NULL (NULL passaria no CHECK).
+    check(
+      'lancamento_fatura_fora',
+      sql`(${t.motivo_fora} IS 'fatura') = (${t.fatura_cartao_id} IS NOT NULL)`,
+    ),
+    check(
+      'lancamento_banco_tem_bruto',
+      sql`(${t.origem} = 'banco') = (${t.lancamento_bruto_id} IS NOT NULL)`,
     ),
     check(
       'lancamento_categoria_definida',
@@ -270,6 +452,78 @@ export const lancamento = sqliteTable(
   ],
 );
 
+// ---- Bloco 6 · IA e operação ----
+
+// Perguntas da revisão e avisos de uma vez só (botão "Ok"). A chave única faz um "não" ficar guardado (RN25).
+export const pergunta = sqliteTable(
+  'pergunta',
+  {
+    id: id(),
+    criado_em: criadoEm(),
+    tipo: text('tipo', { enum: TIPOS_PERGUNTA }).notNull(),
+    texto: text('texto').notNull(),
+    // Os botões.
+    opcoes_json: text('opcoes_json').notNull(),
+    chave: text('chave').notNull().unique(),
+    // Pergunta sobre um lançamento apagado não tem sentido.
+    lancamento_id: integer('lancamento_id').references(() => lancamento.id, { onDelete: 'cascade' }),
+    conta_fixa_id: integer('conta_fixa_id').references(() => conta_fixa.id, { onDelete: 'restrict' }),
+    entrada_id: integer('entrada_id').references(() => entrada.id, { onDelete: 'restrict' }),
+    mes: text('mes'),
+    resposta: text('resposta'),
+    respondida_em: text('respondida_em'),
+    // "Ainda vou pagar": 5 dias depois (RN24).
+    perguntar_de_novo_em: text('perguntar_de_novo_em'),
+    criada_por: text('criada_por', { enum: CRIADA_POR }).notNull(),
+  },
+  (t) => [
+    check('pergunta_tipo', emLista(t.tipo, TIPOS_PERGUNTA)),
+    check('pergunta_mes', ehMes(t.mes)),
+    check('pergunta_criada_por', emLista(t.criada_por, CRIADA_POR)),
+    check('pergunta_respondida', sql`(${t.resposta} IS NULL) = (${t.respondida_em} IS NULL)`),
+  ],
+);
+
+// A regra pelo CPF/CNPJ vem antes da regra pela descrição (RN26).
+export const regra_aprendida = sqliteTable(
+  'regra_aprendida',
+  {
+    id: id(),
+    criado_em: criadoEm(),
+    tipo_chave: text('tipo_chave', { enum: TIPOS_CHAVE_REGRA }).notNull(),
+    // Documento só com dígitos; descrição normalizada (maiúscula, sem acento).
+    chave: text('chave').notNull(),
+    categoria_id: integer('categoria_id')
+      .notNull()
+      .references(() => categoria.id, { onDelete: 'restrict' }),
+  },
+  (t) => [
+    check('regra_aprendida_tipo_chave', emLista(t.tipo_chave, TIPOS_CHAVE_REGRA)),
+    unique('regra_aprendida_chave_unica').on(t.tipo_chave, t.chave),
+  ],
+);
+
+// Uso por dia porque o limite grátis da Groq é diário (RNF04).
+export const uso_ia = sqliteTable(
+  'uso_ia',
+  {
+    id: id(),
+    criado_em: criadoEm(),
+    dia: text('dia').notNull(),
+    modelo: text('modelo').notNull(),
+    pedidos: integer('pedidos').notNull(),
+    tokens_entrada: integer('tokens_entrada').notNull(),
+    tokens_saida: integer('tokens_saida').notNull(),
+  },
+  (t) => [
+    check('uso_ia_dia', ehData(t.dia)),
+    check('uso_ia_pedidos', sql`${t.pedidos} >= 0`),
+    check('uso_ia_tokens_entrada', sql`${t.tokens_entrada} >= 0`),
+    check('uso_ia_tokens_saida', sql`${t.tokens_saida} >= 0`),
+    unique('uso_ia_dia_modelo').on(t.dia, t.modelo),
+  ],
+);
+
 // ---- Bloco 6 · Operação ----
 
 export const operacao = sqliteTable(
@@ -283,6 +537,9 @@ export const operacao = sqliteTable(
     descricao: text('descricao').notNull(),
     // A resposta da primeira chamada, devolvida quando a mesma Chave-Comando chega de novo (docs/api.md, bloco 1, item 4).
     resposta_json: text('resposta_json'),
+    // SHA-256 do comando, do item do caminho e do corpo: a mesma chave com outro pedido dá CONFLITO (RN28).
+    // Vazio nas operações gravadas antes dele existir.
+    pedido_hash: text('pedido_hash'),
     // A tabela mensagem entra com o chat; a chave estrangeira entra com ela.
     mensagem_id: integer('mensagem_id'),
     desfaz_operacao_id: integer('desfaz_operacao_id')
@@ -342,6 +599,21 @@ export const sessao = sqliteTable('sessao', {
   expira_em: text('expira_em').notNull(),
   push_assinatura_json: text('push_assinatura_json'),
 });
+
+// Aparelho onde a senha já foi acertada (RNF13). Tem a própria contagem de senhas erradas: quem erra
+// senha de fora fecha só o login de aparelho novo, e o dono continua entrando pelo aparelho dele.
+export const aparelho_conhecido = sqliteTable(
+  'aparelho_conhecido',
+  {
+    id: id(),
+    criado_em: criadoEm(),
+    token_hash: text('token_hash').notNull().unique(),
+    tentativas_erradas: integer('tentativas_erradas').notNull().default(0),
+    bloqueado_ate: text('bloqueado_ate'),
+    ultimo_uso_em: text('ultimo_uso_em').notNull(),
+  },
+  (t) => [check('aparelho_conhecido_tentativas', sql`${t.tentativas_erradas} >= 0`)],
+);
 
 export const execucao = sqliteTable(
   'execucao',

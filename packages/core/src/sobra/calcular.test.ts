@@ -1,6 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { calcularMeses, detalharMes } from './calcular';
-import type { ContaFixaSobra, DadosSobra, EntradaSobra, LancamentoSobra } from './tipos';
+import { comprasDaFatura as totalDaFatura, parteSemRegistro } from './fatura';
+import type {
+  CartaoSobra,
+  CompraParceladaSobra,
+  ContaFixaSobra,
+  DadosSobra,
+  EntradaSobra,
+  LancamentoSobra,
+} from './tipos';
 
 // Dados de partida: hoje é 10/01/2027, R$ 1.000 de dia a dia e a folga padrão (5%, mínimo R$ 50).
 function dados(parcial: Partial<DadosSobra> = {}): DadosSobra {
@@ -10,6 +18,8 @@ function dados(parcial: Partial<DadosSobra> = {}): DadosSobra {
     contas_fixas: [],
     excecoes: [],
     lancamentos: [],
+    cartoes: [],
+    compras_parceladas: [],
     ajustes: [
       {
         desde_mes: '2026-01',
@@ -58,6 +68,13 @@ function lancamento(parcial: Partial<LancamentoSobra> = {}): LancamentoSobra {
     estado: 'interpretado',
     entrada_id: null,
     conta_fixa_id: null,
+    cartao_id: null,
+    compra_parcelada_id: null,
+    numero_parcela: null,
+    fatura_cartao_id: null,
+    fatura_mes: null,
+    motivo_fora: null,
+    ocupa: null,
     ...parcial,
   };
 }
@@ -514,12 +531,70 @@ describe('meses e datas', () => {
     expect(umMes(d, '2027-01')).toMatchObject({ entradas_certas_centavos: 300000, fixas_centavos: 120000 });
   });
 
-  test('mês futuro usa só o previsto', () => {
+  test('mês futuro sem nada anotado nele usa só o previsto', () => {
+    const d = dados({ entradas: [entrada()], contas_fixas: [fixa()] });
+    expect(umMes(d, '2027-02')).toMatchObject({
+      entradas_certas_centavos: 300000,
+      fixas_centavos: 120000,
+      dia_a_dia_centavos: 100000,
+    });
+  });
+
+  test('gasto e entrada anotados com data futura contam no mês deles (decisão de 14/12/2026)', () => {
+    // Hoje é 10/01/2027: um gasto de R$ 300 em 10/02 e uma entrada de R$ 250 em 15/02, sem previsão.
     const d = dados({
       entradas: [entrada()],
-      lancamentos: [lancamento({ sentido: 'entra', valor_centavos: 999, mes_caixa: '2027-02' })],
+      lancamentos: [
+        lancamento({ valor_centavos: 30000, data: '2027-02-10', mes_caixa: '2027-02' }),
+        lancamento({ sentido: 'entra', valor_centavos: 25000, data: '2027-02-15', mes_caixa: '2027-02' }),
+      ],
     });
-    expect(umMes(d, '2027-02').entradas_certas_centavos).toBe(300000);
+    const fevereiro = detalharMes(d, '2027-02');
+    // RN04 com todos os dias por vir: o gasto já anotado + o reservado.
+    expect(fevereiro).toMatchObject({ entradas_certas_centavos: 325000, dia_a_dia_centavos: 130000 });
+    expect(fevereiro.linhas).toContainEqual({
+      tipo: 'dia_a_dia',
+      descricao: 'Dia a dia',
+      previsto_centavos: 100000,
+      real_centavos: 30000,
+      estado: 'previsto',
+      ligado_a: null,
+    });
+    // Janeiro não muda.
+    expect(umMes(d, '2027-01')).toMatchObject({
+      entradas_certas_centavos: 300000,
+      dia_a_dia_centavos: 100000,
+    });
+  });
+
+  test('conta fixa que passou do vencimento sem pagamento aparece vencida e continua contando', () => {
+    // Hoje é 10/01/2027: a academia venceu dia 5; o aluguel vence hoje, dia 10.
+    const d = dados({
+      contas_fixas: [fixa(), fixa({ id: 2, nome: 'Academia', valor_centavos: 9000, dia_vencimento: 5 })],
+    });
+    const janeiro = detalharMes(d, '2027-01');
+    expect(janeiro.fixas_centavos).toBe(129000);
+    expect(janeiro.linhas.filter((l) => l.tipo === 'conta_fixa').map((l) => [l.descricao, l.estado])).toEqual(
+      [
+        ['Aluguel', 'previsto'],
+        ['Academia', 'atrasado'],
+      ],
+    );
+    // Paga, deixa de ser vencida; no mês que vem ainda é só previsão.
+    const paga = dados({
+      contas_fixas: d.contas_fixas,
+      lancamentos: [lancamento({ valor_centavos: 9000, conta_fixa_id: 2 })],
+    });
+    expect(detalharMes(paga, '2027-01').linhas.find((l) => l.ligado_a === 2)?.estado).toBe('real');
+    expect(detalharMes(d, '2027-02').linhas.find((l) => l.ligado_a === 2)?.estado).toBe('previsto');
+  });
+
+  test('a conta que passa do maior inteiro exato dá erro, nunca um número errado', () => {
+    const d = dados({
+      entradas: [entrada({ valor_centavos: Number.MAX_SAFE_INTEGER })],
+      lancamentos: [lancamento({ sentido: 'entra', valor_centavos: Number.MAX_SAFE_INTEGER })],
+    });
+    expect(() => detalharMes(d, '2027-01')).toThrow('passou do maior valor');
   });
 
   test('o detalhe traz a linha do dia a dia', () => {
@@ -532,5 +607,402 @@ describe('meses e datas', () => {
       estado: 'previsto',
       ligado_a: null,
     });
+  });
+});
+
+// S02: cartão, parcelas, fatura e o "a conferir". O cartão fecha dia 25 e vence dia 5 (RN08).
+const nubank: CartaoSobra = { id: 1, apelido: 'Nubank', dia_fechamento: 25, dia_vencimento: 5 };
+const inter: CartaoSobra = { id: 2, apelido: 'Inter', dia_fechamento: 10, dia_vencimento: 20 };
+
+// Fone de R$ 100 em 3x no Nubank, comprado em 10/01: 3334 em fevereiro, 3333 em março e em abril (RN09).
+function compra(parcial: Partial<CompraParceladaSobra> = {}): CompraParceladaSobra {
+  return {
+    id: 1,
+    descricao: 'Fone',
+    cartao_id: 1,
+    numero_parcelas: 3,
+    valor_parcela_centavos: 3333,
+    primeira_parcela_centavos: 3334,
+    primeiro_mes: '2027-02',
+    ...parcial,
+  };
+}
+
+function linhaDoDiaADia(d: DadosSobra, mes: string) {
+  return detalharMes(d, mes).linhas.find((l) => l.tipo === 'dia_a_dia');
+}
+
+describe('RN09 parcelas', () => {
+  test('RN09 parcela prevista conta em "parcelas do mês" e não no dia a dia', () => {
+    const d = dados({ cartoes: [nubank], compras_parceladas: [compra()] });
+    expect(calcularMeses(d, '2027-01', '2027-05').map((m) => m.parcelas_centavos)).toEqual([
+      0, 3334, 3333, 3333, 0,
+    ]);
+    const fevereiro = detalharMes(d, '2027-02');
+    expect(fevereiro.dia_a_dia_centavos).toBe(100000);
+    expect(fevereiro.linhas).toContainEqual({
+      tipo: 'parcela',
+      descricao: 'Fone (1/3)',
+      previsto_centavos: 3334,
+      real_centavos: null,
+      estado: 'previsto',
+      ligado_a: 1,
+    });
+  });
+
+  test('RN09 parcela paga pelo banco troca o previsto pelo real', () => {
+    const d = dados({
+      cartoes: [nubank],
+      compras_parceladas: [compra()],
+      lancamentos: [
+        lancamento({
+          valor_centavos: 3400,
+          data: '2027-01-10',
+          mes_caixa: '2027-02',
+          cartao_id: 1,
+          compra_parcelada_id: 1,
+          numero_parcela: 1,
+        }),
+      ],
+    });
+    const fevereiro = detalharMes(d, '2027-02');
+    expect(fevereiro.parcelas_centavos).toBe(3400);
+    expect(fevereiro.dia_a_dia_centavos).toBe(100000);
+    expect(fevereiro.linhas).toContainEqual(
+      expect.objectContaining({
+        tipo: 'parcela',
+        previsto_centavos: 3334,
+        real_centavos: 3400,
+        estado: 'real',
+      }),
+    );
+    expect(linhaDoDiaADia(d, '2027-02')?.real_centavos).toBeNull();
+  });
+
+  test('RN09 parcela paga sem o número da parcela aparece sem número, nunca "(null/3)"', () => {
+    const d = dados({
+      cartoes: [nubank],
+      compras_parceladas: [compra()],
+      lancamentos: [
+        lancamento({
+          valor_centavos: 3334,
+          data: '2027-01-10',
+          mes_caixa: '2027-02',
+          cartao_id: 1,
+          compra_parcelada_id: 1,
+          numero_parcela: null,
+        }),
+      ],
+    });
+    const descricoes = detalharMes(d, '2027-02')
+      .linhas.filter((l) => l.tipo === 'parcela')
+      .map((l) => l.descricao);
+    expect(descricoes).toContain('Fone');
+    expect(descricoes.join(' ')).not.toContain('null');
+  });
+
+  test('RN09 parcela que o banco trouxe em outro mês conta só no mês em que saiu', () => {
+    // A 2ª parcela estava prevista para março, mas o banco a pôs na fatura de abril.
+    const d = dados({
+      cartoes: [nubank],
+      compras_parceladas: [compra()],
+      lancamentos: [
+        lancamento({ valor_centavos: 3333, mes_caixa: '2027-04', compra_parcelada_id: 1, numero_parcela: 2 }),
+      ],
+    });
+    expect(calcularMeses(d, '2027-02', '2027-04').map((m) => m.parcelas_centavos)).toEqual([3334, 0, 6666]);
+  });
+
+  test('RN09 mês fechado conta só a parcela que tem lançamento', () => {
+    // Carnê sem cartão de 3x R$ 50 desde novembro. Hoje é 10/01: novembro e dezembro já fecharam.
+    const d = dados({
+      compras_parceladas: [
+        compra({
+          descricao: 'Carnê',
+          cartao_id: null,
+          valor_parcela_centavos: 5000,
+          primeira_parcela_centavos: 5000,
+          primeiro_mes: '2026-11',
+        }),
+      ],
+      lancamentos: [
+        lancamento({
+          valor_centavos: 5000,
+          data: '2026-11-15',
+          mes_caixa: '2026-11',
+          compra_parcelada_id: 1,
+          numero_parcela: 1,
+        }),
+      ],
+    });
+    expect(calcularMeses(d, '2026-11', '2027-01').map((m) => m.parcelas_centavos)).toEqual([5000, 0, 5000]);
+    expect(detalharMes(d, '2026-12').linhas.some((l) => l.tipo === 'parcela')).toBe(false);
+  });
+
+  test('RN02 livre com parcelas de R$ 300', () => {
+    // O exemplo da RN02 sem o desejo, que entra na S03: 3.000 − 1.200 − 300 − 1.000 = 500.
+    const d = dados({
+      entradas: [entrada()],
+      contas_fixas: [fixa()],
+      compras_parceladas: [
+        compra({
+          descricao: 'Geladeira',
+          cartao_id: null,
+          numero_parcelas: 10,
+          valor_parcela_centavos: 30000,
+          primeira_parcela_centavos: 30000,
+          primeiro_mes: '2027-01',
+        }),
+      ],
+    });
+    expect(umMes(d, '2027-02')).toEqual({
+      mes: '2027-02',
+      entradas_certas_centavos: 300000,
+      fixas_centavos: 120000,
+      parcelas_centavos: 30000,
+      futuras_centavos: 0,
+      dia_a_dia_centavos: 100000,
+      desejos_centavos: 0,
+      buraco_anterior_centavos: 0,
+      livre_centavos: 50000,
+      folga_centavos: 15000,
+      situacao: 'cabe',
+    });
+  });
+});
+
+describe('RN04 compra no cartão', () => {
+  test('RN04 compra no cartão em 24/01 pesa no dia a dia de fevereiro', () => {
+    // O mes_caixa da compra no cartão já é o mês da fatura (RN08), gravado pelo servidor.
+    const d = dados({
+      cartoes: [nubank],
+      lancamentos: [
+        lancamento({ valor_centavos: 20000, data: '2027-01-24', mes_caixa: '2027-02', cartao_id: 1 }),
+      ],
+    });
+    expect(linhaDoDiaADia(d, '2027-01')?.real_centavos).toBe(0);
+    expect(umMes(d, '2027-02').dia_a_dia_centavos).toBe(120000);
+  });
+});
+
+describe('RN10 pagamento da fatura', () => {
+  // Fatura do Nubank que vence em 05/02, paga em 05/02. Hoje é 06/02.
+  function pagamento(valor: number): LancamentoSobra {
+    return lancamento({
+      id: 900,
+      valor_centavos: valor,
+      data: '2027-02-05',
+      mes_caixa: '2027-02',
+      estado: 'fora_da_conta',
+      motivo_fora: 'fatura',
+      fatura_cartao_id: 1,
+      fatura_mes: '2027-02',
+    });
+  }
+
+  // R$ 800 em compras registradas nessa fatura, e outras que não são dela.
+  const comprasDaFatura = () => [
+    lancamento({ valor_centavos: 50000, data: '2027-01-12', mes_caixa: '2027-02', cartao_id: 1 }),
+    lancamento({ valor_centavos: 30000, data: '2027-01-20', mes_caixa: '2027-02', cartao_id: 1 }),
+    lancamento({ valor_centavos: 7000, data: '2027-01-26', mes_caixa: '2027-03', cartao_id: 1 }),
+    lancamento({ valor_centavos: 9000, data: '2027-01-30', mes_caixa: '2027-02', cartao_id: 2 }),
+    lancamento({ valor_centavos: 4000, data: '2027-01-20', mes_caixa: '2027-02' }),
+  ];
+
+  function fevereiro(lancamentos: LancamentoSobra[], parcial: Partial<DadosSobra> = {}): DadosSobra {
+    return dados({ hoje: '2027-02-06', cartoes: [nubank, inter], lancamentos, ...parcial });
+  }
+
+  test('RN10 fatura de R$ 950 com R$ 800 registrados conta R$ 150 em fevereiro', () => {
+    const pago = pagamento(95000);
+    const d = fevereiro([...comprasDaFatura(), pago]);
+    expect(parteSemRegistro(pago, d)).toBe(15000);
+
+    const detalhe = detalharMes(d, '2027-02');
+    expect(detalhe.linhas).toContainEqual({
+      tipo: 'fatura_sem_registro',
+      descricao: 'Fatura Nubank sem compras registradas',
+      previsto_centavos: 15000,
+      real_centavos: 15000,
+      estado: 'a_conferir',
+      ligado_a: 900,
+    });
+    // Gasto do dia a dia: 500 + 300 + 90 + 40 das compras + 150 da fatura = R$ 1.080.
+    expect(linhaDoDiaADia(d, '2027-02')?.real_centavos).toBe(108000);
+    // Faltam 22 de 28 dias: 1.080 + 1.000 × 22 ÷ 28 = 1.080 + 785,71.
+    expect(detalhe.dia_a_dia_centavos).toBe(108000 + 78571);
+  });
+
+  test('RN10 o total registrado de cada fatura, para achar o cartão do pagamento', () => {
+    const d = fevereiro([...comprasDaFatura(), pagamento(95000)]);
+    expect(totalDaFatura(1, '2027-02', d)).toBe(80000);
+    expect(totalDaFatura(2, '2027-02', d)).toBe(9000);
+    expect(totalDaFatura(1, '2027-03', d)).toBe(7000);
+  });
+
+  test('RN10 cadastrar o jantar de R$ 150 zera a parte sem registro', () => {
+    const pago = pagamento(95000);
+    const jantar = lancamento({
+      valor_centavos: 15000,
+      data: '2027-01-18',
+      mes_caixa: '2027-02',
+      cartao_id: 1,
+    });
+    const d = fevereiro([...comprasDaFatura(), jantar, pago]);
+    expect(parteSemRegistro(pago, d)).toBe(0);
+    expect(detalharMes(d, '2027-02').linhas.some((l) => l.tipo === 'fatura_sem_registro')).toBe(false);
+    expect(linhaDoDiaADia(d, '2027-02')?.real_centavos).toBe(108000);
+  });
+
+  test('RN10 pagou menos que as compras: a parte sem registro é zero', () => {
+    const pago = pagamento(70000);
+    const d = fevereiro([...comprasDaFatura(), pago]);
+    expect(parteSemRegistro(pago, d)).toBe(0);
+    // As compras continuam contando inteiras no mês da fatura.
+    expect(linhaDoDiaADia(d, '2027-02')?.real_centavos).toBe(93000);
+  });
+
+  test('RN10 parcela prevista do cartão conta como compra registrada na fatura', () => {
+    // R$ 700 em compras + a 1ª parcela de R$ 100 de uma TV em 3x no Nubank = R$ 800.
+    const tv = compra({
+      descricao: 'TV',
+      valor_parcela_centavos: 10000,
+      primeira_parcela_centavos: 10000,
+      primeiro_mes: '2027-02',
+    });
+    // Parcelas de outro cartão e de carnê sem cartão não são desta fatura.
+    const outras = [
+      compra({ id: 2, cartao_id: 2, valor_parcela_centavos: 5000, primeira_parcela_centavos: 5000 }),
+      compra({ id: 3, cartao_id: null, valor_parcela_centavos: 5000, primeira_parcela_centavos: 5000 }),
+    ];
+    const compras = [
+      lancamento({ valor_centavos: 70000, data: '2027-01-12', mes_caixa: '2027-02', cartao_id: 1 }),
+    ];
+    const pago = pagamento(95000);
+    expect(
+      parteSemRegistro(pago, fevereiro([...compras, pago], { compras_parceladas: [tv, ...outras] })),
+    ).toBe(15000);
+
+    // Com a parcela já ligada a um lançamento do banco, ela conta uma vez só.
+    const parcelaPaga = lancamento({
+      valor_centavos: 10000,
+      data: '2027-01-10',
+      mes_caixa: '2027-02',
+      cartao_id: 1,
+      compra_parcelada_id: 1,
+      numero_parcela: 1,
+    });
+    expect(
+      parteSemRegistro(
+        pago,
+        fevereiro([...compras, parcelaPaga, pago], { compras_parceladas: [tv, ...outras] }),
+      ),
+    ).toBe(15000);
+  });
+
+  test('RN10 fatura paga em duas vezes: a parte sem registro sai do total pago', () => {
+    // R$ 800 registrados; a pessoa paga R$ 600 em 05/02 e R$ 500 em 08/02: R$ 1.100 − R$ 800 = R$ 300.
+    const primeiro = pagamento(60000);
+    const segundo = lancamento({ ...pagamento(50000), id: 901, data: '2027-02-08' });
+    const d = fevereiro([...comprasDaFatura(), primeiro, segundo], { hoje: '2027-02-09' });
+    // O primeiro não passa das compras; o segundo leva o que passou.
+    expect(parteSemRegistro(primeiro, d)).toBe(0);
+    expect(parteSemRegistro(segundo, d)).toBe(30000);
+    const semRegistro = detalharMes(d, '2027-02').linhas.filter((l) => l.tipo === 'fatura_sem_registro');
+    expect(semRegistro).toEqual([expect.objectContaining({ real_centavos: 30000, ligado_a: 901 })]);
+    // A ordem da lista não muda a conta.
+    const invertido = fevereiro([segundo, primeiro, ...comprasDaFatura()], { hoje: '2027-02-09' });
+    expect(parteSemRegistro(segundo, invertido)).toBe(30000);
+  });
+
+  test('RN10 pagamento sem o cartão da fatura fica inteiro a conferir', () => {
+    const pago = lancamento({ ...pagamento(95000), fatura_cartao_id: null, fatura_mes: null });
+    const d = fevereiro([...comprasDaFatura(), pago]);
+    expect(parteSemRegistro(pago, d)).toBe(95000);
+    expect(detalharMes(d, '2027-02').linhas).toContainEqual(
+      expect.objectContaining({ descricao: 'Fatura sem compras registradas', real_centavos: 95000 }),
+    );
+  });
+
+  test('RN10 transferência fora da conta não vira parte sem registro', () => {
+    const transferencia = lancamento({
+      valor_centavos: 50000,
+      mes_caixa: '2027-02',
+      data: '2027-02-03',
+      estado: 'fora_da_conta',
+      motivo_fora: 'transferencia',
+    });
+    const d = fevereiro([transferencia]);
+    expect(detalharMes(d, '2027-02').linhas.some((l) => l.tipo === 'fatura_sem_registro')).toBe(false);
+    expect(linhaDoDiaADia(d, '2027-02')?.real_centavos).toBe(0);
+  });
+});
+
+describe('RN03 o "a conferir" ocupa a previsão', () => {
+  const luz = () => fixa({ id: 2, nome: 'Luz', valor_centavos: 13000, dia_vencimento: 20 });
+
+  test('RN03 CEMIG de R$ 180 a conferir ocupa a luz de R$ 130: conta 180, não 310', () => {
+    const cemig = lancamento({
+      valor_centavos: 18000,
+      data: '2027-01-08',
+      ocupa: { tipo: 'conta_fixa', id: 2 },
+    });
+    const d = dados({ entradas: [entrada()], contas_fixas: [fixa(), luz()], lancamentos: [cemig] });
+    const detalhe = detalharMes(d, '2027-01');
+    expect(detalhe.fixas_centavos).toBe(120000 + 18000);
+    expect(detalhe.linhas).toContainEqual({
+      tipo: 'conta_fixa',
+      descricao: 'Luz',
+      previsto_centavos: 13000,
+      real_centavos: 18000,
+      estado: 'a_conferir',
+      ligado_a: 2,
+    });
+    // Sai do dia a dia: não conta duas vezes.
+    expect(linhaDoDiaADia(d, '2027-01')?.real_centavos).toBe(0);
+    expect(detalhe.livre_centavos).toBe(300000 - 138000 - 100000);
+  });
+
+  test('RN03 com a luz já paga, o a conferir conta como gasto avulso', () => {
+    const paga = lancamento({ valor_centavos: 14300, data: '2027-01-07', conta_fixa_id: 2 });
+    const cemig = lancamento({
+      valor_centavos: 18000,
+      data: '2027-01-08',
+      ocupa: { tipo: 'conta_fixa', id: 2 },
+    });
+    const d = dados({ contas_fixas: [fixa(), luz()], lancamentos: [paga, cemig] });
+    const detalhe = detalharMes(d, '2027-01');
+    expect(detalhe.fixas_centavos).toBe(120000 + 14300);
+    expect(detalhe.linhas).toContainEqual(
+      expect.objectContaining({ descricao: 'Luz', real_centavos: 14300, estado: 'real' }),
+    );
+    expect(linhaDoDiaADia(d, '2027-01')?.real_centavos).toBe(18000);
+  });
+
+  test('RN03 Pix a conferir ocupa o salário atrasado: conta uma vez só', () => {
+    // Salário do dia 1 ao 5, hoje é 10/01. O Pix de R$ 3.000 ainda não foi ligado a ele.
+    const pix = lancamento({
+      sentido: 'entra',
+      valor_centavos: 300000,
+      data: '2027-01-09',
+      ocupa: { tipo: 'entrada', id: 1 },
+    });
+    const d = dados({ entradas: [entrada()], lancamentos: [pix] });
+    const detalhe = detalharMes(d, '2027-01');
+    expect(detalhe.entradas_certas_centavos).toBe(300000);
+    expect(detalhe.linhas).toContainEqual(
+      expect.objectContaining({ tipo: 'entrada', real_centavos: 300000, estado: 'a_conferir' }),
+    );
+  });
+
+  test('RN03 a conferir que aponta para uma previsão que não existe conta como avulso', () => {
+    const cemig = lancamento({
+      valor_centavos: 18000,
+      data: '2027-01-08',
+      ocupa: { tipo: 'conta_fixa', id: 99 },
+    });
+    const d = dados({ contas_fixas: [fixa()], lancamentos: [cemig] });
+    expect(umMes(d, '2027-01').fixas_centavos).toBe(120000);
+    expect(linhaDoDiaADia(d, '2027-01')?.real_centavos).toBe(18000);
   });
 });

@@ -8,6 +8,20 @@
       "when": 1797170476062,
       "tag": "0000_tabelas_da_s01",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797298457440,
+      "tag": "0001_chave_e_aparelho",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797305065154,
+      "tag": "0002_banco_e_cartao",
+      "breakpoints": true
     }
   ]
 }

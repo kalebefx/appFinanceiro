@@ -40,7 +40,7 @@ O cronograma fixa **o que** fica pronto em cada semana, não quantas horas cada 
 
 Plano detalhado (12 tarefas, aprovado em 13/12/2026): `docs/superpowers/plans/2026-12-13-s01-esqueleto-e-sobra.md`. Ajustes de escopo do plano: a notificação do backup que falhou vai para a S02 (com o Web Push); compra no cartão e pausar conta fixa ficam fora da S01.
 
-**Andamento (13/12/2026):** as 11 tarefas de código da S01 estão na `main`: repositório e CI; `core` com dinheiro, datas e a conta da sobra; banco com Drizzle; camada de comandos com Desfazer; login com sessão, bloqueio e `/saude` (#14); cadastros (#16); telas do PWA (#15); backup diário e `/estado` (#17); lançamentos, baixas e meses, com o teste de ponta a ponta (entrar → salário → gasto de R$ 40 → Desfazer) no CI (#19); scripts da Oracle e publicação automática (pulada até o servidor existir). Revisões com correções no Desfazer, no build e no detalhe do mês (#12, #13). QA feito (#21): 7 falhas consertadas, cada uma com teste; os tetos novos (R$ 10 milhões por valor, folga até 100%, pedido até 100 KB), o caso novo da RN06 e outros 8 pontos esperam a decisão da dupla (lista no PR #21). Falta: a tarefa 0 (máquina na Oracle e rclone, com Kalebe, `infra/LEIA-ME.md`), conferir no celular, e a Review de 20/12. Em aberto para decidir: se a baixa à mão limita a distância entre a data e o mês da previsão (a RN06 fala em 7 dias, mas para a baixa automática do banco).
+**Andamento (13/12/2026):** as 11 tarefas de código da S01 estão na `main`: repositório e CI; `core` com dinheiro, datas e a conta da sobra; banco com Drizzle; camada de comandos com Desfazer; login com sessão, bloqueio e `/saude` (#14); cadastros (#16); telas do PWA (#15); backup diário e `/estado` (#17); lançamentos, baixas e meses, com o teste de ponta a ponta (entrar → salário → gasto de R$ 40 → Desfazer) no CI (#19); scripts da Oracle e publicação automática (pulada até o servidor existir). Revisões com correções no Desfazer, no build e no detalhe do mês (#12, #13). QA feito (#21): 7 falhas consertadas, cada uma com teste. **Em 14/12/2026 o amigo decidiu os 10 pontos do QA** ("sem teto de valor, o resto pode consertar"), consertados e aprovados por Kalebe em 15/12/2026 (#24): valor sem teto de produto (só o limite técnico de R$ 90 bilhões), data futura contando no mês dela, datas a até 10 anos de hoje, a mesma chave com outro pedido dando `CONFLITO`, bloqueio do login por aparelho, "voltar" fechando a folha Novo, conta fixa vencida com selo, "Tentar de novo" sem apagar o guardado e o `PATCH` com `sentido` explicando. Continuam como proposta a folga até 100%, o pedido até 100 KB e o caso novo da RN06. Falta: a tarefa 0 (máquina na Oracle e rclone, com Kalebe, `infra/LEIA-ME.md`), conferir no celular, e a Review de 20/12. Em aberto para decidir: se a baixa à mão limita a distância entre a data e o mês da previsão (a RN06 fala em 7 dias, mas para a baixa automática do banco).
 
 - Repositório: monorepo pnpm (`apps/web`, `apps/server`, `packages/core`), TypeScript, ESLint e Prettier, Vitest, CI no GitHub Actions, modelo de PR e proteção da `main` (`docs/processo.md`, blocos 3 e 4).
 - Servidor de Kalebe na Oracle: conta em "Pay As You Go" com alerta de US$ 1, script de instalação, Caddy e DuckDNS, firewall, usuário sem root (`docs/seguranca-e-operacao.md`, blocos 1 e 3).
@@ -55,6 +55,8 @@ Plano detalhado (12 tarefas, aprovado em 13/12/2026): `docs/superpowers/plans/20
 
 **Meta:** os lançamentos do banco chegam sozinhos, sem contar duas vezes, e a revisão do dia avisa no celular. Natal no meio: semana mais curta.
 
+Plano detalhado (14 tarefas, escrito em 14/12/2026 a pedido do amigo; Kalebe aprovou em 15/12/2026; **falta o "sim" do amigo**, no Planning de 21/12 ou antes): `docs/superpowers/plans/2026-12-14-s02-o-banco-entra.md`. Ele traz 8 decisões para a dupla aprovar (chaves opcionais, ligar o banco pelo id do item, 2 notificações por dia, entre outras) e a ordem de corte dentro da sprint, se atrasar.
+
 - Antes de começar: testar com um cartão de crédito com uso (pendência da etapa 4).
 - Conexão com o Meu Pluggy, várias conexões e data de início (RF45, RF65), horário da busca (RF66).
 - Esteira da busca, passos 1 a 6: bruto, mês de caixa, transferência entre contas próprias (RF41), fatura sem contar de novo (RF42), repetidos (RF43), regras aprendidas e baixa de conta fixa e de entrada (RF04, RF09).
@@ -64,9 +66,13 @@ Plano detalhado (12 tarefas, aprovado em 13/12/2026): `docs/superpowers/plans/20
 - **27/12:** conferir se o acesso à Pluggy continua depois do trial.
 - Kalebe começa a usar com os dados reais.
 
+**Andamento (16/12/2026, código pronto):** as tarefas 1 a 12 do plano estão na `main` (#26 a #40): tabelas, cartões e parcelados, a sobra com cartão, parcelas e fatura, o Meu Pluggy, a busca no banco completa (bruto, repetidos, sumiu, cartão, transferência, fatura, parcelas, regras, baixa automática e saldo), o agendador com "Atualizar agora", a revisão do dia com IA em lote, a notificação no celular e as telas. QA (#42) e revisão independente da sprint (#41, #43) feitos, com as falhas consertadas e testadas. **Falta:** a Tarefa 0 (teste com cartão com uso), a Tarefa 13 (ligar o banco no servidor de Kalebe, com a máquina da Oracle) e conferir com dados reais os pontos marcados "a confirmar" (`docs/continuar-s02.md`). O `pluggy-sdk` pede **Node 24.22.1 ou mais novo**.
+
 ## S03 · 28/12 → 31/12 · Chat, Seu ano e entrega
 
 **Meta:** conversar com a IA para lançar e perguntar "cabe?", planejar o ano, e os dois usando.
+
+Plano detalhado (13 tarefas, escrito em 16/12/2026 a pedido do amigo; o amigo aprovou no mesmo dia; **falta o "sim" de Kalebe**): `docs/superpowers/plans/2026-12-16-s03-chat-e-seu-ano.md`. Ele traz 8 decisões (o Guardado e a restauração pelo app ficam para janeiro, o limite da IA vira configuração, entre outras) e a ordem de corte dentro da sprint. A primeira tarefa de código conserta o estorno no cartão, que hoje conta como entrada (RN08).
 
 - Chat em fluxo com as ferramentas: lançar, corrigir, apagar com confirmação, buscar, "cabe?" (RF12, RF26, RF29, RF56, RF62), freio de uso e IA pausada.
 - Seu ano: os próximos 12 meses, desejos e "Mudar de mês" (RF21–RF25).

@@ -3,7 +3,7 @@
 import { calcularMeses, detalharMes, hojeEmSaoPaulo, mesDe, somarMeses } from '@appfinanceiro/core';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { mes } from '../comandos/cadastro';
+import { foraDoAlcance, mes } from '../comandos/cadastro';
 import type { Banco } from '../db/abrir';
 import { ErroApi, erroDeValidacao } from '../erros';
 import { carregarDadosSobra } from '../sobra/carregar';
@@ -12,7 +12,6 @@ import { lerConsulta } from './corpo';
 // Um pedido mostra até 3 anos; e só meses a até 10 anos de hoje, para a conta (que anda mês a mês
 // desde hoje, pela RN14) não virar milhares de meses num pedido só.
 const MAXIMO_DE_MESES = 36;
-const ALCANCE_EM_MESES = 120;
 
 function numeroDoMes(m: string): number {
   return Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1;
@@ -23,7 +22,7 @@ function invalido(campo: string, mensagem: string): ErroApi {
 }
 
 function conferirAlcance(campo: string, m: string, mesDeHoje: string): void {
-  if (Math.abs(numeroDoMes(m) - numeroDoMes(mesDeHoje)) > ALCANCE_EM_MESES) {
+  if (foraDoAlcance(m, `${mesDeHoje}-01`)) {
     throw invalido(campo, 'escolha um mês até 10 anos antes ou depois de hoje');
   }
 }

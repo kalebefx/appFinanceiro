@@ -181,6 +181,39 @@
           ]
         },
         {
+          "name": "GET /sessao/push",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessao/push",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessao",
+                "push"
+              ]
+            },
+            "description": "A chave VAPID pública, para o app assinar a notificação (Tarefa 11 da S02): { chave_publica: string | null }. null quando o servidor está sem as chaves VAPID no .env. Pede sessão."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Logado (200)', () => pm.response.to.have.status(200));",
+                  "pm.test('Traz aparelho e expira_em', () => pm.expect(pm.response.json()).to.have.keys('aparelho', 'expira_em'));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "PUT /sessao/push",
           "request": {
             "method": "PUT",
@@ -206,10 +239,10 @@
                 "push"
               ]
             },
-            "description": "Guardar a assinatura de notificação deste aparelho",
+            "description": "Guardar a assinatura de notificação deste aparelho (RF27, RF46): o PushSubscription.toJSON() do navegador, com endpoint HTTPS. Responde 204. Não passa pela camada de comandos (estado do aparelho, como a sessão). Assinatura sem endpoint HTTPS ou sem keys dá VALIDACAO. Pede sessão.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"assinatura\": {\n    \"endpoint\": \"https://exemplo.invalid/push\",\n    \"keys\": {\n      \"p256dh\": \"x\",\n      \"auth\": \"y\"\n    }\n  }\n}",
+              "raw": "{\n  \"assinatura\": {\n    \"endpoint\": \"https://push.exemplo.invalid/push\",\n    \"keys\": {\n      \"p256dh\": \"x\",\n      \"auth\": \"y\"\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -793,7 +826,7 @@
                 "lancamentos"
               ]
             },
-            "description": "Lançar à mão (tela): grava `origem = tela`, `conferido = 1`, `estado = interpretado` e `mes_caixa` = mês da data. `categoria_id` é opcional (com ela, `categoria_definida_por = pessoa`) e tem de ser do tipo certo (gasto na saída). `forma_pagamento` é obrigatória na saída; `cartao` e `cartao_id` dão VALIDACAO \"Cartão entra na próxima versão.\" até a S02. → 201 { operacao_id, item }. Erros: 400 VALIDACAO (com o campo).",
+            "description": "Lançar à mão (tela): grava `origem = tela`, `conferido = 1`, `estado = interpretado` e `mes_caixa` = mês da data (no cartão, o mês da fatura, RN08). `categoria_id` é opcional (com ela, `categoria_definida_por = pessoa`) e tem de ser do tipo certo (gasto na saída). `forma_pagamento` é obrigatória na saída; no cartão (`forma_pagamento: cartao`), o `cartao_id` é obrigatório e só vem com ela. Campo com \"numero\" no nome dá VALIDACAO (o número do cartão nunca é guardado). → 201 { operacao_id, item }. Erros: 400 VALIDACAO (com o campo).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"sentido\": \"sai\",\n  \"valor_centavos\": 4000,\n  \"data\": \"2026-12-12\",\n  \"descricao\": \"Lanche\",\n  \"categoria_id\": 1,\n  \"forma_pagamento\": \"pix\"\n}",
@@ -844,7 +877,7 @@
                 "1"
               ]
             },
-            "description": "Corrigir: `valor_centavos`, `data`, `descricao`, `categoria_id` ou `forma_pagamento`, só os que vierem (corpo vazio é VALIDACAO). Mudar a categoria marca `categoria_definida_por = pessoa`. Mudar a data muda o `mes_caixa`, menos no lançamento com baixa, que fica no mês da previsão (RN06). Valor e data de lançamento do banco dão VALIDACAO. → 200 { operacao_id, item }. Erros: 404 NAO_ENCONTRADO, 400 VALIDACAO.",
+            "description": "Corrigir: `valor_centavos`, `data`, `descricao`, `categoria_id`, `forma_pagamento` ou `cartao_id`, só os que vierem (corpo vazio é VALIDACAO). Mudar a categoria marca `categoria_definida_por = pessoa`. Mudar a data ou o cartão recalcula o `mes_caixa` (no cartão, o mês da fatura, RN08), menos no lançamento com ligação, que fica no mês dela (RN06). Sair do cartão (`forma_pagamento` ≠ cartao) tira o `cartao_id` junto. Valor e data de lançamento do banco dão VALIDACAO. Mudar a categoria de um lançamento do banco ensina a regra (RF28): pelo documento do bruto, ou pela descrição normalizada; a regra que já existe não muda (RN26). O Desfazer volta as duas. → 200 { operacao_id, item }. Erros: 404 NAO_ENCONTRADO, 400 VALIDACAO.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"categoria_id\": 2\n}",
@@ -895,7 +928,7 @@
                 "conferir"
               ]
             },
-            "description": "Marcar como conferido"
+            "description": "Marcar como conferido (RN03): sem corpo, grava conferido = 1, com Desfazer. → 200 { operacao_id, item }. Erros: 404 NAO_ENCONTRADO, 409 CONFLITO (já conferido)."
           },
           "event": [
             {
@@ -1027,7 +1060,7 @@
                 "baixas"
               ]
             },
-            "description": "Dar baixa à mão (\"recebi\", \"paguei por fora\"). Na S01, `tipo` = entrada ou conta_fixa. Sem `lancamento_id`, cria o lançamento ligado (valor padrão: o previsto; data padrão: hoje; forma padrão na conta fixa: outro) → 201. Com `lancamento_id`, liga o que já existe (aí `valor_centavos`, `data` e `forma_pagamento` não vão) → 200. O lançamento fica no `mes` da previsão (padrão: o mês da data), mesmo com a data em outro mês (RN06). → { operacao_id, item }. Erros: 404 NAO_ENCONTRADO, 409 CONFLITO (a previsão já tem baixa no mês; lançamento já ligado ou fora da conta), 400 VALIDACAO.",
+            "description": "Dar baixa à mão (\"recebi\", \"paguei por fora\"). `tipo` = entrada ou conta_fixa. Conta fixa paga no cartão: `forma_pagamento: cartao` com `cartao_id` (o mês continua o da conta, RN06). Sem `lancamento_id`, cria o lançamento ligado (valor padrão: o previsto; data padrão: hoje; forma padrão na conta fixa: outro) → 201. Com `lancamento_id`, liga o que já existe (aí `valor_centavos`, `data`, `forma_pagamento` e `cartao_id` não vão) → 200. O lançamento fica no `mes` da previsão (padrão: o mês da data), mesmo com a data em outro mês (RN06). → { operacao_id, item }. Erros: 404 NAO_ENCONTRADO, 409 CONFLITO (a previsão já tem baixa no mês; lançamento já ligado ou fora da conta), 400 VALIDACAO.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"tipo\": \"conta_fixa\",\n  \"id\": 1,\n  \"mes\": \"2026-12\",\n  \"data\": \"2026-12-09\",\n  \"valor_centavos\": 14300,\n  \"forma_pagamento\": \"pix\"\n}",
@@ -1591,10 +1624,10 @@
                 "cartoes"
               ]
             },
-            "description": "Cadastrar",
+            "description": "Cadastrar um cartão: `apelido`, `dia_fechamento`, `dia_vencimento`, `limite_centavos?`, `conta_banco_id?`. Nunca o número: qualquer campo com \"numero\" ou \"number\" no nome dá 400 VALIDACAO no campo (RF16). → 201 { operacao_id, item }.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"apelido\": \"Nubank\",\n  \"dia_fechamento\": 25,\n  \"dia_vencimento\": 5\n}",
+              "raw": "{\n  \"apelido\": \"Nubank\",\n  \"dia_fechamento\": 25,\n  \"dia_vencimento\": 5,\n  \"limite_centavos\": 300000\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1641,10 +1674,10 @@
                 "1"
               ]
             },
-            "description": "Editar",
+            "description": "Editar. Mudar o fechamento ou o vencimento leva os gastos à mão do cartão, sem ligação, para o mês da fatura nova (RN08), na mesma operação. → 200 { operacao_id, item }.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"apelido\": \"Nubank (editado)\"\n}",
+              "raw": "{\n  \"dia_fechamento\": 20\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1691,7 +1724,7 @@
                 "1"
               ]
             },
-            "description": "Excluir: com lançamento ligado, ganha `excluido_em`; sem, é apagado"
+            "description": "Excluir: com gasto, compra parcelada ou pagamento de fatura ligado, só marca `excluido_em`; sem, apaga. → 200 { operacao_id, item | null }."
           },
           "event": [
             {
@@ -1809,10 +1842,10 @@
                 "compras-parceladas"
               ]
             },
-            "description": "Cadastrar",
+            "description": "Cadastrar: `{ descricao, numero_parcelas (2 a 72), total_centavos | valor_parcela_centavos, cartao_id?, data_compra?, primeiro_mes?, categoria_id? }`. Com cartão, a `data_compra` é obrigatória e o `primeiro_mes` sai da fatura (RN08); sem cartão (carnê), o `primeiro_mes` é obrigatório. Com o total, os centavos que sobram vão na 1ª parcela (RN09). → 201 { operacao_id, item } com `parcelas: [{ numero, mes, valor_centavos }]`. Ex.: R$ 100 em 3x em 10/01, fecha 25 e vence 5 → 3334 em fev, 3333 em mar e abr.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descricao\": \"Fone\",\n  \"cartao_id\": 1,\n  \"categoria_id\": 1,\n  \"numero_parcelas\": 3,\n  \"valor_parcela_centavos\": 3333,\n  \"primeira_parcela_centavos\": 3334,\n  \"primeiro_mes\": \"2027-02\"\n}",
+              "raw": "{\n  \"descricao\": \"Fone\",\n  \"numero_parcelas\": 3,\n  \"total_centavos\": 10000,\n  \"cartao_id\": 1,\n  \"data_compra\": \"2027-01-10\",\n  \"categoria_id\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1859,10 +1892,10 @@
                 "1"
               ]
             },
-            "description": "Editar",
+            "description": "Editar, com o mesmo corpo do cadastro (só os campos que mudam). Mudar `numero_parcelas` pede o `total_centavos` ou o `valor_parcela_centavos` junto; trocar de cartão pede a `data_compra`. → 200 { operacao_id, item } com as `parcelas`.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descricao\": \"Fone (editado)\"\n}",
+              "raw": "{\n  \"numero_parcelas\": 4,\n  \"total_centavos\": 10000\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3467,7 +3500,7 @@
                 "banco"
               ]
             },
-            "description": "Conexões, contas, última e próxima atualização, autorização"
+            "description": "Conexões ligadas, com as contas (sem número), status da Pluggy, última atualização, vencimento da autorização e a última busca. Sem as chaves da Pluggy: BANCO_FORA \"O banco não está configurado neste servidor.\""
           },
           "event": [
             {
@@ -3508,7 +3541,7 @@
                 "conexoes"
               ]
             },
-            "description": "Ligar um banco do Meu Pluggy",
+            "description": "Ligar um banco pelo id do item copiado do Meu Pluggy. data_inicio é opcional (padrão: dia 1 do mês de hoje, RF45). 201 { operacao_id, item }. Erros: CONFLITO (já ligado), BANCO_FORA (Pluggy fora, chave errada ou banco não configurado), NAO_ENCONTRADO (id que não existe no Meu Pluggy).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"item_id_pluggy\": \"item-de-mentira\",\n  \"data_inicio\": \"2026-12-01\"\n}",
@@ -3559,7 +3592,7 @@
                 "1"
               ]
             },
-            "description": "Desligar um banco (os lançamentos ficam)"
+            "description": "Desligar um banco: a conexão e as contas ganham excluido_em; o bruto e os lançamentos ficam. 200 { operacao_id }. NAO_ENCONTRADO se não existe ou já foi desligado."
           },
           "event": [
             {
@@ -3600,7 +3633,7 @@
                 "atualizar"
               ]
             },
-            "description": "\"Atualizar agora\""
+            "description": "\"Atualizar agora\" (RF66): responde 202 { execucao_id } na hora e a busca roda por trás; o app acompanha pelo GET /estado (ultima_busca). Com uma busca rodando (a do agendador ou outro toque), 409 CONFLITO \"Já tem uma busca no banco rodando. Espere ela terminar.\". Sem as chaves da Pluggy, 502 BANCO_FORA. Não precisa de Chave-Comando: a trava da busca já impede a repetida. Pede sessão."
           },
           "event": [
             {
@@ -3639,7 +3672,7 @@
                 "renovar"
               ]
             },
-            "description": "Endereço para renovar a autorização no Meu Pluggy"
+            "description": "Endereço para renovar a autorização no Meu Pluggy: { url: \"https://meu.pluggy.ai\" } até o endereço certo ser conferido. NAO_ENCONTRADO se o banco não está ligado."
           },
           "event": [
             {
@@ -3675,7 +3708,7 @@
                 "estado"
               ]
             },
-            "description": "O que o app checa ao abrir. Na S01: { ultimo_backup: { criado_em, resultado } | null, avisos: [{ tipo, mensagem }] }. O aviso do backup aparece quando a última cópia falhou ou a última boa tem mais de 36 horas (RF39). Pede sessão."
+            "description": "O que o app checa ao abrir: { ultima_busca: { inicio_em, resultado, erro } | null, ultima_revisao: { inicio_em, resultado, erro } | null, ultimo_backup: { criado_em, resultado } | null, avisos: [{ tipo, mensagem }] }. Tipos de aviso: banco (busca falhou, 30 horas sem dado novo, banco pediu para entrar de novo; RF44, RNF11), autorizacao (vence em 7 dias ou menos; RF59), revisao (passou do horário e a revisão de hoje não rodou), backup (RF39) e configuracao (chave que falta). Pede sessão."
           },
           "event": [
             {
@@ -3788,7 +3821,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/revisao?dia=",
+              "raw": "{{baseUrl}}/api/v1/revisao",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -3796,13 +3829,6 @@
                 "api",
                 "v1",
                 "revisao"
-              ],
-              "query": [
-                {
-                  "key": "dia",
-                  "value": "",
-                  "disabled": true
-                }
               ]
             },
             "description": "A revisão do dia"
@@ -3850,7 +3876,7 @@
             "description": "Tocar num botão da revisão",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"resposta\": \"Comida\"\n}",
+              "raw": "{\n  \"resposta\": \"Alimentação\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4076,7 +4102,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/operacoes?quem=&dia=&cursor=",
+              "raw": "{{baseUrl}}/api/v1/operacoes?quem=busca",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -4088,18 +4114,7 @@
               "query": [
                 {
                   "key": "quem",
-                  "value": "",
-                  "disabled": true
-                },
-                {
-                  "key": "dia",
-                  "value": "",
-                  "disabled": true
-                },
-                {
-                  "key": "cursor",
-                  "value": "",
-                  "disabled": true
+                  "value": "busca"
                 }
               ]
             },
@@ -4179,7 +4194,7 @@
                 "configuracao"
               ]
             },
-            "description": "Mudar horário ou tema",
+            "description": "Mudar horário da notificação ou tema (RF66), pela camada de comandos, com Chave-Comando e Desfazer: { horario_notificacao?: 'HH:MM', tema?: 'claro' | 'escuro' | 'sistema' } (pelo menos um) → { operacao_id, item: { horario_notificacao, tema } }. O registro de operações guarda só essas duas colunas da configuracao, nunca a senha. Horário fora de HH:MM ou campo desconhecido dá VALIDACAO.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"horario_notificacao\": \"08:00\"\n}",

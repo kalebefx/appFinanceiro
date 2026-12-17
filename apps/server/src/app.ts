@@ -2,23 +2,36 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { exigirSessao, type AmbienteApp } from './auth/sessao';
 import type { Banco } from './db/abrir';
+import { cadastroCartoes } from './comandos/cartoes';
 import { cadastroCategorias } from './comandos/categorias';
+import { cadastroComprasParceladas } from './comandos/compras-parceladas';
 import { cadastroContasFixas } from './comandos/contas-fixas';
 import { ErroApi, tratarErro } from './erros';
+import type { ClientePluggy } from './banco/cliente';
 import { rotasAjustes } from './rotas/ajustes';
+import { rotasBanco } from './rotas/banco';
 import { rotasBaixas } from './rotas/baixas';
+import { rotasConfiguracao } from './rotas/configuracao';
 import { rotasDeCadastro } from './rotas/cadastros';
 import { rotasEntradas } from './rotas/entradas';
 import { rotasEstado } from './rotas/estado';
 import { rotasLancamentos } from './rotas/lancamentos';
 import { rotasMeses } from './rotas/meses';
 import { rotasOperacoes } from './rotas/operacoes';
+import { rotasPerguntas } from './rotas/perguntas';
+import { rotasRevisao } from './rotas/revisao';
 import { rotasSaude } from './rotas/saude';
 import { rotasSessao } from './rotas/sessao';
 
 export interface OpcoesApp {
   /** O relógio do servidor. Os testes passam um relógio próprio (bloqueio, validade da sessão). */
   agora?: () => Date;
+  /** O Meu Pluggy. `null` (ou ausente): sem as chaves no .env, o banco fica desligado. */
+  pluggy?: ClientePluggy | null;
+  /** Depois de cada busca do "Atualizar agora" (o agendador recebe o mesmo): a revisão do dia. */
+  aoTerminarBusca?: () => Promise<void>;
+  /** A chave VAPID pública, para o app assinar a notificação. `null` (ou ausente): sem as chaves no .env. */
+  chavePublicaPush?: string | null;
 }
 
 // As únicas rotas da API abertas sem sessão: entrar e a saúde.
@@ -60,16 +73,28 @@ export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
   app.use('/api/v1/*', (c, next) => (ehRotaLivre(c.req.method, c.req.path) ? next() : sessao(c, next)));
 
   app.route('/api/v1', rotasSaude(db));
-  app.route('/api/v1', rotasSessao(db, relogio));
+  app.route('/api/v1', rotasSessao(db, relogio, opcoes.chavePublicaPush ?? null));
   app.route('/api/v1/operacoes', rotasOperacoes(db));
   app.route('/api/v1/entradas', rotasEntradas(db, relogio));
   app.route('/api/v1/contas-fixas', rotasDeCadastro(db, relogio, cadastroContasFixas));
   app.route('/api/v1/categorias', rotasDeCadastro(db, relogio, cadastroCategorias));
+  app.route('/api/v1/cartoes', rotasDeCadastro(db, relogio, cadastroCartoes));
+  app.route('/api/v1/compras-parceladas', rotasDeCadastro(db, relogio, cadastroComprasParceladas));
   app.route('/api/v1/ajustes', rotasAjustes(db, relogio));
-  app.route('/api/v1/lancamentos', rotasLancamentos(db));
+  app.route('/api/v1/lancamentos', rotasLancamentos(db, relogio));
   app.route('/api/v1/baixas', rotasBaixas(db, relogio));
   app.route('/api/v1/meses', rotasMeses(db, relogio));
-  app.route('/api/v1', rotasEstado(db, relogio));
+  app.route('/api/v1/revisao', rotasRevisao(db, relogio));
+  app.route('/api/v1/perguntas', rotasPerguntas(db, relogio));
+  app.route('/api/v1/banco', rotasBanco(db, relogio, opcoes.pluggy ?? null, opcoes.aoTerminarBusca));
+  app.route('/api/v1/configuracao', rotasConfiguracao(db));
+  app.route(
+    '/api/v1',
+    rotasEstado(db, relogio, {
+      banco: Boolean(opcoes.pluggy),
+      notificacao: Boolean(opcoes.chavePublicaPush),
+    }),
+  );
 
   return app;
 }

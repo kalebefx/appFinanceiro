@@ -111,6 +111,7 @@ export type NovaExcecao = z.infer<typeof excecao>;
 export function comandoMarcarExcecao(entradaId: number): Comando<NovaExcecao, Linha> {
   return {
     nome: 'marcar_excecao_mes',
+    alvo: entradaId,
     esquema: excecao,
     executar(reg, e, tx) {
       const dona = itemAtivo(tx, 'entrada', entradaId);
@@ -141,6 +142,7 @@ export function comandoTirarExcecao(
 ): Comando<Record<string, never>, null> {
   return {
     nome: 'tirar_excecao_mes',
+    alvo: `${entradaId}/${excecaoId}`,
     esquema: z.object({}),
     executar(reg, _entrada, tx) {
       const linha = tx.$client

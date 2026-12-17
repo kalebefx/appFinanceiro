@@ -10,13 +10,24 @@ export {
   diaNoMes,
   diasNoMes,
   hojeEmSaoPaulo,
+  horaEmSaoPaulo,
   listaMeses,
   mesDe,
   somarMeses,
 } from './datas';
+export {
+  type DiasDoCartao,
+  type Parcela,
+  dividirParcelas,
+  mesDaFatura,
+  parcelasDe,
+  vencimentoDaFatura,
+} from './cartao';
 
 export type {
   AjusteSobra,
+  CartaoSobra,
+  CompraParceladaSobra,
   ContaFixaSobra,
   DadosSobra,
   DetalheMes,
@@ -29,4 +40,5 @@ export type {
 } from './sobra/tipos';
 export { calcularFolga, situacaoDoMes } from './sobra/folga';
 export { diaADia } from './sobra/dia-a-dia';
-export { calcularMeses, detalharMes } from './sobra/calcular';
+export { comprasDaFatura, parteSemRegistro } from './sobra/fatura';
+export { calcularMeses, detalharMes, fixaAtiva } from './sobra/calcular';

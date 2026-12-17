@@ -1,5 +1,6 @@
 // Comandos de cadastro (docs/api.md, bloco 5): criar, editar e excluir, iguais para entradas,
 // contas fixas e categorias. Cada recurso diz só o que é dele: a tabela, os esquemas e os extras.
+import { type Data, mesDe } from '@appfinanceiro/core';
 import { z } from 'zod';
 import type { Banco } from '../db/abrir';
 import { ErroApi, erroDeValidacao } from '../erros';
@@ -8,11 +9,12 @@ import type { Comando, Linha, NomeTabela, Registro } from './executar';
 // ---- Pedaços dos esquemas, com a mensagem escrita para a pessoa ----
 
 /**
- * O maior valor de um item: R$ 10 milhões. Com o teto, a soma de um mês (e o buraco que passa adiante)
- * nunca sai do inteiro seguro do JavaScript, onde a conta começaria a errar calada e a tela quebraria.
+ * O maior valor de um item: R$ 90 bilhões. Não é teto de produto (decisão de 14/12/2026: sem teto de
+ * valor), é o limite técnico: com ele, a soma de um mês só sai do inteiro exato do JavaScript com mais
+ * de mil itens nesse tamanho. Se sair, o packages/core dá erro, nunca um número errado.
  */
-export const MAXIMO_CENTAVOS = 1_000_000_000;
-const ACIMA_DO_MAXIMO = 'use no máximo R$ 10 milhões';
+export const MAXIMO_CENTAVOS = 9_000_000_000_000;
+const ACIMA_DO_MAXIMO = 'use no máximo R$ 90 bilhões';
 
 /** Dinheiro em centavos inteiros (RN01): R$ 19,90 chega como 1990. */
 export const centavos = z
@@ -39,11 +41,42 @@ export const mes = z
 
 export const data = z.iso.date({ error: 'informe uma data que existe, como AAAA-MM-DD' });
 
+/** Tem caractere de controle (o \u0000, a quebra de linha, o tab)? Invisível na tela e lixo no banco. */
+export function temControle(t: string): boolean {
+  for (const letra of t) {
+    const codigo = letra.charCodeAt(0);
+    if (codigo < 0x20 || codigo === 0x7f) return true;
+  }
+  return false;
+}
+
 export const texto = z
   .string({ error: 'escreva um texto' })
   .trim()
   .min(1, 'não pode ficar vazio')
-  .max(200, 'use no máximo 200 letras');
+  .max(200, 'use no máximo 200 letras')
+  .refine((t) => !temControle(t), 'tire os caracteres invisíveis, como a quebra de linha');
+
+/** Até onde uma data ou um mês pode ir: 10 anos antes ou depois de hoje, o mesmo alcance do GET /meses. */
+export const ALCANCE_EM_MESES = 120;
+
+function numeroDoMes(m: string): number {
+  return Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1;
+}
+
+/** O mês (ou o mês da data) fica a mais de 10 anos de hoje? */
+export function foraDoAlcance(dataOuMes: string, hoje: Data): boolean {
+  return Math.abs(numeroDoMes(dataOuMes) - numeroDoMes(mesDe(hoje))) > ALCANCE_EM_MESES;
+}
+
+/** `VALIDACAO` no campo quando a data (ou o mês) fica a mais de 10 anos de hoje: 0000-01-01, 9999-12-31. */
+export function conferirAlcance(campo: string, dataOuMes: string | undefined, hoje: Data): void {
+  if (dataOuMes !== undefined && foraDoAlcance(dataOuMes, hoje)) {
+    throw new ErroApi('VALIDACAO', 'Algum dado não está certo. Confira os campos.', {
+      [campo]: 'use uma data até 10 anos antes ou depois de hoje',
+    });
+  }
+}
 
 export const simNao = z.union([z.literal(0), z.literal(1)], { error: 'use 1 para sim e 0 para não' });
 
@@ -51,15 +84,42 @@ export const soDigitos = z
   .string({ error: 'escreva só os números' })
   .regex(/^\d+$/, 'escreva só os números, sem ponto nem traço');
 
+/**
+ * O número do cartão (e de conta) nunca é aceito nem gravado (RF16; restrições da S02). Um campo com
+ * "numero" ou "number" no nome dá `VALIDACAO`, em vez de ser jogado fora calado; `permitidos` são os
+ * campos de verdade, como o `numero_parcelas`.
+ */
+export function semNumeroDeCartao<T>(
+  esquema: z.ZodType<T>,
+  permitidos: readonly string[] = [],
+): z.ZodType<T> {
+  return z
+    .unknown()
+    .superRefine((corpo, ctx) => {
+      if (corpo === null || typeof corpo !== 'object' || Array.isArray(corpo)) return;
+      for (const campo of Object.keys(corpo)) {
+        if (/numero|number/i.test(campo) && !permitidos.includes(campo)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [campo],
+            message: 'o número do cartão nunca é guardado: use só o apelido',
+          });
+        }
+      }
+    })
+    .pipe(esquema);
+}
+
 export function umDe<const T extends readonly [string, ...string[]]>(valores: T) {
   return z.enum(valores, { error: `escolha um de: ${valores.join(', ')}` });
 }
 
 // ---- A definição de um cadastro ----
 
-/** Contexto de cada pedido: o carimbo de agora e o mês de hoje em São Paulo. */
+/** Contexto de cada pedido: o carimbo de agora, o dia e o mês de hoje em São Paulo. */
 export interface Momento {
   agora: string;
+  hoje: Data;
   mes: string;
 }
 
@@ -77,13 +137,23 @@ export interface DefinicaoCadastro<T extends object> {
   /** Os campos que podem mudar, todos opcionais. */
   esquemaEditar: z.ZodType<Edicao<T>>;
   /** A coluna do lançamento que aponta para este cadastro: com lançamento ligado, excluir só marca `excluido_em`. */
-  colunaNoLancamento: 'entrada_id' | 'conta_fixa_id' | 'categoria_id';
-  /** Itens que nunca são apagados de vez, mesmo sem lançamento (ex.: as categorias de começo, com `codigo`). */
-  soMarcarExcluido?: (linha: Linha) => boolean;
+  colunaNoLancamento: 'entrada_id' | 'conta_fixa_id' | 'categoria_id' | 'cartao_id' | 'compra_parcelada_id';
+  /**
+   * Itens que nunca são apagados de vez, mesmo sem lançamento (ex.: as categorias de começo, com `codigo`,
+   * ou o cartão com compra parcelada ligada).
+   */
+  soMarcarExcluido?: (linha: Linha, tx: Banco) => boolean;
   /** A ordem da lista. */
   ordem: string;
   /** Completa a linha antes de gravar (valores padrão que dependem do banco). */
-  completar?: (linha: T, tx: Banco) => Linha;
+  completar?: (linha: T, tx: Banco, momento: Momento) => Linha;
+  /**
+   * Edição que não é só copiar os campos (ex.: a compra parcelada, que recalcula as parcelas): recebe o
+   * item gravado e os campos que vieram, e devolve as colunas a mudar. Sem ela, vale a edição padrão.
+   */
+  editar?: (atual: Linha, campos: Edicao<T>, tx: Banco, momento: Momento) => Linha;
+  /** O que mais muda junto, no mesmo comando, depois de editar (ex.: o mês dos gastos do cartão). */
+  depoisDeEditar?: (reg: Registro, antes: Linha, depois: Linha, tx: Banco) => void;
   /** Confere o que só o banco sabe (ex.: nome repetido); `id` é o do próprio item ao editar. */
   conferir?: (linha: Linha, tx: Banco, id: number | null) => void;
   /** O que mais nasce junto, no mesmo comando (ex.: o status da conta fixa). */
@@ -116,8 +186,10 @@ export function listar<T extends object>(def: DefinicaoCadastro<T>, tx: Banco): 
   return linhas.map((l) => itemParaApi(def, tx, l));
 }
 
+/** O nome do item no registro de operações: `nome`, o `apelido` do cartão ou a `descricao` da compra. */
 function nomeDe(linha: Linha): string {
-  return typeof linha['nome'] === 'string' ? linha['nome'] : '';
+  const nome = linha['nome'] ?? linha['apelido'] ?? linha['descricao'];
+  return typeof nome === 'string' ? nome : '';
 }
 
 // ---- Os três comandos ----
@@ -130,7 +202,7 @@ export function comandoCriar<T extends object>(
     nome: `criar_${def.tabela}`,
     esquema: def.esquemaCriar,
     executar(reg, entrada, tx) {
-      const linha = def.completar ? def.completar(entrada, tx) : (entrada as Linha);
+      const linha = def.completar ? def.completar(entrada, tx, momento) : (entrada as Linha);
       def.conferir?.(linha, tx, null);
       const id = reg.inserir(def.tabela, linha);
       def.aoCriar?.(reg, id, momento);
@@ -143,9 +215,11 @@ export function comandoCriar<T extends object>(
 export function comandoEditar<T extends object>(
   def: DefinicaoCadastro<T>,
   id: number,
+  momento: Momento,
 ): Comando<Edicao<T>, Linha> {
   return {
     nome: `editar_${def.tabela}`,
+    alvo: id,
     esquema: def.esquemaEditar,
     executar(reg, campos, tx) {
       const mudancas = Object.fromEntries(Object.entries(campos).filter(([, v]) => v !== undefined));
@@ -153,12 +227,18 @@ export function comandoEditar<T extends object>(
         throw new ErroApi('VALIDACAO', 'Nada para mudar. Mande ao menos um campo.');
       }
       const atual = itemAtivo(tx, def.tabela, id);
-      // O item inteiro, como vai ficar, passa pelas mesmas travas do cadastro (ex.: a janela).
-      const inteiro = def.esquemaCriar.safeParse({ ...atual, ...mudancas });
-      if (!inteiro.success) throw erroDeValidacao(inteiro.error);
-      def.conferir?.({ ...atual, ...mudancas }, tx, id);
+      let colunas: Linha = mudancas;
+      if (def.editar) {
+        colunas = def.editar(atual, campos, tx, momento);
+      } else {
+        // O item inteiro, como vai ficar, passa pelas mesmas travas do cadastro (ex.: a janela).
+        const inteiro = def.esquemaCriar.safeParse({ ...atual, ...mudancas });
+        if (!inteiro.success) throw erroDeValidacao(inteiro.error);
+      }
+      def.conferir?.({ ...atual, ...colunas }, tx, id);
 
-      reg.atualizar(def.tabela, id, mudancas);
+      reg.atualizar(def.tabela, id, colunas);
+      def.depoisDeEditar?.(reg, atual, itemAtivo(tx, def.tabela, id), tx);
       const item = itemParaApi(def, tx, itemAtivo(tx, def.tabela, id));
       return { descricao: `Editou ${def.oQue} ${nomeDe(item)}`, resultado: item };
     },
@@ -176,6 +256,7 @@ export function comandoExcluir<T extends object>(
 ): Comando<Record<string, never>, Linha | null> {
   return {
     nome: `excluir_${def.tabela}`,
+    alvo: id,
     esquema: z.object({}),
     executar(reg, _entrada, tx) {
       const atual = lerItem(tx, def.tabela, id);
@@ -186,7 +267,7 @@ export function comandoExcluir<T extends object>(
         .prepare(`SELECT 1 FROM lancamento WHERE "${def.colunaNoLancamento}" = ? LIMIT 1`)
         .get(id);
       const descricao = `Excluiu ${def.oQue} ${nomeDe(atual)}`;
-      if (ligado || def.soMarcarExcluido?.(atual)) {
+      if (ligado || def.soMarcarExcluido?.(atual, tx)) {
         reg.atualizar(def.tabela, id, { excluido_em: momento.agora });
         return { descricao, resultado: itemParaApi(def, tx, lerItem(tx, def.tabela, id) ?? atual) };
       }

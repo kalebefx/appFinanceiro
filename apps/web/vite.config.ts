@@ -5,9 +5,13 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig({
   plugins: [
     react(),
-    // PWA: instala no celular e abre sem internet. O service worker guarda só a tela (HTML, JS, CSS, fonte e
-    // ícones); os dados ficam no cache do TanStack Query no localStorage, e a API nunca passa pelo cache dele.
+    // PWA: instala no celular e abre sem internet. O service worker é o nosso (src/sw.ts, injectManifest): guarda
+    // só a tela (HTML, JS, CSS, fonte e ícones) e mostra as notificações; os dados ficam no cache do TanStack
+    // Query no localStorage, e a API nunca passa pelo cache dele.
     VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
       registerType: 'autoUpdate',
       includeAssets: ['icone.svg', 'apple-touch-icon.png'],
       manifest: {
@@ -27,15 +31,14 @@ export default defineConfig({
           { src: 'icone-mascaravel-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: {
+      injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        navigateFallbackDenylist: [/^\/api\//],
       },
     }),
   ],
   server: {
-    // No PC, o Vite manda /api para o servidor local (pnpm dev sobe os dois).
-    proxy: { '/api': 'http://localhost:3000' },
+    // No PC, o Vite manda /api para o servidor local (pnpm dev sobe os dois). O e2e pode usar outra porta.
+    proxy: { '/api': `http://localhost:${process.env['PORTA_API'] ?? '3000'}` },
   },
   test: {
     environment: 'happy-dom',
