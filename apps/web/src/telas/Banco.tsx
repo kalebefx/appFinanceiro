@@ -125,7 +125,6 @@ function CartaoDaConexao({ conexao: c }: { conexao: Conexao }) {
           <span>{conta.saldo_centavos === null ? '' : formatarReais(conta.saldo_centavos)}</span>
         </div>
       ))}
-      {c.ultima_busca?.erro && <p className="erro">A última busca falhou: {c.ultima_busca.erro}</p>}
       {c.autorizacao_vence_em && (
         <p className="fraco autorizacao">
           A autorização vence dia {diaDoCarimbo(c.autorizacao_vence_em)}. Sem renovar, os gastos param de

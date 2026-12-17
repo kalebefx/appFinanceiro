@@ -17,6 +17,7 @@ const REVISAO = {
     },
   ],
   ia_pausada: false,
+  a_conferir: 2,
 };
 
 function abrirChat(rotas: Record<string, Rota>) {
@@ -107,9 +108,29 @@ test('"Está tudo certo" sem nada para conferir mostra a mensagem do servidor', 
 
 test('sem nada na revisão, diz isso em uma linha', async () => {
   abrirChat({
-    'GET /api/v1/revisao*': { status: 200, corpo: { feito: [], perguntas: [], ia_pausada: false } },
+    'GET /api/v1/revisao*': {
+      status: 200,
+      corpo: { feito: [], perguntas: [], ia_pausada: false, a_conferir: 0 },
+    },
   });
   expect(await screen.findByText('Nada para conferir hoje.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Está tudo certo' })).toBeNull();
+});
+
+test('RF27 num dia sem nada novo, com lançamento do banco não conferido, mostra "Está tudo certo"', async () => {
+  abrirChat({
+    'GET /api/v1/revisao*': {
+      status: 200,
+      corpo: { feito: [], perguntas: [], ia_pausada: false, a_conferir: 3 },
+    },
+  });
+  expect(await screen.findByText('Nada novo hoje.')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Está tudo certo' })).toBeTruthy();
+});
+
+test('RF27 com tudo conferido, "Está tudo certo" não aparece, mesmo com o resumo do dia', async () => {
+  abrirChat({ 'GET /api/v1/revisao*': { status: 200, corpo: { ...REVISAO, a_conferir: 0 } } });
+  expect(await screen.findByText('Aluguel R$ 1.200: marquei como pago')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Está tudo certo' })).toBeNull();
 });
 

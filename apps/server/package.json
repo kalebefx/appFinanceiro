@@ -8,7 +8,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "build": "tsup --format esm --target node24 --clean",
     "senha": "tsx src/cli/definir-senha.ts",
-    "seed": "tsx src/cli/seed.ts"
+    "seed": "tsx src/cli/seed.ts",
+    "e2e:servidor": "tsx test/e2e/servidor.ts"
   },
   "dependencies": {
     "@ai-sdk/groq": "4.0.96",

@@ -1,12 +1,15 @@
 // Passo 2 da esteira (RN08): a compra numa conta de cartão do banco, com o cartão cadastrado, ganha o `cartao_id`
 // e pesa no mês da fatura. Vale o vencimento que o banco manda; sem ele, o `mesDaFatura`. Sem cartão cadastrado,
 // a compra fica no mês da data, como `outro`, e a revisão pede o cadastro uma vez (modelo de dados, ponto 9).
+// O estorno (crédito na conta do cartão que não é o pagamento da fatura) segue a mesma regra: volta na fatura em
+// que o banco o lança, e não vira entrada no mês da data (QA da S02, 16/12/2026).
 import { formatarReais, mesDaFatura, mesDe } from '@appfinanceiro/core';
 import { z } from 'zod';
 import type { Banco } from '../../db/abrir';
 import { mes } from '../../comandos/cadastro';
 import { executarComando, type Comando } from '../../comandos/executar';
 import type { CartaoConhecido, Conhecidos } from './conhecidos';
+import { CATEGORIA_PAGAMENTO_DE_CARTAO } from './fatura';
 import { daBusca, lancamentoOuFalhar, lerNovos, type NovoDoBanco } from './novos';
 
 const comandoCompraNoCartao: Comando<{ lancamento_id: number; cartao_id: number; mes_caixa: string }, null> =
@@ -20,10 +23,12 @@ const comandoCompraNoCartao: Comando<{ lancamento_id: number; cartao_id: number;
     executar(reg, { lancamento_id, cartao_id, mes_caixa }, tx) {
       const l = lancamentoOuFalhar(tx, lancamento_id);
       reg.atualizar('lancamento', lancamento_id, { forma_pagamento: 'cartao', cartao_id, mes_caixa });
+      const valor = formatarReais(Number(l['valor_centavos']));
       return {
-        descricao: `Compra no cartão: ${String(l['descricao'])} (${formatarReais(
-          Number(l['valor_centavos']),
-        )}) pesa na fatura de ${mes_caixa}`,
+        descricao:
+          l['sentido'] === 'entra'
+            ? `Estorno no cartão: ${String(l['descricao'])} (${valor}) volta na fatura de ${mes_caixa}`
+            : `Compra no cartão: ${String(l['descricao'])} (${valor}) pesa na fatura de ${mes_caixa}`,
         resultado: null,
       };
     },
@@ -63,7 +68,11 @@ export function passarNoCartao(
 ): void {
   const compras = lerNovos(db, brutosNovos).filter(
     (n) =>
-      n.tipo_conta === 'cartao' && n.sentido === 'sai' && n.estado === 'interpretado' && n.cartao_id === null,
+      n.tipo_conta === 'cartao' &&
+      n.estado === 'interpretado' &&
+      n.cartao_id === null &&
+      // O crédito do pagamento da fatura não é estorno: a transferência o tira da conta (RN19).
+      (n.sentido === 'sai' || n.categoria_pluggy !== CATEGORIA_PAGAMENTO_DE_CARTAO),
   );
   const jaPediu = db.$client.prepare('SELECT 1 FROM pergunta WHERE chave = ?');
   const pedidos = new Set<number>();

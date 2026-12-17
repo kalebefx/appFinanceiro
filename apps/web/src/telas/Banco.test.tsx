@@ -42,6 +42,25 @@ test('RNF08 sem a Pluggy configurada, a tela diz isso e lembra que à mão conti
   expect(screen.queryByRole('button', { name: 'Ligar um banco' })).toBeNull();
 });
 
+test('o erro da última busca aparece uma vez só, mesmo com a conexão na tela', async () => {
+  const falhou = {
+    inicio_em: '2026-12-15T09:00:00Z',
+    fim_em: null,
+    resultado: 'falhou',
+    erro: 'Pluggy fora',
+  };
+  await abrirBanco({
+    'GET /api/v1/banco': { status: 200, corpo: [{ ...CONEXAO, ultima_busca: falhou }] },
+    'GET /api/v1/estado': {
+      status: 200,
+      corpo: { ultima_busca: falhou, ultima_revisao: null, ultimo_backup: null, avisos: [] },
+    },
+  });
+
+  expect(await screen.findByText('A última busca falhou: Pluggy fora')).toBeTruthy();
+  expect(screen.getAllByText('A última busca falhou: Pluggy fora')).toHaveLength(1);
+});
+
 test('RF44 RF59 a conexão mostra a última atualização, o status, o saldo e o Renovar', async () => {
   await abrirBanco({ 'GET /api/v1/banco': { status: 200, corpo: [CONEXAO] } });
 

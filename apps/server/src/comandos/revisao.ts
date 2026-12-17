@@ -4,6 +4,7 @@ import { formatarReais, type Data } from '@appfinanceiro/core';
 import { z } from 'zod';
 import { juntarNoDoBanco } from '../banco/esteira/lancado-a-mao';
 import { somarDias } from '../banco/esteira/datas';
+import type { Banco } from '../db/abrir';
 import { ErroApi } from '../erros';
 import { data } from './cadastro';
 import type { Comando, Linha } from './executar';
@@ -58,6 +59,22 @@ export const comandoPerguntarCategoria: Comando<
 };
 
 /**
+ * Os lançamentos do banco que chegaram até o fim do dia e ainda esperam conferência, menos os que têm pergunta
+ * aberta. A revisão mostra "Está tudo certo" sempre que houver algum, mesmo num dia sem nada novo.
+ */
+export function aConferir(tx: Banco, dia: Data): number[] {
+  return tx.$client
+    .prepare(
+      `SELECT l.id FROM lancamento l
+        WHERE l.origem = 'banco' AND l.conferido = 0 AND l.criado_em < ?
+          AND NOT EXISTS (SELECT 1 FROM pergunta p WHERE p.lancamento_id = l.id AND p.resposta IS NULL)
+        ORDER BY l.id`,
+    )
+    .pluck()
+    .all(limitesDoDia(dia)[1]) as number[];
+}
+
+/**
  * "Está tudo certo" (RF27): confere, numa operação só, os lançamentos do banco que chegaram até o fim do dia e
  * ainda esperam conferência, menos os que têm pergunta aberta (esses a pessoa responde primeiro).
  */
@@ -65,15 +82,7 @@ export const comandoTudoCerto: Comando<{ dia: Data }, { conferidos: number }> = 
   nome: 'tudo_certo',
   esquema: z.object({ dia: data }),
   executar(reg, { dia }, tx) {
-    const ids = tx.$client
-      .prepare(
-        `SELECT l.id FROM lancamento l
-          WHERE l.origem = 'banco' AND l.conferido = 0 AND l.criado_em < ?
-            AND NOT EXISTS (SELECT 1 FROM pergunta p WHERE p.lancamento_id = l.id AND p.resposta IS NULL)
-          ORDER BY l.id`,
-      )
-      .pluck()
-      .all(limitesDoDia(dia)[1]) as number[];
+    const ids = aConferir(tx, dia);
     if (ids.length === 0) throw new ErroApi('CONFLITO', 'Não há nada para conferir.');
     for (const lancamentoId of ids) reg.atualizar('lancamento', lancamentoId, { conferido: 1 });
     const n = ids.length;

@@ -77,12 +77,12 @@ function SobraDoMes({ aoVerOAno }: { aoVerOAno: () => void }) {
 }
 
 function Conteudo({ revisao, hoje }: { revisao: DadosDaRevisao; hoje: string }) {
-  const vazio = revisao.feito.length === 0 && revisao.perguntas.length === 0;
+  const nadaNovo = revisao.feito.length === 0 && revisao.perguntas.length === 0;
   return (
     <div className="msg-ia">
       {revisao.ia_pausada && <p className="fraco pausada">IA pausada. O que ela não sabe fica para você.</p>}
-      {vazio ? (
-        <p>Nada para conferir hoje.</p>
+      {nadaNovo ? (
+        <p>{revisao.a_conferir > 0 ? 'Nada novo hoje.' : 'Nada para conferir hoje.'}</p>
       ) : (
         <>
           <p>
@@ -96,9 +96,10 @@ function Conteudo({ revisao, hoje }: { revisao: DadosDaRevisao; hoje: string }) 
               <Pergunta key={p.id} pergunta={p} />
             ))}
           </div>
-          <TudoCerto hoje={hoje} />
         </>
       )}
+      {/* Decisão de 16/12/2026: aparece sempre que houver lançamento do banco ainda não conferido. */}
+      {revisao.a_conferir > 0 && <TudoCerto hoje={hoje} />}
     </div>
   );
 }

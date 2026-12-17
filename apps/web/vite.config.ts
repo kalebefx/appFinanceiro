@@ -37,8 +37,8 @@ export default defineConfig({
     }),
   ],
   server: {
-    // No PC, o Vite manda /api para o servidor local (pnpm dev sobe os dois).
-    proxy: { '/api': 'http://localhost:3000' },
+    // No PC, o Vite manda /api para o servidor local (pnpm dev sobe os dois). O e2e pode usar outra porta.
+    proxy: { '/api': `http://localhost:${process.env['PORTA_API'] ?? '3000'}` },
   },
   test: {
     environment: 'happy-dom',
