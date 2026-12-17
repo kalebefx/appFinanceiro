@@ -28,10 +28,25 @@ export function comprasDaFatura(cartao: number, mes: Mes, dados: DadosSobra): Ce
 
 // RN10: a parte do pagamento da fatura sem compra registrada = valor pago − compras daquela fatura,
 // no mínimo zero. Não é gravada: cadastrar uma compra antiga refaz a conta sozinho (RF42).
+// Fatura paga em mais de uma vez: vale o total pago. Os pagamentos cobrem as compras na ordem (data, id), e
+// cada um leva só o que passou delas, para a soma das partes ser max(total pago − compras, 0).
 // Pagamento sem o cartão ou o mês da fatura não tem compra registrada: o valor inteiro fica a conferir
 // (a visão mais cuidadosa, decisão de 15/12/2026).
 export function parteSemRegistro(pagamento: LancamentoSobra, dados: DadosSobra): Centavos {
   const { fatura_cartao_id: cartao, fatura_mes: mes } = pagamento;
   if (cartao === null || mes === null) return pagamento.valor_centavos;
-  return Math.max(pagamento.valor_centavos - comprasDaFatura(cartao, mes, dados), 0);
+  const pagoAntes = dados.lancamentos
+    .filter(
+      (l) =>
+        l.id !== pagamento.id &&
+        l.estado === 'fora_da_conta' &&
+        l.motivo_fora === 'fatura' &&
+        l.sentido === 'sai' &&
+        l.fatura_cartao_id === cartao &&
+        l.fatura_mes === mes &&
+        (l.data < pagamento.data || (l.data === pagamento.data && l.id < pagamento.id)),
+    )
+    .reduce((total, l) => total + l.valor_centavos, 0);
+  const compras = comprasDaFatura(cartao, mes, dados);
+  return Math.max(pagoAntes + pagamento.valor_centavos - compras, 0) - Math.max(pagoAntes - compras, 0);
 }
