@@ -39,6 +39,7 @@ Finanças pessoais com um agente de IA, feito em dupla (Kalebe e um amigo), para
 | [Aprendizados](aprendizados/README.md) | Caderno da dupla, um arquivo por assunto |
 | [Skills](skills.md) | Skills do Claude Code já usadas no projeto |
 | [Referências](referencias/) | Pesquisas, teste do Meu Pluggy e o brief de marca |
+| [Marca](marca.md) | Nome, logo, cores e voz: o que é decidido, proposta e aberto |
 | [Protótipo](../prototipo/index.html) | As telas da V01, clicáveis (também no GitHub Pages) |
 
 Fora de `docs/`: o [`CLAUDE.md`](../CLAUDE.md) (contexto para qualquer sessão do Claude Code) e a skill [`appfinanceiro-dev`](../.claude/skills/appfinanceiro-dev/SKILL.md) (como o código é feito, do card ao PR). O quadro das sprints fica no Trello: [appFinanceiro](https://trello.com/b/MjpKm2yC/appfinanceiro).

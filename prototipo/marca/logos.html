@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Logos · 10 propostas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" rel="stylesheet">
+<!--
+  Comparação de 10 logos para o appFinanceiro (proposta, 13/12/2026).
+  Paleta A · Caderno. Cores lisas, sem degradê. Sem vermelho (ele só vive no tracinho da fita).
+  Os ícones têm cor fixa (como no celular); o símbolo com o nome segue o tema do painel.
+-->
+<style>
+:root{--pg:#EEF1F7;--pg-ink:#111827;--pg-muted:#4B5568;--pg-line:#D5DCE8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pg);color:var(--pg-ink);font:15px/1.5 Figtree,system-ui,sans-serif}
+.topo{max-width:1240px;margin:0 auto;padding:32px 24px 8px}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;font-weight:700;margin:0 0 6px}
+.topo p{margin:4px 0;color:var(--pg-muted);max-width:780px}
+h2{font-size:17px;font-weight:650;margin:28px 0 10px}
+
+/* temas dos painéis (Paleta A · Caderno) */
+.claro{--fundo:#F5F7FB;--sup:#E3E9F4;--k:#2B4FB8;--tinta:#111827;--sub:#4B5568;--v:#15803D;--vf:#8FCDA4;--res:#A8AEBB;--linha:#C9D2E3}
+.escuro{--fundo:#0D1119;--sup:#19212F;--k:#8AA4F5;--tinta:#E8EDF7;--sub:#A3ADBF;--v:#4CC38A;--vf:#2F7A57;--res:#535A67;--linha:#2A3445}
+.claro,.escuro{background:var(--fundo);color:var(--tinta)}
+.k{fill:var(--k)}.v{fill:var(--v)}.vf{fill:var(--vf)}.t{fill:var(--tinta)}.p{fill:var(--fundo)}.res{fill:var(--res)}.s{fill:var(--sup)}
+.sk{stroke:var(--k)}.sv{stroke:var(--v)}.st{stroke:var(--tinta)}.sl{stroke:var(--linha)}.sp{stroke:var(--fundo)}
+
+/* faixa da tela de início: os 10 ícones a 48 px */
+.inicio{max-width:1240px;margin:0 auto;padding:0 24px}
+.inicio .linha{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;padding:18px 16px;border-radius:16px;margin-bottom:10px}
+.inicio figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.inicio figcaption{font-size:11.5px;line-height:1.2;text-align:center;color:var(--tinta)}
+/* papel de parede de meio-tom, como num celular de verdade */
+.inicio .linha.claro{background:#C9D1DF}.inicio .linha.escuro{background:#262E3D}
+/* fio de contorno só para enxergar o ícone de fundo igual ao do painel (não faz parte do ícone) */
+.painel.claro .icone{filter:drop-shadow(0 0 .7px rgba(17,24,39,.55))}
+.painel.escuro .icone{filter:drop-shadow(0 0 .7px rgba(232,237,247,.6))}
+
+/* cartões */
+.grade{max-width:1240px;margin:0 auto;padding:0 24px 48px;display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr));gap:16px}
+.cartao{background:#fff;border:1px solid var(--pg-line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.cab{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.num{font-variant-numeric:tabular-nums;font-weight:700;color:var(--pg-muted);font-size:13px}
+.cab strong{font-size:19px;font-weight:700;letter-spacing:-.01em}
+.dir{font-size:12px;font-weight:600;border:1px solid var(--pg-line);border-radius:999px;padding:1px 9px;color:var(--pg-muted)}
+.dir.novo{border-color:#15803D;color:#15803D}
+.ideia{margin:0;font-size:14.5px}
+.meta{margin:0;font-size:12.5px;color:var(--pg-muted)}
+.paineis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.painel{border-radius:14px;padding:16px 14px 12px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.lock{display:flex;align-items:center;gap:10px;min-height:56px}
+.lock svg.simb{width:46px;height:46px;flex:none}
+.lock .nome{font-size:34px;line-height:1;letter-spacing:-.02em;white-space:nowrap}
+.sob{display:inline-flex;flex-direction:column;gap:5px}
+.sob svg{width:100%;height:9px;display:block}
+.icones{display:flex;align-items:flex-end;gap:14px}
+.icones figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.icones figcaption{font-size:10.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.icone{display:block}
+.rotulo{font-size:11px;font-weight:600;color:var(--sub);letter-spacing:.01em;margin:-4px 0 -6px}
+@media (max-width:640px){.grade{grid-template-columns:1fr}.paineis{grid-template-columns:1fr}.inicio .linha{grid-template-columns:repeat(5,1fr)}}
+</style>
+</head>
+<body>
+<header class="topo">
+  <h1>Logos · 10 propostas</h1>
+  <p>Proposta de 13/12/2026. Quatro na direção Fita, duas em Seu Ano, duas em Margem e dois nomes novos (Doze e Vez). Cada um mostra o símbolo com o nome, no claro e no escuro, e o ícone do app em 96, 48 e 24 px.</p>
+  <p>Paleta A · Caderno, cores lisas. O vermelho fica fora: ele só existe no tracinho da fita. Nada de cofrinho, cifrão, moeda, gráfico subindo ou carteira.</p>
+  <p>Depois destes vieram os <a href="rascunhos.html" style="color:#2B4FB8">rascunhos à mão</a> (traço de caneta sobre mancha de cor).</p>
+  <h2>A tela de início: os 10 ícones a 48 px</h2>
+</header>
+<section class="inicio" id="inicio"></section>
+<header class="topo"><h2>Um por um</h2></header>
+<main class="grade" id="grade"></main>
+
+<script>
+// Cores fixas dos ícones (o ícone não muda com o tema do celular)
+const C={papel:'#F5F7FB',sup:'#E3E9F4',cob:'#2B4FB8',cobC:'#8AA4F5',noite:'#0D1119',tinta:'#111827',verde:'#15803D',verdeC:'#4CC38A',verdeF:'#2F7A57',res:'#A8AEBB',linha:'#C9D2E3',branco:'#FFFFFF'};
+const fundo=c=>`<rect width="48" height="48" rx="11" fill="${c}"/>`;
+const FIG="Figtree,system-ui,sans-serif",FRA="Fraunces,Georgia,serif",BRI="'Bricolage Grotesque',Figtree,sans-serif";
+
+// 12 trechos da fita (5 reservado, 3 desejos, 4 livre)
+function trechos(x0,y,w,h,gap,cls){let s='';for(let i=0;i<12;i++){s+=`<rect x="${(x0+i*(w+gap)).toFixed(2)}" y="${y}" width="${w}" height="${h}" rx="${Math.min(1.2,h/2)}" ${cls(i)}/>`}return s}
+
+// roda do ano: 12 pontos de tamanhos diferentes (a sobra de cada mês), um verde com o ponteiro
+function roda(cor,verde,ponteiro,esc=1){
+  const r=[2.5,2.1,2.8,2.3,3,2.1,2.6,2.8,0,2.5,2.2,2.7];let s='';
+  for(let i=0;i<12;i++){const a=(-90+i*30)*Math.PI/180,x=24+16*esc*Math.cos(a),y=24+16*esc*Math.sin(a);
+    s+= i===8?`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(4.6*esc).toFixed(2)}" ${verde}/>`:`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(r[i]*esc).toFixed(2)}" ${cor}/>`}
+  const a=150*Math.PI/180,hx=24+9.5*esc*Math.cos(a),hy=24+9.5*esc*Math.sin(a);
+  return s+`<line x1="24" y1="24" x2="${hx.toFixed(2)}" y2="${hy.toFixed(2)}" stroke-width="${2.6*esc}" stroke-linecap="round" ${ponteiro.replace('fill','stroke')}/><circle cx="24" cy="24" r="${2.6*esc}" ${ponteiro}/>`}
+
+// grade 4×3 dos meses
+function meses(cor,verde,x0=3.25,y0=8.75,w=8.5,g=2.5){let s='';for(let i=0;i<12;i++){const c=i%4,l=Math.floor(i/4);s+=`<rect x="${x0+c*(w+g)}" y="${y0+l*(w+g)}" width="${w}" height="${w}" rx="2.2" ${i===6?verde:cor}/>`}return s}
+
+const LOGOS=[
+{n:'Fita',dir:'Fita',titulo:'Fitilho',
+ ideia:'A fitinha de marcar página do caderno: o ano corre de cima para baixo e o fim do trecho é verde, o que sobra.',
+ fonte:'Figtree 700, caixa baixa',nome:'fita',ff:FIG,fw:700,
+ simb:`<rect x="6" y="5" width="36" height="3" rx="1.5" class="t"/><rect x="17" y="8" width="14" height="20" class="k"/><polygon points="17,28 31,28 31,43 24,37 17,43" class="v"/><rect x="17" y="14" width="14" height="1.6" class="p"/><rect x="17" y="20.5" width="14" height="1.6" class="p"/>`,
+ icone:fundo(C.papel)+`<rect x="16" y="0" width="16" height="27" fill="${C.cob}"/><polygon points="16,27 32,27 32,45 24,38 16,45" fill="${C.verde}"/><rect x="16" y="9" width="16" height="2.2" fill="${C.papel}"/><rect x="16" y="17.5" width="16" height="2.2" fill="${C.papel}"/>`},
+
+{n:'Fita',dir:'Fita',titulo:'Faixa de 12',
+ ideia:'O nome escrito em cima da própria fita da sobra: 12 trechos, reservado, desejos e o livre em verde no fim.',
+ fonte:'Figtree 800, caixa baixa; a fita sublinha o nome',nome:'fita',ff:FIG,fw:800,sob:true,
+ faixa:trechos(0,0,4.8,8,1.2,i=>`class="${i<5?'res':i<8?'k':'v'}"`),faixaW:70.8,
+ simb:trechos(1,19,3.1,10,0.75,i=>`class="${i<5?'res':i<8?'k':'v'}"`),
+ icone:fundo(C.branco)+`<text x="24" y="27" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="19" letter-spacing="-.4" fill="${C.tinta}">fita</text>`+trechos(5.7,31,2.55,5.5,0.55,i=>`fill="${i<5?C.res:i<8?C.cob:C.verde}"`)},
+
+{n:'Fita',dir:'Fita',titulo:'Dobra',
+ ideia:'A fita faz uma dobra e, depois da curva, o resto do ano aparece em verde. Lembra origami, não banco.',
+ fonte:'Figtree 700, caixa baixa',nome:'fita',ff:FIG,fw:700,
+ simb:`<rect x="4" y="8" width="26" height="12" class="k"/><rect x="11" y="8" width="1.6" height="12" class="p"/><rect x="19" y="8" width="1.6" height="12" class="p"/><polygon points="30,8 42,20 30,20" class="vf"/><polygon points="30,20 42,20 42,44 36,39 30,44" class="v"/>`,
+ icone:fundo(C.noite)+`<g transform="translate(1,-2)"><rect x="4" y="8" width="26" height="12" fill="${C.cobC}"/><rect x="11" y="8" width="1.8" height="12" fill="${C.noite}"/><rect x="19" y="8" width="1.8" height="12" fill="${C.noite}"/><polygon points="30,8 42,20 30,20" fill="${C.verdeF}"/><polygon points="30,20 42,20 42,44 36,39 30,44" fill="${C.verdeC}"/></g>`},
+
+{n:'Fita',dir:'Fita',titulo:'O “f” de fita',
+ ideia:'Monograma: o traço do “f” continua para fora da letra e vira a fita, com o trecho livre em verde.',
+ fonte:'Figtree 800, caixa baixa',nome:'fita',ff:FIG,fw:800,
+ simb:`<path d="M20 43 V18 Q20 8 30 8 H34" fill="none" stroke-width="8" stroke-linecap="round" class="sk"/><rect x="9" y="19" width="15" height="7" rx="3.5" class="k"/><rect x="26.5" y="19" width="14" height="7" rx="3.5" class="v"/>`,
+ icone:fundo(C.cob)+`<g transform="translate(1,0)"><path d="M20 41 V18 Q20 8 30 8 H34" fill="none" stroke="${C.branco}" stroke-width="8" stroke-linecap="round"/><rect x="9" y="19" width="15" height="7.5" rx="3.75" fill="${C.branco}"/><rect x="26.5" y="19" width="14" height="7.5" rx="3.75" fill="${C.verdeC}"/></g>`},
+
+{n:'Seu Ano',dir:'Seu Ano',titulo:'Relógio do ano',
+ ideia:'O ano como um relógio de 12 pontos; cada ponto tem o tamanho da sobra do mês e o ponteiro aponta o mês em que o desejo cabe.',
+ fonte:'Figtree: “seu” 500 e “ano” 800',nome:'<span style="font-weight:500">seu</span> ano',ff:FIG,fw:800,
+ simb:roda('class="k"','class="v"','class="t"'),
+ icone:fundo(C.noite)+roda(`fill="${C.cobC}"`,`fill="${C.verdeC}"`,`fill="${C.papel}"`,1.08)},
+
+{n:'Seu Ano',dir:'Seu Ano',titulo:'Os 12 meses',
+ ideia:'A tela Seu ano em miniatura: 12 quadradinhos de mês e um verde, o mês em que o desejo coube. Lê como calendário, sem número.',
+ fonte:'Figtree 700, “Seu Ano” em título',nome:'Seu Ano',ff:FIG,fw:700,
+ simb:meses('class="k"','class="v"'),
+ icone:fundo(C.papel)+meses(`fill="${C.cob}"`,`fill="${C.verde}"`,5.5,10,8,1.67)},
+
+{n:'Margem',dir:'Margem',titulo:'Caderninho',
+ ideia:'A página pautada do caderno de contas, com a linha da margem e o bloco verde morando nela: o espaço que é seu.',
+ fonte:'Fraunces 600 (serifa de caderno, mais adulta e quente que a Figtree)',nome:'margem',ff:FRA,fw:600,
+ simb:`<g stroke-width="2" stroke-linecap="round" class="sl"><line x1="6" y1="13" x2="44" y2="13"/><line x1="6" y1="21" x2="44" y2="21"/><line x1="6" y1="29" x2="44" y2="29"/><line x1="6" y1="37" x2="44" y2="37"/></g><line x1="16" y1="5" x2="16" y2="44" stroke-width="2.6" class="sk"/><rect x="6" y="22.5" width="6.5" height="13" rx="1.6" class="v"/>`,
+ icone:fundo(C.papel)+`<g stroke="${C.linha}" stroke-width="2.2"><line x1="0" y1="13" x2="48" y2="13"/><line x1="0" y1="21.5" x2="48" y2="21.5"/><line x1="0" y1="30" x2="48" y2="30"/><line x1="0" y1="38.5" x2="48" y2="38.5"/></g><line x1="17" y1="0" x2="17" y2="48" stroke="${C.cob}" stroke-width="3"/><rect x="6" y="22.8" width="7.5" height="14" rx="1.8" fill="${C.verde}"/>`},
+
+{n:'Margem',dir:'Margem',titulo:'Orelha',
+ ideia:'A dobrinha no canto da página que guarda o lugar. No celular, o ícone tem o canto dobrado de verdade e se destaca na tela.',
+ fonte:'Figtree 700, “Margem” em título',nome:'Margem',ff:FIG,fw:700,
+ simb:`<path d="M10 6 H30 L42 18 V38 Q42 42 38 42 H10 Q6 42 6 38 V10 Q6 6 10 6Z" class="k"/><rect x="13" y="6" width="2" height="36" class="p"/><polygon points="30,6 30,18 42,18" class="v"/>`,
+ icone:`<path d="M11 0 H32 L48 16 V37 A11 11 0 0 1 37 48 H11 A11 11 0 0 1 0 37 V11 A11 11 0 0 1 11 0Z" fill="${C.papel}"/><line x1="14" y1="0" x2="14" y2="48" stroke="${C.cob}" stroke-width="3"/><polygon points="32,0 32,16 48,16" fill="${C.verde}"/>`},
+
+{n:'Doze',dir:'Nome novo · família Seu Ano',novo:true,titulo:'Doze',
+ ideia:'Doze meses, doze trechos. O “12” fica de pé em cima da fita, e a base do 2 é o trecho verde. Fácil de falar: “abre o Doze”.',
+ fonte:'Bricolage Grotesque 700 (tem um jeito de letra desenhada, dá voz a um nome curto)',nome:'doze',ff:BRI,fw:700,
+ simb:`<path d="M12.5 15.5 L17.5 12 V37.5" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" class="sk"/><path d="M24.5 17 Q24.5 11 31 11 Q37.5 11 37.5 17.5 Q37.5 22 32 27 L25 35.5" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" class="sk"/><line x1="25" y1="37.5" x2="39" y2="37.5" stroke-width="5" stroke-linecap="round" class="sv"/>`,
+ icone:fundo(C.noite)+`<g transform="translate(-1,0)"><path d="M12.5 15.5 L17.5 12 V37.5" fill="none" stroke="${C.cobC}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M24.5 17 Q24.5 11 31 11 Q37.5 11 37.5 17.5 Q37.5 22 32 27 L25 35.5" fill="none" stroke="${C.cobC}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><line x1="25" y1="37.5" x2="39" y2="37.5" stroke="${C.verdeC}" stroke-width="5" stroke-linecap="round"/></g>`},
+
+{n:'Vez',dir:'Nome novo · família desejos',novo:true,titulo:'Vez',
+ ideia:'Todo desejo espera a vez dele. Os meses são pontinhos numa linha e a bandeira verde marca onde ele cabe: “chegou a vez da bicicleta”.',
+ fonte:'Bricolage Grotesque 800, caixa baixa',nome:'vez',ff:BRI,fw:800,
+ simb:[6,12,18,24,36,42].map(x=>`<circle cx="${x}" cy="36" r="2.4" class="${x<30?'k':'res'}"/>`).join('')+`<line x1="30" y1="36" x2="30" y2="10" stroke-width="2.8" stroke-linecap="round" class="st"/><polygon points="31,9 44,14 31,19.5" class="v"/><circle cx="30" cy="36" r="3.6" class="t"/>`,
+ icone:fundo(C.cob)+[7,13.5,20,26.5,39.5].map(x=>`<circle cx="${x}" cy="35" r="2.4" fill="${C.papel}"/>`).join('')+`<line x1="31" y1="35" x2="31" y2="10" stroke="${C.papel}" stroke-width="3" stroke-linecap="round"/><polygon points="32.2,9 45,14.2 32.2,19.6" fill="${C.verdeC}"/><circle cx="31" cy="35" r="3.8" fill="${C.papel}"/>`},
+];
+
+const svg=(inner,px,cls='icone')=>`<svg class="${cls}" width="${px}" height="${px}" viewBox="0 0 48 48" role="img" aria-hidden="true">${inner}</svg>`;
+
+function lock(L){
+  if(L.sob) return `<div class="lock"><span class="sob"><span class="nome" style="font-family:${L.ff};font-weight:${L.fw}">${L.nome}</span><svg viewBox="0 0 ${L.faixaW} 8" preserveAspectRatio="none">${L.faixa}</svg></span></div>`;
+  return `<div class="lock"><svg class="simb" viewBox="0 0 48 48">${L.simb}</svg><span class="nome" style="font-family:${L.ff};font-weight:${L.fw}">${L.nome}</span></div>`}
+
+function painel(L,tema){
+  return `<div class="painel ${tema}"><div class="rotulo">${tema==='claro'?'Claro':'Escuro'}</div>${lock(L)}
+  <div class="icones">${[96,48,24].map(px=>`<figure>${svg(L.icone,px)}<figcaption>${px} px</figcaption></figure>`).join('')}
+  ${L.sob?`<figure>${svg(L.simb,48,'icone')}<figcaption>símbolo</figcaption></figure>`:''}</div></div>`}
+
+document.getElementById('grade').innerHTML=LOGOS.map((L,i)=>`
+<article class="cartao">
+  <div class="cab"><span class="num">${String(i+1).padStart(2,'0')}</span><strong>${L.titulo}</strong><span class="dir${L.novo?' novo':''}">${L.dir}</span></div>
+  <p class="ideia">${L.ideia}</p>
+  <div class="paineis">${painel(L,'claro')}${painel(L,'escuro')}</div>
+  <p class="meta">Nome: ${L.fonte}.</p>
+</article>`).join('');
+
+document.getElementById('inicio').innerHTML=['claro','escuro'].map(t=>`<div class="linha ${t}">${LOGOS.map((L,i)=>`<figure>${svg(L.icone,48)}<figcaption>${String(i+1).padStart(2,'0')} ${L.titulo}</figcaption></figure>`).join('')}</div>`).join('');
+</script>
+</body>
+</html>

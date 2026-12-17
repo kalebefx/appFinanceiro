@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nomes · rodada 3, de fora</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!--
+  Rodada 3 de nomes (proposta, 13/12/2026): mais "dinheiro, meu, organiza",
+  em inglês, grego ou misturado, olhando apps de fora do Brasil. Pedido de Kalebe.
+-->
+<style>
+:root{--pg:#EEF1F7;--ink:#111827;--muted:#4B5568;--line:#D5DCE8;--cob:#2B4FB8;--mt:#8FCDA4;--ok:#15803D;--warn:#A15C07}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pg);color:var(--ink);font:15px/1.5 Figtree,system-ui,sans-serif}
+.topo,.grade,.refs{max-width:1180px;margin:0 auto;padding:0 24px}
+.topo{padding-top:32px;padding-bottom:6px}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;font-weight:700;margin:0 0 6px}
+.topo p{margin:4px 0;color:var(--muted);max-width:840px}
+.topo a{color:var(--cob)}
+h2{font-size:17px;font-weight:650;margin:24px 0 2px}
+.sub{font-size:13.5px;color:var(--muted);margin:0 0 10px}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;padding-bottom:8px}
+.cartao{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:6px}
+.cartao.top{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.selo{align-self:flex-start;font-size:11.5px;font-weight:650;color:var(--ok);border:1px solid var(--ok);border-radius:999px;padding:0 8px}
+.nome{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.nome mark{background:var(--mt);color:inherit;padding:0 .05em;border-radius:2px}
+.de{font-size:12.5px;color:var(--muted)}
+.fala{font-size:12.5px;color:var(--muted)}
+.frase{margin:0;font-size:14.5px;color:var(--cob);font-weight:600}
+.cartao p{margin:0;font-size:14px}
+.risco{color:var(--warn)}
+.livre{font-size:12px;color:var(--ok);font-weight:600}
+.perto{font-size:12px;color:var(--warn);font-weight:600}
+.semcheck{font-size:12px;color:var(--muted);font-weight:600}
+.refs table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px}
+.refs th,.refs td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.refs th{font-size:12.5px;color:var(--muted);font-weight:650}
+.nota{max-width:1180px;margin:0 auto;padding:16px 24px 48px;color:var(--muted);font-size:13.5px}
+</style>
+</head>
+<body>
+<header class="topo">
+  <h1>Nomes · rodada 3, de fora</h1>
+  <p>Proposta de 13/12/2026. Mais perto de dinheiro, de "meu" e de organizar, em inglês, grego ou misturado. Ponto de partida: como os apps de finanças de fora se chamam (tabela abaixo). Uma descoberta que ajuda: <b>economia</b> vem do grego <i>oikonomía</i>, "cuidar da casa". E em inglês, <b>fit</b> quer dizer <b>caber</b>, e fit também é o começo de fita.</p>
+  <p>Rodadas anteriores: <a href="nomes.html">caderno</a> e <a href="nomes-2.html">combinados</a>.</p>
+  <h2>Como os apps de fora se chamam</h2>
+</header>
+<section class="refs"><table>
+  <tr><th>Jeito</th><th>Exemplos de fora</th><th>O que dá para usar</th></tr>
+  <tr><td>Palavra comum com sentimento</td><td>Mint, Plum, Wise, Emma</td><td>Curto e leve; ninguém pensa em banco</td></tr>
+  <tr><td>Palavra inventada que soa bem</td><td>Monzo, Toshl, Revolut</td><td>Fácil de registrar; o app dá o sentido</td></tr>
+  <tr><td>Frase virando nome</td><td>YNAB ("You Need A Budget"), Lunch Money</td><td>O nome já explica o método</td></tr>
+  <tr><td>Papel do app</td><td>Copilot, Monarch, PocketGuard</td><td>Diz o que o app é para a pessoa</td></tr>
+  <tr><td>Nome de pessoa</td><td>Cleo, Emma</td><td>Não serve: o agente não tem nome de pessoa (brief, seção 7)</td></tr>
+</table></section>
+<div id="lista"></div>
+<p class="nota">Busca rápida de 13/12/2026 na web e nas lojas de fora e do Brasil. Saíram da lista por já existirem em finanças: Kairo (há o Kairos, app de finanças), Mymo (app de orçamento de um banco australiano), Granna (app brasileiro de metas), Roomy (contas de quem divide casa) e Leeway (que quer dizer margem). Antes de fechar: INPI, domínio .com.br e .app, @ no Instagram e no Threads.</p>
+<script>
+const G=[
+ {t:'Do grego',s:'A palavra economia nasceu de "cuidar da casa". Nomes curtos, com cara de marca de fora.',n:[
+  {n:'Oi<mark>ko</mark>',de:'oikos, a casa (raiz de "economia")',fala:'fala-se "ói-co"',top:1,frase:'"O Oiko organizou o mês."',txt:'O nome é a origem da palavra economia: cuidar da casa. Curto, diferente, e começa com "oi", que no Brasil é cumprimento.',risco:'Pouca gente vai saber a origem; vai precisar de uma frase contando.',busca:'perto',bt:'só uma ferramenta de IA genérica num diretório'},
+  {n:'Mé<mark>tria</mark>',de:'métron, a medida; "na medida certa"',fala:'fala-se "mé-tria"',top:1,frase:'"Pela Métria, cabe."',txt:'Fala de medir o mês na medida certa, sem aperto e sem sermão. Soa adulto e calmo.',risco:'Lembra métrica e matemática; pode soar frio.',busca:'sem'},
+  {n:'Kos<mark>mo</mark>',de:'kósmos, a ordem (o contrário do caos)',fala:'fala-se "cós-mo"',frase:'"Põe no Kosmo."',txt:'Organizar é tirar do caos. Curto e forte.',risco:'Lembra espaço e astronomia; muita marca usa Kosmo.',busca:'livre'},
+  {n:'No<mark>mo</mark>',de:'nómos, a regra, o jeito de organizar',fala:'fala-se "nô-mo"',frase:'"O Nomo diz que cabe."',txt:'A regra do seu dinheiro, feita por você. Raiz de "economia" também (oiko + nomos).',risco:'Existe o Nomi, um app de IA de companhia (não é de finanças).',busca:'perto',bt:'Nomi (IA de companhia)'},
+ ]},
+ {t:'Do inglês',s:'Fit quer dizer caber. É o "isso cabe?" em uma sílaba, e ainda puxa a fita.',n:[
+  {n:'Fit<mark>mo</mark>',de:'fit (caber) + mo (money, e mês)',fala:'fala-se "fít-mo"',top:1,frase:'"Pergunta pro Fitmo se cabe."',txt:'Fit é caber; "mo" é o apelido de money em inglês e o começo de mês em português. Duas línguas, a mesma ideia: o dinheiro que cabe no mês.',risco:'Brasileiro pode ler "fitimo"; precisa do som certo na propaganda.',busca:'livre'},
+  {n:'Fit<mark>sy</mark>',de:'fits (cabe) + sy',fala:'fala-se "fít-si"',frase:'"Fitsy? Fitsy."',txt:'"It fits" é "cabe". Leve e simpático, do jeito de Fitfolio.',risco:'Soa marca de roupa fitness.',busca:'sem'},
+  {n:'Head<mark>room</mark>',de:'headroom, a folga que sobra',fala:'fala-se "réd-rum"',frase:'"Ainda tem headroom em março."',txt:'Em inglês, headroom é exatamente a margem que sobra. Adulto, de produto gringo.',risco:'Difícil de escrever e falar no Brasil.',busca:'livre'},
+ ]},
+ {t:'Misturando português e inglês',s:'O meu e o money, o grifo e o fit.',n:[
+  {n:'Gri<mark>fit</mark>',de:'grifo + fit',fala:'fala-se "gri-fít"',top:1,frase:'"Grifit: grifa o que cabe."',txt:'Junta o Grifo, de que você gostou, com o fit de caber. O marca-texto verde no que cabe vira o nome.',risco:'Pode soar como "grafite"; pede o desenho do marca-texto junto.',busca:'sem'},
+  {n:'Meu<mark>ney</mark>',de:'meu + money',fala:'fala-se "mêu-ni"',frase:'"Tá tudo no Meuney."',txt:'O "meu" e o "money" na mesma palavra: o dinheiro é seu, no seu servidor. Brincalhão e brasileiro.',risco:'Pode soar piada; difícil de levar a sério com o tempo.',busca:'livre'},
+  {n:'Mo<mark>nê</mark>',de:'money escrito do jeito que se fala aqui',fala:'fala-se "mô-nê"',frase:'"Vê no Monê."',txt:'O money com sotaque brasileiro. Curto e carinhoso.',risco:'Lembra o pintor Monet e o Monzo; fala de dinheiro bem direto.',busca:'sem'},
+  {n:'Oiko<mark>fit</mark>',de:'oikos + fit',fala:'fala-se "ói-co-fít"',frase:'"O Oikofit diz se cabe."',txt:'Cuidar da casa + caber: o nome inteiro é o produto.',risco:'Comprido e estranho na primeira vez.',busca:'sem'},
+ ]},
+];
+const selo={livre:'<span class="livre">Livre na busca rápida</span>',sem:'<span class="semcheck">Ainda não checado</span>'};
+const card=x=>`<article class="cartao${x.top?' top':''}">${x.top?'<span class="selo">Mais forte da rodada</span>':''}<div class="nome">${x.n}</div><div class="de">${x.de}</div><div class="fala">${x.fala}</div><p class="frase">${x.frase}</p><p>${x.txt}</p><p class="risco">${x.risco}</p>${x.busca==='perto'?`<span class="perto">Nome perto: ${x.bt}</span>`:selo[x.busca]||''}</article>`;
+document.getElementById('lista').innerHTML=G.map(g=>`<header class="topo"><h2>${g.t}</h2><p class="sub">${g.s}</p></header><section class="grade">${g.n.map(card).join('')}</section>`).join('');
+</script>
+</body>
+</html>
