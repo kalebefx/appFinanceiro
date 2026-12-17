@@ -7,7 +7,7 @@ import { z } from 'zod';
 import type { Banco } from '../../db/abrir';
 import { executarComando, type Comando } from '../../comandos/executar';
 import { diasEntre } from './datas';
-import { lancamentoOuFalhar } from './novos';
+import { lancamentoOuFalhar, perguntasAbertas } from './novos';
 
 const DIAS_DE_DIFERENCA = 3;
 
@@ -43,6 +43,11 @@ const comandoJuntarRepetido: Comando<{ pendente_id: number; confirmado_id: numbe
         ligacao_definida_por: pendente['ligacao_definida_por'],
         mes_caixa: pendente['mes_caixa'],
       });
+    }
+    // A pergunta ainda aberta do pendente (a categoria que a revisão pediu) passa para o confirmado: sem isso,
+    // ela ficaria num lançamento que não conta, e a revisão perguntaria de novo pelo confirmado.
+    for (const perguntaId of perguntasAbertas(tx, pendente_id)) {
+      reg.atualizar('pergunta', perguntaId, { lancamento_id: confirmado_id });
     }
     return {
       descricao: `Juntou o pendente com o confirmado: ${String(confirmado['descricao'])} (${formatarReais(

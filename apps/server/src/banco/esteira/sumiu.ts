@@ -7,6 +7,7 @@ import { z } from 'zod';
 import type { Banco } from '../../db/abrir';
 import { ErroApi } from '../../erros';
 import { executarComando, type Comando, type Linha } from '../../comandos/executar';
+import { perguntasAbertas } from './novos';
 
 function textoDoAviso(l: Linha): string {
   const valor = formatarReais(Number(l['valor_centavos']));
@@ -23,6 +24,8 @@ const comandoMarcarSumiu: Comando<{ lancamento_id: number }, null> = {
       Linha | undefined;
     if (!l) throw new ErroApi('NAO_ENCONTRADO', 'Não achei esse lançamento.');
     reg.atualizar('lancamento', lancamento_id, { estado: 'sumiu', estado_definido_por: 'regra' });
+    // O que sumiu não conta mais: a pergunta aberta dele sai da revisão (o Desfazer traz de volta).
+    for (const perguntaId of perguntasAbertas(tx, lancamento_id)) reg.apagar('pergunta', perguntaId);
 
     // Sumir calado quebra o "nunca falha calado": se a pessoa já tinha classificado, ela é avisada.
     const chave = `sumiu:${lancamento_id}`;

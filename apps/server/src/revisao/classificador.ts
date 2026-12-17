@@ -46,9 +46,20 @@ const formato = z.object({
   itens: z.array(z.object({ id: z.number(), categoria: z.string().nullable(), opcoes: z.array(z.string()) })),
 });
 
+/**
+ * O JSON com `<`, `>` e `&` escapados (`<`...): continua o mesmo JSON, mas um texto do banco com
+ * `</dados>` não consegue fechar o bloco de dados antes da hora.
+ */
+function jsonDeDados(valor: unknown): string {
+  return JSON.stringify(valor).replace(
+    /[<>&]/g,
+    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`,
+  );
+}
+
 /** O pedido para a IA: as categorias e os itens num bloco de dados, em JSON (sem quebra de linha solta). */
 export function montarPedido(itens: ItemParaClassificar[], categorias: CategoriaParaClassificar[]): string {
-  return [`Categorias: ${JSON.stringify(categorias)}`, `<dados>${JSON.stringify(itens)}</dados>`].join('\n');
+  return [`Categorias: ${jsonDeDados(categorias)}`, `<dados>${jsonDeDados(itens)}</dados>`].join('\n');
 }
 
 export function criarClassificadorGroq(cfg: { chave: string; modelo: string }): Classificador {

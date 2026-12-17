@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, test } from 'vitest';
 import { buscarNoBanco } from '../src/banco/esteira/buscar';
 import { comandoDesligarBanco, comandoLigarBanco } from '../src/comandos/banco';
+import { comandoPerguntarCategoria } from '../src/comandos/revisao';
 import { desfazer } from '../src/comandos/desfazer';
 import { executarComando } from '../src/comandos/executar';
 import { abrirBanco, type Banco } from '../src/db/abrir';
@@ -109,6 +110,16 @@ function operacaoDe(db: Banco, comando: string): Linha {
 }
 
 const pessoa = () => ({ chave: randomUUID(), quem: 'pessoa' as const });
+
+/** A revisão pergunta a categoria (como a IA faria): só para montar o cenário. */
+function perguntarCategoria(db: Banco, lancamentoId: unknown): void {
+  executarComando(
+    db,
+    comandoPerguntarCategoria,
+    { lancamento_id: Number(lancamentoId), opcoes: ['Comida', 'Outro'], criada_por: 'ia' },
+    { chave: randomUUID(), quem: 'ia' },
+  );
+}
 
 describe('esteira 1: bruto e interpretado', () => {
   test('interpreta: origem banco, a conferir, mês da data, Pix, conta e saldo', async () => {
@@ -315,6 +326,29 @@ describe('esteira 1: repetidos (RN20)', () => {
     expect(lancamentoDoBruto(db, 'confirmado')).toMatchObject({ categoria_id: null });
   });
 
+  test('RN20 a pergunta aberta do pendente passa para o confirmado', async () => {
+    const { db, pluggy } = preparar();
+    pluggy.cenario.lancamentos = [
+      transacao({ id: 'pendente', data_hora: '2026-12-14T15:00:00.000Z', pendente: true }),
+    ];
+    await buscarNoBanco(db, pluggy, dia(14, 20), 'agenda');
+    perguntarCategoria(db, lancamentoDoBruto(db, 'pendente')['id']);
+
+    pluggy.cenario.lancamentos = [transacao({ id: 'confirmado', data_hora: '2026-12-15T10:00:00.000Z' })];
+    await buscarNoBanco(db, pluggy, dia(15, 20), 'agenda');
+
+    // Uma pergunta só, e no lançamento que conta: responder classifica o confirmado.
+    const perguntas = todos(db, "SELECT * FROM pergunta WHERE tipo = 'categoria'");
+    expect(perguntas).toHaveLength(1);
+    expect(perguntas[0]).toMatchObject({ lancamento_id: lancamentoDoBruto(db, 'confirmado')['id'] });
+
+    // O Desfazer do juntar devolve a pergunta ao pendente.
+    desfazer(db, operacaoDe(db, 'juntar_repetido')['id'] as number, pessoa());
+    expect(todos(db, "SELECT * FROM pergunta WHERE tipo = 'categoria'")[0]).toMatchObject({
+      lancamento_id: lancamentoDoBruto(db, 'pendente')['id'],
+    });
+  });
+
   test('RN20 pendente e confirmado com documentos diferentes não são juntados', async () => {
     const { db, pluggy } = preparar();
     pluggy.cenario.lancamentos = [
@@ -408,6 +442,24 @@ describe('esteira 1: o que sumiu (RN22)', () => {
     // A busca seguinte não marca de novo o que a pessoa desfez.
     await buscarNoBanco(db, pluggy, dia(17), 'agenda');
     expect(lancamentoDoBruto(db, 'cancelada')).toMatchObject({ estado: 'interpretado' });
+  });
+
+  test('RN22 a pergunta aberta da compra que sumiu sai da revisão', async () => {
+    const { db, pluggy } = preparar();
+    pluggy.cenario.lancamentos = [
+      transacao({ id: 'cancelada', data_hora: '2026-12-14T15:00:00.000Z', pendente: true }),
+    ];
+    await buscarNoBanco(db, pluggy, dia(14, 20), 'agenda');
+    perguntarCategoria(db, lancamentoDoBruto(db, 'cancelada')['id']);
+
+    pluggy.cenario.lancamentos = [];
+    await buscarNoBanco(db, pluggy, dia(16), 'agenda');
+    expect(lancamentoDoBruto(db, 'cancelada')).toMatchObject({ estado: 'sumiu' });
+    expect(todos(db, 'SELECT * FROM pergunta')).toHaveLength(0);
+
+    // O Desfazer traz a pergunta de volta.
+    desfazer(db, operacaoDe(db, 'marcar_sumiu')['id'] as number, pessoa());
+    expect(todos(db, "SELECT * FROM pergunta WHERE tipo = 'categoria'")).toHaveLength(1);
   });
 
   test('RN22 lançamento de 10 dias atrás que some continua contando', async () => {

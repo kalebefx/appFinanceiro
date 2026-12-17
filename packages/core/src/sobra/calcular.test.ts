@@ -900,6 +900,21 @@ describe('RN10 pagamento da fatura', () => {
     ).toBe(15000);
   });
 
+  test('RN10 fatura paga em duas vezes: a parte sem registro sai do total pago', () => {
+    // R$ 800 registrados; a pessoa paga R$ 600 em 05/02 e R$ 500 em 08/02: R$ 1.100 − R$ 800 = R$ 300.
+    const primeiro = pagamento(60000);
+    const segundo = lancamento({ ...pagamento(50000), id: 901, data: '2027-02-08' });
+    const d = fevereiro([...comprasDaFatura(), primeiro, segundo], { hoje: '2027-02-09' });
+    // O primeiro não passa das compras; o segundo leva o que passou.
+    expect(parteSemRegistro(primeiro, d)).toBe(0);
+    expect(parteSemRegistro(segundo, d)).toBe(30000);
+    const semRegistro = detalharMes(d, '2027-02').linhas.filter((l) => l.tipo === 'fatura_sem_registro');
+    expect(semRegistro).toEqual([expect.objectContaining({ real_centavos: 30000, ligado_a: 901 })]);
+    // A ordem da lista não muda a conta.
+    const invertido = fevereiro([segundo, primeiro, ...comprasDaFatura()], { hoje: '2027-02-09' });
+    expect(parteSemRegistro(segundo, invertido)).toBe(30000);
+  });
+
   test('RN10 pagamento sem o cartão da fatura fica inteiro a conferir', () => {
     const pago = lancamento({ ...pagamento(95000), fatura_cartao_id: null, fatura_mes: null });
     const d = fevereiro([...comprasDaFatura(), pago]);
