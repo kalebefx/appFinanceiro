@@ -132,7 +132,7 @@ test('RF39 falha do rclone fica como falhou, com o erro, e não derruba o servid
   const { rclone, noDrive } = driveFalso([], 'Failed to copy: googleapi: Error 403: quota');
   const erroNoLog = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-  await expect(fazerBackup(db, cfg(), TERCA_3H, rclone)).resolves.toBeUndefined();
+  await expect(fazerBackup(db, cfg(), TERCA_3H, rclone)).resolves.toBeNull();
 
   expect(noDrive()).toEqual([]);
   const [feita] = execucoesDeBackup(db);
@@ -156,6 +156,7 @@ test('RF39 último backup com mais de 36 horas vira aviso no estado', async () =
     ultima_busca: null,
     ultima_revisao: null,
     ultimo_backup: { criado_em: '2026-12-15T02:00:00.000Z', resultado: 'ok' },
+    ultima_restauracao: null,
     ia: { situacao: 'pausada', pedidos_hoje: 0, limite_dia: 1000 },
     avisos: [{ tipo: 'backup', mensagem: 'A cópia de segurança não roda desde 14/12.' }],
   });
@@ -195,6 +196,7 @@ test('RF39 sem nenhuma cópia ainda, o estado avisa', async () => {
     ultima_busca: null,
     ultima_revisao: null,
     ultimo_backup: null,
+    ultima_restauracao: null,
     ia: { situacao: 'pausada', pedidos_hoje: 0, limite_dia: 1000 },
     avisos: [{ tipo: 'backup', mensagem: 'Ainda não há cópia de segurança.' }],
   });

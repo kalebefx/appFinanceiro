@@ -6,6 +6,7 @@ import { mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { hojeEmSaoPaulo } from '@appfinanceiro/core';
+import Database from 'better-sqlite3';
 import { and, eq } from 'drizzle-orm';
 import type { Banco } from '../db/abrir';
 import { execucao } from '../db/schema';
@@ -43,25 +44,36 @@ export function escolherParaApagar(arquivos: string[], manter: number): string[]
   return copias.slice(0, Math.max(0, copias.length - manter));
 }
 
+/** Linhas por tabela. */
+export type Contagens = Record<string, number>;
+
+/** A cópia boa do dia: o caminho no Drive e as contagens lidas do arquivo que subiu. */
+export interface CopiaFeita {
+  arquivo: string;
+  contagens: Contagens;
+}
+
 /**
  * Faz a cópia do dia: grava a execução, copia o SQLite, manda para `diario/` (e `semanal/` no
  * domingo, `mensal/` no dia 1), apaga as velhas e fecha a execução com `ok` ou `falhou` + erro.
- * Uma falha não sobe: fica na execução e no log, e vira aviso no `GET /api/v1/estado`.
+ * Uma falha não sobe: fica na execução e no log, vira aviso no `GET /api/v1/estado`, e a função devolve `null`.
+ * Dando certo, devolve a cópia, para o teste de restauração comparar com o que descer do Drive.
  */
 export async function fazerBackup(
   db: Banco,
   cfg: ConfigBackup,
   agora: Date,
   rclone: Rclone = rcloneDoSistema(),
-): Promise<void> {
+): Promise<CopiaFeita | null> {
   const dia = hojeEmSaoPaulo(agora);
   const id = abrirExecucao(db, cfg.gatilho ?? 'agenda', agora);
   const local = join(cfg.pastaBackups, `${dia}.db`);
 
   try {
     mkdirSync(cfg.pastaBackups, { recursive: true });
-    rmSync(local, { force: true });
+    apagarArquivoDoBanco(local);
     await db.$client.backup(local);
+    const contagens = contarLinhas(local);
 
     const pastas = pastasDoDia(dia);
     for (const pasta of pastas) {
@@ -76,13 +88,46 @@ export async function fazerBackup(
       for (const velha of velhas) await rclone.apagar(juntar(cfg.rcloneDestino, velha));
     }
     fecharExecucao(db, id, null);
+    return { arquivo: juntar(cfg.rcloneDestino, `diario/${dia}.db`), contagens };
   } catch (erro) {
-    const motivo = (erro instanceof Error ? erro.message : String(erro)).trim().slice(-TAMANHO_DO_ERRO);
+    const motivo = motivoDoErro(erro);
     console.error(`Backup de ${dia} falhou: ${motivo}`);
-    fecharExecucao(db, id, motivo || 'erro sem mensagem');
+    fecharExecucao(db, id, motivo);
+    return null;
   } finally {
-    rmSync(local, { force: true });
+    apagarArquivoDoBanco(local);
   }
+}
+
+/** Conta as linhas de cada tabela do arquivo, aberto só para ler. */
+export function contarLinhas(caminho: string): Contagens {
+  const sqlite = new Database(caminho, { readonly: true, fileMustExist: true });
+  try {
+    const tabelas = sqlite
+      .prepare(
+        `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name`,
+      )
+      .pluck()
+      .all() as string[];
+    const contagens: Contagens = {};
+    for (const tabela of tabelas) {
+      contagens[tabela] = sqlite.prepare(`SELECT count(*) FROM "${tabela}"`).pluck().get() as number;
+    }
+    return contagens;
+  } finally {
+    sqlite.close();
+  }
+}
+
+/** Apaga o arquivo e o `-wal` e o `-shm` que abrir uma cópia em WAL pode deixar ao lado. */
+export function apagarArquivoDoBanco(caminho: string): void {
+  for (const sufixo of ['', '-wal', '-shm']) rmSync(`${caminho}${sufixo}`, { force: true });
+}
+
+/** O motivo que vai para a execução e para o log (ver `TAMANHO_DO_ERRO`). */
+export function motivoDoErro(erro: unknown): string {
+  const motivo = (erro instanceof Error ? erro.message : String(erro)).trim().slice(-TAMANHO_DO_ERRO);
+  return motivo || 'erro sem mensagem';
 }
 
 function abrirExecucao(db: Banco, gatilho: 'agenda' | 'pessoa', agora: Date): number {
@@ -101,7 +146,7 @@ function abrirExecucao(db: Banco, gatilho: 'agenda' | 'pessoa', agora: Date): nu
     .get().id;
 }
 
-function fecharExecucao(db: Banco, id: number, erro: string | null): void {
+export function fecharExecucao(db: Banco, id: number, erro: string | null): void {
   db.update(execucao)
     .set({ resultado: erro === null ? 'ok' : 'falhou', erro, fim_em: new Date().toISOString() })
     .where(eq(execucao.id, id))

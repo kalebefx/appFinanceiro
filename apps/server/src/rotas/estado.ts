@@ -1,6 +1,7 @@
 // GET /api/v1/estado (docs/api.md, bloco 6): o que o app checa ao abrir. A última busca e a última revisão,
-// o último backup e os avisos da lista única (docs/seguranca-e-operacao.md, bloco 4): backup (RF39), banco
-// (RF44, RNF11), autorização (RF59), revisão (RNF11), chave que falta e o uso da IA (RNF04).
+// o último backup, o último teste de restauração e os avisos da lista única (docs/seguranca-e-operacao.md,
+// bloco 4): backup e teste de restauração (RF39), banco (RF44, RNF11), autorização (RF59), revisão (RNF11),
+// chave que falta e o uso da IA (RNF04).
 import { hojeEmSaoPaulo, horaEmSaoPaulo } from '@appfinanceiro/core';
 import { and, desc, eq, isNull, ne } from 'drizzle-orm';
 import { Hono } from 'hono';
@@ -13,7 +14,7 @@ import { situacaoDaIa, type SituacaoDaIa } from '../ia/uso';
 
 /** Um aviso da lista única de `docs/seguranca-e-operacao.md` (bloco 4). */
 export interface Aviso {
-  tipo: 'backup' | 'banco' | 'autorizacao' | 'revisao' | 'configuracao' | 'ia';
+  tipo: 'backup' | 'restauracao' | 'banco' | 'autorizacao' | 'revisao' | 'configuracao' | 'ia';
   mensagem: string;
 }
 
@@ -56,6 +57,7 @@ export function rotasEstado(
       .get();
     const ultimaBusca = ultimaExecucao(db, 'busca');
     const ultimaRevisao = ultimaExecucao(db, 'revisao');
+    const ultimaRestauracao = ultimaExecucao(db, 'restauracao');
     const ia = situacaoDaIa(db, hojeEmSaoPaulo(agora), {
       limite: iaDoServidor.limiteDia,
       temChave: iaDoServidor.temChave,
@@ -69,6 +71,7 @@ export function rotasEstado(
       ultima_busca: ultimaBusca,
       ultima_revisao: ultimaRevisao,
       ultimo_backup: ultimo ?? null,
+      ultima_restauracao: ultimaRestauracao,
       ia,
       avisos,
     });
@@ -77,9 +80,13 @@ export function rotasEstado(
   return rotas;
 }
 
-/** Os avisos das rotinas (banco, autorização, revisão e backup). A notificação de falha também lê daqui. */
+/** Os avisos das rotinas (banco, autorização, revisão, backup e restauração). A notificação também lê daqui. */
 export function avisosDoServidor(db: Banco, agora: Date): Aviso[] {
-  return [...avisosDoBanco(db, agora, ultimaExecucao(db, 'revisao')), ...avisosDoBackup(db, agora)];
+  return [
+    ...avisosDoBanco(db, agora, ultimaExecucao(db, 'revisao')),
+    ...avisosDoBackup(db, agora),
+    ...avisosDaRestauracao(db),
+  ];
 }
 
 interface Execucao {
@@ -89,7 +96,7 @@ interface Execucao {
 }
 
 /** A última execução da rotina, mesmo rodando: o app acompanha o "Atualizar agora" por aqui. */
-function ultimaExecucao(db: Banco, rotina: 'busca' | 'revisao'): Execucao | null {
+function ultimaExecucao(db: Banco, rotina: 'busca' | 'revisao' | 'restauracao'): Execucao | null {
   return (
     db
       .select({ inicio_em: execucao.inicio_em, resultado: execucao.resultado, erro: execucao.erro })
@@ -201,6 +208,23 @@ function avisosDoBackup(db: Banco, agora: Date): Aviso[] {
 
   return [
     { tipo: 'backup', mensagem: `A cópia de segurança não roda desde ${diaMes(ultimaBoa.inicio_em)}.` },
+  ];
+}
+
+/** O último teste de restauração terminado falhou: o aviso fica até um teste novo passar (bloco 4). */
+function avisosDaRestauracao(db: Banco): Aviso[] {
+  const ultimo = db
+    .select({ inicio_em: execucao.inicio_em, resultado: execucao.resultado })
+    .from(execucao)
+    .where(and(eq(execucao.rotina, 'restauracao'), ne(execucao.resultado, 'rodando')))
+    .orderBy(desc(execucao.inicio_em), desc(execucao.id))
+    .get();
+  if (ultimo?.resultado !== 'falhou') return [];
+  return [
+    {
+      tipo: 'restauracao',
+      mensagem: `O teste de restauração da cópia de ${diaMes(ultimo.inicio_em)} falhou.`,
+    },
   ];
 }
 
