@@ -397,6 +397,35 @@ describe('RN10 pagamento da fatura', () => {
     expect(linhas.find((l) => l.tipo === 'dia_a_dia')?.real_centavos).toBe(95000);
   });
 
+  test('RN10 fatura com estorno: o aviso e a parte sem registro saem das compras já descontadas', async () => {
+    const p = preparar();
+    const cartaoId = cadastrarCartao(p.db);
+    // R$ 800 em compras, R$ 100 de estorno na mesma fatura e R$ 950 pagos: R$ 250 sem registro.
+    p.pluggy.cenario.lancamentos = [
+      ...comprasDeJaneiro(),
+      transacao({
+        id: 'estorno',
+        conta_id: 'nu-cartao',
+        data: '2027-01-22',
+        valor_centavos: 10000,
+        cartao: {},
+      }),
+      pagamento(95000),
+    ];
+
+    await buscar(p, '2027-02-06');
+
+    expect(lancamentoDe(p.db, 'estorno')).toMatchObject({ cartao_id: cartaoId, mes_caixa: '2027-02' });
+    const fevereiro = detalharMes(carregarDadosSobra(p.db, '2027-02-06'), '2027-02');
+    expect(fevereiro.entradas_certas_centavos).toBe(0);
+    expect(fevereiro.linhas.find((l) => l.tipo === 'fatura_sem_registro')?.real_centavos).toBe(25000);
+    expect(perguntas(p.db, 'aviso')).toEqual([
+      expect.objectContaining({ texto: 'R$ 250 da fatura do Nubank sem compras registradas.' }),
+    ]);
+    // Sai o que foi pago: R$ 800 − R$ 100 das compras + R$ 250 sem registro.
+    expect(fevereiro.linhas.find((l) => l.tipo === 'dia_a_dia')?.real_centavos).toBe(95000);
+  });
+
   test('RN10 com dois cartões, vale o que tem o total mais perto do valor pago', async () => {
     const p = preparar();
     const nubank = cadastrarCartao(p.db);

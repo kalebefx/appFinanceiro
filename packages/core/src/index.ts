@@ -40,5 +40,6 @@ export type {
 } from './sobra/tipos';
 export { calcularFolga, situacaoDoMes } from './sobra/folga';
 export { diaADia } from './sobra/dia-a-dia';
+export { ehEstorno } from './sobra/estorno';
 export { comprasDaFatura, parteSemRegistro } from './sobra/fatura';
 export { calcularMeses, detalharMes, fixaAtiva } from './sobra/calcular';

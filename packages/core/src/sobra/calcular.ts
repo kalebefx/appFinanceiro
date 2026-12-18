@@ -2,6 +2,7 @@ import { parcelasDe } from '../cartao';
 import type { Centavos } from '../dinheiro';
 import { type Mes, diaNoMes, listaMeses, mesDe } from '../datas';
 import { diaADia } from './dia-a-dia';
+import { ehEstorno } from './estorno';
 import { parteSemRegistro } from './fatura';
 import { calcularFolga, situacaoDoMes } from './folga';
 import { parcelasPrevistas } from './parcelas';
@@ -75,7 +76,9 @@ function montarMes(
   // conta o real no mês da previsão (RN06), e o gasto ou a entrada anotados com data futura contam
   // no mês deles (decisão de 14/12/2026).
   const doMes = dados.lancamentos.filter((l) => l.mes_caixa === mes && l.estado === 'interpretado');
-  const entrou = doMes.filter((l) => l.sentido === 'entra');
+  // RN08: o estorno no cartão não é entrada; desconta o gasto do dia a dia, mais abaixo.
+  const estornos = doMes.filter(ehEstorno);
+  const entrou = doMes.filter((l) => l.sentido === 'entra' && !ehEstorno(l));
   const saiu = doMes.filter((l) => l.sentido === 'sai');
   const pagoEmFixa = saiu.filter((l) => l.conta_fixa_id !== null);
   // Os "a conferir" que ficaram no lugar de uma previsão (RN03): saem do dia a dia.
@@ -213,7 +216,10 @@ function montarMes(
     });
   }
 
-  const gastoSemLigacao = somar(saiu.filter((l) => semLigacao(l) && !ocupando.has(l))) + faturaSemRegistro;
+  // RN08: o estorno desconta do gasto do mês da fatura dele. Estorno de uma compra de outro mês pode
+  // deixar o gasto negativo, e o mês fica com o que voltou.
+  const gastoSemLigacao =
+    somar(saiu.filter((l) => semLigacao(l) && !ocupando.has(l))) + faturaSemRegistro - somar(estornos);
 
   // Dia a dia (RN04).
   const diaADiaDoMes = diaADia(ajuste.dia_a_dia_centavos, gastoSemLigacao, mes, dados.hoje);

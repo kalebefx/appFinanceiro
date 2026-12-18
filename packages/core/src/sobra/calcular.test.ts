@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { calcularMeses, detalharMes } from './calcular';
+import { ehEstorno } from './estorno';
 import { comprasDaFatura as totalDaFatura, parteSemRegistro } from './fatura';
 import type {
   CartaoSobra,
@@ -1004,5 +1005,113 @@ describe('RN03 o "a conferir" ocupa a previsão', () => {
     const d = dados({ contas_fixas: [fixa()], lancamentos: [cemig] });
     expect(umMes(d, '2027-01').fixas_centavos).toBe(120000);
     expect(linhaDoDiaADia(d, '2027-01')?.real_centavos).toBe(18000);
+  });
+});
+
+describe('RN08 estorno no cartão', () => {
+  // Crédito na fatura do Nubank que vence em 05/02 (o mes_caixa já é o da fatura, gravado pela esteira).
+  function estorno(valor: number, parcial: Partial<LancamentoSobra> = {}): LancamentoSobra {
+    return lancamento({
+      sentido: 'entra',
+      valor_centavos: valor,
+      data: '2027-01-22',
+      mes_caixa: '2027-02',
+      cartao_id: 1,
+      ...parcial,
+    });
+  }
+  const compraNoCartao = (valor: number) =>
+    lancamento({ valor_centavos: valor, data: '2027-01-12', mes_caixa: '2027-02', cartao_id: 1 });
+  function pagamento(valor: number): LancamentoSobra {
+    return lancamento({
+      id: 900,
+      valor_centavos: valor,
+      data: '2027-02-05',
+      mes_caixa: '2027-02',
+      estado: 'fora_da_conta',
+      motivo_fora: 'fatura',
+      fatura_cartao_id: 1,
+      fatura_mes: '2027-02',
+    });
+  }
+  // Hoje é 10/03: fevereiro já fechou, e o dia a dia dele é só o que foi gasto.
+  const fechado = (lancamentos: LancamentoSobra[]) =>
+    dados({ hoje: '2027-03-10', cartoes: [nubank], lancamentos });
+
+  test('RN08 estorno é o crédito interpretado no cartão sem ligação com uma entrada', () => {
+    expect(ehEstorno(estorno(10000))).toBe(true);
+    expect(ehEstorno(compraNoCartao(10000))).toBe(false);
+    expect(ehEstorno(estorno(10000, { cartao_id: null }))).toBe(false);
+    expect(ehEstorno(estorno(10000, { entrada_id: 1 }))).toBe(false);
+    // O crédito que está no lugar de uma entrada prevista (RN03) conta como ela, não como estorno.
+    expect(ehEstorno(estorno(10000, { ocupa: { tipo: 'entrada', id: 1 } }))).toBe(false);
+    expect(ehEstorno(estorno(10000, { estado: 'fora_da_conta', motivo_fora: 'transferencia' }))).toBe(false);
+  });
+
+  test('RN08 o estorno reduz o gasto do mês da fatura e não conta como entrada', () => {
+    // Compras de R$ 800, estorno de R$ 100 e a fatura paga com R$ 700.
+    const d = fechado([compraNoCartao(80000), estorno(10000), pagamento(70000)]);
+    expect(umMes(d, '2027-02')).toMatchObject({
+      entradas_certas_centavos: 0,
+      dia_a_dia_centavos: 70000,
+      livre_centavos: -70000,
+    });
+    expect(linhaDoDiaADia(d, '2027-02')?.real_centavos).toBe(70000);
+    expect(detalharMes(d, '2027-02').linhas.some((l) => l.tipo === 'fatura_sem_registro')).toBe(false);
+  });
+
+  test('RN10 fatura com estorno: a parte sem registro é o pago menos as compras já descontadas', () => {
+    // Compras de R$ 800, estorno de R$ 100 e R$ 950 pagos: sai R$ 950, e R$ 250 ficam a conferir.
+    const pago = pagamento(95000);
+    const d = fechado([compraNoCartao(80000), estorno(10000), pago]);
+    expect(totalDaFatura(1, '2027-02', d)).toBe(70000);
+    expect(parteSemRegistro(pago, d)).toBe(25000);
+    const mes = detalharMes(d, '2027-02');
+    expect(mes.livre_centavos).toBe(-95000);
+    expect(mes.linhas.find((l) => l.tipo === 'fatura_sem_registro')?.real_centavos).toBe(25000);
+  });
+
+  test('RN13 o estorno não aumenta a folga', () => {
+    // Salário de R$ 3.000 e um estorno de R$ 1.000 em fevereiro: a folga continua 5% de R$ 3.000.
+    const d = dados({ entradas: [entrada()], cartoes: [nubank], lancamentos: [estorno(100000)] });
+    expect(umMes(d, '2027-02')).toMatchObject({ entradas_certas_centavos: 300000, folga_centavos: 15000 });
+  });
+
+  test('RN08 estorno de uma compra parcelada: a parcela continua, e o estorno desconta no mês dele', () => {
+    // TV em 3x de R$ 300 no Nubank; o estorno de R$ 300 chega na fatura de fevereiro.
+    const tv = compra({
+      descricao: 'TV',
+      valor_parcela_centavos: 30000,
+      primeira_parcela_centavos: 30000,
+    });
+    const d = dados({ cartoes: [nubank], compras_parceladas: [tv], lancamentos: [estorno(30000)] });
+    expect(calcularMeses(d, '2027-02', '2027-04').map((m) => m.parcelas_centavos)).toEqual([
+      30000, 30000, 30000,
+    ]);
+    // Mês futuro: o gasto anotado (−R$ 300) + o reservado (R$ 1.000).
+    expect(umMes(d, '2027-02').dia_a_dia_centavos).toBe(70000);
+    expect(umMes(d, '2027-03').dia_a_dia_centavos).toBe(100000);
+    expect(totalDaFatura(1, '2027-02', d)).toBe(0);
+    expect(totalDaFatura(1, '2027-03', d)).toBe(30000);
+  });
+
+  test('RN08 estorno maior que as compras do mês: o gasto fica negativo e comprasDaFatura para em 0', () => {
+    // Estorno de R$ 500 de uma compra de outro mês, com só R$ 200 de compras em fevereiro.
+    const d = fechado([compraNoCartao(20000), estorno(50000)]);
+    expect(linhaDoDiaADia(d, '2027-02')?.real_centavos).toBe(-30000);
+    expect(umMes(d, '2027-02')).toMatchObject({ dia_a_dia_centavos: -30000, livre_centavos: 30000 });
+    expect(totalDaFatura(1, '2027-02', d)).toBe(0);
+  });
+
+  test('um crédito no cartão ligado a uma entrada continua entrada', () => {
+    const d = dados({
+      entradas: [entrada()],
+      cartoes: [nubank],
+      lancamentos: [estorno(300000, { entrada_id: 1, mes_caixa: '2027-02', data: '2027-02-03' })],
+    });
+    const mes = umMes(d, '2027-02');
+    expect(mes.entradas_certas_centavos).toBe(300000);
+    expect(mes.dia_a_dia_centavos).toBe(100000);
+    expect(totalDaFatura(1, '2027-02', d)).toBe(0);
   });
 });
