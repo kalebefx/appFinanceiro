@@ -25,7 +25,7 @@ Os valores dos exemplos são de mentira. Cada regra fecha com o "sim" de Kalebe,
 - **Regra:** Livre = entradas certas − contas fixas ativas − parcelas do mês − contas futuras do mês − dia a dia − desejos do mês. É uma função só, usada pela tela, pelo chat e pela IA.
 - **Por quê:** se a tela e o chat fizessem a conta cada um do seu jeito, um dia dariam números diferentes, e a pessoa deixaria de confiar nos dois.
 - **Exemplo:** entra R$ 3.000; fixas R$ 1.200; parcelas R$ 300; dia a dia R$ 1.000; um desejo de R$ 200 → livre de R$ 300.
-- **Casos difíceis:** um freela incerto de R$ 400 aparece no mês mas não soma (o livre continua R$ 300). Conta fixa pausada não entra.
+- **Casos difíceis:** um freela incerto de R$ 400 aparece no mês mas não soma (o livre continua R$ 300). Conta fixa pausada não entra. A parcela de dívida (RN11) conta em "parcelas do mês", com linha própria e as mesmas regras da parcela de compra (RN09). O desejo planejado conta em "desejos do mês", uma parcela por mês a partir do mês escolhido; comprado à vista, conta o valor real no mês de caixa, e parcelado vira compra parcelada. Desejo planejado num mês que já passou sem compra sai da conta, e a tela pede outro mês (decisão 3 da S03, 18/12/2026).
 
 ### RN03 · Mês atual: real no que já aconteceu, previsto no que falta (aprovada em 12/12/2026)
 - **Regra:** no mês atual, o que já aconteceu entra pelo valor real; o que ainda não aconteceu, pelo previsto. Um lançamento "a conferir" parecido com uma previsão pendente (valor e data perto) ocupa o lugar dela até a pessoa conferir.

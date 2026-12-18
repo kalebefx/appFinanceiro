@@ -1,5 +1,5 @@
-// Lê do banco o que a conta da sobra precisa (design 5.7): os cadastros sem `excluido_em` (cartões e
-// compras parceladas também), as exceções, os lançamentos e os ajustes. A conta em si fica toda no packages/core; aqui só se lê e se dá forma.
+// Lê do banco o que a conta da sobra precisa (design 5.7): os cadastros sem `excluido_em` (cartões, compras
+// parceladas, dívidas e desejos planejados também), as exceções, os lançamentos e os ajustes. A conta em si fica toda no packages/core; aqui só se lê e se dá forma.
 import type {
   AjusteSobra,
   CartaoSobra,
@@ -7,6 +7,8 @@ import type {
   ContaFixaSobra,
   DadosSobra,
   Data,
+  DesejoSobra,
+  DividaSobra,
   EntradaSobra,
   ExcecaoSobra,
   LancamentoSobra,
@@ -100,7 +102,7 @@ export function carregarDadosSobra(db: Banco, hoje: Data): DadosSobra {
 
   const lancamentos: LancamentoSobra[] = ler<LinhaLancamento>(
     `SELECT id, sentido, valor_centavos, data, mes_caixa, estado, entrada_id, conta_fixa_id, cartao_id,
-            compra_parcelada_id, numero_parcela, fatura_cartao_id, fatura_mes, motivo_fora
+            compra_parcelada_id, numero_parcela, divida_id, desejo_id, fatura_cartao_id, fatura_mes, motivo_fora
        FROM lancamento ORDER BY data, id`,
   ).map((l) => ({
     ...l,
@@ -108,6 +110,8 @@ export function carregarDadosSobra(db: Banco, hoje: Data): DadosSobra {
       l.entrada_id === null &&
       l.conta_fixa_id === null &&
       l.compra_parcelada_id === null &&
+      l.divida_id === null &&
+      l.desejo_id === null &&
       l.fatura_cartao_id === null
         ? (ocupa.get(l.id) ?? null)
         : null,
@@ -121,6 +125,17 @@ export function carregarDadosSobra(db: Banco, hoje: Data): DadosSobra {
     `SELECT id, descricao, cartao_id, numero_parcelas, valor_parcela_centavos, primeira_parcela_centavos,
             primeiro_mes
        FROM compra_parcelada WHERE excluido_em IS NULL ORDER BY id`,
+  );
+
+  const dividas = ler<DividaSobra>(
+    `SELECT id, descricao, numero_parcelas, valor_parcela_centavos, primeira_parcela_centavos, primeiro_mes
+       FROM divida WHERE excluido_em IS NULL ORDER BY id`,
+  );
+
+  // Só os planejados: o comprado já é lançamento ou compra parcelada, e o desistido não conta.
+  const desejos = ler<DesejoSobra>(
+    `SELECT id, descricao, numero_parcelas, valor_parcela_centavos, primeira_parcela_centavos, mes
+       FROM desejo WHERE situacao = 'planejado' AND excluido_em IS NULL ORDER BY id`,
   );
 
   const ajustes = ler<AjusteSobra>(
@@ -137,5 +152,7 @@ export function carregarDadosSobra(db: Banco, hoje: Data): DadosSobra {
     ajustes,
     cartoes,
     compras_parceladas,
+    dividas,
+    desejos,
   };
 }

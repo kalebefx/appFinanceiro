@@ -30,7 +30,9 @@ export type {
   CompraParceladaSobra,
   ContaFixaSobra,
   DadosSobra,
+  DesejoSobra,
   DetalheMes,
+  DividaSobra,
   EntradaSobra,
   ExcecaoSobra,
   LancamentoSobra,
@@ -43,3 +45,4 @@ export { diaADia } from './sobra/dia-a-dia';
 export { ehEstorno } from './sobra/estorno';
 export { comprasDaFatura, parteSemRegistro } from './sobra/fatura';
 export { calcularMeses, detalharMes, fixaAtiva } from './sobra/calcular';
+export { desejosDoMes, dividasPrevistas } from './sobra/parcelas';
