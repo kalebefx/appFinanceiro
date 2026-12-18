@@ -7,6 +7,8 @@ import type {
   CompraParceladaSobra,
   ContaFixaSobra,
   DadosSobra,
+  DesejoSobra,
+  DividaSobra,
   EntradaSobra,
   LancamentoSobra,
 } from './tipos';
@@ -21,6 +23,8 @@ function dados(parcial: Partial<DadosSobra> = {}): DadosSobra {
     lancamentos: [],
     cartoes: [],
     compras_parceladas: [],
+    dividas: [],
+    desejos: [],
     ajustes: [
       {
         desde_mes: '2026-01',
@@ -72,6 +76,8 @@ function lancamento(parcial: Partial<LancamentoSobra> = {}): LancamentoSobra {
     cartao_id: null,
     compra_parcelada_id: null,
     numero_parcela: null,
+    divida_id: null,
+    desejo_id: null,
     fatura_cartao_id: null,
     fatura_mes: null,
     motivo_fora: null,
@@ -1113,5 +1119,208 @@ describe('RN08 estorno no cartão', () => {
     expect(mes.entradas_certas_centavos).toBe(300000);
     expect(mes.dia_a_dia_centavos).toBe(100000);
     expect(totalDaFatura(1, '2027-02', d)).toBe(0);
+  });
+});
+
+// Empréstimo de R$ 1.000 em 4x de R$ 250, de fevereiro a maio (RN11).
+function divida(parcial: Partial<DividaSobra> = {}): DividaSobra {
+  return {
+    id: 3,
+    descricao: 'Empréstimo',
+    numero_parcelas: 4,
+    valor_parcela_centavos: 25000,
+    primeira_parcela_centavos: 25000,
+    primeiro_mes: '2027-02',
+    ...parcial,
+  };
+}
+
+// A TV de R$ 200 à vista, planejada para fevereiro.
+function desejo(parcial: Partial<DesejoSobra> = {}): DesejoSobra {
+  return {
+    id: 7,
+    descricao: 'TV',
+    numero_parcelas: 1,
+    valor_parcela_centavos: 20000,
+    primeira_parcela_centavos: 20000,
+    mes: '2027-02',
+    ...parcial,
+  };
+}
+
+describe('RN02, RN04, RN11 e RN14 dívidas e desejos na sobra', () => {
+  test('RN02 o exemplo inteiro: 3000 − 1200 − 300 − 1000 − desejo de 200 = 300', () => {
+    const d = dados({
+      entradas: [entrada()],
+      contas_fixas: [fixa()],
+      compras_parceladas: [
+        compra({
+          descricao: 'Geladeira',
+          cartao_id: null,
+          numero_parcelas: 10,
+          valor_parcela_centavos: 30000,
+          primeira_parcela_centavos: 30000,
+          primeiro_mes: '2027-01',
+        }),
+      ],
+      desejos: [desejo()],
+    });
+    const fevereiro = detalharMes(d, '2027-02');
+    expect(fevereiro).toMatchObject({
+      parcelas_centavos: 30000,
+      desejos_centavos: 20000,
+      livre_centavos: 30000,
+    });
+    expect(fevereiro.linhas).toContainEqual({
+      tipo: 'desejo',
+      descricao: 'TV',
+      previsto_centavos: 20000,
+      real_centavos: null,
+      estado: 'previsto',
+      ligado_a: 7,
+    });
+  });
+
+  test('RN11 dívida de R$ 1.000 em 4x pesa R$ 250 por mês e acaba no 4º', () => {
+    const d = dados({ dividas: [divida()] });
+    expect(calcularMeses(d, '2027-01', '2027-06').map((m) => m.parcelas_centavos)).toEqual([
+      0, 25000, 25000, 25000, 25000, 0,
+    ]);
+    expect(detalharMes(d, '2027-02').linhas).toContainEqual({
+      tipo: 'divida',
+      descricao: 'Empréstimo (1/4)',
+      previsto_centavos: 25000,
+      real_centavos: null,
+      estado: 'previsto',
+      ligado_a: 3,
+    });
+  });
+
+  test('RN11 a parcela paga conta o real no mês de caixa, e a prevista some', () => {
+    // A 2ª parcela (de março) paga adiantada em fevereiro, com R$ 10 a mais.
+    const paga = lancamento({
+      valor_centavos: 26000,
+      data: '2027-02-15',
+      mes_caixa: '2027-02',
+      divida_id: 3,
+      numero_parcela: 2,
+    });
+    const d = dados({ dividas: [divida()], lancamentos: [paga] });
+    expect(calcularMeses(d, '2027-02', '2027-05').map((m) => m.parcelas_centavos)).toEqual([
+      51000, 0, 25000, 25000,
+    ]);
+    const fevereiro = detalharMes(d, '2027-02');
+    expect(fevereiro.dia_a_dia_centavos).toBe(100000);
+    expect(fevereiro.linhas).toContainEqual({
+      tipo: 'divida',
+      descricao: 'Empréstimo (2/4)',
+      previsto_centavos: 25000,
+      real_centavos: 26000,
+      estado: 'real',
+      ligado_a: 3,
+    });
+    // Em abril, fevereiro e março já fecharam: só conta a parcela paga.
+    const emAbril = { ...d, hoje: '2027-04-10' };
+    expect(calcularMeses(emAbril, '2027-02', '2027-04').map((m) => m.parcelas_centavos)).toEqual([
+      26000, 0, 25000,
+    ]);
+  });
+
+  test('RN04 desejo comprado à vista não entra no dia a dia', () => {
+    const d = dados({
+      lancamentos: [lancamento({ valor_centavos: 45000, desejo_id: 7, data: '2027-01-08' })],
+    });
+    const janeiro = detalharMes(d, '2027-01');
+    expect(janeiro.desejos_centavos).toBe(45000);
+    expect(janeiro.dia_a_dia_centavos).toBe(100000);
+    expect(linhaDoDiaADia(d, '2027-01')?.real_centavos).toBe(0);
+    expect(janeiro.linhas).toContainEqual(
+      expect.objectContaining({ tipo: 'desejo', real_centavos: 45000, estado: 'real', ligado_a: 7 }),
+    );
+  });
+
+  test('RN04 desejo ainda planejado com a compra já lançada conta uma vez só, pelo real', () => {
+    // A compra chegou antes de o desejo virar "comprado": o previsto some e fica o real.
+    const d = dados({
+      desejos: [desejo()],
+      lancamentos: [lancamento({ valor_centavos: 19000, data: '2027-01-20', desejo_id: 7 })],
+    });
+    expect(calcularMeses(d, '2027-01', '2027-02').map((m) => m.desejos_centavos)).toEqual([19000, 0]);
+  });
+
+  test('RF23 desejo em 3x pesa nos três meses', () => {
+    const d = dados({
+      desejos: [
+        desejo({ numero_parcelas: 3, valor_parcela_centavos: 10000, primeira_parcela_centavos: 10001 }),
+      ],
+    });
+    expect(calcularMeses(d, '2027-01', '2027-05').map((m) => m.desejos_centavos)).toEqual([
+      0, 10001, 10000, 10000, 0,
+    ]);
+    expect(detalharMes(d, '2027-03').linhas).toContainEqual(
+      expect.objectContaining({ tipo: 'desejo', descricao: 'TV (2/3)', previsto_centavos: 10000 }),
+    );
+  });
+
+  test('RN14 o desejo que deixa o mês negativo passa o buraco adiante', () => {
+    // 3000 − 1200 − 1000 = 800 livres; a TV de 2.500 deixa fevereiro em −1.700.
+    const d = dados({
+      entradas: [entrada()],
+      contas_fixas: [fixa()],
+      desejos: [desejo({ valor_parcela_centavos: 250000, primeira_parcela_centavos: 250000 })],
+    });
+    const [fevereiro, marco] = calcularMeses(d, '2027-02', '2027-03');
+    expect(fevereiro?.livre_centavos).toBe(-170000);
+    expect(marco).toMatchObject({ buraco_anterior_centavos: -170000, livre_centavos: -90000 });
+  });
+
+  test('desejo planejado num mês que já passou não pesa em mês nenhum', () => {
+    // Decisão 3 da S03: sai da conta (nem as parcelas seguintes), e a tela pede outro mês.
+    const d = dados({
+      desejos: [
+        desejo({
+          mes: '2026-12',
+          numero_parcelas: 3,
+          valor_parcela_centavos: 10000,
+          primeira_parcela_centavos: 10000,
+        }),
+      ],
+    });
+    expect(calcularMeses(d, '2026-12', '2027-03').map((m) => m.desejos_centavos)).toEqual([0, 0, 0, 0]);
+    for (const mes of ['2026-12', '2027-01', '2027-02']) {
+      expect(detalharMes(d, mes).linhas.some((l) => l.tipo === 'desejo')).toBe(false);
+    }
+  });
+
+  test('RN10 desejo comprado no cartão conta nas compras da fatura', () => {
+    const d = dados({
+      cartoes: [nubank],
+      lancamentos: [
+        lancamento({
+          valor_centavos: 60000,
+          data: '2027-01-12',
+          mes_caixa: '2027-02',
+          cartao_id: 1,
+          desejo_id: 7,
+        }),
+      ],
+    });
+    expect(totalDaFatura(1, '2027-02', d)).toBe(60000);
+    const fevereiro = umMes(d, '2027-02');
+    expect(fevereiro.desejos_centavos).toBe(60000);
+    expect(fevereiro.dia_a_dia_centavos).toBe(100000);
+  });
+
+  test('a soma que passa do inteiro seguro por causa de desejos dá erro, e não número errado', () => {
+    // Cada desejo é exato, mas a soma dos dois passa do maior inteiro seguro.
+    const grande = 2 ** 52;
+    const d = dados({
+      entradas: [entrada()],
+      desejos: [
+        desejo({ valor_parcela_centavos: grande, primeira_parcela_centavos: grande }),
+        desejo({ id: 8, valor_parcela_centavos: grande, primeira_parcela_centavos: grande }),
+      ],
+    });
+    expect(() => calcularMeses(d, '2027-02', '2027-02')).toThrow(/maior valor/);
   });
 });

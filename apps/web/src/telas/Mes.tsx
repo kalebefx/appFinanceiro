@@ -162,6 +162,8 @@ const ICONE_DA_LINHA: Record<LinhaMes['tipo'], string> = {
   entrada: ICONE.entra,
   conta_fixa: ICONE.cal,
   parcela: ICONE.camadas,
+  divida: ICONE.pessoa,
+  desejo: ICONE.presente,
   fatura_sem_registro: ICONE.cartao,
   dia_a_dia: ICONE.sacola,
 };
@@ -210,6 +212,7 @@ function descrever(linha: LinhaMes): { detalhe: string; selo: string | null; des
       // RN03: um lançamento do banco ocupou esta linha e ainda falta a pessoa dizer se é ela.
       return { detalhe: 'Chegou um lançamento parecido, falta conferir', selo: 'a conferir', destaque: true };
     case 'real':
+      if (linha.tipo === 'desejo') return { detalhe: 'Comprado', selo: null };
       return { detalhe: entrada ? 'Recebida' : 'Paga', selo: null };
     case 'atrasado':
       return entrada
@@ -220,7 +223,9 @@ function descrever(linha: LinhaMes): { detalhe: string; selo: string | null; des
     case 'a_receber':
       return { detalhe: 'A receber', selo: 'a receber' };
     default:
-      if (linha.tipo === 'parcela') return { detalhe: 'Parcela do mês', selo: null };
+      if (linha.tipo === 'parcela' || linha.tipo === 'divida')
+        return { detalhe: 'Parcela do mês', selo: null };
+      if (linha.tipo === 'desejo') return { detalhe: 'Desejo planejado', selo: null };
       return { detalhe: entrada ? 'Prevista' : 'Ainda não paga', selo: entrada ? null : 'a pagar' };
   }
 }

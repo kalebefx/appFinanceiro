@@ -23,6 +23,10 @@ export const ICONE = {
   atualizar: 'M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5',
   relogio: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM12 6v6l4 2',
   sino: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0',
+  pessoa: 'M8 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0ZM4 21a8 8 0 0 1 16 0',
+  presente:
+    'M4 8h16a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z' +
+    'M12 8v13M19 12v9H5v-9M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5',
 };
 
 export function Icone({ d, tamanho = 18 }: { d: string; tamanho?: number }) {

@@ -5,12 +5,13 @@ import { diaADia } from './dia-a-dia';
 import { ehEstorno } from './estorno';
 import { parteSemRegistro } from './fatura';
 import { calcularFolga, situacaoDoMes } from './folga';
-import { parcelasPrevistas } from './parcelas';
+import { desejosDoMes, dividasPrevistas, parcelasPrevistas } from './parcelas';
 import type {
   AjusteSobra,
   ContaFixaSobra,
   DadosSobra,
   DetalheMes,
+  DividaSobra,
   EntradaSobra,
   LancamentoSobra,
   LinhaMes,
@@ -52,8 +53,15 @@ function somar(lancamentos: LancamentoSobra[]): Centavos {
 }
 
 // Sem ligação nenhuma: é avulso (entrada avulsa ou gasto do dia a dia), a não ser que ocupe uma previsão.
+// A parcela de dívida e o desejo comprado já contam na linha deles, nunca no dia a dia (RN04, RN11).
 function semLigacao(l: LancamentoSobra): boolean {
-  return l.entrada_id === null && l.conta_fixa_id === null && l.compra_parcelada_id === null;
+  return (
+    l.entrada_id === null &&
+    l.conta_fixa_id === null &&
+    l.compra_parcelada_id === null &&
+    l.divida_id === null &&
+    l.desejo_id === null
+  );
 }
 
 // RN03: os "a conferir" sem ligação que ocupam a previsão. Só valem se ela não tem baixa de verdade.
@@ -62,6 +70,54 @@ function ocupantes(lancamentos: LancamentoSobra[], tipo: 'entrada' | 'conta_fixa
 }
 
 type Momento = 'fechado' | 'atual' | 'futuro';
+
+// O que se paga em parcelas: a compra parcelada (RN09) ou a dívida (RN11).
+type Plano = Pick<
+  DividaSobra,
+  | 'id'
+  | 'descricao'
+  | 'numero_parcelas'
+  | 'valor_parcela_centavos'
+  | 'primeira_parcela_centavos'
+  | 'primeiro_mes'
+>;
+
+// As parcelas pagas no mês: os lançamentos agrupados por parcela, cada grupo numa linha com o real.
+function linhasDasPagas(
+  pagos: LancamentoSobra[],
+  tipo: 'parcela' | 'divida',
+  idDe: (l: LancamentoSobra) => number | null,
+  planos: Plano[],
+  semPlano: string,
+): LinhaMes[] {
+  const grupos = new Map<string, LancamentoSobra[]>();
+  for (const l of pagos) {
+    const chave = `${idDe(l)}:${l.numero_parcela}`;
+    grupos.set(chave, [...(grupos.get(chave) ?? []), l]);
+  }
+  const linhas: LinhaMes[] = [];
+  for (const grupo of grupos.values()) {
+    const [primeiro] = grupo;
+    if (!primeiro) continue;
+    const plano = planos.find((p) => p.id === idDe(primeiro));
+    const prevista = plano && parcelasDe(plano).find((p) => p.numero === primeiro.numero_parcela);
+    const real = somar(grupo);
+    linhas.push({
+      tipo,
+      // Sem o número da parcela, a linha sai só com o nome, nunca "(null/3)".
+      descricao: !plano
+        ? semPlano
+        : primeiro.numero_parcela === null
+          ? plano.descricao
+          : `${plano.descricao} (${primeiro.numero_parcela}/${plano.numero_parcelas})`,
+      previsto_centavos: prevista?.valor_centavos ?? real,
+      real_centavos: real,
+      estado: 'real',
+      ligado_a: idDe(primeiro),
+    });
+  }
+  return linhas;
+}
 
 // Um mês sem o buraco do anterior: o que entra, o que sai e as linhas do detalhe.
 function montarMes(
@@ -150,31 +206,15 @@ function montarMes(
   // menos em mês fechado. Nunca entram no dia a dia.
   const pagoEmParcela = saiu.filter((l) => l.compra_parcelada_id !== null);
   let parcelas = somar(pagoEmParcela);
-  const reais = new Map<string, LancamentoSobra[]>();
-  for (const l of pagoEmParcela) {
-    const chave = `${l.compra_parcelada_id}:${l.numero_parcela}`;
-    reais.set(chave, [...(reais.get(chave) ?? []), l]);
-  }
-  for (const grupo of reais.values()) {
-    const [primeiro] = grupo;
-    if (!primeiro) continue;
-    const compra = dados.compras_parceladas.find((c) => c.id === primeiro.compra_parcelada_id);
-    const prevista = compra && parcelasDe(compra).find((p) => p.numero === primeiro.numero_parcela);
-    const real = somar(grupo);
-    linhas.push({
-      tipo: 'parcela',
-      // Sem o número da parcela, a linha sai só com o nome da compra, nunca "(null/3)".
-      descricao: !compra
-        ? 'Parcela'
-        : primeiro.numero_parcela === null
-          ? compra.descricao
-          : `${compra.descricao} (${primeiro.numero_parcela}/${compra.numero_parcelas})`,
-      previsto_centavos: prevista?.valor_centavos ?? real,
-      real_centavos: real,
-      estado: 'real',
-      ligado_a: primeiro.compra_parcelada_id,
-    });
-  }
+  linhas.push(
+    ...linhasDasPagas(
+      pagoEmParcela,
+      'parcela',
+      (l) => l.compra_parcelada_id,
+      dados.compras_parceladas,
+      'Parcela',
+    ),
+  );
   if (momento !== 'fechado') {
     for (const { compra, parcela } of parcelasPrevistas(dados, mes)) {
       parcelas += parcela.valor_centavos;
@@ -187,6 +227,56 @@ function montarMes(
         ligado_a: compra.id,
       });
     }
+  }
+
+  // Dívidas (RN11): a parcela soma em "parcelas do mês" (RN02), com as mesmas regras da compra parcelada.
+  const pagoEmDivida = saiu.filter((l) => l.divida_id !== null);
+  parcelas += somar(pagoEmDivida);
+  linhas.push(...linhasDasPagas(pagoEmDivida, 'divida', (l) => l.divida_id, dados.dividas, 'Dívida'));
+  if (momento !== 'fechado') {
+    for (const { divida, parcela } of dividasPrevistas(dados, mes)) {
+      parcelas += parcela.valor_centavos;
+      linhas.push({
+        tipo: 'divida',
+        descricao: `${divida.descricao} (${parcela.numero}/${divida.numero_parcelas})`,
+        previsto_centavos: parcela.valor_centavos,
+        real_centavos: null,
+        estado: 'previsto',
+        ligado_a: divida.id,
+      });
+    }
+  }
+
+  // Desejos (RN02, RN04): o comprado à vista conta o real no mês de caixa (no cartão, o da fatura) e
+  // nunca no dia a dia. O comprado parcelado virou compra parcelada e conta nas parcelas.
+  const desejosComprados = saiu.filter((l) => l.desejo_id !== null);
+  let desejos = somar(desejosComprados);
+  for (const id of new Set(desejosComprados.map((l) => l.desejo_id))) {
+    const real = somar(desejosComprados.filter((l) => l.desejo_id === id));
+    linhas.push({
+      tipo: 'desejo',
+      // O desejo comprado já não vem nos dados: só os planejados vêm.
+      descricao: 'Desejo comprado',
+      previsto_centavos: real,
+      real_centavos: real,
+      estado: 'real',
+      ligado_a: id,
+    });
+  }
+  // O planejado: uma parcela por mês a partir do mês dele, que nunca é um mês fechado (decisão 3 da S03).
+  for (const { desejo, parcela } of desejosDoMes(dados, mes)) {
+    desejos += parcela.valor_centavos;
+    linhas.push({
+      tipo: 'desejo',
+      descricao:
+        desejo.numero_parcelas > 1
+          ? `${desejo.descricao} (${parcela.numero}/${desejo.numero_parcelas})`
+          : desejo.descricao,
+      previsto_centavos: parcela.valor_centavos,
+      real_centavos: null,
+      estado: 'previsto',
+      ligado_a: desejo.id,
+    });
   }
 
   // Pagamento de fatura (RN10): fica fora da conta, menos a parte sem compra registrada, que soma
@@ -237,11 +327,11 @@ function montarMes(
     mes,
     entradas_certas_centavos: entradas,
     fixas_centavos: fixas,
-    // Contas futuras e desejos entram na S03.
+    // Contas futuras (RN12, RF15) ainda não entram na conta.
     parcelas_centavos: parcelas,
     futuras_centavos: 0,
     dia_a_dia_centavos: diaADiaDoMes,
-    desejos_centavos: 0,
+    desejos_centavos: desejos,
     folga_centavos: calcularFolga(entradas, ajuste),
     linhas,
   };
@@ -263,7 +353,11 @@ function fecharMes(dados: DadosSobra, mes: Mes, buraco: Centavos): DetalheMes {
     m.entradas_certas_centavos,
     m.fixas_centavos,
     m.parcelas_centavos,
+    m.futuras_centavos,
     m.dia_a_dia_centavos,
+    m.desejos_centavos,
+    m.folga_centavos,
+    buraco,
     livre,
   ]) {
     if (!Number.isSafeInteger(total)) {

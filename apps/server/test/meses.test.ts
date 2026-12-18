@@ -100,4 +100,38 @@ describe('meses', () => {
     await mudar('DELETE', `/api/v1/contas-fixas/${item.id}`);
     expect(carregarDadosSobra(db, '2026-12-14').contas_fixas).toEqual([]);
   });
+
+  test('RN02 a sobra lê as dívidas e só os desejos planejados', async () => {
+    const { ler, db } = await prepararComRelogio(AGORA);
+    // Os comandos de dívida e desejo chegam na Tarefa 5: aqui, direto no banco.
+    const gravar = (sql: string) => db.$client.prepare(sql).run();
+    gravar(`INSERT INTO divida (criado_em, pessoa, descricao, total_centavos, numero_parcelas, valor_parcela_centavos,
+              primeira_parcela_centavos, primeiro_mes)
+            VALUES ('2026-12-14T15:00:00.000Z', 'Banco', 'Empréstimo', 100000, 4, 25000, 25000, '2027-01')`);
+    gravar(`INSERT INTO divida (criado_em, pessoa, descricao, total_centavos, numero_parcelas, valor_parcela_centavos,
+              primeira_parcela_centavos, primeiro_mes, excluido_em)
+            VALUES ('2026-12-14T15:00:00.000Z', 'Tia', 'Antiga', 5000, 1, 5000, 5000, '2027-01', '2026-12-10T12:00:00.000Z')`);
+    gravar(`INSERT INTO desejo (criado_em, descricao, valor_parcela_centavos, primeira_parcela_centavos, mes, situacao,
+              situacao_em, excluido_em)
+            VALUES ('2026-12-14T15:00:00.000Z', 'TV', 20000, 20000, '2027-01', 'planejado', NULL, NULL),
+                   ('2026-12-14T15:00:00.000Z', 'Fone', 9000, 9000, '2027-01', 'comprado', '2026-12-12T12:00:00.000Z', NULL),
+                   ('2026-12-14T15:00:00.000Z', 'Viagem', 80000, 80000, '2027-01', 'desistiu', '2026-12-12T12:00:00.000Z', NULL),
+                   ('2026-12-14T15:00:00.000Z', 'Bota', 30000, 30000, '2027-01', 'planejado', NULL, '2026-12-12T12:00:00.000Z')`);
+
+    const dados = carregarDadosSobra(db, '2026-12-14');
+    expect(dados.dividas.map((d) => d.descricao)).toEqual(['Empréstimo']);
+    expect(dados.desejos).toEqual([
+      {
+        id: expect.any(Number),
+        descricao: 'TV',
+        numero_parcelas: 1,
+        valor_parcela_centavos: 20000,
+        primeira_parcela_centavos: 20000,
+        mes: '2027-01',
+      },
+    ]);
+
+    const janeiro = await json<DetalheMes>(await ler('/api/v1/meses/2027-01'));
+    expect(janeiro).toMatchObject({ parcelas_centavos: 25000, desejos_centavos: 20000 });
+  });
 });
