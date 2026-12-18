@@ -446,6 +446,173 @@ describe('esteira 3: lançado à mão e depois vindo do banco (RN21)', () => {
   });
 });
 
+describe('esteira 3: desejo comprado e parcela de dívida vindos do banco (RN20, RN21, foco da revisão 1 da S03)', () => {
+  test('RN21 a compra do banco junta no desejo comprado e continua como desejo', async () => {
+    const { db, mudar, ler, pluggy, buscar } = await preparar();
+    const tv = await criar(mudar, '/api/v1/desejos', {
+      descricao: 'TV',
+      valor_parcela_centavos: 200000,
+      mes: '2027-01',
+    });
+    const comprou = await mudar('POST', `/api/v1/desejos/${tv}/comprar`, {
+      data: '2027-01-15',
+      forma_pagamento: 'pix',
+    });
+    expect(comprou.status).toBe(200);
+    const antes = await detalhe(ler, '2027-01');
+    chegam(pluggy, transacao({ id: 't1', data_hora: carimbo(16), valor_centavos: -200000 }));
+
+    await buscar();
+
+    expect(doBruto(db, 't1')).toMatchObject({
+      estado: 'interpretado',
+      desejo_id: tv,
+      ligacao_definida_por: 'pessoa',
+      mes_caixa: '2027-01',
+    });
+    const depois = await detalhe(ler, '2027-01');
+    // A TV não cai no dia a dia: continua um desejo de R$ 2.000, uma vez só.
+    expect(depois.desejos_centavos).toBe(200000);
+    expect(depois.dia_a_dia_centavos).toBe(antes.dia_a_dia_centavos);
+    expect(depois.linhas.filter((l) => l.tipo === 'desejo')).toEqual([
+      expect.objectContaining({ descricao: 'TV', real_centavos: 200000 }),
+    ]);
+  });
+
+  test('RN21 a parcela da dívida paga à mão passa a ligação para a do banco', async () => {
+    const { db, mudar, pluggy, buscar } = await preparar();
+    const divida = await criar(mudar, '/api/v1/dividas', {
+      pessoa: 'Tia Rosa',
+      descricao: 'Geladeira',
+      total_centavos: 18000,
+      numero_parcelas: 2,
+      primeiro_mes: '2027-01',
+    });
+    const baixa = await mudar('POST', '/api/v1/baixas', {
+      tipo: 'divida',
+      id: divida,
+      data: '2027-01-08',
+      forma_pagamento: 'pix',
+    });
+    expect(baixa.status).toBe(201);
+    chegam(pluggy, transacao({ id: 't1', data_hora: carimbo(9), valor_centavos: -9000, documento: null }));
+
+    await buscar();
+
+    expect(doBruto(db, 't1')).toMatchObject({
+      divida_id: divida,
+      numero_parcela: 1,
+      ligacao_definida_por: 'pessoa',
+      mes_caixa: '2027-01',
+    });
+    expect(
+      todos(db, "SELECT id FROM lancamento WHERE divida_id = ? AND estado = 'interpretado'", divida),
+    ).toHaveLength(1);
+  });
+
+  test('RF20 ligar à dívida um gasto com pergunta de ligação aberta fecha a pergunta no mesmo comando', async () => {
+    const { db, mudar, pluggy, buscar } = await preparar();
+    await fixa(mudar, {
+      nome: 'Internet',
+      tipo: 'internet_telefone',
+      valor_centavos: 12000,
+      dia_vencimento: 10,
+      documento: CNPJ_DA_EMPRESA,
+    });
+    const divida = await criar(mudar, '/api/v1/dividas', {
+      pessoa: 'Loja',
+      descricao: 'Celular',
+      valor_parcela_centavos: 13800,
+      numero_parcelas: 2,
+      primeiro_mes: '2027-01',
+    });
+    chegam(
+      pluggy,
+      transacao({ id: 't1', data_hora: carimbo(10), valor_centavos: -13800, documento: CNPJ_DA_EMPRESA }),
+    );
+    await buscar();
+    const l = doBruto(db, 't1');
+    expect(perguntas(db, 'ligacao')).toEqual([expect.objectContaining({ resposta: null })]);
+
+    const ligou = await mudar('POST', '/api/v1/baixas', {
+      tipo: 'divida',
+      id: divida,
+      lancamento_id: l['id'],
+    });
+    expect(ligou.status).toBe(200);
+    expect(perguntas(db, 'ligacao')).toEqual([
+      expect.objectContaining({ resposta: 'Ligado a Celular (1/2)' }),
+    ]);
+
+    // O Desfazer leva a baixa e reabre a pergunta.
+    const { operacao_id } = await json<{ operacao_id: number }>(ligou);
+    expect((await mudar('POST', `/api/v1/operacoes/${operacao_id}/desfazer`)).status).toBe(200);
+    expect(perguntas(db, 'ligacao')).toEqual([expect.objectContaining({ resposta: null })]);
+  });
+
+  test('RN22 a parcela da dívida que o banco cancelou sai da conta e avisa', async () => {
+    const { db, mudar, pluggy, buscar } = await preparar();
+    const divida = await criar(mudar, '/api/v1/dividas', {
+      pessoa: 'Tia Rosa',
+      descricao: 'Geladeira',
+      valor_parcela_centavos: 9000,
+      numero_parcelas: 2,
+      primeiro_mes: '2027-01',
+    });
+    chegam(
+      pluggy,
+      transacao({ id: 'cancelada', data_hora: carimbo(18), pendente: true, valor_centavos: -9000 }),
+    );
+    await buscar(jan(18));
+    const l = doBruto(db, 'cancelada');
+    expect(
+      (await mudar('POST', '/api/v1/baixas', { tipo: 'divida', id: divida, lancamento_id: l['id'] })).status,
+    ).toBe(200);
+
+    pluggy.cenario.lancamentos = [];
+    await buscar(jan(20));
+
+    expect(doBruto(db, 'cancelada')['estado']).toBe('sumiu');
+    expect(perguntas(db, 'aviso')).toEqual([
+      expect.objectContaining({
+        lancamento_id: l['id'],
+        texto: 'A compra de R$ 90 foi cancelada pelo banco.',
+      }),
+    ]);
+  });
+
+  test('RN20 o pendente com a parcela da dívida passa a ligação para o confirmado', async () => {
+    const { db, mudar, pluggy, buscar } = await preparar();
+    const divida = await criar(mudar, '/api/v1/dividas', {
+      pessoa: 'Tia Rosa',
+      descricao: 'Geladeira',
+      valor_parcela_centavos: 9000,
+      numero_parcelas: 2,
+      primeiro_mes: '2027-01',
+    });
+    const pix = { valor_centavos: -9000, documento: CPF_DO_LOCADOR };
+    chegam(pluggy, transacao({ id: 'pendente', data_hora: carimbo(9), pendente: true, ...pix }));
+    await buscar(jan(9));
+    const ligou = await mudar('POST', '/api/v1/baixas', {
+      tipo: 'divida',
+      id: divida,
+      lancamento_id: doBruto(db, 'pendente')['id'],
+    });
+    expect(ligou.status).toBe(200);
+
+    pluggy.cenario.lancamentos = [transacao({ id: 'confirmado', data_hora: carimbo(10), ...pix })];
+    await buscar(jan(11));
+
+    expect(doBruto(db, 'pendente')['estado']).toBe('juntado');
+    expect(doBruto(db, 'confirmado')).toMatchObject({
+      divida_id: divida,
+      numero_parcela: 1,
+      ligacao_definida_por: 'pessoa',
+      mes_caixa: '2027-01',
+    });
+  });
+});
+
 describe('esteira 3: regra aprendida e quem definiu (RN26, RF28)', () => {
   test('RN26 a pessoa mudou para Lanche e a busca seguinte não muda', async () => {
     const { db, mudar, pluggy, buscar } = await preparar();

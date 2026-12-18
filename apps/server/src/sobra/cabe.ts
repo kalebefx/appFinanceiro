@@ -1,0 +1,130 @@
+// O "cabe?" no servidor (RF22–RF24, RF29, RN13–RN15; docs/api.md, blocos 3 e 5). Só lê: carrega os dados, tira
+// o desejo que está sendo reavaliado e chama o `cabe` (ou o `ondeCabe`) do packages/core, que faz toda a conta.
+// A rota e a ferramenta do chat usam as mesmas funções.
+import {
+  cabe,
+  mesDaFatura,
+  mesDe,
+  ondeCabe,
+  type Centavos,
+  type DadosSobra,
+  type Data,
+  type Mes,
+  type RespostaCabe,
+  type ResultadoCabe,
+} from '@appfinanceiro/core';
+import { z } from 'zod';
+import { cartaoDe } from '../comandos/cartoes';
+import { centavos, foraDoAlcance, itemAtivo, lerItem, mes } from '../comandos/cadastro';
+import { INVALIDO, parcelas } from '../comandos/dividas';
+import { idDe } from '../comandos/lancamentos';
+import type { Banco } from '../db/abrir';
+import { ErroApi } from '../erros';
+import { carregarDadosSobra } from './carregar';
+
+/** O corpo do POST /cabe, como no docs/api.md, bloco 3. */
+export const pedidoCabe = z.object({
+  numero_parcelas: parcelas,
+  valor_parcela_centavos: centavos,
+  primeira_parcela_centavos: centavos.optional(),
+  mes: mes.optional(),
+  cartao_id: idDe('o cartão').optional(),
+  desejo_id: idDe('o desejo').optional(),
+});
+
+export type PedidoCabe = z.infer<typeof pedidoCabe>;
+
+/** O Guardado ficou para janeiro (decisão 1 da S03): o "cabe?" da V01 não diz quanto dele precisaria. */
+export type RespostaCabeApi = ResultadoCabe & { guardado_necessario_centavos: null };
+
+function invalido(campo: string, mensagem: string): ErroApi {
+  return new ErroApi('VALIDACAO', INVALIDO, { [campo]: mensagem });
+}
+
+/** Os dados da sobra sem o desejo `id`: reavaliar um desejo não pode contar ele duas vezes. */
+function semODesejo(dados: DadosSobra, id: number | undefined): DadosSobra {
+  return id === undefined ? dados : { ...dados, desejos: dados.desejos.filter((d) => d.id !== id) };
+}
+
+/**
+ * Responde "cabe?" sem gravar nada. Sem `mes`, vale o mês de hoje; com `cartao_id`, o mês da fatura de uma
+ * compra feita hoje (RN08). Mês que já passou dá `VALIDACAO`, nunca um erro interno do core.
+ */
+export function responderCabe(db: Banco, pedido: PedidoCabe, hoje: Data): RespostaCabeApi {
+  const primeira = pedido.primeira_parcela_centavos ?? pedido.valor_parcela_centavos;
+  if (pedido.numero_parcelas === 1 && primeira !== pedido.valor_parcela_centavos) {
+    throw invalido('primeira_parcela_centavos', 'à vista tem um valor só');
+  }
+  let mesDaCompra: Mes;
+  if (pedido.cartao_id !== undefined) {
+    if (pedido.mes !== undefined) throw invalido('mes', 'com cartão, o mês sai da fatura de uma compra hoje');
+    mesDaCompra = mesDaFatura(hoje, cartaoDe(db, pedido.cartao_id));
+  } else {
+    mesDaCompra = pedido.mes ?? mesDe(hoje);
+  }
+  if (mesDaCompra < mesDe(hoje)) throw invalido('mes', 'escolha o mês de hoje em diante');
+  if (foraDoAlcance(mesDaCompra, hoje)) throw invalido('mes', 'use um mês até 10 anos depois de hoje');
+  if (pedido.desejo_id !== undefined) {
+    const desejo = lerItem(db, 'desejo', pedido.desejo_id);
+    if (!desejo || desejo['excluido_em'] !== null) throw invalido('desejo_id', 'esse desejo não existe');
+  }
+
+  const dados = semODesejo(carregarDadosSobra(db, hoje), pedido.desejo_id);
+  const resultado = cabe(dados, {
+    numero_parcelas: pedido.numero_parcelas,
+    valor_parcela_centavos: pedido.valor_parcela_centavos,
+    primeira_parcela_centavos: primeira,
+    mes: mesDaCompra,
+  });
+  return { ...resultado, guardado_necessario_centavos: null };
+}
+
+const NOMES_DOS_MESES = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+];
+
+/** "março", ou "março de 2028" quando não é o ano de hoje. */
+function nomeDoMes(m: Mes, hoje: Data): string {
+  const nome = NOMES_DOS_MESES[Number(m.slice(5, 7)) - 1] ?? m;
+  return m.slice(0, 4) === hoje.slice(0, 4) ? nome : `${nome} de ${m.slice(0, 4)}`;
+}
+
+/** Por que não cabe, em poucas palavras: `null` quando cabe. */
+function motivo(resposta: RespostaCabe, mesQueAperta: Mes | null, hoje: Data): string | null {
+  if (resposta === 'cabe' || mesQueAperta === null) return null;
+  const nome = nomeDoMes(mesQueAperta, hoje);
+  return resposta === 'apertado'
+    ? `fica apertado em ${nome}`
+    : `${nome.charAt(0).toUpperCase()}${nome.slice(1)} não aguenta`;
+}
+
+export interface MesOndeCabe {
+  mes: Mes;
+  resposta: RespostaCabe;
+  motivo: string | null;
+}
+
+/** "Mudar de mês" (RF24, RN15): a resposta de começar o desejo em cada um dos 12 meses, sem contar ele duas vezes. */
+export function responderOndeCabe(db: Banco, desejoId: number, hoje: Data): MesOndeCabe[] {
+  const desejo = itemAtivo(db, 'desejo', desejoId);
+  if (desejo['situacao'] !== 'planejado') {
+    throw new ErroApi('CONFLITO', 'Esse desejo não está mais planejado.');
+  }
+  const dados = semODesejo(carregarDadosSobra(db, hoje), desejoId);
+  return ondeCabe(dados, {
+    numero_parcelas: desejo['numero_parcelas'] as number,
+    valor_parcela_centavos: desejo['valor_parcela_centavos'] as Centavos,
+    primeira_parcela_centavos: desejo['primeira_parcela_centavos'] as Centavos,
+  }).map((m) => ({ mes: m.mes, resposta: m.resposta, motivo: motivo(m.resposta, m.mes_que_aperta, hoje) }));
+}

@@ -282,6 +282,32 @@ describe('revisão do dia: a IA em lote (RF27, RN26)', () => {
     expect(r.perguntas).toHaveLength(1);
   });
 
+  test('a IA em lote não classifica o que tem desejo ou dívida', async () => {
+    const { db, mudar, chegam } = await preparar();
+    await chegam({ id: 't1', valor_centavos: -9000 });
+    const divida = await json<{ item: { id: number } }>(
+      await mudar('POST', '/api/v1/dividas', {
+        pessoa: 'Tia Rosa',
+        descricao: 'Geladeira',
+        valor_parcela_centavos: 9000,
+        numero_parcelas: 1,
+        primeiro_mes: '2027-01',
+      }),
+    );
+    const ligou = await mudar('POST', '/api/v1/baixas', {
+      tipo: 'divida',
+      id: divida.item.id,
+      lancamento_id: doBanco(db, 't1')['id'],
+    });
+    expect(ligou.status).toBe(200);
+    const ia = iaFalsa();
+
+    await rodarRevisao(db, ia, new Date());
+
+    expect(ia.chamadas).toHaveLength(0);
+    expect(doBanco(db, 't1')['categoria_id']).toBeNull();
+  });
+
   test('resposta fora do formato não grava classificação e pausa a IA', async () => {
     const { db, chegam, revisao } = await preparar();
     await chegam({ id: 't1' });

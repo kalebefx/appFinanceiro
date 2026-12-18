@@ -39,14 +39,42 @@ export function cartaoDe(tx: Banco, id: number, jaLigado = false): DiasDoCartao 
   };
 }
 
-/** O lançamento tem alguma ligação? Com ligação, o mês de caixa é o da previsão (RN06), não o da fatura. */
+/** O lançamento tem alguma ligação: previsão, parcela, dívida, desejo ou pagamento de fatura? */
 export function temLigacao(l: Linha): boolean {
   return (
     l['entrada_id'] !== null ||
     l['conta_fixa_id'] !== null ||
     l['compra_parcelada_id'] !== null ||
+    l['divida_id'] !== null ||
+    l['desejo_id'] !== null ||
     l['fatura_cartao_id'] !== null
   );
+}
+
+/**
+ * O mês de caixa está preso à ligação? Ligado a uma previsão, parcela, dívida ou fatura, o lançamento fica no mês
+ * dela (RN06), não no da data nem no da fatura. O desejo comprado não tem mês previsto: segue a data, ou a fatura
+ * no cartão, como um gasto comum (RN04).
+ */
+export function mesPresoNaLigacao(l: Linha): boolean {
+  return temLigacao(l) && l['desejo_id'] === null;
+}
+
+/**
+ * As colunas da ligação de `l`, para passar a outro lançamento que é o mesmo gasto (RN20, RN21): a previsão, a
+ * parcela, a dívida ou o desejo, e quem ligou. O mês vai junto só quando está preso à ligação (RN06).
+ */
+export function ligacaoDe(l: Linha): Linha {
+  return {
+    entrada_id: l['entrada_id'],
+    conta_fixa_id: l['conta_fixa_id'],
+    compra_parcelada_id: l['compra_parcelada_id'],
+    divida_id: l['divida_id'],
+    desejo_id: l['desejo_id'],
+    numero_parcela: l['numero_parcela'],
+    ligacao_definida_por: l['ligacao_definida_por'],
+    ...(mesPresoNaLigacao(l) ? { mes_caixa: l['mes_caixa'] } : {}),
+  };
 }
 
 export const cadastroCartoes: DefinicaoCadastro<Cartao> = {
@@ -95,7 +123,7 @@ export const cadastroCartoes: DefinicaoCadastro<Cartao> = {
       .prepare(`SELECT * FROM lancamento WHERE cartao_id = ? AND origem = 'tela' ORDER BY id`)
       .all(depois['id']) as Linha[];
     for (const gasto of gastos) {
-      if (temLigacao(gasto)) continue;
+      if (mesPresoNaLigacao(gasto)) continue;
       const mes = mesDaFatura(String(gasto['data']), dias);
       if (mes !== gasto['mes_caixa']) reg.atualizar('lancamento', gasto['id'] as number, { mes_caixa: mes });
     }

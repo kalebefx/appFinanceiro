@@ -7,7 +7,8 @@ import { FORMAS_PAGAMENTO, SENTIDOS } from '../db/schema';
 import { ErroApi, erroDeValidacao } from '../erros';
 import { centavos, conferirAlcance, data, semNumeroDeCartao, texto, umDe, type Edicao } from './cadastro';
 import { ensinarRegra } from '../banco/esteira/regras';
-import { cartaoDe, temLigacao } from './cartoes';
+import { cartaoDe, mesPresoNaLigacao } from './cartoes';
+import { voltarDesejoSemGasto } from './desejo-comprado';
 import type { Comando, Linha, Registro } from './executar';
 
 /** Um id que aponta para outra tabela: número inteiro positivo. */
@@ -216,7 +217,7 @@ export function comandoEditarLancamento(id: number, hoje: Data): Comando<EdicaoL
           fecharPerguntaDeCategoria(reg, tx, id, mudancas['categoria_id'] as number);
       }
       const mudouOMes = 'data' in mudancas || 'cartao_id' in mudancas;
-      if (mudouOMes && !temLigacao(atual)) {
+      if (mudouOMes && !mesPresoNaLigacao(atual)) {
         const dataFinal = String(mudancas['data'] ?? atual['data']);
         const cartao = (('cartao_id' in mudancas ? mudancas['cartao_id'] : atual['cartao_id']) ?? null) as
           number | null;
@@ -274,9 +275,12 @@ export function comandoExcluirLancamento(id: number): Comando<Record<string, nev
           motivo_fora: 'pessoa',
           estado_definido_por: 'pessoa',
         });
+        voltarDesejoSemGasto(reg, tx, atual['desejo_id']);
         return { descricao, resultado: lerLancamento(tx, id) };
       }
       reg.apagar('lancamento', id);
+      // O gasto do desejo comprado saiu: o desejo volta a ser planejado (RN04).
+      voltarDesejoSemGasto(reg, tx, atual['desejo_id']);
       return { descricao, resultado: null };
     },
   };

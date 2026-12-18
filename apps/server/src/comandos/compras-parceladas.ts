@@ -10,6 +10,7 @@ import {
   centavos,
   data,
   foraDoAlcance,
+  lerItem,
   mes,
   semNumeroDeCartao,
   texto,
@@ -17,6 +18,7 @@ import {
   type Edicao,
 } from './cadastro';
 import { cartaoDe } from './cartoes';
+import { voltarDesejoSemGasto } from './desejo-comprado';
 import type { Linha } from './executar';
 import { conferirCategoria, idDe } from './lancamentos';
 
@@ -150,4 +152,13 @@ export const cadastroComprasParceladas: DefinicaoCadastro<CorpoCompra> = {
   completar: (c, tx, momento) => montarCompra(c, null, tx, momento.hoje),
   editar: (atual, c, tx, momento) => montarCompra(c, atual, tx, momento.hoje),
   paraApi: comParcelas,
+  // A compra que veio de um desejo (RN04): excluída, solta o desejo, que volta a ser planejado. A marcada como
+  // excluída perde o `desejo_id` (único), para o desejo poder ser comprado de novo.
+  depoisDeExcluir(reg, antes, tx) {
+    if (antes['desejo_id'] === null) return;
+    if (lerItem(tx, 'compra_parcelada', antes['id'] as number)) {
+      reg.atualizar('compra_parcelada', antes['id'] as number, { desejo_id: null });
+    }
+    voltarDesejoSemGasto(reg, tx, antes['desejo_id']);
+  },
 };

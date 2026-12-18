@@ -137,7 +137,14 @@ export interface DefinicaoCadastro<T extends object> {
   /** Os campos que podem mudar, todos opcionais. */
   esquemaEditar: z.ZodType<Edicao<T>>;
   /** A coluna do lançamento que aponta para este cadastro: com lançamento ligado, excluir só marca `excluido_em`. */
-  colunaNoLancamento: 'entrada_id' | 'conta_fixa_id' | 'categoria_id' | 'cartao_id' | 'compra_parcelada_id';
+  colunaNoLancamento:
+    | 'entrada_id'
+    | 'conta_fixa_id'
+    | 'categoria_id'
+    | 'cartao_id'
+    | 'compra_parcelada_id'
+    | 'divida_id'
+    | 'desejo_id';
   /**
    * Itens que nunca são apagados de vez, mesmo sem lançamento (ex.: as categorias de começo, com `codigo`,
    * ou o cartão com compra parcelada ligada).
@@ -156,6 +163,11 @@ export interface DefinicaoCadastro<T extends object> {
   depoisDeEditar?: (reg: Registro, antes: Linha, depois: Linha, tx: Banco) => void;
   /** Confere o que só o banco sabe (ex.: nome repetido); `id` é o do próprio item ao editar. */
   conferir?: (linha: Linha, tx: Banco, id: number | null) => void;
+  /**
+   * O que mais muda junto ao excluir, no mesmo comando, depois de apagar ou marcar (ex.: o desejo da compra
+   * parcelada volta a ser planejado). `antes` é o item como estava.
+   */
+  depoisDeExcluir?: (reg: Registro, antes: Linha, tx: Banco) => void;
   /** O que mais nasce junto, no mesmo comando (ex.: o status da conta fixa). */
   aoCriar?: (reg: Registro, id: number, momento: Momento) => void;
   /** O item como a API devolve (ex.: a entrada com as exceções). */
@@ -267,12 +279,12 @@ export function comandoExcluir<T extends object>(
         .prepare(`SELECT 1 FROM lancamento WHERE "${def.colunaNoLancamento}" = ? LIMIT 1`)
         .get(id);
       const descricao = `Excluiu ${def.oQue} ${nomeDe(atual)}`;
-      if (ligado || def.soMarcarExcluido?.(atual, tx)) {
-        reg.atualizar(def.tabela, id, { excluido_em: momento.agora });
-        return { descricao, resultado: itemParaApi(def, tx, lerItem(tx, def.tabela, id) ?? atual) };
-      }
-      reg.apagar(def.tabela, id);
-      return { descricao, resultado: null };
+      const soMarcar = Boolean(ligado) || (def.soMarcarExcluido?.(atual, tx) ?? false);
+      if (soMarcar) reg.atualizar(def.tabela, id, { excluido_em: momento.agora });
+      else reg.apagar(def.tabela, id);
+      def.depoisDeExcluir?.(reg, atual, tx);
+      const depois = soMarcar ? lerItem(tx, def.tabela, id) : undefined;
+      return { descricao, resultado: depois ? itemParaApi(def, tx, depois) : null };
     },
   };
 }
