@@ -108,7 +108,7 @@ export interface Execucao {
 
 /** Um aviso da lista única (docs/seguranca-e-operacao.md, bloco 4), com a mensagem pronta do servidor. */
 export interface AvisoDoEstado {
-  tipo: 'backup' | 'banco' | 'autorizacao' | 'revisao' | 'configuracao';
+  tipo: 'backup' | 'banco' | 'autorizacao' | 'revisao' | 'configuracao' | 'ia';
   mensagem: string;
 }
 

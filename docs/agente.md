@@ -57,7 +57,7 @@ Resumo de hoje
 - Depois de cada busca, os lançamentos do banco que ainda estão sem categoria (sem baixa e sem pergunta aberta) vão para a IA numa chamada só, até 50. A IA não tem ferramentas e só devolve, para cada um, um código da lista de categorias, ou nada, e até 3 opções.
 - O servidor confere a resposta com Zod. Código certo vira "lancei em ..." (`quem = ia`), com Desfazer. Resposta vazia ou com código fora da lista vira a pergunta "Mercado, R$ 62: foi o quê?", com as opções da IA e "Outro". O texto da pergunta e o valor são do código; a IA nunca escreve número.
 - Se a pessoa classificou enquanto a IA respondia, a resposta da IA é descartada (RN26).
-- Freio de uso: cada chamada soma na `uso_ia`; com 1.000 pedidos no dia, a revisão para de chamar a IA até o dia seguinte.
+- Freio de uso: cada chamada soma na `uso_ia`; no limite do dia (`GROQ_PEDIDOS_DIA` no `.env`, padrão 1.000 até a Tarefa 0 da S03 conferir o número na Groq), a revisão e o chat param de chamar a IA até o dia seguinte. O `GET /estado` avisa a partir de 80% (18/12/2026).
 - A IA fica pausada quando falta a chave (`GROQ_API_KEY`), ela não responde em 30 s, dá erro, bate o freio ou responde fora do formato. Aí nada é classificado por ela, cada lançamento sem categoria vira pergunta com as 3 categorias mais usadas no mês e "Outro", e a revisão mostra "IA pausada", sem tom de erro.
 - O modelo padrão é o `openai/gpt-oss-120b` da Groq, trocado pelo `GROQ_MODELO`.
 
