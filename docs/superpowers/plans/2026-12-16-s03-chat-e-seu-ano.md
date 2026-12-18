@@ -2,7 +2,7 @@
 
 > **Para quem executa:** use superpowers:executing-plans, tarefa por tarefa, seguindo a skill `.claude/skills/appfinanceiro-dev`. Cada tarefa é um card do Trello, uma branch e um PR. Os passos usam caixas (`- [ ]`) para acompanhar.
 
-**Status:** escrito em 16/12/2026, antes do Planning de 28/12, a pedido do amigo. O amigo aprovou no mesmo dia, com as 8 decisões. **Falta o "sim" de Kalebe**, principalmente na seção "Decisões que este plano pede". Até lá, é proposta.
+**Status:** escrito em 16/12/2026, antes do Planning de 28/12, a pedido do amigo. O amigo aprovou no mesmo dia, com as 8 decisões, e Kalebe em 18/12/2026, ao mandar começar o backend. É o plano em vigor.
 
 **Meta (28/12 → 31/12):** conversar com a IA para lançar e perguntar "cabe?", planejar os 12 meses com desejos e dívidas, e os dois usando. Tag `v1.0.0` em 31/12. O código da S02 ficou pronto antes, então dá para começar a S03 já.
 
@@ -648,7 +648,7 @@ Não tem código. A sessão prepara cada comando e a pessoa roda. Nenhuma chave 
 
 ---
 
-## Decisões que este plano pede (o amigo aprovou em 16/12/2026; falta o "sim" de Kalebe)
+## Decisões que este plano pede (aprovadas: o amigo em 16/12/2026 e Kalebe em 18/12/2026)
 
 Escolhas feitas ao escrever o plano. Cada uma vira texto nos documentos quando aprovada.
 
