@@ -1,5 +1,6 @@
 // Tabelas conforme docs/diagramas/modelo-de-dados.md. A S01 trouxe os blocos 1, 2, 4 e 6 e o lançamento à mão;
-// a S02 traz o cartão e as parcelas (bloco 3), o banco (bloco 5) e a pergunta, a regra aprendida e o uso da IA (bloco 6).
+// a S02 traz o cartão e as parcelas (bloco 3), o banco (bloco 5) e a pergunta, a regra aprendida e o uso da IA (bloco 6);
+// a S03 traz a dívida (bloco 3), o desejo (bloco 4) e a mensagem do chat (bloco 6).
 // Nomes em português sem acento, dinheiro em centavos inteiros, data AAAA-MM-DD, mês AAAA-MM e
 // carimbo de hora (criado_em e toda coluna _em) em texto ISO UTC. Previsão, sobra e Guardado nunca são gravados.
 import { sql, type SQL } from 'drizzle-orm';
@@ -55,7 +56,7 @@ export const FORMAS_PAGAMENTO = ['pix', 'debito', 'dinheiro', 'cartao', 'outro']
 export const DEFINIDO_POR = ['pessoa', 'regra', 'pluggy', 'ia'] as const;
 export const QUEM = ['pessoa', 'ia', 'busca'] as const;
 export const TEMAS = ['claro', 'escuro', 'sistema'] as const;
-export const ROTINAS = ['busca', 'revisao', 'notificacao', 'backup'] as const;
+export const ROTINAS = ['busca', 'revisao', 'notificacao', 'backup', 'restauracao'] as const;
 export const GATILHOS = ['agenda', 'pessoa'] as const;
 export const RESULTADOS_EXECUCAO = ['rodando', 'ok', 'sem_novidade', 'falhou'] as const;
 export const TIPOS_CONTA_BANCO = ['conta', 'cartao'] as const;
@@ -71,6 +72,8 @@ export const TIPOS_PERGUNTA = [
   'aviso',
 ] as const;
 export const CRIADA_POR = ['busca', 'ia'] as const;
+export const SITUACOES_DESEJO = ['planejado', 'comprado', 'desistiu'] as const;
+export const PAPEIS_MENSAGEM = ['pessoa', 'ia'] as const;
 export const TIPOS_CHAVE_REGRA = ['documento', 'descricao'] as const;
 
 // ---- Bloco 2 · Entradas e contas fixas ----
@@ -172,7 +175,7 @@ export const conta_fixa_status = sqliteTable(
   ],
 );
 
-// ---- Bloco 3 · Cartão e compras parceladas (dívidas, a receber e contas futuras entram na S03) ----
+// ---- Bloco 3 · Cartão, compras parceladas e dívidas (a receber e contas futuras ficam para depois da V01) ----
 
 // Não existe coluna para o número do cartão: fechamento e vencimento bastam para achar o mês (RN08).
 export const cartao = sqliteTable(
@@ -198,7 +201,6 @@ export const cartao = sqliteTable(
 );
 
 // As parcelas não são gravadas uma a uma: a função da sobra monta os meses na hora (RN09).
-// O desejo_id entra na S03, com a tabela desejo.
 export const compra_parcelada = sqliteTable(
   'compra_parcelada',
   {
@@ -215,6 +217,10 @@ export const compra_parcelada = sqliteTable(
     // Mês de caixa da 1ª parcela.
     primeiro_mes: text('primeiro_mes').notNull(),
     excluido_em: text('excluido_em'),
+    // Coluna da S03: o desejo comprado parcelado vira esta compra (RN04). Um desejo vira no máximo uma compra.
+    desejo_id: integer('desejo_id')
+      .unique()
+      .references((): AnySQLiteColumn => desejo.id, { onDelete: 'restrict' }),
   },
   (t) => [
     check('compra_parcelada_numero_parcelas', sql`${t.numero_parcelas} >= 2`),
@@ -224,7 +230,69 @@ export const compra_parcelada = sqliteTable(
   ],
 );
 
-// ---- Bloco 4 · Categorias e ajustes do mês ----
+// O que a pessoa deve a alguém (RF18, RF20). Sempre conta na sobra (RN11); a baixa é pela pessoa (decisão 7 da S03).
+export const divida = sqliteTable(
+  'divida',
+  {
+    id: id(),
+    criado_em: criadoEm(),
+    // A quem deve.
+    pessoa: text('pessoa').notNull(),
+    descricao: text('descricao').notNull(),
+    motivo: text('motivo'),
+    total_centavos: integer('total_centavos').notNull(),
+    numero_parcelas: integer('numero_parcelas').notNull(),
+    valor_parcela_centavos: integer('valor_parcela_centavos').notNull(),
+    primeira_parcela_centavos: integer('primeira_parcela_centavos').notNull(),
+    primeiro_mes: text('primeiro_mes').notNull(),
+    // Juros ao mês em centésimos de ponto: 2% = 200.
+    juros_mes_centesimos: integer('juros_mes_centesimos'),
+    excluido_em: text('excluido_em'),
+  },
+  (t) => [
+    check('divida_total', sql`${t.total_centavos} > 0`),
+    check('divida_numero_parcelas', sql`${t.numero_parcelas} >= 1`),
+    check('divida_valor_parcela', sql`${t.valor_parcela_centavos} > 0`),
+    check('divida_primeira_parcela', sql`${t.primeira_parcela_centavos} > 0`),
+    check('divida_primeiro_mes', ehMes(t.primeiro_mes)),
+    check('divida_juros', sql`${t.juros_mes_centesimos} >= 0`),
+  ],
+);
+
+// ---- Bloco 4 · Desejos, categorias e ajustes do mês ----
+
+// O desejo guarda o mês e as parcelas; a função da sobra monta os meses na hora (RN15).
+// Comprado à vista, vira lançamento com desejo_id; parcelado, vira compra_parcelada com desejo_id (RN04).
+export const desejo = sqliteTable(
+  'desejo',
+  {
+    id: id(),
+    criado_em: criadoEm(),
+    descricao: text('descricao').notNull(),
+    // 1 = à vista.
+    numero_parcelas: integer('numero_parcelas').notNull().default(1),
+    valor_parcela_centavos: integer('valor_parcela_centavos').notNull(),
+    primeira_parcela_centavos: integer('primeira_parcela_centavos').notNull(),
+    // O mês escolhido; no parcelado, o da 1ª parcela.
+    mes: text('mes').notNull(),
+    situacao: text('situacao', { enum: SITUACOES_DESEJO }).notNull().default('planejado'),
+    situacao_em: text('situacao_em'),
+    excluido_em: text('excluido_em'),
+  },
+  (t) => [
+    check('desejo_numero_parcelas', sql`${t.numero_parcelas} >= 1`),
+    check('desejo_valor_parcela', sql`${t.valor_parcela_centavos} > 0`),
+    check('desejo_primeira_parcela', sql`${t.primeira_parcela_centavos} > 0`),
+    check('desejo_mes', ehMes(t.mes)),
+    check('desejo_situacao', emLista(t.situacao, SITUACOES_DESEJO)),
+    check('desejo_situacao_tem_data', sql`(${t.situacao} = 'planejado') = (${t.situacao_em} IS NULL)`),
+    // À vista tem um valor só.
+    check(
+      'desejo_a_vista_um_valor',
+      sql`${t.numero_parcelas} > 1 OR ${t.primeira_parcela_centavos} = ${t.valor_parcela_centavos}`,
+    ),
+  ],
+);
 
 export const categoria = sqliteTable(
   'categoria',
@@ -385,6 +453,10 @@ export const lancamento = sqliteTable(
     categoria_definida_por: text('categoria_definida_por', { enum: DEFINIDO_POR }),
     ligacao_definida_por: text('ligacao_definida_por', { enum: DEFINIDO_POR }),
     estado_definido_por: text('estado_definido_por', { enum: DEFINIDO_POR }),
+    // Colunas da S03, também vazias por padrão: a parcela de uma dívida (com numero_parcela) e o desejo
+    // comprado à vista. O desejo parcelado liga pela compra_parcelada.
+    divida_id: integer('divida_id').references(() => divida.id, { onDelete: 'restrict' }),
+    desejo_id: integer('desejo_id').references(() => desejo.id, { onDelete: 'restrict' }),
   },
   (t) => [
     check('lancamento_origem', emLista(t.origem, ORIGENS)),
@@ -401,23 +473,25 @@ export const lancamento = sqliteTable(
     check('lancamento_estado_definido_por', emLista(t.estado_definido_por, DEFINIDO_POR)),
     check('lancamento_numero_parcela', sql`${t.numero_parcela} >= 1`),
     check('lancamento_fatura_mes', ehMes(t.fatura_mes)),
-    // Trava de uma ligação (bloco 5, item 4). desejo_id, divida_id, valor_a_receber_id e conta_futura_id
-    // entram na S03 e depois, com as tabelas delas, e entram nesta soma.
+    // Trava de uma ligação (bloco 5, item 4). valor_a_receber_id e conta_futura_id entram depois da V01,
+    // com as tabelas delas, e entram nesta soma.
     check(
       'lancamento_uma_ligacao',
-      sql`(${t.entrada_id} IS NOT NULL) + (${t.conta_fixa_id} IS NOT NULL) + (${t.compra_parcelada_id} IS NOT NULL) + (${t.fatura_cartao_id} IS NOT NULL) <= 1`,
+      sql`(${t.entrada_id} IS NOT NULL) + (${t.conta_fixa_id} IS NOT NULL) + (${t.compra_parcelada_id} IS NOT NULL) + (${t.divida_id} IS NOT NULL) + (${t.desejo_id} IS NOT NULL) + (${t.fatura_cartao_id} IS NOT NULL) <= 1`,
     ),
     check('lancamento_entrada_entra', sql`${t.entrada_id} IS NULL OR ${t.sentido} = 'entra'`),
     check('lancamento_conta_fixa_sai', sql`${t.conta_fixa_id} IS NULL OR ${t.sentido} = 'sai'`),
     check('lancamento_parcela_sai', sql`${t.compra_parcelada_id} IS NULL OR ${t.sentido} = 'sai'`),
     check('lancamento_fatura_sai', sql`${t.fatura_cartao_id} IS NULL OR ${t.sentido} = 'sai'`),
+    check('lancamento_divida_sai', sql`${t.divida_id} IS NULL OR ${t.sentido} = 'sai'`),
+    check('lancamento_desejo_sai', sql`${t.desejo_id} IS NULL OR ${t.sentido} = 'sai'`),
     check(
       'lancamento_ligacao_definida',
-      sql`(${t.ligacao_definida_por} IS NOT NULL) = (${t.entrada_id} IS NOT NULL OR ${t.conta_fixa_id} IS NOT NULL OR ${t.compra_parcelada_id} IS NOT NULL OR ${t.fatura_cartao_id} IS NOT NULL)`,
+      sql`(${t.ligacao_definida_por} IS NOT NULL) = (${t.entrada_id} IS NOT NULL OR ${t.conta_fixa_id} IS NOT NULL OR ${t.compra_parcelada_id} IS NOT NULL OR ${t.divida_id} IS NOT NULL OR ${t.desejo_id} IS NOT NULL OR ${t.fatura_cartao_id} IS NOT NULL)`,
     ),
     check(
       'lancamento_parcela_tem_numero',
-      sql`(${t.numero_parcela} IS NOT NULL) = (${t.compra_parcelada_id} IS NOT NULL)`,
+      sql`(${t.numero_parcela} IS NOT NULL) = (${t.compra_parcelada_id} IS NOT NULL OR ${t.divida_id} IS NOT NULL)`,
     ),
     check(
       'lancamento_fatura_tem_mes',
@@ -453,6 +527,25 @@ export const lancamento = sqliteTable(
 );
 
 // ---- Bloco 6 · IA e operação ----
+
+// A conversa do chat (RF12, RF26). O número oficial vai no resultado_json, montado pelo código, nunca no texto da IA.
+export const mensagem = sqliteTable(
+  'mensagem',
+  {
+    id: id(),
+    criado_em: criadoEm(),
+    papel: text('papel', { enum: PAPEIS_MENSAGEM }).notNull(),
+    texto: text('texto').notNull(),
+    resultado_json: text('resultado_json'),
+    // A Chave-Comando do pedido (decisão 5 da S03): reenviar a mesma mensagem não lança o gasto duas vezes.
+    // Só a mensagem da pessoa tem; a da IA nasce da resposta.
+    chave: text('chave').unique(),
+  },
+  (t) => [
+    check('mensagem_papel', emLista(t.papel, PAPEIS_MENSAGEM)),
+    check('mensagem_chave_da_pessoa', sql`(${t.papel} = 'pessoa') = (${t.chave} IS NOT NULL)`),
+  ],
+);
 
 // Perguntas da revisão e avisos de uma vez só (botão "Ok"). A chave única faz um "não" ficar guardado (RN25).
 export const pergunta = sqliteTable(
@@ -540,8 +633,8 @@ export const operacao = sqliteTable(
     // SHA-256 do comando, do item do caminho e do corpo: a mesma chave com outro pedido dá CONFLITO (RN28).
     // Vazio nas operações gravadas antes dele existir.
     pedido_hash: text('pedido_hash'),
-    // A tabela mensagem entra com o chat; a chave estrangeira entra com ela.
-    mensagem_id: integer('mensagem_id'),
+    // A mensagem do chat que pediu a operação (quem = ia).
+    mensagem_id: integer('mensagem_id').references(() => mensagem.id, { onDelete: 'restrict' }),
     desfaz_operacao_id: integer('desfaz_operacao_id')
       .unique()
       .references((): AnySQLiteColumn => operacao.id, { onDelete: 'restrict' }),

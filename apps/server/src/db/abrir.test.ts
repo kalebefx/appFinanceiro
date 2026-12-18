@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { afterEach, expect, test } from 'vitest';
 import { abrirBanco } from './abrir';
-import { categoria, configuracao, lancamento, operacao } from './schema';
+import { categoria, configuracao, execucao, lancamento, operacao } from './schema';
 
 const AGORA = '2026-12-14T12:00:00Z';
 
@@ -364,5 +364,247 @@ test('número de cartão e de conta nunca têm coluna', () => {
       .filter((c) => /numero|number|cartao_num|agencia/i.test(c)),
   );
   // Só a quantidade de parcelas e o número da parcela.
-  expect(colunasComNumero.sort()).toEqual(['compra_parcelada.numero_parcelas', 'lancamento.numero_parcela']);
+  expect(colunasComNumero.sort()).toEqual([
+    'compra_parcelada.numero_parcelas',
+    'desejo.numero_parcelas',
+    'divida.numero_parcelas',
+    'lancamento.numero_parcela',
+  ]);
+});
+
+// ---- Tabelas e travas da S03 (modelo de dados, blocos 3, 4, 5 e 6) ----
+
+/** Um banco com uma dívida, um desejo e uma conta fixa, para as travas da S03. */
+function bancoComPlanos() {
+  const db = abrirBanco(':memory:');
+  const sqlite = db.$client;
+  const inserir = (sql: string, ...valores: unknown[]) =>
+    Number(sqlite.prepare(sql).run(AGORA, ...valores).lastInsertRowid);
+
+  const divida = inserir(
+    `INSERT INTO divida (criado_em, pessoa, descricao, total_centavos, numero_parcelas, valor_parcela_centavos,
+       primeira_parcela_centavos, primeiro_mes)
+     VALUES (?, 'Mãe', 'Conserto da moto', 60000, 3, 20000, 20000, '2027-01')`,
+  );
+  const desejo = inserir(
+    `INSERT INTO desejo (criado_em, descricao, valor_parcela_centavos, primeira_parcela_centavos, mes)
+     VALUES (?, 'TV', 180000, 180000, '2027-03')`,
+  );
+  const contaFixa = inserir(
+    `INSERT INTO conta_fixa (criado_em, nome, tipo, valor_centavos, valor_varia, dia_vencimento)
+     VALUES (?, 'Aluguel', 'moradia', 90000, 0, 10)`,
+  );
+  const novoDesejo = (campos: string, valores: string) =>
+    inserir(
+      `INSERT INTO desejo (criado_em, descricao, mes, ${campos}) VALUES (?, 'Fone', '2027-02', ${valores})`,
+    );
+  return { db, sqlite, divida, desejo, contaFixa, novoDesejo };
+}
+
+test('o lançamento aceita uma ligação só: desejo e conta fixa juntos são recusados', () => {
+  const { db, desejo, contaFixa } = bancoComPlanos();
+  expect(() =>
+    db
+      .insert(lancamento)
+      .values({
+        ...gastoValido(),
+        desejo_id: desejo,
+        conta_fixa_id: contaFixa,
+        ligacao_definida_por: 'pessoa',
+      })
+      .run(),
+  ).toThrow(/CHECK constraint failed: lancamento_uma_ligacao/);
+  // Só o desejo, na saída e dizendo quem ligou: entra.
+  expect(() =>
+    db
+      .insert(lancamento)
+      .values({ ...gastoValido(), desejo_id: desejo, ligacao_definida_por: 'pessoa' })
+      .run(),
+  ).not.toThrow();
+});
+
+test('lançamento ligado a desejo ou dívida só sai e diz quem ligou', () => {
+  const { db, desejo, divida } = bancoComPlanos();
+  expect(() =>
+    db
+      .insert(lancamento)
+      .values({ ...gastoValido(), sentido: 'entra', desejo_id: desejo, ligacao_definida_por: 'pessoa' })
+      .run(),
+  ).toThrow(/CHECK constraint failed: lancamento_desejo_sai/);
+  expect(() =>
+    db
+      .insert(lancamento)
+      .values({
+        ...gastoValido(),
+        sentido: 'entra',
+        divida_id: divida,
+        numero_parcela: 1,
+        ligacao_definida_por: 'pessoa',
+      })
+      .run(),
+  ).toThrow(/CHECK constraint failed: lancamento_divida_sai/);
+  expect(() =>
+    db
+      .insert(lancamento)
+      .values({ ...gastoValido(), desejo_id: desejo })
+      .run(),
+  ).toThrow(/CHECK constraint failed: lancamento_ligacao_definida/);
+  expect(() =>
+    db
+      .insert(lancamento)
+      .values({ ...gastoValido(), desejo_id: 999, ligacao_definida_por: 'pessoa' })
+      .run(),
+  ).toThrow(/FOREIGN KEY constraint failed/);
+});
+
+test('parcela de dívida sem número é recusada', () => {
+  const { db, divida } = bancoComPlanos();
+  expect(() =>
+    db
+      .insert(lancamento)
+      .values({ ...gastoValido(), divida_id: divida, ligacao_definida_por: 'pessoa' })
+      .run(),
+  ).toThrow(/CHECK constraint failed: lancamento_parcela_tem_numero/);
+  expect(() =>
+    db
+      .insert(lancamento)
+      .values({ ...gastoValido(), divida_id: divida, numero_parcela: 2, ligacao_definida_por: 'pessoa' })
+      .run(),
+  ).not.toThrow();
+  // O desejo não tem número de parcela: o parcelado vira compra_parcelada.
+  const { db: db2, desejo } = bancoComPlanos();
+  expect(() =>
+    db2
+      .insert(lancamento)
+      .values({ ...gastoValido(), desejo_id: desejo, numero_parcela: 1, ligacao_definida_por: 'pessoa' })
+      .run(),
+  ).toThrow(/CHECK constraint failed: lancamento_parcela_tem_numero/);
+});
+
+test('dívida recusa zero parcelas, valores zerados e juros negativos', () => {
+  const { sqlite } = bancoComPlanos();
+  const novaDivida = (parcelas: number, parcela: number, juros: number | null) =>
+    sqlite
+      .prepare(
+        `INSERT INTO divida (criado_em, pessoa, descricao, total_centavos, numero_parcelas, valor_parcela_centavos,
+           primeira_parcela_centavos, primeiro_mes, juros_mes_centesimos)
+         VALUES (?, 'Ana', 'Empréstimo', 10000, ?, ?, ?, '2027-01', ?)`,
+      )
+      .run(AGORA, parcelas, parcela, parcela, juros);
+  expect(() => novaDivida(0, 10000, null)).toThrow(/CHECK constraint failed: divida_numero_parcelas/);
+  expect(() => novaDivida(1, 0, null)).toThrow(/CHECK constraint failed: divida_valor_parcela/);
+  expect(() => novaDivida(1, 10000, -1)).toThrow(/CHECK constraint failed: divida_juros/);
+  expect(() => novaDivida(1, 10000, 200)).not.toThrow();
+});
+
+test('desejo à vista com a primeira parcela diferente da parcela é recusado', () => {
+  const { novoDesejo } = bancoComPlanos();
+  expect(() => novoDesejo('valor_parcela_centavos, primeira_parcela_centavos', '20000, 20001')).toThrow(
+    /CHECK constraint failed: desejo_a_vista_um_valor/,
+  );
+  // Parcelado pode ter a primeira diferente (os centavos que sobram, RN09).
+  expect(() =>
+    novoDesejo('numero_parcelas, valor_parcela_centavos, primeira_parcela_centavos', '3, 3333, 3334'),
+  ).not.toThrow();
+  expect(() =>
+    novoDesejo('numero_parcelas, valor_parcela_centavos, primeira_parcela_centavos', '0, 3333, 3333'),
+  ).toThrow(/CHECK constraint failed: desejo_numero_parcelas/);
+});
+
+test('desejo comprado sem a data da situação é recusado', () => {
+  const { sqlite, desejo, novoDesejo } = bancoComPlanos();
+  // Nasce planejado, com a situação sem data.
+  expect(
+    sqlite.prepare('SELECT numero_parcelas, situacao, situacao_em FROM desejo WHERE id = ?').get(desejo),
+  ).toEqual({
+    numero_parcelas: 1,
+    situacao: 'planejado',
+    situacao_em: null,
+  });
+  expect(() => sqlite.prepare(`UPDATE desejo SET situacao = 'comprado' WHERE id = ?`).run(desejo)).toThrow(
+    /CHECK constraint failed: desejo_situacao_tem_data/,
+  );
+  expect(() =>
+    novoDesejo('valor_parcela_centavos, primeira_parcela_centavos, situacao_em', `100, 100, '${AGORA}'`),
+  ).toThrow(/CHECK constraint failed: desejo_situacao_tem_data/);
+  expect(() =>
+    novoDesejo('valor_parcela_centavos, primeira_parcela_centavos, situacao', `100, 100, 'sonhando'`),
+  ).toThrow(/CHECK constraint failed: desejo_situacao/);
+  expect(() =>
+    sqlite
+      .prepare(`UPDATE desejo SET situacao = 'desistiu', situacao_em = ? WHERE id = ?`)
+      .run(AGORA, desejo),
+  ).not.toThrow();
+});
+
+test('um desejo vira no máximo uma compra parcelada', () => {
+  const { sqlite, desejo } = bancoComPlanos();
+  const compra = sqlite.prepare(
+    `INSERT INTO compra_parcelada (criado_em, descricao, numero_parcelas, valor_parcela_centavos,
+       primeira_parcela_centavos, primeiro_mes, desejo_id)
+     VALUES (?, 'TV', 10, 18000, 18000, '2027-03', ?)`,
+  );
+  compra.run(AGORA, desejo);
+  expect(() => compra.run(AGORA, desejo)).toThrow(/UNIQUE constraint failed: compra_parcelada.desejo_id/);
+});
+
+test('a chave da mensagem é única e só existe na mensagem da pessoa', () => {
+  const { sqlite } = bancoComPlanos();
+  const nova = sqlite.prepare(
+    `INSERT INTO mensagem (criado_em, papel, texto, resultado_json, chave) VALUES (?, ?, ?, ?, ?)`,
+  );
+  nova.run(AGORA, 'pessoa', 'gastei 30 no mercado', null, 'chave-1');
+  expect(() => nova.run(AGORA, 'pessoa', 'gastei 30 no mercado', null, 'chave-1')).toThrow(
+    /UNIQUE constraint failed: mensagem.chave/,
+  );
+  expect(() => nova.run(AGORA, 'pessoa', 'oi', null, null)).toThrow(
+    /CHECK constraint failed: mensagem_chave_da_pessoa/,
+  );
+  expect(() => nova.run(AGORA, 'ia', 'Lancei.', '{}', 'chave-2')).toThrow(
+    /CHECK constraint failed: mensagem_chave_da_pessoa/,
+  );
+  expect(() => nova.run(AGORA, 'sistema', 'oi', null, null)).toThrow(
+    /CHECK constraint failed: mensagem_papel/,
+  );
+  expect(() => nova.run(AGORA, 'ia', 'Lancei.', '{}', null)).not.toThrow();
+});
+
+test('a operação só aponta para mensagem que existe', () => {
+  const { db } = bancoComPlanos();
+  const op = {
+    criado_em: AGORA,
+    chave_comando: 'chave-1',
+    comando: 'lancar_gasto',
+    quem: 'ia' as const,
+    descricao: 'Mercado R$ 30',
+  };
+  expect(() =>
+    db
+      .insert(operacao)
+      .values({ ...op, mensagem_id: 999 })
+      .run(),
+  ).toThrow(/FOREIGN KEY constraint failed/);
+});
+
+test('a execução aceita a rotina restauracao', () => {
+  const { db } = bancoComPlanos();
+  expect(() =>
+    db
+      .insert(execucao)
+      .values({
+        criado_em: AGORA,
+        rotina: 'restauracao',
+        gatilho: 'agenda',
+        inicio_em: AGORA,
+        resultado: 'rodando',
+      })
+      .run(),
+  ).not.toThrow();
+  expect(() =>
+    db.$client
+      .prepare(
+        `INSERT INTO execucao (criado_em, rotina, gatilho, inicio_em, resultado) VALUES (?, 'faxina', 'agenda', ?, 'rodando')`,
+      )
+      .run(AGORA, AGORA),
+  ).toThrow(/CHECK constraint failed: execucao_rotina/);
 });
