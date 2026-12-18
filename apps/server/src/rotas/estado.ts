@@ -1,6 +1,6 @@
 // GET /api/v1/estado (docs/api.md, bloco 6): o que o app checa ao abrir. A última busca e a última revisão,
 // o último backup e os avisos da lista única (docs/seguranca-e-operacao.md, bloco 4): backup (RF39), banco
-// (RF44, RNF11), autorização (RF59), revisão (RNF11) e chave que falta. A IA entra na S03.
+// (RF44, RNF11), autorização (RF59), revisão (RNF11), chave que falta e o uso da IA (RNF04).
 import { hojeEmSaoPaulo, horaEmSaoPaulo } from '@appfinanceiro/core';
 import { and, desc, eq, isNull, ne } from 'drizzle-orm';
 import { Hono } from 'hono';
@@ -9,10 +9,11 @@ import type { Banco } from '../db/abrir';
 import { ultimaBuscaOk } from '../banco/esteira/buscar';
 import { diasEntre } from '../banco/esteira/datas';
 import { conexao_pluggy, execucao } from '../db/schema';
+import { situacaoDaIa, type SituacaoDaIa } from '../ia/uso';
 
 /** Um aviso da lista única de `docs/seguranca-e-operacao.md` (bloco 4). */
 export interface Aviso {
-  tipo: 'backup' | 'banco' | 'autorizacao' | 'revisao' | 'configuracao';
+  tipo: 'backup' | 'banco' | 'autorizacao' | 'revisao' | 'configuracao' | 'ia';
   mensagem: string;
 }
 
@@ -31,7 +32,18 @@ export interface ChavesDoServidor {
   notificacao: boolean;
 }
 
-export function rotasEstado(db: Banco, relogio: () => Date, chaves: ChavesDoServidor): Hono<AmbienteApp> {
+/** A IA do servidor: se tem a chave da Groq e o limite de pedidos por dia (`GROQ_PEDIDOS_DIA`). */
+export interface IaDoServidor {
+  temChave: boolean;
+  limiteDia: number;
+}
+
+export function rotasEstado(
+  db: Banco,
+  relogio: () => Date,
+  chaves: ChavesDoServidor,
+  iaDoServidor: IaDoServidor,
+): Hono<AmbienteApp> {
   const rotas = new Hono<AmbienteApp>();
 
   rotas.get('/estado', (c) => {
@@ -44,11 +56,20 @@ export function rotasEstado(db: Banco, relogio: () => Date, chaves: ChavesDoServ
       .get();
     const ultimaBusca = ultimaExecucao(db, 'busca');
     const ultimaRevisao = ultimaExecucao(db, 'revisao');
-    const avisos = [...avisosDoServidor(db, agora), ...avisosDaConfiguracao(db, chaves)];
+    const ia = situacaoDaIa(db, hojeEmSaoPaulo(agora), {
+      limite: iaDoServidor.limiteDia,
+      temChave: iaDoServidor.temChave,
+    });
+    const avisos = [
+      ...avisosDoServidor(db, agora),
+      ...avisosDaConfiguracao(db, chaves),
+      ...avisosDaIa(ia, iaDoServidor.temChave),
+    ];
     return c.json({
       ultima_busca: ultimaBusca,
       ultima_revisao: ultimaRevisao,
       ultimo_backup: ultimo ?? null,
+      ia,
       avisos,
     });
   });
@@ -210,4 +231,21 @@ function avisosDaConfiguracao(db: Banco, chaves: ChavesDoServidor): Aviso[] {
     });
   }
   return avisos;
+}
+
+/**
+ * O limite de pedidos da IA (RNF04): perto dele, a partir de 80%, e no fim dele, que pausa a IA até o dia seguinte.
+ * Sem a chave, o `ia.situacao` já diz "pausada", sem aviso: o app segue no formulário (RNF08).
+ */
+function avisosDaIa(ia: SituacaoDaIa, temChave: boolean): Aviso[] {
+  if (!temChave || ia.situacao === 'ok') return [];
+  return [
+    {
+      tipo: 'ia',
+      mensagem:
+        ia.situacao === 'pausada'
+          ? 'A IA pausou até amanhã: acabaram os pedidos de hoje. O formulário segue funcionando.'
+          : `A IA já usou ${ia.pedidos_hoje} dos ${ia.limite_dia} pedidos de hoje.`,
+    },
+  ];
 }

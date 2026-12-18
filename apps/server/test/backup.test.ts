@@ -156,6 +156,7 @@ test('RF39 último backup com mais de 36 horas vira aviso no estado', async () =
     ultima_busca: null,
     ultima_revisao: null,
     ultimo_backup: { criado_em: '2026-12-15T02:00:00.000Z', resultado: 'ok' },
+    ia: { situacao: 'pausada', pedidos_hoje: 0, limite_dia: 1000 },
     avisos: [{ tipo: 'backup', mensagem: 'A cópia de segurança não roda desde 14/12.' }],
   });
 });
@@ -194,6 +195,7 @@ test('RF39 sem nenhuma cópia ainda, o estado avisa', async () => {
     ultima_busca: null,
     ultima_revisao: null,
     ultimo_backup: null,
+    ia: { situacao: 'pausada', pedidos_hoje: 0, limite_dia: 1000 },
     avisos: [{ tipo: 'backup', mensagem: 'Ainda não há cópia de segurança.' }],
   });
 });

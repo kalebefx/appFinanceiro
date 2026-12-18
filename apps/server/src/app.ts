@@ -14,7 +14,7 @@ import { rotasBaixas } from './rotas/baixas';
 import { rotasConfiguracao } from './rotas/configuracao';
 import { rotasDeCadastro } from './rotas/cadastros';
 import { rotasEntradas } from './rotas/entradas';
-import { rotasEstado } from './rotas/estado';
+import { rotasEstado, type IaDoServidor } from './rotas/estado';
 import { rotasLancamentos } from './rotas/lancamentos';
 import { rotasMeses } from './rotas/meses';
 import { rotasOperacoes } from './rotas/operacoes';
@@ -22,6 +22,8 @@ import { rotasPerguntas } from './rotas/perguntas';
 import { rotasRevisao } from './rotas/revisao';
 import { rotasSaude } from './rotas/saude';
 import { rotasSessao } from './rotas/sessao';
+import { rotasUsoIa } from './rotas/uso-ia';
+import { LIMITE_PADRAO_PEDIDOS_DIA } from './ia/uso';
 
 export interface OpcoesApp {
   /** O relógio do servidor. Os testes passam um relógio próprio (bloqueio, validade da sessão). */
@@ -32,6 +34,8 @@ export interface OpcoesApp {
   aoTerminarBusca?: () => Promise<void>;
   /** A chave VAPID pública, para o app assinar a notificação. `null` (ou ausente): sem as chaves no .env. */
   chavePublicaPush?: string | null;
+  /** A IA: se tem a chave da Groq e o limite de pedidos por dia. Ausente: sem a chave, com o limite padrão. */
+  ia?: IaDoServidor;
 }
 
 // As únicas rotas da API abertas sem sessão: entrar e a saúde.
@@ -88,12 +92,15 @@ export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
   app.route('/api/v1/perguntas', rotasPerguntas(db, relogio));
   app.route('/api/v1/banco', rotasBanco(db, relogio, opcoes.pluggy ?? null, opcoes.aoTerminarBusca));
   app.route('/api/v1/configuracao', rotasConfiguracao(db));
+  app.route('/api/v1/uso-ia', rotasUsoIa(db, relogio));
   app.route(
     '/api/v1',
-    rotasEstado(db, relogio, {
-      banco: Boolean(opcoes.pluggy),
-      notificacao: Boolean(opcoes.chavePublicaPush),
-    }),
+    rotasEstado(
+      db,
+      relogio,
+      { banco: Boolean(opcoes.pluggy), notificacao: Boolean(opcoes.chavePublicaPush) },
+      opcoes.ia ?? { temChave: false, limiteDia: LIMITE_PADRAO_PEDIDOS_DIA },
+    ),
   );
 
   return app;

@@ -695,7 +695,7 @@
                 }
               ]
             },
-            "description": "Lista de lançamentos, os mais novos primeiro. Na S01, só o filtro `mes` (mês de caixa) e sem páginas: até 500 itens, `proximo_cursor` sempre null; passando de 500, 400 VALIDACAO pede um mês. Os outros filtros (categoria_id, conferido, origem, busca, cursor) entram com a tela Lançamentos. → 200 { itens: [...], proximo_cursor }. Erros: 400 VALIDACAO (mês fora do formato)."
+            "description": "Lista de lançamentos, os mais novos primeiro (data e, no mesmo dia, id). Só com `mes` (mês de caixa), ou sem nada, responde como na S01: até 500 itens, `proximo_cursor` sempre null; passando de 500, 400 VALIDACAO pede um mês. Com qualquer outro filtro (`de`, `ate`, `categoria_id`, `conferido` 0 ou 1, `origem` banco, chat ou tela, `busca`, `cursor`), vem em páginas de 50: o `proximo_cursor` (`AAAA-MM-DD_id`) vai no `cursor` da próxima, e é null na última. A `busca` olha a descrição sem diferenciar maiúscula nem acento, e `%` e `_` são letras comuns. `de` e `ate` filtram a data. → 200 { itens: [...], proximo_cursor }. Erros: 400 VALIDACAO (filtro errado, cursor inválido, `ate` antes de `de`)."
           },
           "event": [
             {
@@ -721,7 +721,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/lancamentos/somas?de=&ate=&agrupar=",
+              "raw": "{{baseUrl}}/api/v1/lancamentos/somas?de=2026-12-01&ate=2026-12-31&agrupar=categoria",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -734,22 +734,19 @@
               "query": [
                 {
                   "key": "de",
-                  "value": "",
-                  "disabled": true
+                  "value": "2026-12-01"
                 },
                 {
                   "key": "ate",
-                  "value": "",
-                  "disabled": true
+                  "value": "2026-12-31"
                 },
                 {
                   "key": "agrupar",
-                  "value": "",
-                  "disabled": true
+                  "value": "categoria"
                 }
               ]
             },
-            "description": "Somar por categoria ou por mês"
+            "description": "Quanto foi gasto no período (a data entre `de` e `ate`), por categoria ou por mês de caixa. Soma só gastos interpretados; o estorno no cartão (RN08) desconta, e o que está fora da conta não entra. → 200 [{ grupo, rotulo, total_centavos, quantidade }]: por categoria, `grupo` é o id (ou `sem_categoria`) e o maior total vem primeiro; por mês, `grupo` e `rotulo` são o `AAAA-MM`, na ordem dos meses. Erros: 400 VALIDACAO (falta `de`, `ate` ou `agrupar`, `agrupar` fora de categoria e mes, `ate` antes de `de`)."
           },
           "event": [
             {
@@ -3708,7 +3705,7 @@
                 "estado"
               ]
             },
-            "description": "O que o app checa ao abrir: { ultima_busca: { inicio_em, resultado, erro } | null, ultima_revisao: { inicio_em, resultado, erro } | null, ultimo_backup: { criado_em, resultado } | null, avisos: [{ tipo, mensagem }] }. Tipos de aviso: banco (busca falhou, 30 horas sem dado novo, banco pediu para entrar de novo; RF44, RNF11), autorizacao (vence em 7 dias ou menos; RF59), revisao (passou do horário e a revisão de hoje não rodou), backup (RF39) e configuracao (chave que falta). Pede sessão."
+            "description": "O que o app checa ao abrir: { ultima_busca: { inicio_em, resultado, erro } | null, ultima_revisao: { inicio_em, resultado, erro } | null, ultimo_backup: { criado_em, resultado } | null, ia: { situacao, pedidos_hoje, limite_dia }, avisos: [{ tipo, mensagem }] }. `ia.situacao` é ok, perto (a partir de 80% do limite do dia, `GROQ_PEDIDOS_DIA`) ou pausada (sem a chave da Groq, ou no limite). Tipos de aviso: banco (busca falhou, 30 horas sem dado novo, banco pediu para entrar de novo; RF44, RNF11), autorizacao (vence em 7 dias ou menos; RF59), revisao (passou do horário e a revisão de hoje não rodou), backup (RF39), configuracao (chave que falta) e ia (perto do limite ou pausada no limite, só com a chave). Pede sessão."
           },
           "event": [
             {
@@ -4246,7 +4243,7 @@
                 }
               ]
             },
-            "description": "Uso da IA no mês (Mais)"
+            "description": "Uso da IA no mês (Mais), a revisão e o chat juntos. Sem `mes`, o mês de hoje. → 200 { pedidos, tokens_entrada, tokens_saida, por_dia: [{ dia, pedidos, tokens_entrada, tokens_saida }] }, os dias em ordem. Erros: 400 VALIDACAO (mês fora do formato AAAA-MM). Pede sessão."
           },
           "event": [
             {

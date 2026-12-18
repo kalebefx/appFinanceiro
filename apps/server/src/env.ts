@@ -2,6 +2,7 @@
 // o servidor não sobe e diz qual. As chaves da Pluggy são opcionais (plano da S02, decisão 1): sem elas,
 // o banco fica desligado e o app segue no manual (RNF08); com uma só, o servidor não sobe e diz qual falta.
 import { z } from 'zod';
+import { LIMITE_PADRAO_PEDIDOS_DIA } from './ia/uso';
 
 const preenchido = z.string().trim().min(1);
 
@@ -19,8 +20,11 @@ const esquema = z.object({
 export type Env = Omit<z.infer<typeof esquema>, 'RCLONE_CONFIG_BACKUP_PASSWORD'> & {
   /** As chaves da Pluggy, ou `null` quando o banco fica desligado. Nunca vão para um log. */
   pluggy: { clientId: string; clientSecret: string } | null;
-  /** A chave e o modelo da Groq, ou `null`: sem a chave, a revisão sai com "IA pausada". Nunca vão para um log. */
-  ia: { chave: string; modelo: string } | null;
+  /**
+   * A chave e o modelo da Groq e o limite de pedidos por dia, ou `null`: sem a chave, a revisão sai com
+   * "IA pausada". A chave nunca vai para um log.
+   */
+  ia: { chave: string; modelo: string; pedidosDia: number } | null;
   /** As chaves VAPID da notificação, ou `null`: sem elas, o servidor não manda notificação. */
   vapid: { publica: string; privada: string; contato: string } | null;
 };
@@ -37,10 +41,25 @@ function lerGrupo<const C extends readonly string[]>(env: NodeJS.ProcessEnv, cha
 /** O modelo grátis da Groq candidato para dados reais (docs/agente.md, item 9). `GROQ_MODELO` troca. */
 const MODELO_PADRAO = 'openai/gpt-oss-120b';
 
+/**
+ * O limite diário de pedidos à Groq (plano da S03, decisão 6), dividido pela revisão e pelo chat. Opcional: sem ele,
+ * vale 1.000 até a Tarefa 0 conferir o número na Groq. Conferido mesmo sem a chave, para o erro aparecer cedo.
+ */
+function lerPedidosDia(env: NodeJS.ProcessEnv): number {
+  const valor = env['GROQ_PEDIDOS_DIA']?.trim();
+  if (!valor) return LIMITE_PADRAO_PEDIDOS_DIA;
+  const numero = Number(valor);
+  if (!Number.isInteger(numero) || numero < 1) {
+    throw new Error('O valor de GROQ_PEDIDOS_DIA no .env não está certo.');
+  }
+  return numero;
+}
+
 function lerIa(env: NodeJS.ProcessEnv): Env['ia'] {
+  const pedidosDia = lerPedidosDia(env);
   const chave = env['GROQ_API_KEY']?.trim();
   if (!chave) return null;
-  return { chave, modelo: env['GROQ_MODELO']?.trim() || MODELO_PADRAO };
+  return { chave, modelo: env['GROQ_MODELO']?.trim() || MODELO_PADRAO, pedidosDia };
 }
 
 function lerPluggy(env: NodeJS.ProcessEnv): Env['pluggy'] {

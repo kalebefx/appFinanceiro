@@ -39,7 +39,7 @@ interface LinhaStatus {
   desde_mes: string;
 }
 
-type LinhaLancamento = Omit<LancamentoSobra, 'ocupa'>;
+export type LinhaLancamento = Omit<LancamentoSobra, 'ocupa'>;
 
 interface LinhaOcupa {
   lancamento_id: number;
@@ -82,40 +82,12 @@ export function carregarDadosSobra(db: Banco, hoje: Data): DadosSobra {
     'SELECT entrada_id, mes, tipo, data_nova FROM excecao_mes ORDER BY mes, id',
   );
 
-  // RN03: a pergunta de ligação ainda sem resposta faz o lançamento ocupar a previsão dela (a mais antiga,
-  // se houver mais de uma). Lançamento que já tem ligação não ocupa nada.
-  const ocupa = new Map<number, LancamentoSobra['ocupa']>();
-  for (const p of ler<LinhaOcupa>(
-    `SELECT lancamento_id, entrada_id, conta_fixa_id FROM pergunta
-      WHERE tipo = 'ligacao' AND resposta IS NULL AND lancamento_id IS NOT NULL
-        AND (entrada_id IS NOT NULL OR conta_fixa_id IS NOT NULL)
-      ORDER BY id`,
-  )) {
-    if (ocupa.has(p.lancamento_id)) continue;
-    ocupa.set(
-      p.lancamento_id,
-      p.conta_fixa_id !== null
-        ? { tipo: 'conta_fixa', id: p.conta_fixa_id }
-        : { tipo: 'entrada', id: p.entrada_id as number },
-    );
-  }
-
+  const ocupacoes = lerOcupacoes(db);
   const lancamentos: LancamentoSobra[] = ler<LinhaLancamento>(
     `SELECT id, sentido, valor_centavos, data, mes_caixa, estado, entrada_id, conta_fixa_id, cartao_id,
             compra_parcelada_id, numero_parcela, divida_id, desejo_id, fatura_cartao_id, fatura_mes, motivo_fora
        FROM lancamento ORDER BY data, id`,
-  ).map((l) => ({
-    ...l,
-    ocupa:
-      l.entrada_id === null &&
-      l.conta_fixa_id === null &&
-      l.compra_parcelada_id === null &&
-      l.divida_id === null &&
-      l.desejo_id === null &&
-      l.fatura_cartao_id === null
-        ? (ocupa.get(l.id) ?? null)
-        : null,
-  }));
+  ).map((l) => ({ ...l, ocupa: ocupaDe(l, ocupacoes) }));
 
   const cartoes = ler<CartaoSobra>(
     `SELECT id, apelido, dia_fechamento, dia_vencimento FROM cartao WHERE excluido_em IS NULL ORDER BY id`,
@@ -155,4 +127,45 @@ export function carregarDadosSobra(db: Banco, hoje: Data): DadosSobra {
     dividas,
     desejos,
   };
+}
+
+/**
+ * RN03: a pergunta de ligação ainda sem resposta faz o lançamento ocupar a previsão dela (a mais antiga, se houver
+ * mais de uma). As somas de lançamentos leem o mesmo, para saber o que é estorno (RN08).
+ */
+export function lerOcupacoes(db: Banco): Map<number, NonNullable<LancamentoSobra['ocupa']>> {
+  const ocupa = new Map<number, NonNullable<LancamentoSobra['ocupa']>>();
+  const perguntas = db.$client
+    .prepare(
+      `SELECT lancamento_id, entrada_id, conta_fixa_id FROM pergunta
+        WHERE tipo = 'ligacao' AND resposta IS NULL AND lancamento_id IS NOT NULL
+          AND (entrada_id IS NOT NULL OR conta_fixa_id IS NOT NULL)
+        ORDER BY id`,
+    )
+    .all() as LinhaOcupa[];
+  for (const p of perguntas) {
+    if (ocupa.has(p.lancamento_id)) continue;
+    ocupa.set(
+      p.lancamento_id,
+      p.conta_fixa_id !== null
+        ? { tipo: 'conta_fixa', id: p.conta_fixa_id }
+        : { tipo: 'entrada', id: p.entrada_id as number },
+    );
+  }
+  return ocupa;
+}
+
+/** Lançamento que já tem ligação não ocupa nada. */
+export function ocupaDe(
+  l: LinhaLancamento,
+  ocupacoes: Map<number, NonNullable<LancamentoSobra['ocupa']>>,
+): LancamentoSobra['ocupa'] {
+  const ligado =
+    l.entrada_id !== null ||
+    l.conta_fixa_id !== null ||
+    l.compra_parcelada_id !== null ||
+    l.divida_id !== null ||
+    l.desejo_id !== null ||
+    l.fatura_cartao_id !== null;
+  return ligado ? null : (ocupacoes.get(l.id) ?? null);
 }

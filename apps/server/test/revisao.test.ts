@@ -8,6 +8,7 @@ import { buscarNoBanco } from '../src/banco/esteira/buscar';
 import { comandoLigarBanco } from '../src/comandos/banco';
 import { executarComando } from '../src/comandos/executar';
 import type { Banco } from '../src/db/abrir';
+import { lerEnv } from '../src/env';
 import type {
   Classificador,
   ItemParaClassificar,
@@ -306,6 +307,37 @@ describe('revisão do dia: a IA em lote (RF27, RN26)', () => {
     const ia = iaFalsa();
 
     await rodarRevisao(db, ia, new Date());
+
+    expect(ia.chamadas).toHaveLength(0);
+    expect((await revisao()).ia_pausada).toBe(true);
+  });
+
+  test('o limite vem do GROQ_PEDIDOS_DIA e vale para a revisão', async () => {
+    const env = {
+      PORTA: '3000',
+      CAMINHO_BANCO: 'dados/teste.db',
+      PASTA_BACKUPS: 'backups',
+      RCLONE_DESTINO: 'backup:',
+      RCLONE_CONFIG_BACKUP_PASSWORD: 'senha-so-de-teste',
+      GROQ_API_KEY: 'chave-so-de-teste',
+    };
+    expect(lerEnv(env).ia?.pedidosDia).toBe(LIMITE_PEDIDOS_DIA);
+    expect(lerEnv({ ...env, GROQ_PEDIDOS_DIA: '5' }).ia?.pedidosDia).toBe(5);
+    expect(() => lerEnv({ ...env, GROQ_PEDIDOS_DIA: 'mil' })).toThrow(
+      'O valor de GROQ_PEDIDOS_DIA no .env não está certo.',
+    );
+    expect(() => lerEnv({ ...env, GROQ_PEDIDOS_DIA: '0' })).toThrow('GROQ_PEDIDOS_DIA');
+
+    const { db, chegam, revisao } = await preparar();
+    await chegam({ id: 't1' });
+    db.$client
+      .prepare(
+        "INSERT INTO uso_ia (criado_em, dia, modelo, pedidos, tokens_entrada, tokens_saida) VALUES ('x', ?, 'm', 5, 0, 0)",
+      )
+      .run(hojeDeVerdade());
+    const ia = iaFalsa();
+
+    await rodarRevisao(db, ia, new Date(), 5);
 
     expect(ia.chamadas).toHaveLength(0);
     expect((await revisao()).ia_pausada).toBe(true);
