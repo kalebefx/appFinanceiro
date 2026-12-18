@@ -117,6 +117,7 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Por quê:** uma parcela que estoura um mês só já é um problema, mesmo que os outros meses estejam folgados.
 - **Exemplo:** folga de R$ 150 em todos os meses. Livre: jan R$ 500, fev R$ 350, mar R$ 250, abr a jun R$ 600. Monitor de R$ 900 em 3x de R$ 300 a partir de janeiro: jan R$ 200 (Cabe), fev R$ 50 (apertado), mar −R$ 50 (Não cabe) → "Não cabe: março aperta". Começando em fevereiro ou março, março ainda estoura. Começando em abril: R$ 300 nos três meses → "Cabe a partir de abril".
 - **Casos difíceis:** no "cabe?" à vista, só o mês da compra muda; mas, pela RN14, um negativo nele também pode passar adiante e apertar o mês seguinte. A resposta considera os meses seguintes também.
+- **Na conta (18/12/2026, S03):** `cabe` e `ondeCabe`, no `packages/core`, calculam a mesma sobra com e sem a compra, que entra como um desejo a mais. Vale a pior resposta entre os meses em que o livre mudou: um mês que já estava ruim sem relação com a compra não pesa. Os meses vão do mês de hoje até 11 meses à frente ou até a última parcela, o que vier depois. Compra num mês que já passou é erro.
 
 ### RN16 · "Cabe usando o Guardado" (aprovada em 12/12/2026)
 - **Regra:** quando não cabe só com o mês, mas o Guardado disponível cobre o que falta, a primeira resposta é **"Cabe usando R$ X do Guardado"** (RF47). X é o que falta para o livre do mês chegar a zero. Nada é reservado sem a pessoa confirmar.
