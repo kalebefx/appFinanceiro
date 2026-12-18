@@ -74,14 +74,14 @@ O banco entra em duas camadas (seção 5.7): o bruto guarda o que a Pluggy mando
 
 ## Bloco 6 · IA e operação (aprovado em 12/12/2026)
 
-1. **`mensagem`** (RF12, RF26): `papel` (pessoa ou IA), `texto`, `resultado_json` (o cartão com o número oficial). **`pergunta`** (RF27, RF28, RF67, RF68): `tipo`, `texto`, `opcoes_json` (os botões), `chave`, `lancamento_id`, `conta_fixa_id`, `entrada_id`, `mes`, `resposta`, `respondida_em`, `perguntar_de_novo_em`, `criada_por` (busca ou IA).
+1. **`mensagem`** (RF12, RF26): `papel` (pessoa ou IA), `texto`, `resultado_json` (o cartão com o número oficial), `chave` (a `Chave-Comando` do pedido, só na mensagem da pessoa; 18/12/2026, decisão 5 do plano da S03: sem ela, reenviar a mensagem no celular sem sinal lançaria o gasto duas vezes). **`pergunta`** (RF27, RF28, RF67, RF68): `tipo`, `texto`, `opcoes_json` (os botões), `chave`, `lancamento_id`, `conta_fixa_id`, `entrada_id`, `mes`, `resposta`, `respondida_em`, `perguntar_de_novo_em`, `criada_por` (busca ou IA).
    *Por quê:* o cartão do número é montado pela tela com o resultado da ferramenta; guardado, a conversa reaberta mostra o mesmo número. A `chave` é única ("fixa nova: CNPJ tal"): um "não" fica guardado e a pergunta não volta (RN25); "Ainda vou pagar" só muda `perguntar_de_novo_em` (RN24). Avisos de uma vez só (fatura sem registro, Guardado longe do saldo, dia a dia longe do real) usam a mesma tabela, com o botão "Ok". Chaves da busca (16/12/2026): `cartao_sem_cadastro:{conta_banco_id}`, `fatura_sem_registro:{cartao_id}:{mes}`, `transferencia_propria:{lancamento_id}` e `fatura:{lancamento_id}` (a pergunta `ligacao` de qual cartão é o pagamento).
    *Chaves da busca (16/12/2026, Tarefa 8 da S02):* `ligacao:{lancamento_id}` (baixa em dúvida, com a previsão que o lançamento ocupa em `conta_fixa_id` ou `entrada_id` e o `mes` dela), `juntar:{lancado_a_mao_id}:{lancamento_id}` (RN21, valor parecido) e `saldo:{conta_banco_id}:{diferenca}` (aviso da conferência de saldo, uma vez por diferença).
 2. **`regra_aprendida`** (RF28, RF56): `tipo_chave` (documento ou descrição), `chave`, `categoria_id`. **`uso_ia`** (RNF04): `dia`, `modelo`, `pedidos`, `tokens_entrada`, `tokens_saida`.
    *Por quê:* a regra pelo CPF/CNPJ vem antes da regra pela descrição ("JOAO S.") (seção 5.7), e, por ser aplicada pelo código, continua valendo com a IA pausada. O uso é por dia porque o limite grátis do Groq é diário; o mês, em Mais, é a soma.
 3. **`operacao`** (RNF05, RN28): `chave_comando` (única), `comando`, `quem` (pessoa, IA ou busca), `descricao`, `resposta_json`, `mensagem_id`, `desfaz_operacao_id`. **`operacao_item`**: `operacao_id`, `tabela`, `registro_id`, `versao`, `antes_json`, `depois_json`.
    *Por quê:* a chave única faz o mesmo comando valer uma vez. O `resposta_json` (entrou em 13/12/2026, na S01) guarda a resposta da primeira chamada: quando a mesma `Chave-Comando` chega de novo, o servidor devolve essa resposta sem rodar nada (`docs/api.md`, bloco 1, item 4). Cada registro mudado ganha uma versão; Desfazer só passa se aquele item ainda é a última versão do registro, sem contar mudanças posteriores que já foram desfeitas (uma mudança e o seu desfazer se anulam; esclarecido em 13/12/2026, na Tarefa 5 da S01, para valer o caso difícil da RN28: desfeita a mais recente, a original volta a poder ser desfeita), e um comando com vários itens (juntar repetidos) volta inteiro (RN28). Apagar um cadastro com filhos em cascata (as exceções de uma entrada, os status de uma conta fixa) anota cada filho como item da mesma operação, para o Desfazer devolver tudo. Desfazer a criação de algo que outro registro já usa (um gasto na categoria nova) avisa que está em uso, sem apagar (revisão de 13/12/2026). Depois de desfazer o desfazer, desfazer a mudança original de novo desfaz o último desfazer da cadeia, porque cada operação só pode ser desfeita uma vez (`desfaz_operacao_id` é único). É daqui que a revisão lista "o que a IA fez", com Desfazer.
-4. **`configuracao`**, uma linha só (RNF13, RF66): `senha_hash`, `tentativas_erradas`, `bloqueado_ate`, `horario_notificacao` (padrão `08:00`), `tema`. **`sessao`**: `token_hash`, `aparelho`, `ultimo_uso_em`, `expira_em`, `push_assinatura_json`. **`execucao`** (RF39, RF44, RNF11): `rotina` (busca, revisão, notificação ou backup), `gatilho` (agenda ou pessoa), `inicio_em`, `fim_em`, `resultado` (rodando, ok, sem novidade ou falhou), `erro`, `novos`.
+4. **`configuracao`**, uma linha só (RNF13, RF66): `senha_hash`, `tentativas_erradas`, `bloqueado_ate`, `horario_notificacao` (padrão `08:00`), `tema`. **`sessao`**: `token_hash`, `aparelho`, `ultimo_uso_em`, `expira_em`, `push_assinatura_json`. **`execucao`** (RF39, RF44, RNF11): `rotina` (busca, revisão, notificação, backup ou restauração; a restauração é o teste semanal da cópia, RF39, que entrou na S03), `gatilho` (agenda ou pessoa), `inicio_em`, `fim_em`, `resultado` (rodando, ok, sem novidade ou falhou), `erro`, `novos`.
    *Por quê:* celular e PC são duas sessões, e cada aparelho tem a própria assinatura de notificação. A `execucao` é o que deixa o app dizer ao abrir "a busca de hoje não rodou", mostrar a última cópia de segurança e impedir duas buscas ao mesmo tempo (só uma "rodando" por rotina).
 
 ## Todas as tabelas
@@ -97,10 +97,11 @@ Combinados técnicos, além dos do bloco 1:
 - `PRAGMA foreign_keys = ON` ao abrir o banco (no SQLite vem desligado).
 - **Migração que reconstrói uma tabela** (15/12/2026, migração `0002`, que troca as travas da `lancamento`): o migrator do Drizzle roda tudo dentro de uma transação, onde o `PRAGMA foreign_keys = OFF` do SQL gerado não vale. Por isso quem desliga as chaves estrangeiras durante a migração é o `abrirBanco`, que no fim confere tudo com `PRAGMA foreign_key_check`: se sobrar alguma ligação quebrada, o banco não abre e a cópia de antes da migração volta. *Por quê:* sem isso, apagar a `lancamento` antiga falharia em todo banco com um lançamento `juntado` (ele aponta para a própria tabela).
 
-**O que já está no banco, por sprint** (15/12/2026):
+**O que já está no banco, por sprint** (18/12/2026):
 - **S01** (`0000`, `0001`): blocos 2, 4 (`categoria` e `ajuste_sobra`) e 6 (`operacao`, `operacao_item`, `configuracao`, `sessao`, `aparelho_conhecido`, `execucao`), e a `lancamento` com as ligações `entrada_id` e `conta_fixa_id`.
 - **S02** (`0002_banco_e_cartao`): `cartao` e `compra_parcelada` (bloco 3, sem o `desejo_id`), o bloco 5 inteiro e `pergunta`, `regra_aprendida` e `uso_ia` (bloco 6). A `lancamento` ganha `lancamento_bruto_id`, `conta_banco_id`, `compra_parcelada_id`, `numero_parcela`, `fatura_cartao_id` e `fatura_mes`, a chave estrangeira do `cartao_id` e as travas delas.
-- **S03 e depois:** `divida`, `valor_a_receber`, `conta_futura`, `desejo`, `reserva_guardado`, `guardado_inicial` e `mensagem`, cada uma com a sua ligação no `lancamento` (`divida_id`, `valor_a_receber_id`, `conta_futura_id`, `desejo_id`) e na `compra_parcelada` (`desejo_id`), e com a sua parte nas travas. Até lá, a trava de uma ligação soma só as ligações que existem, e o `numero_parcela` vale só para a `compra_parcelada`.
+- **S03** (`0003_chat_e_desejos`, 18/12/2026): `divida` (bloco 3), `desejo` (bloco 4) e `mensagem` (bloco 6, com a `chave`). A `lancamento` ganha `divida_id` e `desejo_id`, que entram na trava de uma ligação, na de sentido (`sai`) e na de `ligacao_definida_por`; o `numero_parcela` passa a valer para `compra_parcelada_id` ou `divida_id`. A `compra_parcelada` ganha `desejo_id` (único), a `operacao.mensagem_id` ganha a chave estrangeira e a `execucao` aceita a rotina `restauracao`. A `lancamento`, a `operacao` e a `execucao` são reconstruídas; a `compra_parcelada` só ganha a coluna e um índice único.
+- **Depois da V01:** `valor_a_receber`, `conta_futura`, `reserva_guardado` e `guardado_inicial` (o Guardado ficou para janeiro, decisão 1 do plano da S03), com as ligações `valor_a_receber_id` e `conta_futura_id` no `lancamento` e a sua parte nas travas. Até lá, a trava de uma ligação soma só as ligações que existem, e o `numero_parcela` vale para a `compra_parcelada` e a `divida`.
 
 ### Bloco 2 · Entradas e contas fixas
 
@@ -391,6 +392,9 @@ Excluir lançamento: o de chat ou tela é apagado de vez (bloco 1, item 4); o do
 | papel | TEXT | sim | | IN ('pessoa','ia') |
 | texto | TEXT | sim | | |
 | resultado_json | TEXT | não | | resultado da ferramenta para o cartão do número |
+| chave | TEXT | não | | UNIQUE; a `Chave-Comando` do pedido (decisão 5 da S03) |
+
+CHECK `(papel = 'pessoa') = (chave IS NOT NULL)`: só a mensagem da pessoa tem chave, e ela sempre tem.
 
 **`pergunta`**
 
@@ -497,7 +501,7 @@ Aparelho onde a senha já foi acertada, com a contagem própria de senhas errada
 
 | Coluna | Tipo | Obrigatória | Ligação · ao excluir | Observação |
 | --- | --- | --- | --- | --- |
-| rotina | TEXT | sim | | IN ('busca','revisao','notificacao','backup') |
+| rotina | TEXT | sim | | IN ('busca','revisao','notificacao','backup','restauracao') |
 | gatilho | TEXT | sim | | IN ('agenda','pessoa') |
 | inicio_em | TEXT | sim | | |
 | fim_em | TEXT | não | | |

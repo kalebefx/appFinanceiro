@@ -19,6 +19,8 @@ const TABELAS = {
   categoria: schema.categoria,
   cartao: schema.cartao,
   compra_parcelada: schema.compra_parcelada,
+  divida: schema.divida,
+  desejo: schema.desejo,
   ajuste_sobra: schema.ajuste_sobra,
   lancamento: schema.lancamento,
   // Filha da lancamento em cascata: entra aqui para o Desfazer devolver as perguntas de um lançamento apagado.

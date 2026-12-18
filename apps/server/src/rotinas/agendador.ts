@@ -20,6 +20,7 @@ const PARADA_NO_MEIO: Record<(typeof ROTINAS)[number], string> = {
   busca: 'O servidor parou no meio da busca.',
   revisao: 'O servidor parou no meio da revisão.',
   notificacao: 'O servidor parou no meio da notificação.',
+  restauracao: 'O servidor parou no meio do teste de restauração.',
 };
 
 export interface ConfigAgendador extends Omit<ConfigBackup, 'gatilho'> {
