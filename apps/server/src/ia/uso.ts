@@ -1,0 +1,75 @@
+// O uso da IA (RNF04; docs/api.md, blocos 6 e 8): cada pedido à Groq soma na `uso_ia`, por dia e modelo.
+// A revisão do dia e o chat dividem o mesmo limite diário (`GROQ_PEDIDOS_DIA`, plano da S03, decisão 6).
+import type { Data, Mes } from '@appfinanceiro/core';
+import type { Banco } from '../db/abrir';
+
+/** O limite sem `GROQ_PEDIDOS_DIA` no .env, até a Tarefa 0 da S03 conferir o número na Groq. */
+export const LIMITE_PADRAO_PEDIDOS_DIA = 1000;
+/** A partir de 80% do limite, o app avisa que está perto. */
+const PERTO = 0.8;
+
+export function pedidosHoje(db: Banco, dia: Data): number {
+  return db.$client
+    .prepare('SELECT coalesce(sum(pedidos), 0) FROM uso_ia WHERE dia = ?')
+    .pluck()
+    .get(dia) as number;
+}
+
+/** O uso é medição, como a `execucao`: entra direto, sem comando nem Desfazer. */
+export function somarUso(
+  db: Banco,
+  dia: Data,
+  uso: { modelo: string; entrada: number; saida: number },
+): void {
+  db.$client
+    .prepare(
+      `INSERT INTO uso_ia (criado_em, dia, modelo, pedidos, tokens_entrada, tokens_saida)
+       VALUES (?, ?, ?, 1, ?, ?)
+       ON CONFLICT (dia, modelo) DO UPDATE SET pedidos = pedidos + 1,
+         tokens_entrada = tokens_entrada + excluded.tokens_entrada,
+         tokens_saida = tokens_saida + excluded.tokens_saida`,
+    )
+    .run(new Date().toISOString(), dia, uso.modelo, uso.entrada, uso.saida);
+}
+
+export interface SituacaoDaIa {
+  situacao: 'ok' | 'perto' | 'pausada';
+  pedidos_hoje: number;
+  limite_dia: number;
+}
+
+/** `pausada` sem chave ou no limite do dia; `perto` a partir de 80% dele. */
+export function situacaoDaIa(db: Banco, dia: Data, cfg: { limite: number; temChave: boolean }): SituacaoDaIa {
+  const pedidos = pedidosHoje(db, dia);
+  const situacao =
+    !cfg.temChave || pedidos >= cfg.limite ? 'pausada' : pedidos >= cfg.limite * PERTO ? 'perto' : 'ok';
+  return { situacao, pedidos_hoje: pedidos, limite_dia: cfg.limite };
+}
+
+interface UsoDoDia {
+  dia: Data;
+  pedidos: number;
+  tokens_entrada: number;
+  tokens_saida: number;
+}
+
+/** O uso do mês, somado e dia a dia (Mais → Uso da IA). */
+export function usoDoMes(
+  db: Banco,
+  mes: Mes,
+): { pedidos: number; tokens_entrada: number; tokens_saida: number; por_dia: UsoDoDia[] } {
+  const por_dia = db.$client
+    .prepare(
+      `SELECT dia, sum(pedidos) AS pedidos, sum(tokens_entrada) AS tokens_entrada, sum(tokens_saida) AS tokens_saida
+         FROM uso_ia WHERE substr(dia, 1, 7) = ? GROUP BY dia ORDER BY dia`,
+    )
+    .all(mes) as UsoDoDia[];
+  const somar = (campo: 'pedidos' | 'tokens_entrada' | 'tokens_saida') =>
+    por_dia.reduce((total, d) => total + d[campo], 0);
+  return {
+    pedidos: somar('pedidos'),
+    tokens_entrada: somar('tokens_entrada'),
+    tokens_saida: somar('tokens_saida'),
+    por_dia,
+  };
+}

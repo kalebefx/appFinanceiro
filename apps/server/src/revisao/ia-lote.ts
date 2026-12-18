@@ -8,14 +8,14 @@ import { z } from 'zod';
 import type { Banco } from '../db/abrir';
 import { comandoClassificarPelaIa, comandoPerguntarCategoria } from '../comandos/revisao';
 import { executarComando } from '../comandos/executar';
+import { embalar, mascararDocumento } from '../ia/embalar';
+import { LIMITE_PADRAO_PEDIDOS_DIA, pedidosHoje, somarUso } from '../ia/uso';
 import type { CategoriaParaClassificar, Classificador, ItemParaClassificar } from './classificador';
 
 /** No máximo 50 lançamentos por chamada; o resto fica para a próxima revisão. */
 const LOTE = 50;
-/** O plano grátis da Groq dá cerca de 1.000 pedidos por dia (docs/agente.md, item 9). */
-export const LIMITE_PEDIDOS_DIA = 1000;
-/** Texto do banco vai cortado em 80 caracteres (seguranca-e-operacao, bloco 5, item 1). */
-const TAMANHO_DO_TEXTO = 80;
+/** O limite diário quando o `GROQ_PEDIDOS_DIA` não vem (plano da S03, decisão 6). */
+export const LIMITE_PEDIDOS_DIA = LIMITE_PADRAO_PEDIDOS_DIA;
 const TAMANHO_DO_ERRO = 500;
 /** O começo do `erro` da execução da revisão que rodou sem a IA: é assim que o `GET /revisao` sabe. */
 export const PAUSADA = 'IA pausada: ';
@@ -43,33 +43,6 @@ interface Categoria {
 interface Sugestao {
   categoriaId: number | null;
   opcoes: number[];
-}
-
-// ---- Texto embalado ----
-
-/** CPF e CNPJ só com o miolo à mostra: `***.456.789-**` e `**.345.678/0001-**`. */
-export function mascararDocumento(documento: string): string {
-  const d = documento.replace(/\D/g, '');
-  if (d.length === 11) return `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**`;
-  if (d.length === 14) return `**.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-**`;
-  return '***';
-}
-
-const CNPJ_NO_TEXTO = /\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g;
-// Quebras de linha e outros caracteres de controle, que poderiam fingir o fim do bloco de dados.
-// eslint-disable-next-line no-control-regex
-const CONTROLE = /[\x00-\x1f\x7f\u2028\u2029]+/g;
-const CPF_NO_TEXTO = /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g;
-
-/** O texto do banco como vai para a IA: sem quebra de linha, com o CPF e o CNPJ mascarados, até 80 caracteres. */
-export function embalar(texto: string): string {
-  return texto
-    .replace(CONTROLE, ' ')
-    .replace(CNPJ_NO_TEXTO, mascararDocumento)
-    .replace(CPF_NO_TEXTO, mascararDocumento)
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, TAMANHO_DO_TEXTO);
 }
 
 // ---- Leituras ----
@@ -121,26 +94,6 @@ function maisUsadas(db: Banco, mes: string): Record<Tipo, number[]> {
   return { gasto: doTipo('gasto'), entrada: doTipo('entrada') };
 }
 
-function pedidosHoje(db: Banco, dia: Data): number {
-  return db.$client
-    .prepare('SELECT coalesce(sum(pedidos), 0) FROM uso_ia WHERE dia = ?')
-    .pluck()
-    .get(dia) as number;
-}
-
-/** O uso é medição, como a `execucao`: entra direto, sem comando nem Desfazer. */
-function somarUso(db: Banco, dia: Data, modelo: string, entrada: number, saida: number): void {
-  db.$client
-    .prepare(
-      `INSERT INTO uso_ia (criado_em, dia, modelo, pedidos, tokens_entrada, tokens_saida)
-       VALUES (?, ?, ?, 1, ?, ?)
-       ON CONFLICT (dia, modelo) DO UPDATE SET pedidos = pedidos + 1,
-         tokens_entrada = tokens_entrada + excluded.tokens_entrada,
-         tokens_saida = tokens_saida + excluded.tokens_saida`,
-    )
-    .run(new Date().toISOString(), dia, modelo, entrada, saida);
-}
-
 // ---- A IA ----
 
 const respostaDaIa = z.array(
@@ -163,9 +116,10 @@ async function perguntarAIa(
   itens: SemCategoria[],
   categorias: Categoria[],
   dia: Data,
+  limite: number,
 ): Promise<Lido> {
   if (!ia) return { pausada: 'sem a chave da IA' };
-  if (pedidosHoje(db, dia) >= LIMITE_PEDIDOS_DIA) return { pausada: 'limite de pedidos do dia' };
+  if (pedidosHoje(db, dia) >= limite) return { pausada: 'limite de pedidos do dia' };
 
   const tipos = new Set(itens.map((i) => tipoDe(i.sentido)));
   const lista: CategoriaParaClassificar[] = categorias
@@ -186,7 +140,7 @@ async function perguntarAIa(
   } catch (erro) {
     return { pausada: `a IA não respondeu: ${erro instanceof Error ? erro.message : String(erro)}` };
   }
-  somarUso(db, dia, ia.modelo, resposta.tokens_entrada, resposta.tokens_saida);
+  somarUso(db, dia, { modelo: ia.modelo, entrada: resposta.tokens_entrada, saida: resposta.tokens_saida });
 
   const lido = respostaDaIa.safeParse(resposta.respostas);
   if (!lido.success) return { pausada: 'a resposta da IA veio fora do formato' };
@@ -302,8 +256,16 @@ function fecharExecucao(
     .run(resultado, erro?.slice(0, TAMANHO_DO_ERRO) ?? null, novos, new Date().toISOString(), id);
 }
 
-/** Roda a revisão. Nunca derruba quem chamou: a falha fica na `execucao` e no log. */
-export async function rodarRevisao(db: Banco, ia: Classificador | null, agora: Date): Promise<void> {
+/**
+ * Roda a revisão. Nunca derruba quem chamou: a falha fica na `execucao` e no log. O `limite` é o de pedidos por
+ * dia (`GROQ_PEDIDOS_DIA`), o mesmo do chat.
+ */
+export async function rodarRevisao(
+  db: Banco,
+  ia: Classificador | null,
+  agora: Date,
+  limite = LIMITE_PEDIDOS_DIA,
+): Promise<void> {
   let execucaoId: number;
   try {
     execucaoId = abrirExecucao(db, agora);
@@ -320,7 +282,7 @@ export async function rodarRevisao(db: Banco, ia: Classificador | null, agora: D
       fecharExecucao(db, execucaoId, 'sem_novidade', ia ? null : `${PAUSADA}sem a chave da IA`, 0);
       return;
     }
-    const lido = await perguntarAIa(db, ia, itens, categorias, dia);
+    const lido = await perguntarAIa(db, ia, itens, categorias, dia, limite);
     const novos = db.$client.transaction(() =>
       aplicar(db, itens, lido, categorias, mesDe(dia), execucaoId),
     )();

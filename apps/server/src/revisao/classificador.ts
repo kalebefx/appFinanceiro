@@ -4,6 +4,7 @@
 import { createGroq } from '@ai-sdk/groq';
 import { generateText, Output } from 'ai';
 import { z } from 'zod';
+import { jsonDeDados } from '../ia/embalar';
 
 export interface ItemParaClassificar {
   id: number;
@@ -45,17 +46,6 @@ Use só os códigos da lista e não escreva nenhum outro texto.`;
 const formato = z.object({
   itens: z.array(z.object({ id: z.number(), categoria: z.string().nullable(), opcoes: z.array(z.string()) })),
 });
-
-/**
- * O JSON com `<`, `>` e `&` escapados (`<`...): continua o mesmo JSON, mas um texto do banco com
- * `</dados>` não consegue fechar o bloco de dados antes da hora.
- */
-function jsonDeDados(valor: unknown): string {
-  return JSON.stringify(valor).replace(
-    /[<>&]/g,
-    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`,
-  );
-}
 
 /** O pedido para a IA: as categorias e os itens num bloco de dados, em JSON (sem quebra de linha solta). */
 export function montarPedido(itens: ItemParaClassificar[], categorias: CategoriaParaClassificar[]): string {

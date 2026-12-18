@@ -8,6 +8,7 @@ import { criarApp } from './app';
 import { criarClientePluggy, type ClientePluggy } from './banco/cliente';
 import { abrirBanco } from './db/abrir';
 import type { Env } from './env';
+import { LIMITE_PADRAO_PEDIDOS_DIA } from './ia/uso';
 import { criarEnviador } from './push/enviar';
 import { criarClassificadorGroq } from './revisao/classificador';
 import { rodarRevisao } from './revisao/ia-lote';
@@ -30,7 +31,8 @@ export function iniciarServidor(env: Env, extras: ExtrasDoServidor = {}): void {
   // Depois de cada busca, a revisão do dia (passo 7). Sem a chave da Groq, ela roda sem a IA ("IA pausada").
   const ia = env.ia ? criarClassificadorGroq(env.ia) : null;
   if (!ia) console.log('IA pausada: falta a chave GROQ_API_KEY no .env.');
-  const aoTerminarBusca = () => rodarRevisao(db, ia, new Date());
+  const limiteIa = env.ia?.pedidosDia ?? LIMITE_PADRAO_PEDIDOS_DIA;
+  const aoTerminarBusca = () => rodarRevisao(db, ia, new Date(), limiteIa);
 
   // O backup das 3h (RF39) e a conferência do banco de hora em hora (RF66). Uma falha vira aviso no
   // GET /api/v1/estado e não derruba o servidor.
@@ -46,7 +48,12 @@ export function iniciarServidor(env: Env, extras: ExtrasDoServidor = {}): void {
     enviar,
   });
 
-  const app = criarApp(db, { pluggy, aoTerminarBusca, chavePublicaPush: env.vapid?.publica ?? null });
+  const app = criarApp(db, {
+    pluggy,
+    aoTerminarBusca,
+    chavePublicaPush: env.vapid?.publica ?? null,
+    ia: { temChave: ia !== null, limiteDia: limiteIa },
+  });
   const servidor = serve({ fetch: app.fetch, port: env.PORTA }, (info) => {
     console.log(`Servidor no ar na porta ${info.port}`);
   });
