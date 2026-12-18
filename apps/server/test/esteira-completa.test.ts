@@ -510,6 +510,77 @@ describe('esteira 3: desejo comprado e parcela de dívida vindos do banco (RN20,
     ).toHaveLength(1);
   });
 
+  test('RF20 ligar à dívida um gasto com pergunta de ligação aberta fecha a pergunta no mesmo comando', async () => {
+    const { db, mudar, pluggy, buscar } = await preparar();
+    await fixa(mudar, {
+      nome: 'Internet',
+      tipo: 'internet_telefone',
+      valor_centavos: 12000,
+      dia_vencimento: 10,
+      documento: CNPJ_DA_EMPRESA,
+    });
+    const divida = await criar(mudar, '/api/v1/dividas', {
+      pessoa: 'Loja',
+      descricao: 'Celular',
+      valor_parcela_centavos: 13800,
+      numero_parcelas: 2,
+      primeiro_mes: '2027-01',
+    });
+    chegam(
+      pluggy,
+      transacao({ id: 't1', data_hora: carimbo(10), valor_centavos: -13800, documento: CNPJ_DA_EMPRESA }),
+    );
+    await buscar();
+    const l = doBruto(db, 't1');
+    expect(perguntas(db, 'ligacao')).toEqual([expect.objectContaining({ resposta: null })]);
+
+    const ligou = await mudar('POST', '/api/v1/baixas', {
+      tipo: 'divida',
+      id: divida,
+      lancamento_id: l['id'],
+    });
+    expect(ligou.status).toBe(200);
+    expect(perguntas(db, 'ligacao')).toEqual([
+      expect.objectContaining({ resposta: 'Ligado a Celular (1/2)' }),
+    ]);
+
+    // O Desfazer leva a baixa e reabre a pergunta.
+    const { operacao_id } = await json<{ operacao_id: number }>(ligou);
+    expect((await mudar('POST', `/api/v1/operacoes/${operacao_id}/desfazer`)).status).toBe(200);
+    expect(perguntas(db, 'ligacao')).toEqual([expect.objectContaining({ resposta: null })]);
+  });
+
+  test('RN22 a parcela da dívida que o banco cancelou sai da conta e avisa', async () => {
+    const { db, mudar, pluggy, buscar } = await preparar();
+    const divida = await criar(mudar, '/api/v1/dividas', {
+      pessoa: 'Tia Rosa',
+      descricao: 'Geladeira',
+      valor_parcela_centavos: 9000,
+      numero_parcelas: 2,
+      primeiro_mes: '2027-01',
+    });
+    chegam(
+      pluggy,
+      transacao({ id: 'cancelada', data_hora: carimbo(18), pendente: true, valor_centavos: -9000 }),
+    );
+    await buscar(jan(18));
+    const l = doBruto(db, 'cancelada');
+    expect(
+      (await mudar('POST', '/api/v1/baixas', { tipo: 'divida', id: divida, lancamento_id: l['id'] })).status,
+    ).toBe(200);
+
+    pluggy.cenario.lancamentos = [];
+    await buscar(jan(20));
+
+    expect(doBruto(db, 'cancelada')['estado']).toBe('sumiu');
+    expect(perguntas(db, 'aviso')).toEqual([
+      expect.objectContaining({
+        lancamento_id: l['id'],
+        texto: 'A compra de R$ 90 foi cancelada pelo banco.',
+      }),
+    ]);
+  });
+
   test('RN20 o pendente com a parcela da dívida passa a ligação para o confirmado', async () => {
     const { db, mudar, pluggy, buscar } = await preparar();
     const divida = await criar(mudar, '/api/v1/dividas', {

@@ -3401,10 +3401,10 @@
                 "comprar"
               ]
             },
-            "description": "\"Comprei\" (RF25, RN04): `{ data, forma_pagamento, cartao_id? }`. À vista, vira lançamento com `desejo_id` no mês da data (no cartão, o da fatura, RN08); parcelado, vira compra parcelada com `desejo_id`, com o 1º mês igual. O desejo fica `comprado`. Tudo numa operação, com um Desfazer. → 200 { operacao_id, item, lancamento, compra_parcelada } (um dos dois vem null). Erros: 404 NAO_ENCONTRADO, 409 CONFLITO (já comprado ou desistido), 400 VALIDACAO.",
+            "description": "\"Comprei\" (RF25, RN04): `{ data, forma_pagamento, cartao_id?, valor_centavos? }`. O `valor_centavos` é o total pago de verdade (padrão: o total do desejo). À vista, vira lançamento com `desejo_id` e esse valor, no mês da data (no cartão, o da fatura, RN08); parcelado, só no cartão por enquanto, vira compra parcelada com `desejo_id`, com o total dividido como na RN09 e o 1º mês igual. O desejo fica `comprado`. Tudo numa operação, com um Desfazer. Tirar o gasto depois (DELETE do lançamento ou da compra parcelada) volta o desejo para planejado. → 200 { operacao_id, item, lancamento, compra_parcelada } (um dos dois vem null). Erros: 404 NAO_ENCONTRADO, 409 CONFLITO (já comprado ou desistido), 400 VALIDACAO (\"Parcelado, por enquanto, só no cartão.\").",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"data\": \"2027-03-10\",\n  \"forma_pagamento\": \"pix\"\n}",
+              "raw": "{\n  \"data\": \"2027-03-10\",\n  \"forma_pagamento\": \"pix\",\n  \"valor_centavos\": 28900\n}",
               "options": {
                 "raw": {
                   "language": "json"

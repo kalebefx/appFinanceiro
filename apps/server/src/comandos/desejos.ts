@@ -1,7 +1,7 @@
 // Desejos (RF22–RF25, RN04; docs/api.md, bloco 5). O desejo planejado pesa nos meses dele (a conta fica no core).
 // "Mudar de mês" é um PATCH no `mes`. Comprado à vista, vira lançamento com `desejo_id`; parcelado, vira
 // compra parcelada com `desejo_id`. Desistir só marca a situação. Os dois só valem no desejo planejado.
-import { formatarReais, mesDaFatura, mesDe, type Data } from '@appfinanceiro/core';
+import { dividirParcelas, formatarReais, mesDaFatura, mesDe, type Data } from '@appfinanceiro/core';
 import { z } from 'zod';
 import type { Banco } from '../db/abrir';
 import { FORMAS_PAGAMENTO } from '../db/schema';
@@ -99,6 +99,8 @@ const compra = z
     data,
     forma_pagamento: umDe(FORMAS_PAGAMENTO),
     cartao_id: idDe('o cartão').optional(),
+    // O total que saiu de verdade; sem ele, o total do desejo.
+    valor_centavos: centavos.optional(),
   })
   .superRefine((b, ctx) => travasDoCartao({ ...b, sentido: 'sai' }, ctx));
 
@@ -114,8 +116,10 @@ export interface ResultadoCompra {
 
 /**
  * "Comprei" (RF25, RN04): à vista, cria o lançamento ligado ao desejo, no mês da data (no cartão, o da fatura,
- * RN08); parcelado, cria a compra parcelada ligada, com o 1º mês igual. O desejo vira `comprado`. Tudo numa
- * operação só, com um Desfazer.
+ * RN08); parcelado, cria a compra parcelada ligada, com o 1º mês igual. O `valor_centavos` é o total pago de
+ * verdade (no parcelado, dividido como na RN09). O desejo vira `comprado`. Tudo numa operação só, com um Desfazer.
+ * Parcelado só no cartão, por enquanto: a compra parcelada sem cartão (carnê) ainda não recebe o pagamento de
+ * cada parcela, e contaria duas vezes.
  */
 export function comandoComprarDesejo(id: number, momento: Momento): Comando<CompraDoDesejo, ResultadoCompra> {
   return {
@@ -125,11 +129,27 @@ export function comandoComprarDesejo(id: number, momento: Momento): Comando<Comp
     executar(reg, b, tx) {
       conferirAlcance('data', b.data, momento.hoje);
       const desejo = planejado(tx, id);
+      const n = desejo['numero_parcelas'] as number;
+      if (n > 1 && b.forma_pagamento !== 'cartao') {
+        throw new ErroApi('VALIDACAO', 'Parcelado, por enquanto, só no cartão.', {
+          forma_pagamento: 'parcelado, por enquanto, só no cartão',
+        });
+      }
       const cartao = b.cartao_id ?? null;
       const mesDoGasto = cartao === null ? mesDe(b.data) : mesDaFatura(b.data, cartaoDe(tx, cartao));
-      const n = desejo['numero_parcelas'] as number;
-      const valor = desejo['valor_parcela_centavos'] as number;
-      const primeira = desejo['primeira_parcela_centavos'] as number;
+      let valor = desejo['valor_parcela_centavos'] as number;
+      let primeira = desejo['primeira_parcela_centavos'] as number;
+      if (b.valor_centavos !== undefined) {
+        if (b.valor_centavos < n) {
+          throw new ErroApi('VALIDACAO', INVALIDO, {
+            valor_centavos: 'o total precisa dar ao menos 1 centavo por parcela',
+          });
+        }
+        ({ valor_parcela_centavos: valor, primeira_parcela_centavos: primeira } = dividirParcelas(
+          b.valor_centavos,
+          n,
+        ));
+      }
 
       let lancamento: Linha | null = null;
       let compraParcelada: Linha | null = null;
@@ -137,7 +157,7 @@ export function comandoComprarDesejo(id: number, momento: Momento): Comando<Comp
         const lancamentoId = reg.inserir('lancamento', {
           origem: 'tela',
           sentido: 'sai',
-          valor_centavos: valor,
+          valor_centavos: primeira,
           data: b.data,
           mes_caixa: mesDoGasto,
           descricao: desejo['descricao'],

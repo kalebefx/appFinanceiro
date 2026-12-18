@@ -156,6 +156,129 @@ describe('"Comprei" e "Desisti" (RF25, RN04)', () => {
     expect(excluiu.item?.['excluido_em']).not.toBeNull();
   });
 
+  test('RN09 comprar parcelado sem cartão dá VALIDACAO: parcelado, por enquanto, só no cartão', async () => {
+    const p = await prepararComRelogio(AGORA);
+    const item = await desejo(p, { valor_parcela_centavos: 30000, numero_parcelas: 3 });
+    for (const forma of ['outro', 'pix']) {
+      const resposta = await p.mudar('POST', `/api/v1/desejos/${item.id}/comprar`, {
+        data: '2026-12-18',
+        forma_pagamento: forma,
+      });
+      expect(resposta.status).toBe(400);
+      const erro = await erroDe(resposta);
+      expect(erro.mensagem).toBe('Parcelado, por enquanto, só no cartão.');
+      expect(erro.campos).toHaveProperty('forma_pagamento');
+    }
+    expect(p.db.$client.prepare('SELECT count(*) AS n FROM compra_parcelada').get()).toEqual({ n: 0 });
+  });
+
+  test('RF25 comprar com o preço real: à vista vira o valor do gasto, parcelado é dividido (RN09)', async () => {
+    const p = await prepararComRelogio(AGORA);
+    const cartao = await criar(p, '/api/v1/cartoes', NUBANK);
+    const avista = await desejo(p, { valor_parcela_centavos: 50000 });
+    const pago = await json<{ lancamento: Item }>(
+      await p.mudar('POST', `/api/v1/desejos/${avista.id}/comprar`, {
+        data: '2026-12-18',
+        forma_pagamento: 'pix',
+        valor_centavos: 45000,
+      }),
+    );
+    expect(pago.lancamento['valor_centavos']).toBe(45000);
+
+    const parcelado = await desejo(p, { valor_parcela_centavos: 30000, numero_parcelas: 3 });
+    const compra = await json<{ compra_parcelada: Item }>(
+      await p.mudar('POST', `/api/v1/desejos/${parcelado.id}/comprar`, {
+        data: '2026-12-18',
+        forma_pagamento: 'cartao',
+        cartao_id: cartao.id,
+        valor_centavos: 100000,
+      }),
+    );
+    expect(compra.compra_parcelada).toMatchObject({
+      primeira_parcela_centavos: 33334,
+      valor_parcela_centavos: 33333,
+    });
+
+    const outro = await desejo(p, { valor_parcela_centavos: 30000, numero_parcelas: 3 });
+    const pouco = await p.mudar('POST', `/api/v1/desejos/${outro.id}/comprar`, {
+      data: '2026-12-18',
+      forma_pagamento: 'cartao',
+      cartao_id: cartao.id,
+      valor_centavos: 2,
+    });
+    expect((await erroDe(pouco)).campos).toHaveProperty('valor_centavos');
+  });
+
+  test('RN04 tirar o gasto do desejo comprado volta o desejo para planejado, e o Desfazer devolve', async () => {
+    const p = await prepararComRelogio(AGORA);
+    const item = await desejo(p, { valor_parcela_centavos: 50000 });
+    const comprou = await json<{ lancamento: Item }>(
+      await p.mudar('POST', `/api/v1/desejos/${item.id}/comprar`, {
+        data: '2026-12-18',
+        forma_pagamento: 'pix',
+      }),
+    );
+    const tirou = await p.mudar('DELETE', `/api/v1/lancamentos/${comprou.lancamento.id}`);
+    expect(tirou.status).toBe(200);
+    expect(await json<Item>(await p.ler(`/api/v1/desejos/${item.id}`))).toMatchObject({
+      situacao: 'planejado',
+      situacao_em: null,
+    });
+    expect((await mes(p, '2027-01')).desejos_centavos).toBe(50000);
+
+    const { operacao_id } = await json<{ operacao_id: number }>(tirou);
+    expect((await p.mudar('POST', `/api/v1/operacoes/${operacao_id}/desfazer`)).status).toBe(200);
+    expect(await json<Item>(await p.ler(`/api/v1/desejos/${item.id}`))).toMatchObject({
+      situacao: 'comprado',
+    });
+    expect(await json<Item>(await p.ler(`/api/v1/lancamentos/${comprou.lancamento.id}`))).toMatchObject({
+      desejo_id: item.id,
+    });
+  });
+
+  test('RN04 excluir a compra parcelada do desejo volta o desejo para planejado, e dá para comprar de novo', async () => {
+    const p = await prepararComRelogio(AGORA);
+    const cartao = await criar(p, '/api/v1/cartoes', NUBANK);
+    const item = await desejo(p, { valor_parcela_centavos: 30000, numero_parcelas: 3 });
+    const compra = { data: '2026-12-18', forma_pagamento: 'cartao', cartao_id: cartao.id };
+    const comprou = await json<{ compra_parcelada: Item }>(
+      await p.mudar('POST', `/api/v1/desejos/${item.id}/comprar`, compra),
+    );
+    const excluiu = await p.mudar('DELETE', `/api/v1/compras-parceladas/${comprou.compra_parcelada.id}`);
+    expect(excluiu.status).toBe(200);
+    expect(await json<Item>(await p.ler(`/api/v1/desejos/${item.id}`))).toMatchObject({
+      situacao: 'planejado',
+      situacao_em: null,
+    });
+
+    const { operacao_id } = await json<{ operacao_id: number }>(excluiu);
+    expect((await p.mudar('POST', `/api/v1/operacoes/${operacao_id}/desfazer`)).status).toBe(200);
+    expect(await json<Item>(await p.ler(`/api/v1/desejos/${item.id}`))).toMatchObject({
+      situacao: 'comprado',
+    });
+
+    // Excluída de novo, a compra que já tem parcela paga só é marcada, e solta o desejo.
+    const parcela = await p.mudar('POST', '/api/v1/lancamentos', {
+      sentido: 'sai',
+      valor_centavos: 30000,
+      data: '2026-12-18',
+      descricao: 'Parcela',
+      forma_pagamento: 'pix',
+    });
+    const parcelaId = (await json<{ item: Item }>(parcela)).item.id;
+    p.db.$client
+      .prepare(
+        "UPDATE lancamento SET compra_parcelada_id = ?, numero_parcela = 1, ligacao_definida_por = 'pessoa' WHERE id = ?",
+      )
+      .run(comprou.compra_parcelada.id, parcelaId);
+    const marcou = await json<{ item: Item }>(
+      await p.mudar('DELETE', `/api/v1/compras-parceladas/${comprou.compra_parcelada.id}`),
+    );
+    expect(marcou.item).toMatchObject({ desejo_id: null });
+    expect(marcou.item['excluido_em']).not.toBeNull();
+    expect((await p.mudar('POST', `/api/v1/desejos/${item.id}/comprar`, compra)).status).toBe(200);
+  });
+
   test('RF25 comprar ou desistir duas vezes dá CONFLITO', async () => {
     const p = await prepararComRelogio(AGORA);
     const comprado = await desejo(p, { valor_parcela_centavos: 1000 });

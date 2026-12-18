@@ -1,6 +1,7 @@
 // RN22: a busca relê os últimos 7 dias e, no cartão, a fatura aberta inteira. O bruto dessa janela que não veio
 // nesta busca (compra cancelada antes de confirmar) ganha `sumiu_em`, e o lançamento sai da conta como `sumiu`,
-// pelo comando `marcar_sumiu`, com Desfazer. Se a pessoa já tinha dado a categoria, nasce um aviso na revisão.
+// pelo comando `marcar_sumiu`, com Desfazer. Se a pessoa já tinha dado a categoria, ou o lançamento tinha ligação
+// (baixa, parcela, dívida ou desejo), nasce um aviso na revisão.
 // Fora da janela, nada some: o lançamento antigo continua contando.
 import { dataLocal, formatarReais, type Data } from '@appfinanceiro/core';
 import { z } from 'zod';
@@ -30,7 +31,9 @@ const comandoMarcarSumiu: Comando<{ lancamento_id: number }, null> = {
     // Sumir calado quebra o "nunca falha calado": se a pessoa já tinha classificado, ela é avisada.
     const chave = `sumiu:${lancamento_id}`;
     const jaAvisou = tx.$client.prepare('SELECT id FROM pergunta WHERE chave = ?').get(chave);
-    if (l['categoria_definida_por'] === 'pessoa' && !jaAvisou) {
+    // Também quando o lançamento tinha ligação (baixa, parcela, dívida, desejo): a previsão volta a contar.
+    const daPessoa = l['categoria_definida_por'] === 'pessoa' || l['ligacao_definida_por'] !== null;
+    if (daPessoa && !jaAvisou) {
       reg.inserir('pergunta', {
         tipo: 'aviso',
         texto: textoDoAviso(l),

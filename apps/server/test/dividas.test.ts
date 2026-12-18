@@ -77,6 +77,21 @@ describe('cadastro de dívidas (RF18, RN11)', () => {
     expect((await erroDe(comJuros)).campos).toHaveProperty('juros_mes_centesimos');
   });
 
+  test('RF18 campo com número de cartão dá VALIDACAO, no cadastro e na edição', async () => {
+    const p = await prepararComRelogio(AGORA);
+    const criou = await p.mudar('POST', '/api/v1/dividas', {
+      ...DIVIDA,
+      total_centavos: 10000,
+      numero_cartao: '5555666677778888',
+    });
+    expect(criou.status).toBe(400);
+    expect((await erroDe(criou)).campos).toHaveProperty('numero_cartao');
+
+    const { item } = await criarDivida(p, { total_centavos: 10000 });
+    const editou = await p.mudar('PATCH', `/api/v1/dividas/${item.id}`, { card_number: '1234' });
+    expect(editou.status).toBe(400);
+  });
+
   test('RN11 a dívida sai da sobra de cada mês até acabar', async () => {
     const p = await prepararComRelogio(AGORA);
     await criarDivida(p, { total_centavos: 10000 });

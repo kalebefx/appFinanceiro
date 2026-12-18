@@ -71,6 +71,13 @@ function mesEscrito(m: string): string {
   return `${numero ?? ''}/${ano ?? ''}`;
 }
 
+function perguntasDeLigacaoAbertas(tx: Banco, lancamentoId: number): number[] {
+  return tx.$client
+    .prepare("SELECT id FROM pergunta WHERE lancamento_id = ? AND tipo = 'ligacao' AND resposta IS NULL")
+    .pluck()
+    .all(lancamentoId) as number[];
+}
+
 /** O que a baixa paga: o mês, o nome, o valor previsto e as colunas a mais do lançamento. */
 interface Alvo {
   mes: string;
@@ -173,6 +180,14 @@ export function comandoDarBaixa(hoje: Data): Comando<Baixa, ResultadoBaixa> {
           ligacao_definida_por: 'pessoa',
           mes_caixa: alvo.mes,
         });
+        // A pergunta "é qual previsão?" desse lançamento fica respondida pela baixa, no mesmo comando: sem isso,
+        // ela continuaria na revisão, e o lançamento ainda ocuparia a previsão dela (RN03).
+        for (const perguntaId of perguntasDeLigacaoAbertas(tx, id)) {
+          reg.atualizar('pergunta', perguntaId, {
+            resposta: `Ligado a ${alvo.nome}`,
+            respondida_em: new Date().toISOString(),
+          });
+        }
         return { descricao, resultado: { item: lerLancamento(tx, id), criado: false } };
       }
 

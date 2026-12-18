@@ -11,6 +11,7 @@ import {
   foraDoAlcance,
   MAXIMO_CENTAVOS,
   mes,
+  semNumeroDeCartao,
   texto,
   type DefinicaoCadastro,
   type Edicao,
@@ -112,6 +113,9 @@ const corpo = z.object({
 
 export type CorpoDivida = z.infer<typeof corpo>;
 
+// O `numero_parcelas` é campo de verdade; qualquer outro "numero" (o do cartão) dá VALIDACAO.
+const PERMITIDOS = ['numero_parcelas'] as const;
+
 /** As colunas da dívida, a partir do corpo e, ao editar, do que já está gravado. */
 function montarDivida(c: Edicao<CorpoDivida>, atual: Linha | null, tx: Banco, hoje: Data): Linha {
   const erros: Record<string, string> = {};
@@ -156,8 +160,8 @@ export const cadastroDividas: DefinicaoCadastro<CorpoDivida> = {
   recurso: 'dividas',
   tabela: 'divida',
   oQue: 'a dívida',
-  esquemaCriar: corpo,
-  esquemaEditar: corpo.partial(),
+  esquemaCriar: semNumeroDeCartao(corpo, PERMITIDOS),
+  esquemaEditar: semNumeroDeCartao(corpo.partial(), PERMITIDOS),
   colunaNoLancamento: 'divida_id',
   ordem: 'id',
   completar: (c, tx, momento) => montarDivida(c, null, tx, momento.hoje),
