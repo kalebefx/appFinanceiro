@@ -1,5 +1,6 @@
 // A pessoa de mentira, só para o banco do PC (conferir a tela e o Postman com dados parecidos com os de
-// verdade): salário, freela incerto, aluguel, luz que varia, academia, dia a dia de R$ 1.000 e alguns gastos.
+// verdade): salário, freela incerto, aluguel, luz que varia, academia, dia a dia de R$ 1.000, alguns gastos,
+// uma dívida com a tia e um desejo para daqui a três meses.
 // Tudo passa pela camada de comandos, como se a pessoa tivesse cadastrado pela tela.
 //
 // No PC: pnpm --filter @appfinanceiro/server seed      (lê o .env da raiz do repositório)
@@ -8,10 +9,12 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { diaNoMes, hojeEmSaoPaulo, mesDe } from '@appfinanceiro/core';
+import { diaNoMes, hojeEmSaoPaulo, mesDe, somarMeses } from '@appfinanceiro/core';
 import { comandoMudarAjustes } from '../comandos/ajustes';
 import { comandoCriar, type DefinicaoCadastro } from '../comandos/cadastro';
 import { cadastroContasFixas } from '../comandos/contas-fixas';
+import { cadastroDesejos } from '../comandos/desejos';
+import { cadastroDividas } from '../comandos/dividas';
 import { cadastroEntradas } from '../comandos/entradas';
 import { executarComando, type Comando } from '../comandos/executar';
 import { comandoDarBaixa } from '../comandos/baixas';
@@ -85,6 +88,18 @@ export function semear(db: Banco, agora: Date): void {
     dia_vencimento: 5,
   });
   rodar(comandoMudarAjustes(mes), { dia_a_dia_centavos: 100000 });
+  cadastrar(cadastroDividas, {
+    pessoa: 'Tia Rosa',
+    descricao: 'Empréstimo da geladeira',
+    total_centavos: 100000,
+    numero_parcelas: 4,
+    primeiro_mes: mes,
+  });
+  cadastrar(cadastroDesejos, {
+    descricao: 'Fone novo',
+    valor_parcela_centavos: 30000,
+    mes: somarMeses(mes, 3),
+  });
 
   rodar(comandoDarBaixa(hoje), { tipo: 'entrada', id: salario, data: diaJaPassado(3) });
   rodar(comandoDarBaixa(hoje), {

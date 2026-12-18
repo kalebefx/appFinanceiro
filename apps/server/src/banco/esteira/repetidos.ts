@@ -5,6 +5,7 @@
 import { formatarReais } from '@appfinanceiro/core';
 import { z } from 'zod';
 import type { Banco } from '../../db/abrir';
+import { ligacaoDe } from '../../comandos/cartoes';
 import { executarComando, type Comando } from '../../comandos/executar';
 import { diasEntre } from './datas';
 import { lancamentoOuFalhar, perguntasAbertas } from './novos';
@@ -35,14 +36,7 @@ const comandoJuntarRepetido: Comando<{ pendente_id: number; confirmado_id: numbe
     // A baixa que o pendente ganhou passa para o confirmado, no mês dela (RN06): sem isso, a previsão ficaria
     // sem pagamento e o confirmado contaria como gasto avulso (16/12/2026, Tarefa 8).
     if (pendente['ligacao_definida_por'] !== null && confirmado['ligacao_definida_por'] === null) {
-      reg.atualizar('lancamento', confirmado_id, {
-        entrada_id: pendente['entrada_id'],
-        conta_fixa_id: pendente['conta_fixa_id'],
-        compra_parcelada_id: pendente['compra_parcelada_id'],
-        numero_parcela: pendente['numero_parcela'],
-        ligacao_definida_por: pendente['ligacao_definida_por'],
-        mes_caixa: pendente['mes_caixa'],
-      });
+      reg.atualizar('lancamento', confirmado_id, ligacaoDe(pendente));
     }
     // A pergunta ainda aberta do pendente (a categoria que a revisão pediu) passa para o confirmado: sem isso,
     // ela ficaria num lançamento que não conta, e a revisão perguntaria de novo pelo confirmado.

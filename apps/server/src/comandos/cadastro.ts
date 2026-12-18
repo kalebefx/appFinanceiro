@@ -137,7 +137,14 @@ export interface DefinicaoCadastro<T extends object> {
   /** Os campos que podem mudar, todos opcionais. */
   esquemaEditar: z.ZodType<Edicao<T>>;
   /** A coluna do lançamento que aponta para este cadastro: com lançamento ligado, excluir só marca `excluido_em`. */
-  colunaNoLancamento: 'entrada_id' | 'conta_fixa_id' | 'categoria_id' | 'cartao_id' | 'compra_parcelada_id';
+  colunaNoLancamento:
+    | 'entrada_id'
+    | 'conta_fixa_id'
+    | 'categoria_id'
+    | 'cartao_id'
+    | 'compra_parcelada_id'
+    | 'divida_id'
+    | 'desejo_id';
   /**
    * Itens que nunca são apagados de vez, mesmo sem lançamento (ex.: as categorias de começo, com `codigo`,
    * ou o cartão com compra parcelada ligada).

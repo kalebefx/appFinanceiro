@@ -6,6 +6,7 @@ import { formatarReais } from '@appfinanceiro/core';
 import { z } from 'zod';
 import type { Banco } from '../../db/abrir';
 import { executarComando, type Comando, type Registro } from '../../comandos/executar';
+import { ligacaoDe } from '../../comandos/cartoes';
 import { lerLancamento } from '../../comandos/lancamentos';
 import { diasEntre } from './datas';
 import { perguntarUmaVez } from './pergunta';
@@ -47,15 +48,9 @@ export function juntarNoDoBanco(
     ...(aMao['categoria_id'] !== null && doBanco['categoria_definida_por'] !== 'pessoa'
       ? { categoria_id: aMao['categoria_id'], categoria_definida_por: aMao['categoria_definida_por'] }
       : {}),
-    // A baixa feita à mão passa para o do banco, no mês dela (RN06).
-    ...(aMao['ligacao_definida_por'] !== null
-      ? {
-          entrada_id: aMao['entrada_id'],
-          conta_fixa_id: aMao['conta_fixa_id'],
-          ligacao_definida_por: aMao['ligacao_definida_por'],
-          mes_caixa: aMao['mes_caixa'],
-        }
-      : {}),
+    // A baixa feita à mão passa para o do banco, no mês dela (RN06). Também o desejo comprado e a parcela da
+    // dívida paga à mão: sem isso, a TV cairia no dia a dia (foco da revisão 1 da S03).
+    ...(aMao['ligacao_definida_por'] !== null ? ligacaoDe(aMao) : {}),
   });
   return `Juntou o que você lançou com o do banco: ${String(aMao['descricao'])} (${formatarReais(
     Number(doBanco['valor_centavos']),

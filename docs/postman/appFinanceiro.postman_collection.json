@@ -339,7 +339,7 @@
                 "2027-01"
               ]
             },
-            "description": "O mês em detalhe: o resumo do GET /meses e as linhas. → 200 { ...resumo, linhas: [{ tipo, descricao, previsto_centavos, real_centavos, estado, ligado_a }] }, com `tipo` = entrada, conta_fixa ou dia_a_dia e `estado` = previsto, real, atrasado ou incerto. Erros: 400 VALIDACAO (mês fora do formato AAAA-MM ou a mais de 10 anos de hoje)."
+            "description": "O mês em detalhe: o resumo do GET /meses e as linhas. → 200 { ...resumo, linhas: [{ tipo, descricao, previsto_centavos, real_centavos, estado, ligado_a }] }, com `tipo` = entrada, conta_fixa, parcela, divida, desejo, fatura_sem_registro ou dia_a_dia e `estado` = previsto, real, atrasado, incerto ou a_conferir. O desejo comprado vem com o nome dele. Erros: 400 VALIDACAO (mês fora do formato AAAA-MM ou a mais de 10 anos de hoje)."
           },
           "event": [
             {
@@ -362,10 +362,6 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
-              },
-              {
-                "key": "Chave-Comando",
-                "value": "{{chaveComando}}"
               }
             ],
             "url": {
@@ -379,7 +375,7 @@
                 "cabe"
               ]
             },
-            "description": "Responder \"cabe?\" sem gravar",
+            "description": "Responder \"cabe?\" sem gravar (não precisa da Chave-Comando). `{ numero_parcelas (1 a 72), valor_parcela_centavos, primeira_parcela_centavos?, mes?, cartao_id?, desejo_id? }`. Sem `mes`, o mês de hoje; com `cartao_id`, o mês da fatura de uma compra hoje (RN08), e o `mes` junto dá VALIDACAO. Sem `primeira_parcela_centavos`, igual à parcela (à vista tem um valor só). Com `desejo_id`, o desejo sai da conta antes (reavaliar não conta ele duas vezes). → 200 { resposta (cabe, apertado ou nao_cabe), mes_que_aperta, primeiro_mes_que_cabe, guardado_necessario_centavos: null, meses: [{ mes, livre_antes_centavos, livre_depois_centavos, situacao }] }. Erros: 400 VALIDACAO (mês que já passou, cartão ou desejo que não existe).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"numero_parcelas\": 3,\n  \"valor_parcela_centavos\": 30000,\n  \"mes\": \"2027-01\"\n}",
@@ -396,7 +392,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "pm.test('200 com a resposta e os meses', () => { pm.response.to.have.status(200); const j = pm.response.json(); pm.expect(['cabe','apertado','nao_cabe']).to.include(j.resposta); pm.expect(j.meses).to.be.an('array'); pm.expect(j.guardado_necessario_centavos).to.equal(null); });",
                   "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
@@ -1057,7 +1053,7 @@
                 "baixas"
               ]
             },
-            "description": "Dar baixa à mão (\"recebi\", \"paguei por fora\"). `tipo` = entrada ou conta_fixa. Conta fixa paga no cartão: `forma_pagamento: cartao` com `cartao_id` (o mês continua o da conta, RN06). Sem `lancamento_id`, cria o lançamento ligado (valor padrão: o previsto; data padrão: hoje; forma padrão na conta fixa: outro) → 201. Com `lancamento_id`, liga o que já existe (aí `valor_centavos`, `data`, `forma_pagamento` e `cartao_id` não vão) → 200. O lançamento fica no `mes` da previsão (padrão: o mês da data), mesmo com a data em outro mês (RN06). → { operacao_id, item }. Erros: 404 NAO_ENCONTRADO, 409 CONFLITO (a previsão já tem baixa no mês; lançamento já ligado ou fora da conta), 400 VALIDACAO.",
+            "description": "Dar baixa à mão (\"recebi\", \"paguei por fora\", \"Paguei esta parcela\"). `tipo` = entrada, conta_fixa ou divida. Saída paga no cartão: `forma_pagamento: cartao` com `cartao_id` (o mês continua o da previsão, RN06). Sem `lancamento_id`, cria o lançamento ligado (valor padrão: o previsto; data padrão: hoje; forma padrão na saída: outro) → 201. Com `lancamento_id`, liga o que já existe (aí `valor_centavos`, `data`, `forma_pagamento` e `cartao_id` não vão) → 200. Entrada e conta fixa: o lançamento fica no `mes` da previsão (padrão: o mês da data). Dívida (S03, decisão 7: sem baixa automática pelo banco): vale o `numero_parcela` (sem ele, a primeira em aberto), e o lançamento fica no mês daquela parcela; o `mes` dá VALIDACAO. → { operacao_id, item }. Erros: 404 NAO_ENCONTRADO, 409 CONFLITO (a previsão já tem baixa no mês; parcela já paga; lançamento já ligado ou fora da conta), 400 VALIDACAO.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"tipo\": \"conta_fixa\",\n  \"id\": 1,\n  \"mes\": \"2026-12\",\n  \"data\": \"2026-12-09\",\n  \"valor_centavos\": 14300,\n  \"forma_pagamento\": \"pix\"\n}",
@@ -1075,7 +1071,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Deu baixa (201 ou 200)', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
-                  "pm.test('Lançamento ligado', () => { const i = pm.response.json().item; pm.expect(i.entrada_id || i.conta_fixa_id).to.be.ok; });",
+                  "pm.test('Lançamento ligado', () => { const i = pm.response.json().item; pm.expect(i.entrada_id || i.conta_fixa_id || i.divida_id).to.be.ok; });",
                   "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
@@ -2275,10 +2271,10 @@
                 "dividas"
               ]
             },
-            "description": "Cadastrar",
+            "description": "Cadastrar: `{ pessoa, descricao, motivo?, numero_parcelas (1 a 72), total_centavos | valor_parcela_centavos, primeiro_mes }`. Com o total, os centavos que sobram vão na 1ª parcela (RN11, como na RN09); só com a parcela, o total é parcela × número; os dois juntos só se fecham. Os juros (RF19) ainda dão VALIDACAO. → 201 { operacao_id, item } com `parcelas: [{ numero, mes, valor_centavos }]`.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"pessoa\": \"Banco X\",\n  \"descricao\": \"Empréstimo\",\n  \"motivo\": \"Conserto do carro\",\n  \"total_centavos\": 100000,\n  \"numero_parcelas\": 4,\n  \"valor_parcela_centavos\": 25000,\n  \"primeira_parcela_centavos\": 25000,\n  \"primeiro_mes\": \"2027-01\"\n}",
+              "raw": "{\n  \"pessoa\": \"Tia Rosa\",\n  \"descricao\": \"Empréstimo\",\n  \"motivo\": \"Conserto do carro\",\n  \"total_centavos\": 100000,\n  \"numero_parcelas\": 4,\n  \"primeiro_mes\": \"2027-01\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2325,10 +2321,10 @@
                 "1"
               ]
             },
-            "description": "Editar",
+            "description": "Editar. Mudar o `numero_parcelas` pede o `total_centavos` ou o `valor_parcela_centavos` junto; menos parcelas que uma já paga dá 409 CONFLITO.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"pessoa\": \"Banco X (editado)\"\n}",
+              "raw": "{\n  \"pessoa\": \"Tia Rosa (editado)\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2711,10 +2707,10 @@
                 "desejos"
               ]
             },
-            "description": "Cadastrar",
+            "description": "Cadastrar: `{ descricao, mes, numero_parcelas? (1 a 72; sem ele, à vista), total_centavos | valor_parcela_centavos }`. O `mes` é de hoje em diante (decisão 3 da S03). Com o total, os centavos que sobram vão na 1ª parcela. → 201 { operacao_id, item }.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descricao\": \"Tênis\",\n  \"numero_parcelas\": 1,\n  \"valor_parcela_centavos\": 30000,\n  \"primeira_parcela_centavos\": 30000,\n  \"mes\": \"2027-03\"\n}",
+              "raw": "{\n  \"descricao\": \"Tênis\",\n  \"valor_parcela_centavos\": 30000,\n  \"mes\": \"2027-03\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2761,10 +2757,10 @@
                 "1"
               ]
             },
-            "description": "Editar",
+            "description": "Editar, e \"Mudar de mês\" (RF24) é um PATCH no `mes`, de hoje em diante. Desejo comprado ou desistido dá 409 CONFLITO.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descricao\": \"Tênis (editado)\"\n}",
+              "raw": "{\n  \"mes\": \"2027-04\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3363,7 +3359,7 @@
                 "onde-cabe"
               ]
             },
-            "description": "\"Mudar de mês\": em quais dos 12 meses cabe, e o motivo quando não cabe"
+            "description": "\"Mudar de mês\" (RF24, RN15): a resposta de começar o desejo em cada um dos 12 meses, do mês de hoje em diante, sem contar o próprio desejo duas vezes. → 200 [{ mes, resposta, motivo }], com `motivo` = null quando cabe, \"fica apertado em março\" ou \"Março não aguenta\". Erros: 404 NAO_ENCONTRADO, 409 CONFLITO (desejo comprado ou desistido)."
           },
           "event": [
             {
@@ -3371,7 +3367,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "pm.test('200 com os 12 meses', () => { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.have.lengthOf(12); });",
                   "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
@@ -3405,7 +3401,7 @@
                 "comprar"
               ]
             },
-            "description": "Marcar como comprado",
+            "description": "\"Comprei\" (RF25, RN04): `{ data, forma_pagamento, cartao_id? }`. À vista, vira lançamento com `desejo_id` no mês da data (no cartão, o da fatura, RN08); parcelado, vira compra parcelada com `desejo_id`, com o 1º mês igual. O desejo fica `comprado`. Tudo numa operação, com um Desfazer. → 200 { operacao_id, item, lancamento, compra_parcelada } (um dos dois vem null). Erros: 404 NAO_ENCONTRADO, 409 CONFLITO (já comprado ou desistido), 400 VALIDACAO.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"data\": \"2027-03-10\",\n  \"forma_pagamento\": \"pix\"\n}",
@@ -3422,7 +3418,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "pm.test('Comprou', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().item.situacao).to.equal('comprado'); });",
                   "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
@@ -3456,7 +3452,7 @@
                 "desistir"
               ]
             },
-            "description": "Desistir, sem bronca"
+            "description": "\"Desisti\" (RF25), sem bronca e sem corpo: o desejo fica `desistiu` e sai da conta, com Desfazer. → 200 { operacao_id, item }. Erros: 404 NAO_ENCONTRADO, 409 CONFLITO (já comprado ou desistido)."
           },
           "event": [
             {

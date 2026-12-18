@@ -62,6 +62,7 @@ function lerSemCategoria(db: Banco, tipos: Set<Tipo>): SemCategoria[] {
           AND l.sentido IN (SELECT value FROM json_each(?))
           AND l.entrada_id IS NULL AND l.conta_fixa_id IS NULL
           AND l.compra_parcelada_id IS NULL AND l.fatura_cartao_id IS NULL
+          AND l.divida_id IS NULL AND l.desejo_id IS NULL
           AND NOT EXISTS (SELECT 1 FROM pergunta p WHERE p.lancamento_id = l.id
                             AND (p.resposta IS NULL OR p.tipo = 'categoria'))
         ORDER BY l.data DESC, l.id DESC

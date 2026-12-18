@@ -1,21 +1,25 @@
-// Baixa à mão (RF03; docs/api.md, bloco 4): "recebi" ou "paguei" uma previsão. Por enquanto, só entrada
-// e conta fixa (a conta fixa pode ser paga no cartão, com o `cartao_id`). Sem `lancamento_id`, cria o
+// Baixa à mão (RF03, RF20; docs/api.md, bloco 4): "recebi" ou "paguei" uma previsão: entrada, conta fixa ou
+// parcela de dívida (a saída pode ser paga no cartão, com o `cartao_id`). Sem `lancamento_id`, cria o
 // lançamento ligado; com, liga o que já existe. Nos dois casos o lançamento assume o mês da previsão
-// (RN06), mesmo com a data em outro mês.
+// (RN06), mesmo com a data em outro mês. A dívida não tem baixa automática pelo banco (decisão 7 da S03):
+// é sempre por aqui, com o `numero_parcela` ou, sem ele, a primeira parcela em aberto.
 import { mesDe, type Data } from '@appfinanceiro/core';
 import { z } from 'zod';
 import { FORMAS_PAGAMENTO } from '../db/schema';
+import type { Banco } from '../db/abrir';
 import { ErroApi } from '../erros';
 import { centavos, conferirAlcance, data, itemAtivo, mes, umDe } from './cadastro';
 import type { Comando, Linha } from './executar';
 import { cartaoDe } from './cartoes';
+import { parcelasDaDivida, parcelasPagas } from './dividas';
 import { idDe, lerLancamento, travasDoCartao } from './lancamentos';
 
-const TIPOS_BAIXA = ['entrada', 'conta_fixa'] as const;
+const TIPOS_BAIXA = ['entrada', 'conta_fixa', 'divida'] as const;
 
 const COMO = {
   entrada: { tabela: 'entrada', coluna: 'entrada_id', sentido: 'entra', verbo: 'Recebeu' },
   conta_fixa: { tabela: 'conta_fixa', coluna: 'conta_fixa_id', sentido: 'sai', verbo: 'Pagou' },
+  divida: { tabela: 'divida', coluna: 'divida_id', sentido: 'sai', verbo: 'Pagou' },
 } as const;
 
 const baixa = z
@@ -23,6 +27,7 @@ const baixa = z
     tipo: umDe(TIPOS_BAIXA),
     id: idDe('o id da previsão'),
     mes: mes.optional(),
+    numero_parcela: idDe('o número da parcela').optional(),
     data: data.optional(),
     valor_centavos: centavos.optional(),
     forma_pagamento: umDe(FORMAS_PAGAMENTO).optional(),
@@ -30,6 +35,17 @@ const baixa = z
     lancamento_id: idDe('o lançamento').optional(),
   })
   .superRefine((b, ctx) => {
+    // A parcela da dívida tem o mês dela: vale o número da parcela, não o mês.
+    if (b.tipo === 'divida' && b.mes !== undefined) {
+      ctx.addIssue({ code: 'custom', path: ['mes'], message: 'na dívida, vale o numero_parcela' });
+    }
+    if (b.tipo !== 'divida' && b.numero_parcela !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['numero_parcela'],
+        message: 'o número da parcela é só da dívida',
+      });
+    }
     if (b.lancamento_id === undefined) {
       travasDoCartao({ ...b, sentido: COMO[b.tipo].sentido }, ctx);
       return;
@@ -55,6 +71,74 @@ function mesEscrito(m: string): string {
   return `${numero ?? ''}/${ano ?? ''}`;
 }
 
+/** O que a baixa paga: o mês, o nome, o valor previsto e as colunas a mais do lançamento. */
+interface Alvo {
+  mes: string;
+  nome: string;
+  valor_centavos: number;
+  colunas: Linha;
+}
+
+/** A entrada ou a conta fixa no mês da baixa (o informado, ou o da data), se ainda não tem baixa nele. */
+function alvoDaPrevisao(tx: Banco, b: Baixa, previsao: Linha, dataDoDinheiro: string): Alvo {
+  const como = COMO[b.tipo];
+  const mesDaBaixa = b.mes ?? mesDe(dataDoDinheiro);
+  if (b.tipo === 'entrada' && previsao['recorrente'] === 0 && previsao['mes'] !== mesDaBaixa) {
+    throw new ErroApi('VALIDACAO', 'Algum dado não está certo. Confira os campos.', {
+      mes: `essa entrada é de ${mesEscrito(String(previsao['mes']))}`,
+    });
+  }
+  const jaTem = tx.$client
+    .prepare(
+      `SELECT 1 FROM lancamento
+        WHERE "${como.coluna}" = ? AND mes_caixa = ? AND estado = 'interpretado' LIMIT 1`,
+    )
+    .get(b.id, mesDaBaixa);
+  if (jaTem) {
+    throw new ErroApi(
+      'CONFLITO',
+      `${String(previsao['nome'])} já tem baixa em ${mesEscrito(mesDaBaixa)}. Desfaça a outra antes.`,
+    );
+  }
+  return {
+    mes: mesDaBaixa,
+    nome: `${String(previsao['nome'])} de ${mesEscrito(mesDaBaixa)}`,
+    valor_centavos: previsao['valor_centavos'] as number,
+    colunas: {},
+  };
+}
+
+/** A parcela da dívida (RF20, RN11): a pedida, ou a primeira em aberto. Parcela já paga dá `CONFLITO`. */
+function alvoDaDivida(tx: Banco, b: Baixa, divida: Linha): Alvo {
+  const parcelas = parcelasDaDivida(divida);
+  const pagas = parcelasPagas(tx, b.id);
+  const nome = String(divida['descricao']);
+  const parcela =
+    b.numero_parcela === undefined
+      ? parcelas.find((p) => !pagas.has(p.numero))
+      : parcelas[b.numero_parcela - 1];
+  if (!parcela) {
+    if (b.numero_parcela === undefined) {
+      throw new ErroApi('CONFLITO', `Todas as parcelas de ${nome} já foram pagas.`);
+    }
+    throw new ErroApi('VALIDACAO', 'Algum dado não está certo. Confira os campos.', {
+      numero_parcela: `essa dívida tem ${parcelas.length} parcelas`,
+    });
+  }
+  if (pagas.has(parcela.numero)) {
+    throw new ErroApi(
+      'CONFLITO',
+      `A parcela ${parcela.numero} de ${nome} já foi paga. Desfaça o pagamento antes.`,
+    );
+  }
+  return {
+    mes: parcela.mes,
+    nome: `${nome} (${parcela.numero}/${parcelas.length})`,
+    valor_centavos: parcela.valor_centavos,
+    colunas: { numero_parcela: parcela.numero },
+  };
+}
+
 export function comandoDarBaixa(hoje: Data): Comando<Baixa, ResultadoBaixa> {
   return {
     nome: 'dar_baixa',
@@ -66,34 +150,15 @@ export function comandoDarBaixa(hoje: Data): Comando<Baixa, ResultadoBaixa> {
       const previsao = itemAtivo(tx, como.tabela, b.id);
       const existente = b.lancamento_id === undefined ? undefined : lerLancamento(tx, b.lancamento_id);
       const dataDoDinheiro = existente ? String(existente['data']) : (b.data ?? hoje);
-      const mesDaBaixa = b.mes ?? mesDe(dataDoDinheiro);
-
-      if (b.tipo === 'entrada' && previsao['recorrente'] === 0 && previsao['mes'] !== mesDaBaixa) {
-        throw new ErroApi('VALIDACAO', 'Algum dado não está certo. Confira os campos.', {
-          mes: `essa entrada é de ${mesEscrito(String(previsao['mes']))}`,
-        });
-      }
-
-      const jaTem = tx.$client
-        .prepare(
-          `SELECT 1 FROM lancamento
-            WHERE "${como.coluna}" = ? AND mes_caixa = ? AND estado = 'interpretado' LIMIT 1`,
-        )
-        .get(b.id, mesDaBaixa);
-      if (jaTem) {
-        throw new ErroApi(
-          'CONFLITO',
-          `${String(previsao['nome'])} já tem baixa em ${mesEscrito(mesDaBaixa)}. Desfaça a outra antes.`,
-        );
-      }
-
-      const descricao = `${como.verbo} ${String(previsao['nome'])} de ${mesEscrito(mesDaBaixa)}`;
+      const alvo =
+        b.tipo === 'divida' ? alvoDaDivida(tx, b, previsao) : alvoDaPrevisao(tx, b, previsao, dataDoDinheiro);
+      const descricao = `${como.verbo} ${alvo.nome}`;
 
       if (existente) {
         if (existente['estado'] !== 'interpretado') {
           throw new ErroApi('CONFLITO', 'Esse lançamento está fora da conta e não pode dar baixa.');
         }
-        if (existente['entrada_id'] !== null || existente['conta_fixa_id'] !== null) {
+        if (existente['ligacao_definida_por'] !== null) {
           throw new ErroApi('CONFLITO', 'Esse lançamento já está ligado a outra previsão.');
         }
         if (existente['sentido'] !== como.sentido) {
@@ -104,8 +169,9 @@ export function comandoDarBaixa(hoje: Data): Comando<Baixa, ResultadoBaixa> {
         const id = existente['id'] as number;
         reg.atualizar('lancamento', id, {
           [como.coluna]: b.id,
+          ...alvo.colunas,
           ligacao_definida_por: 'pessoa',
-          mes_caixa: mesDaBaixa,
+          mes_caixa: alvo.mes,
         });
         return { descricao, resultado: { item: lerLancamento(tx, id), criado: false } };
       }
@@ -115,16 +181,17 @@ export function comandoDarBaixa(hoje: Data): Comando<Baixa, ResultadoBaixa> {
       const id = reg.inserir('lancamento', {
         origem: 'tela',
         sentido: como.sentido,
-        valor_centavos: b.valor_centavos ?? previsao['valor_centavos'],
+        valor_centavos: b.valor_centavos ?? alvo.valor_centavos,
         data: dataDoDinheiro,
-        mes_caixa: mesDaBaixa,
-        descricao: previsao['nome'],
+        mes_caixa: alvo.mes,
+        descricao: b.tipo === 'divida' ? alvo.nome : previsao['nome'],
         // Saída sempre tem forma de pagamento; sem ela, "outro" (paguei por fora).
         forma_pagamento: b.forma_pagamento ?? (como.sentido === 'sai' ? 'outro' : null),
         cartao_id: b.cartao_id ?? null,
         conferido: 1,
         estado: 'interpretado',
         [como.coluna]: b.id,
+        ...alvo.colunas,
         ligacao_definida_por: 'pessoa',
       });
       return { descricao, resultado: { item: lerLancamento(tx, id), criado: true } };
