@@ -1,7 +1,7 @@
 // A notificação no celular (RF27, RF46, RF66; plano da S02, decisão 6): no máximo 2 por dia.
 // - A da revisão: no horário escolhido, ou quando a revisão de hoje terminar, se for depois; só se há o que
 //   conferir. Dia sem nada, nada.
-// - Uma de falha: depois do horário, se há um aviso de banco, autorização ou backup.
+// - Uma de falha: depois do horário, se há um aviso de banco, autorização, backup ou teste de restauração.
 // Cada envio é uma `execucao` (`rotina = 'notificacao'`). `novos` = quantas coisas para conferir; a de falha
 // tem `novos = 0`, e é assim que as duas se distinguem no dia.
 import { hojeEmSaoPaulo, horaEmSaoPaulo } from '@appfinanceiro/core';
@@ -12,7 +12,7 @@ import type { ConteudoPush, Enviador } from '../push/enviar';
 import { avisosDoServidor } from '../rotas/estado';
 
 const TITULO = 'appFinanceiro';
-const TIPOS_DE_FALHA = new Set(['banco', 'autorizacao', 'backup']);
+const TIPOS_DE_FALHA = new Set(['banco', 'autorizacao', 'backup', 'restauracao']);
 const TAMANHO_DO_ERRO = 500;
 
 interface Aparelho {

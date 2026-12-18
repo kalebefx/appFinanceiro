@@ -337,7 +337,8 @@ test('o backup continua rodando às 3h', async () => {
   );
 
   await vi.advanceTimersByTimeAsync(60_000);
-  await vi.waitFor(() => expect(enviados).toEqual(['backup:diario/2026-12-15.db']));
+  // Depois da cópia, o teste de restauração tenta baixar o que subiu (restauracao.test.ts).
+  await vi.waitFor(() => expect(enviados[0]).toBe('backup:diario/2026-12-15.db'));
   parar();
   rmSync(pasta, { recursive: true, force: true });
 });

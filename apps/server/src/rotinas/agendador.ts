@@ -1,6 +1,6 @@
-// Agendador das rotinas do servidor: o backup das 3h de São Paulo (RF39; docs/seguranca-e-operacao.md,
-// bloco 2), a conferência do banco de hora em hora (RF66; design, seção 5.7) e a notificação no celular
-// (RF27, RF46). Um relógio só, de minuto em minuto.
+// Agendador das rotinas do servidor: o backup das 3h de São Paulo e o teste semanal de restauração (RF39;
+// docs/seguranca-e-operacao.md, bloco 2), a conferência do banco de hora em hora (RF66; design, seção 5.7)
+// e a notificação no celular (RF27, RF46). Um relógio só, de minuto em minuto.
 import { hojeEmSaoPaulo, horaEmSaoPaulo } from '@appfinanceiro/core';
 import { and, desc, eq } from 'drizzle-orm';
 import type { ClientePluggy } from '../banco/cliente';
@@ -9,6 +9,7 @@ import { execucao, ROTINAS } from '../db/schema';
 import { fazerBackup, type ConfigBackup, type Rclone } from './backup';
 import { conferirBanco } from './busca';
 import { rodarNotificacao } from './notificacao';
+import { restauracaoTestadaNaSemana, testarRestauracao } from './restauracao';
 import type { Enviador } from '../push/enviar';
 
 const MINUTO = 60 * 1000;
@@ -36,6 +37,8 @@ export interface ConfigAgendador extends Omit<ConfigBackup, 'gatilho'> {
  * Confere de minuto em minuto:
  * - o backup: das 3h em diante, se ainda não rodou hoje (São Paulo), roda. Um servidor que estava fora às 3h
  *   faz a cópia quando volta. Tenta uma vez por dia: se falhar, o aviso aparece no app;
+ * - o teste de restauração: logo depois de uma cópia boa, se não houve um teste bom nos últimos 7 dias. Assim as
+ *   contagens comparadas são as da própria cópia, e não as do banco, que já mudou;
  * - o banco: no primeiro minuto e depois de hora em hora, `conferirBanco`;
  * - a notificação: `rodarNotificacao`, que sabe se já é hora e se já mandou hoje.
  * Cada rotina roda uma vez por vez, e uma não espera a outra. Erro nunca derruba o servidor.
@@ -52,7 +55,10 @@ export function iniciarAgendador(
     const momento = agora();
     if (horaEmSaoPaulo(momento) < HORA_DO_BACKUP || backupJaTentadoHoje(db, momento)) return;
     const { pastaBackups, rcloneDestino, rclone } = cfg;
-    await fazerBackup(db, { pastaBackups, rcloneDestino, gatilho: 'agenda' }, momento, rclone);
+    const copia = await fazerBackup(db, { pastaBackups, rcloneDestino, gatilho: 'agenda' }, momento, rclone);
+    if (copia && !restauracaoTestadaNaSemana(db, momento)) {
+      await testarRestauracao(db, { pastaBackups, rcloneDestino }, copia, momento, rclone);
+    }
   });
 
   const { pluggy, aoTerminarBusca } = cfg;

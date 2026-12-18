@@ -3705,7 +3705,7 @@
                 "estado"
               ]
             },
-            "description": "O que o app checa ao abrir: { ultima_busca: { inicio_em, resultado, erro } | null, ultima_revisao: { inicio_em, resultado, erro } | null, ultimo_backup: { criado_em, resultado } | null, ia: { situacao, pedidos_hoje, limite_dia }, avisos: [{ tipo, mensagem }] }. `ia.situacao` é ok, perto (a partir de 80% do limite do dia, `GROQ_PEDIDOS_DIA`) ou pausada (sem a chave da Groq, ou no limite). Tipos de aviso: banco (busca falhou, 30 horas sem dado novo, banco pediu para entrar de novo; RF44, RNF11), autorizacao (vence em 7 dias ou menos; RF59), revisao (passou do horário e a revisão de hoje não rodou), backup (RF39), configuracao (chave que falta) e ia (perto do limite ou pausada no limite, só com a chave). Pede sessão."
+            "description": "O que o app checa ao abrir: { ultima_busca: { inicio_em, resultado, erro } | null, ultima_revisao: { inicio_em, resultado, erro } | null, ultimo_backup: { criado_em, resultado } | null, ultima_restauracao: { inicio_em, resultado, erro } | null, ia: { situacao, pedidos_hoje, limite_dia }, avisos: [{ tipo, mensagem }] }. `ia.situacao` é ok, perto (a partir de 80% do limite do dia, `GROQ_PEDIDOS_DIA`) ou pausada (sem a chave da Groq, ou no limite). Tipos de aviso: banco (busca falhou, 30 horas sem dado novo, banco pediu para entrar de novo; RF44, RNF11), autorizacao (vence em 7 dias ou menos; RF59), revisao (passou do horário e a revisão de hoje não rodou), backup (RF39), restauracao (o último teste semanal da cópia falhou; RF39), configuracao (chave que falta) e ia (perto do limite ou pausada no limite, só com a chave). Pede sessão."
           },
           "event": [
             {

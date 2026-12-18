@@ -183,6 +183,8 @@ sudo -u appfinanceiro -H bash -c 'set -a; . /opt/appfinanceiro/.env; rclone lsf 
 
 Tem que mostrar o arquivo do dia e `ok`. No Drive, pelo navegador, a pasta `appFinanceiro-backup` mostra só nomes embaralhados: é a criptografia funcionando.
 
+Essa conferência o servidor também faz sozinho, uma vez por semana, logo depois da cópia das 3h: baixa a cópia, roda o `integrity_check` e compara as linhas de cada tabela (`docs/seguranca-e-operacao.md`, bloco 2, item 6). Se falhar, o app avisa ao abrir e manda uma notificação.
+
 > **Restaurar numa máquina nova** (o ensaio a cada 3 meses do bloco 2): `instalar.sh`, o `.env` e o `rclone.conf` do Bitwarden, e, com o serviço parado, apagar o `financeiro.db` e os `financeiro.db-wal` e `-shm` que houver em `dados/` e rodar `rclone copyto backup:diario/<dia>.db /opt/appfinanceiro/dados/financeiro.db` como o usuário `appfinanceiro` (com o `.env` carregado, como no comando acima).
 
 ## Como a publicação funciona
