@@ -2,6 +2,7 @@
 // → Desfazer → volta. Com o servidor real e um banco temporário (playwright.config.ts).
 import { paraCentavos } from '@appfinanceiro/core';
 import { expect, test, type Page } from '@playwright/test';
+import { entrar } from './entrar';
 
 async function livre(page: Page): Promise<number> {
   const texto = await page.locator('.grande').innerText();
@@ -9,12 +10,7 @@ async function livre(page: Page): Promise<number> {
 }
 
 test('S01: entrar, cadastrar salário, lançar gasto e desfazer', async ({ page }) => {
-  const senha = process.env.E2E_SENHA;
-  if (!senha) throw new Error('Falta E2E_SENHA: o e2e/preparar.ts sorteia a senha da rodada.');
-
-  await page.goto('/');
-  await page.getByLabel('Senha').fill(senha);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await entrar(page);
   // O app abre no Chat; a tela do mês fica em Seu ano.
   await page.getByRole('navigation', { name: 'Telas' }).getByRole('button', { name: 'Seu ano' }).click();
 

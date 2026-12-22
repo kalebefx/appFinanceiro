@@ -1,13 +1,13 @@
-// Prepara o banco do teste de ponta a ponta (apps/web/e2e): cria o arquivo, roda as migrações e grava a
-// senha que vem em E2E_SENHA. É o que o `pnpm senha` faz, sem terminal, para o Playwright rodar no CI.
+// Prepara o banco do teste de ponta a ponta (apps/web/e2e): cria o arquivo, roda as migrações, abre uma sessão e
+// escreve o token dela na saída. O login de verdade passa pela página do Google, que um teste não abre: aqui a
+// sessão nasce direto no banco, e os specs entram pondo o cookie.
 //
-// Só para teste: fica em test/ (fora do build que vai para o servidor), só aceita um banco dentro da pasta
-// temporária do sistema e a senha é sorteada a cada rodada pelo próprio Playwright (apps/web/e2e/preparar.ts).
+// Só para teste, sem nenhum caminho disso no servidor: fica em test/ (fora do build), só aceita um banco dentro
+// da pasta temporária do sistema, e o token é sorteado a cada rodada.
 import { mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
-import { TAMANHO_MINIMO_SENHA, gerarHashSenha } from '../../src/auth/senha';
-import { trocarSenha } from '../../src/auth/sessao';
+import { abrirSessao } from '../../src/auth/sessao';
 import { abrirBanco } from '../../src/db/abrir';
 
 /** O banco do teste de ponta a ponta só vale dentro da pasta temporária do sistema: nunca o banco de verdade. */
@@ -18,15 +18,13 @@ export function exigirPastaTemporaria(caminho: string): void {
   }
 }
 
-export async function prepararBancoDeTeste(caminho: string, senha: string): Promise<void> {
+/** Cria o banco com uma sessão aberta e devolve o token dela, que vai no cookie `sessao`. */
+export function prepararBancoDeTeste(caminho: string): string {
   exigirPastaTemporaria(caminho);
-  if ([...senha].length < TAMANHO_MINIMO_SENHA) {
-    throw new Error(`A senha do teste precisa de pelo menos ${TAMANHO_MINIMO_SENHA} caracteres.`);
-  }
   mkdirSync(dirname(caminho), { recursive: true });
   const db = abrirBanco(caminho);
   try {
-    trocarSenha(db, await gerarHashSenha(senha), null);
+    return abrirSessao(db, new Date(), 'e2e');
   } finally {
     db.$client.close();
   }
@@ -34,14 +32,12 @@ export async function prepararBancoDeTeste(caminho: string, senha: string): Prom
 
 if (import.meta.main) {
   const [caminho] = process.argv.slice(2);
-  const senha = process.env['E2E_SENHA'];
-  if (!caminho || !senha) {
-    console.error('Use: E2E_SENHA=<senha> tsx test/e2e/preparar-banco.ts <caminho do banco>');
+  try {
+    if (!caminho) throw new Error('Use: tsx test/e2e/preparar-banco.ts <caminho do banco>');
+    // Só o token na saída: é o que o apps/web/e2e/preparar.ts lê.
+    process.stdout.write(prepararBancoDeTeste(caminho));
+  } catch (erro) {
+    console.error(erro instanceof Error ? erro.message : erro);
     process.exitCode = 1;
-  } else {
-    prepararBancoDeTeste(caminho, senha).catch((erro: unknown) => {
-      console.error(erro instanceof Error ? erro.message : erro);
-      process.exitCode = 1;
-    });
   }
 }

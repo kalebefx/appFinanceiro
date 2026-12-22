@@ -7,7 +7,6 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
     "build": "tsup --format esm --target node24 --clean",
-    "senha": "tsx src/cli/definir-senha.ts",
     "seed": "tsx src/cli/seed.ts",
     "e2e:servidor": "tsx test/e2e/servidor.ts"
   },
@@ -15,7 +14,6 @@
     "@ai-sdk/groq": "4.0.96",
     "@appfinanceiro/core": "workspace:*",
     "@hono/node-server": "2.1.11",
-    "@node-rs/argon2": "2.2.2",
     "ai": "7.1.7",
     "better-sqlite3": "13.2.0",
     "drizzle-orm": "0.45.4",
@@ -27,7 +25,6 @@
   "tsup": {
     "entry": {
       "index": "src/index.ts",
-      "definir-senha": "src/cli/definir-senha.ts",
       "backup": "src/cli/backup.ts"
     },
     "noExternal": [

@@ -4,20 +4,13 @@
 // Os testes dividem o mesmo banco e rodam na ordem do arquivo: o primeiro vê a revisão antes do banco ligado.
 import { randomUUID } from 'node:crypto';
 import { hojeEmSaoPaulo } from '@appfinanceiro/core';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { entrar } from './entrar';
 
 /** Os mesmos do servidor do e2e (apps/server/test/e2e/servidor.ts). */
 const ITEM_DO_E2E = 'item-e2e';
 const CPF_DO_LOCADOR = '98765432100';
 const PERGUNTA = 'A transferência de R$ 300 foi para outra conta sua?';
-
-async function entrar(page: Page, caminho = '/'): Promise<void> {
-  const senha = process.env.E2E_SENHA;
-  if (!senha) throw new Error('Falta E2E_SENHA: o e2e/preparar.ts sorteia a senha da rodada.');
-  await page.goto(caminho);
-  await page.getByLabel('Senha').fill(senha);
-  await page.getByRole('button', { name: 'Entrar' }).click();
-}
 
 test.describe.configure({ mode: 'serial' });
 

@@ -257,7 +257,7 @@ function lerOuFalhar(db: Banco, tabela: NomeTabela, id: number): Linha {
 }
 
 // Tabelas que dividem a linha com o que não pode ir para o registro: só estas colunas entram no antes e no
-// depois. A `configuracao` guarda o hash da senha e o bloqueio na mesma linha do horário e do tema
+// depois. A `configuracao` ainda tem as colunas da senha antiga na linha do horário e do tema
 // (foco da revisão 5 do plano da S02). O Desfazer volta só elas.
 const COLUNAS_NO_REGISTRO: Partial<Record<NomeTabela, readonly string[]>> = {
   configuracao: ['id', 'horario_notificacao', 'tema'],

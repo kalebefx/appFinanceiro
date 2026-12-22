@@ -1,5 +1,5 @@
 // Playwright: os fluxos da S01 com o servidor real, no tamanho de celular, num banco novo em pasta temporária.
-// O e2e/preparar.ts sorteia a senha da rodada e grava nesse banco antes dos testes.
+// O e2e/preparar.ts cria esse banco antes dos testes, com a sessão da rodada (os specs entram pelo e2e/entrar.ts).
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';

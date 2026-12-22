@@ -13,7 +13,7 @@ import { afterEach, expect, test } from 'vitest';
 import { criarApp } from '../src/app';
 import { abrirBanco } from '../src/db/abrir';
 import * as schema from '../src/db/schema';
-import { cookieDaResposta, gravarSenhaDeTeste, json, pedir, SENHA_DE_TESTE } from './ajuda';
+import { abrirSessaoDeTeste, json, pedir } from './ajuda';
 
 const PASTA_MIGRACOES = join(import.meta.dirname, '../drizzle');
 const AGORA = '2026-12-17T12:00:00Z';
@@ -327,13 +327,8 @@ test('o código da S02 continua gravando e desfazendo depois da 0003', async () 
   const caminho = bancoDaS02(pasta);
 
   const db = abrirBanco(caminho, { pastaBackups: join(pasta, 'backups') });
-  await gravarSenhaDeTeste(db);
   const app = criarApp(db, { agora: () => new Date('2026-12-17T15:00:00.000Z') });
-  const login = await pedir(app, 'POST', '/api/v1/sessao', {
-    corpo: { senha: SENHA_DE_TESTE, aparelho: 'teste' },
-  });
-  expect(login.status).toBe(204);
-  const cookie = cookieDaResposta(login);
+  const cookie = abrirSessaoDeTeste(db, new Date('2026-12-17T15:00:00.000Z'));
   let n = 0;
   const mudar = (metodo: string, caminhoApi: string, corpo?: unknown) =>
     pedir(app, metodo, caminhoApi, {

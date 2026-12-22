@@ -10,7 +10,7 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { afterEach, expect, test } from 'vitest';
 import { criarApp } from '../src/app';
 import { abrirBanco } from '../src/db/abrir';
-import { cookieDaResposta, gravarSenhaDeTeste, json, pedir, SENHA_DE_TESTE } from './ajuda';
+import { abrirSessaoDeTeste, json, pedir } from './ajuda';
 
 const PASTA_MIGRACOES = join(import.meta.dirname, '../drizzle');
 const AGORA = '2026-12-14T12:00:00Z';
@@ -256,13 +256,8 @@ test('o código da S01 continua gravando lançamento à mão depois da 0002', as
   const caminho = bancoDaS01(pasta);
 
   const db = abrirBanco(caminho, { pastaBackups: join(pasta, 'backups') });
-  await gravarSenhaDeTeste(db);
   const app = criarApp(db, { agora: () => new Date('2026-12-14T15:00:00.000Z') });
-  const login = await pedir(app, 'POST', '/api/v1/sessao', {
-    corpo: { senha: SENHA_DE_TESTE, aparelho: 'teste' },
-  });
-  expect(login.status).toBe(204);
-  const cookie = cookieDaResposta(login);
+  const cookie = abrirSessaoDeTeste(db, new Date('2026-12-14T15:00:00.000Z'));
   let n = 0;
   const mudar = (metodo: string, caminhoApi: string, corpo?: unknown) =>
     pedir(app, metodo, caminhoApi, {
@@ -333,12 +328,8 @@ test('Desfazer de um lançamento apagado na S01 o devolve depois da 0002', async
   sqlite.close();
 
   const db = abrirBanco(caminho, { pastaBackups: join(pasta, 'backups') });
-  await gravarSenhaDeTeste(db);
   const app = criarApp(db);
-  const login = await pedir(app, 'POST', '/api/v1/sessao', {
-    corpo: { senha: SENHA_DE_TESTE, aparelho: 'teste' },
-  });
-  const cookie = cookieDaResposta(login);
+  const cookie = abrirSessaoDeTeste(db);
 
   const desfazer = await pedir(app, 'POST', `/api/v1/operacoes/${op}/desfazer`, {
     cookie,

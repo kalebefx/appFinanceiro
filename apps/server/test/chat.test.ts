@@ -14,7 +14,7 @@ import { criarIaDoChat, responderMensagem } from '../src/chat/conversa';
 import { criarFerramentas } from '../src/chat/ferramentas';
 import { montarResumo } from '../src/chat/resumo';
 import { abrirBanco, type Banco } from '../src/db/abrir';
-import { cookieDaResposta, erroDe, gravarSenhaDeTeste, json, pedir, SENHA_DE_TESTE } from './ajuda';
+import { abrirSessaoDeTeste, erroDe, json, pedir } from './ajuda';
 import {
   AGORA,
   chama,
@@ -188,12 +188,8 @@ describe('a mesma chave e a conexão que cai (RN28)', () => {
     const subir = async (modelo: MockLanguageModelV4) => {
       const db = abrirBanco(caminho);
       abertos.push(db);
-      await gravarSenhaDeTeste(db);
       const app = criarApp(db, { agora: () => AGORA, chat: { nome: 'modelo-falso', modelo } });
-      const cookie = cookieDaResposta(
-        await pedir(app, 'POST', '/api/v1/sessao', { corpo: { senha: SENHA_DE_TESTE, aparelho: 'teste' } }),
-      );
-      return { app, db, cookie };
+      return { app, db, cookie: abrirSessaoDeTeste(db, AGORA) };
     };
     const { abrir, aberta } = porta();
     try {
@@ -605,7 +601,7 @@ describe('o histórico (GET /mensagens)', () => {
     expect((await erroDe(errado)).campos).toHaveProperty('antes');
   });
 
-  test('sem sessão, as duas rotas pedem a senha', async () => {
+  test('sem sessão, as duas rotas pedem para entrar', async () => {
     const { app }: { app: App } = await preparar(null);
     expect((await pedir(app, 'GET', '/api/v1/mensagens')).status).toBe(401);
     const post = await pedir(app, 'POST', '/api/v1/mensagens', { corpo: { texto: 'oi' }, chave: 'k' });
