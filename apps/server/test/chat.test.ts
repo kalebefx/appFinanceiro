@@ -1,171 +1,41 @@
-// O chat no servidor (S03, Tarefa 8, parte "a": RF26, RF29, RF62, RNF03–RNF05, RN28): a conversa em fluxo, o
-// freio e a IA pausada, com a ferramenta `cabe`. O modelo é sempre o de mentira do AI SDK: nada sai do computador.
+// O chat no servidor (S03, Tarefa 8: RF26, RF29, RF62, RNF03–RNF05, RN28): a conversa em fluxo, o freio e a IA
+// pausada, com a ferramenta `cabe`. As outras ferramentas estão em `chat-ferramentas.test.ts`. O modelo é sempre o
+// de mentira do AI SDK: nada sai do computador.
 import { mkdtempSync, rmSync } from 'node:fs';
 import { request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { serve } from '@hono/node-server';
-import { APICallError } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { criarApp, type App } from '../src/app';
-import { criarIaDoChat, responderMensagem, type IaDoChat } from '../src/chat/conversa';
-import type { EventoDoChat } from '../src/chat/eventos';
+import { criarIaDoChat, responderMensagem } from '../src/chat/conversa';
 import { criarFerramentas } from '../src/chat/ferramentas';
 import { montarResumo } from '../src/chat/resumo';
-import { semear } from '../src/cli/seed';
 import { abrirBanco, type Banco } from '../src/db/abrir';
+import { cookieDaResposta, erroDe, gravarSenhaDeTeste, json, pedir, SENHA_DE_TESTE } from './ajuda';
 import {
-  cookieDaResposta,
-  criarAppDeTeste,
-  erroDe,
-  gravarSenhaDeTeste,
-  json,
-  pedir,
-  SENHA_DE_TESTE,
-} from './ajuda';
-
-// 18/12/2026 ao meio-dia em São Paulo.
-const AGORA = new Date('2026-12-18T15:00:00.000Z');
-const PAUSA = {
-  tipo: 'ia_pausada',
-  mensagem: 'A IA está em pausa. Você pode anotar pelo formulário.',
-} as const;
-const NAO_ENTENDI = { tipo: 'texto', texto: 'Não entendi. Quer anotar pelo formulário?' } as const;
-
-// ---- O modelo de mentira ----
-
-type Resultado = Awaited<ReturnType<MockLanguageModelV4['doStream']>>;
-type Parte = Resultado['stream'] extends ReadableStream<infer P> ? P : never;
-type Passo = Parte[] | (() => Promise<Parte[]> | Parte[]) | Error;
-
-const fim = (motivo: 'stop' | 'tool-calls'): Parte => ({
-  type: 'finish',
-  finishReason: { unified: motivo, raw: undefined },
-  usage: {
-    inputTokens: { total: 100, noCache: 100, cacheRead: undefined, cacheWrite: undefined },
-    outputTokens: { total: 20, text: 20, reasoning: undefined },
-  },
-});
-const pedacos = (...textos: string[]): Parte[] => [
-  { type: 'text-start', id: 't' },
-  ...textos.map((delta): Parte => ({ type: 'text-delta', id: 't', delta })),
-  { type: 'text-end', id: 't' },
-];
-const fala = (...textos: string[]): Parte[] => [...pedacos(...textos), fim('stop')];
-let chamadas = 0;
-const chama = (toolName: string, entrada: unknown): Parte => ({
-  type: 'tool-call',
-  toolCallId: `chamada-${++chamadas}`,
-  toolName,
-  input: JSON.stringify(entrada),
-});
-const usa = (...partes: Parte[]): Parte[] => [...partes, fim('tool-calls')];
-const TENIS = { descricao: 'Tênis', numero_parcelas: 1, total_centavos: 30000, mes: '2027-01' };
-
-/** Um passo por chamada ao modelo, na ordem. Chamada a mais do que os passos é erro do teste. */
-function modeloFalso(...passos: Passo[]): MockLanguageModelV4 {
-  let vez = 0;
-  return new MockLanguageModelV4({
-    doStream: async () => {
-      const passo = passos[vez++];
-      if (passo === undefined) throw new Error('O teste não esperava esta chamada ao modelo.');
-      if (passo instanceof Error) throw passo;
-      const partes = typeof passo === 'function' ? await passo() : passo;
-      return { stream: ReadableStream.from(partes) as ReadableStream<Parte> };
-    },
-  });
-}
-
-const limiteDaGroq = (corpo: unknown = {}) =>
-  new APICallError({
-    message: `Rate limit reached: ${JSON.stringify(corpo)}`,
-    url: 'https://exemplo.test',
-    requestBodyValues: corpo,
-    statusCode: 429,
-    responseBody: JSON.stringify(corpo),
-  });
-
-/** Uma porta que o teste abre quando quer: segura o modelo no meio da resposta. */
-function porta() {
-  let abrir: () => void = () => undefined;
-  const aberta = new Promise<void>((r) => (abrir = r));
-  return { abrir, aberta };
-}
-
-// ---- O app do teste ----
-
-async function preparar(
-  modelo: MockLanguageModelV4 | null,
-  opcoes: { limiteDia?: number; relogio?: () => Date; ia?: IaDoChat } = {},
-) {
-  const { app, db, cookie } = await criarAppDeTeste({
-    agora: opcoes.relogio ?? (() => AGORA),
-    chat: opcoes.ia ?? (modelo && { nome: 'modelo-falso', modelo }),
-    ia: { temChave: modelo !== null, limiteDia: opcoes.limiteDia ?? 1000 },
-  });
-  semear(db, AGORA);
-  let vez = 0;
-  const mandar = (texto: unknown, chave = `chave-${++vez}`) =>
-    pedir(app, 'POST', '/api/v1/mensagens', { corpo: { texto }, cookie, chave });
-  const conversar = async (texto: string, chave?: string) => lerEventos(await mandar(texto, chave));
-  const historico = async (consulta = '') =>
-    json<{ itens: MensagemLida[]; proximo_cursor: string | null }>(
-      await pedir(app, 'GET', `/api/v1/mensagens${consulta}`, { cookie }),
-    );
-  return { app, db, cookie, mandar, conversar, historico };
-}
-
-interface MensagemLida {
-  id: number;
-  criado_em: string;
-  papel: 'pessoa' | 'ia';
-  texto: string;
-  eventos: EventoDoChat[];
-  chave: string | null;
-  resposta_id: number | null;
-}
-
-/** Os eventos do SSE, conferindo que o nome do evento é o `tipo` do JSON. */
-function lerSse(corpo: string): EventoDoChat[] {
-  return corpo
-    .split('\n\n')
-    .filter((bloco) => bloco !== '')
-    .map((bloco) => {
-      const [evento, dados, ...resto] = bloco.split('\n');
-      expect(resto).toEqual([]);
-      const lido = JSON.parse(dados?.replace(/^data: /, '') ?? '') as EventoDoChat;
-      expect(evento).toBe(`event: ${lido.tipo}`);
-      return lido;
-    });
-}
-
-async function lerEventos(resposta: Response): Promise<EventoDoChat[]> {
-  expect(resposta.status, resposta.status === 200 ? '' : await resposta.clone().text()).toBe(200);
-  expect(resposta.headers.get('Content-Type')).toContain('text/event-stream');
-  return lerSse(await resposta.text());
-}
-
-/** Os eventos sem o `fim`, com os pedaços de texto juntos. */
-function semFim(eventos: EventoDoChat[]): EventoDoChat[] {
-  expect(eventos.at(-1)?.tipo).toBe('fim');
-  const juntos: EventoDoChat[] = [];
-  for (const e of eventos.slice(0, -1)) {
-    const ultimo = juntos.at(-1);
-    if (e.tipo === 'texto' && ultimo?.tipo === 'texto') {
-      juntos[juntos.length - 1] = { tipo: 'texto', texto: ultimo.texto + e.texto };
-    } else juntos.push(e);
-  }
-  return juntos;
-}
-
-const quantas = (db: Banco, tabela: string) =>
-  db.$client.prepare(`SELECT count(*) FROM ${tabela}`).pluck().get() as number;
-const uso = (db: Banco) =>
-  db.$client.prepare('SELECT modelo, pedidos, tokens_entrada, tokens_saida FROM uso_ia').all();
-/** Tudo o que foi para o modelo na chamada `n`, em texto. */
-const pedidoAoModelo = (m: MockLanguageModelV4, n = 0) => JSON.stringify(m.doStreamCalls[n]?.prompt);
+  AGORA,
+  chama,
+  fala,
+  fim,
+  lerEventos,
+  limiteDaGroq,
+  modeloFalso,
+  NAO_ENTENDI,
+  PAUSA,
+  pedacos,
+  pedidoAoModelo,
+  porta,
+  preparar,
+  quantas,
+  semFim,
+  TENIS,
+  usa,
+  uso,
+  type Parte,
+} from './chat-falso';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -173,13 +43,12 @@ afterEach(() => {
 });
 
 describe('a conversa em fluxo (POST /mensagens)', () => {
-  test('RF26 o texto da IA sai aos poucos e fica guardado, com o `fim` no fim', async () => {
+  test('RF26 o texto da IA sai inteiro, depois de conferido, e fica guardado, com o `fim` no fim', async () => {
     const p = await preparar(modeloFalso(fala('Eu cuido ', 'das suas finanças.')));
     const eventos = await p.conversar('oi');
     const { itens } = await p.historico();
     expect(eventos).toEqual([
-      { tipo: 'texto', texto: 'Eu cuido ' },
-      { tipo: 'texto', texto: 'das suas finanças.' },
+      { tipo: 'texto', texto: 'Eu cuido das suas finanças.' },
       { tipo: 'fim', mensagem_id: itens[0]?.id },
     ]);
     expect(itens).toMatchObject([
@@ -201,6 +70,7 @@ describe('a conversa em fluxo (POST /mensagens)', () => {
       cookie: p.cookie,
     });
     expect(cartao.cartao.resultado).toEqual(await json(daRota));
+    expect(cartao.cartao.total_centavos).toBe(30000);
     // O `pedido` do cartão é um corpo que o POST /cabe aceita, com a mesma resposta.
     const deNovo = await pedir(p.app, 'POST', '/api/v1/cabe', {
       corpo: cartao.cartao.pedido,
@@ -227,26 +97,31 @@ describe('a conversa em fluxo (POST /mensagens)', () => {
     expect(cartao).toMatchObject({
       cartao: {
         pedido: { numero_parcelas: 3, valor_parcela_centavos: 3333, primeira_parcela_centavos: 3334 },
+        // O preço inteiro, para o "Guardar como desejo" não ter de somar as parcelas na tela.
+        total_centavos: 10000,
       },
     });
   });
 
-  test('o texto vem antes do cartão, mesmo com quem recebe devagar', async () => {
-    const modelo = modeloFalso(usa(...pedacos('Vou olhar', ' seu ano.'), chama('cabe', TENIS)));
+  test('os eventos saem na ordem, mesmo com quem recebe devagar', async () => {
+    const modelo = modeloFalso(
+      usa(chama('buscar_lancamentos', { texto: 'mercado' })),
+      fala('Achei', ' este mercado.'),
+    );
     const { db } = await preparar(modelo);
     const tipos: string[] = [];
     await responderMensagem(
       db,
       { nome: 'modelo-falso', modelo },
       { limiteDia: 1000 },
-      { texto: 'cabe um tênis de 300?', chave: 'k' },
+      { texto: 'e o mercado?', chave: 'k' },
       AGORA,
       async (evento) => {
         await new Promise((r) => setTimeout(r, 5));
         tipos.push(evento.tipo);
       },
     );
-    expect(tipos).toEqual(['texto', 'texto', 'cartao', 'fim']);
+    expect(tipos).toEqual(['cartao', 'texto', 'fim']);
   });
 
   test('texto vazio, só espaço, com caractere invisível ou sem chave: VALIDACAO, e nada é gravado', async () => {
@@ -352,20 +227,16 @@ describe('a mesma chave e a conexão que cai (RN28)', () => {
 
   test('a conexão cai no meio: o servidor termina, e a resposta fica guardada no histórico', async () => {
     const { abrir, aberta } = porta();
-    const modelo = new MockLanguageModelV4({
-      doStream: async () => ({
-        stream: ReadableStream.from(
-          (async function* () {
-            yield { type: 'text-start', id: 't' } as Parte;
-            yield { type: 'text-delta', id: 't', delta: 'Vou olhar.' } as Parte;
-            yield { type: 'text-end', id: 't' } as Parte;
-            await aberta;
-            yield chama('cabe', TENIS);
-            yield fim('tool-calls');
-          })(),
-        ) as ReadableStream<Parte>,
-      }),
-    });
+    // A busca mostra um cartão; a resposta fica presa no segundo passo, já com o que mostrar na tela.
+    const modelo = modeloFalso(
+      usa(chama('buscar_lancamentos', { texto: 'mercado' })),
+      (async function* () {
+        yield* [] as Parte[];
+        await aberta;
+        yield chama('cabe', TENIS);
+        yield fim('tool-calls');
+      })(),
+    );
     const p = await preparar(modelo);
     // Um servidor HTTP de verdade: a conexão é derrubada no soquete, como o celular sem sinal.
     const servidor = serve({ fetch: p.app.fetch, port: 0, hostname: '127.0.0.1' });
@@ -385,7 +256,7 @@ describe('a mesma chave e a conexão que cai (RN28)', () => {
           },
           (resposta) =>
             resposta.once('data', (pedaco: Buffer) => {
-              expect(pedaco.toString()).toContain('Vou olhar.');
+              expect(pedaco.toString()).toContain('Mercado');
               pedido.destroy();
               resolve();
             }),
@@ -401,10 +272,10 @@ describe('a mesma chave e a conexão que cai (RN28)', () => {
       servidor.close();
     }
     const { itens } = await p.historico();
-    expect(itens[0]?.eventos.map((e) => e.tipo)).toEqual(['texto', 'cartao']);
-    // O celular volta e manda de novo com a mesma chave: recebe a resposta inteira.
+    expect(itens[0]?.eventos.map((e) => e.tipo)).toEqual(['cartao', 'cartao']);
+    // O celular volta e manda de novo com a mesma chave: recebe a resposta inteira, sem outra chamada à IA.
     expect(semFim(await p.conversar('cabe um tênis de 300?', 'k'))).toEqual(itens[0]?.eventos);
-    expect(modelo.doStreamCalls).toHaveLength(1);
+    expect(modelo.doStreamCalls).toHaveLength(2);
   });
 });
 
@@ -424,10 +295,10 @@ describe('IA pausada e freio (RNF04, RNF08)', () => {
     expect(uso(p.db)).toMatchObject([{ modelo: 'modelo-falso', pedidos: 1, tokens_entrada: 0 }]);
   });
 
-  test('erro no meio do fluxo: o texto que já saiu fica, e vem ia_pausada', async () => {
+  test('erro no meio do fluxo: a frase pela metade não aparece, e vem ia_pausada', async () => {
     const p = await preparar(modeloFalso([...pedacos('Vou ver.'), { type: 'error', error: limiteDaGroq() }]));
     const eventos = semFim(await p.conversar('oi'));
-    expect(eventos).toEqual([{ tipo: 'texto', texto: 'Vou ver.' }, PAUSA]);
+    expect(eventos).toEqual([PAUSA]);
     expect((await p.historico()).itens[0]?.eventos).toEqual(eventos);
   });
 
@@ -629,14 +500,26 @@ describe('o que vai para o modelo e para o log', () => {
     const modelo = modeloFalso(fala('Certo.'));
     const p = await preparar(modelo);
     await p.conversar('oi');
-    expect(modelo.doStreamCalls[0]?.tools?.map((t) => t.name)).toEqual(['cabe']);
+    const nomes = [
+      'lancar',
+      'corrigir_lancamento',
+      'apagar_lancamento',
+      'buscar_lancamentos',
+      'somar',
+      'ver_meses',
+      'cabe',
+      'cadastrar',
+      'dar_baixa',
+      'perguntar',
+    ];
+    expect(modelo.doStreamCalls[0]?.tools?.map((t) => t.name)).toEqual(nomes);
     const ferramentas = criarFerramentas({
       db: p.db,
       hoje: '2026-12-18',
       mensagemId: 1,
       emitir: async () => undefined,
     });
-    expect(Object.keys(ferramentas)).toEqual(['cabe']);
+    expect(Object.keys(ferramentas)).toEqual(nomes);
   });
 
   test('nenhum log tem o texto da mensagem, a descrição nem o valor', async () => {

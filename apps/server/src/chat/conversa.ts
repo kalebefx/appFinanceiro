@@ -12,8 +12,10 @@ import type { Banco } from '../db/abrir';
 import { ErroApi } from '../erros';
 import { embalar, jsonDeDados, mascararNoTexto } from '../ia/embalar';
 import { reservarPedido, somarUso } from '../ia/uso';
-import type { Emitir, EventoDoChat } from './eventos';
-import { criarFerramentas, ENCERRAM } from './ferramentas';
+import { eventoDaOperacao } from './acoes';
+import { barrar } from './barreira';
+import type { CartaoDoChat, Emitir, EventoDoChat } from './eventos';
+import { criarFerramentas, ENCERRAM, RESPONDEM_COM_NUMERO } from './ferramentas';
 import { comFreio, passarNoFreio, type Rodada } from './freio';
 import { INSTRUCOES, NAO_ENTENDI } from './instrucoes';
 import { montarResumo } from './resumo';
@@ -39,6 +41,23 @@ const PAUSADA: EventoDoChat = {
   tipo: 'ia_pausada',
   mensagem: 'A IA está em pausa. Você pode anotar pelo formulário.',
 };
+
+/** No lugar do texto da IA que não pode sair (`barreira.ts`), quando o resto da resposta não basta. */
+const NO_LUGAR_DO_BARRADO: Record<'valor' | 'acao', EventoDoChat> = {
+  // As opções viram a próxima mensagem da pessoa, e aí a IA chama a ferramenta que mostra o número.
+  valor: {
+    tipo: 'pergunta',
+    texto: 'Valor eu só mostro em cartão, com a conta do app. O que você quer ver?',
+    opcoes: ['Quanto sobra em cada mês', 'Meus gastos deste mês por categoria'],
+  },
+  acao: {
+    tipo: 'texto',
+    texto: 'Nesta mensagem, não anotei nem mudei nada. Conte de novo, com o valor, ou anote pelo formulário.',
+  },
+};
+const CORTADA = 'Minha resposta parou no meio, e nada foi anotado nem mudado. Mande de novo.';
+const FALTOU_UMA_PARTE = 'Uma parte do que você pediu não deu certo. Mande de novo só o que faltou.';
+const PAROU_NO_MEIO = 'Parei no meio desta resposta. Se faltou alguma coisa, mande de novo só o que faltou.';
 
 /** O corpo do POST /mensagens. Aceita quebra de linha e tab; os outros caracteres invisíveis, não. */
 export const corpoDaMensagem = z.object({
@@ -140,7 +159,8 @@ function emAndamento(db: Banco): Set<number> {
   return ids;
 }
 
-type Vez = { mensagemId: number } | { guardada: LinhaMensagem };
+/** `criadoEm`: quando a pessoa mandou. Na mensagem refeita, "ontem" conta daquele dia, não do dia do reenvio. */
+type Vez = { mensagemId: number; criadoEm: Date } | { guardada: LinhaMensagem };
 
 /** Sem nenhum `await`: dois envios ao mesmo tempo com a mesma chave não passam juntos. */
 function abrirVez(db: Banco, pedido: { texto: string; chave: string }, agora: Date): Vez {
@@ -153,7 +173,7 @@ function abrirVez(db: Banco, pedido: { texto: string; chave: string }, agora: Da
         .run(agora.toISOString(), pedido.texto, pedido.chave).lastInsertRowid,
     );
     emAndamento(db).add(mensagemId);
-    return { mensagemId };
+    return { mensagemId, criadoEm: agora };
   }
   if (existente.texto !== pedido.texto) {
     throw new ErroApi('CONFLITO', 'Essa chave já foi usada em outro pedido. Tente de novo.');
@@ -167,7 +187,7 @@ function abrirVez(db: Banco, pedido: { texto: string; chave: string }, agora: Da
     throw new ErroApi('CONFLITO', 'Ainda estou respondendo essa mensagem. Espere um pouco.');
   }
   emAndamento(db).add(existente.id);
-  return { mensagemId: existente.id };
+  return { mensagemId: existente.id, criadoEm: new Date(existente.criado_em) };
 }
 
 // ---- A resposta ----
@@ -210,6 +230,7 @@ interface Pedido {
   ia: IaDoChat | null;
   limiteDia: number;
   mensagemId: number;
+  criadoEm: Date;
   texto: string;
   agora: Date;
 }
@@ -218,12 +239,14 @@ async function responder(p: Pedido, entregar: Emitir): Promise<void> {
   const eventos: EventoDoChat[] = [];
   const mandar: Emitir = async (evento) => {
     const ultimo = eventos.at(-1);
-    // Os pedaços seguidos de texto ficam guardados como um só.
+    // Dois textos seguidos ficam guardados como um só, cada um na sua linha.
     if (evento.tipo === 'texto' && ultimo?.tipo === 'texto') {
-      eventos[eventos.length - 1] = { tipo: 'texto', texto: ultimo.texto + evento.texto };
-    } else {
-      eventos.push(evento);
+      const texto = `\n${evento.texto}`;
+      eventos[eventos.length - 1] = { tipo: 'texto', texto: ultimo.texto + texto };
+      await entregar({ tipo: 'texto', texto });
+      return;
     }
+    eventos.push(evento);
     await entregar(evento);
   };
 
@@ -232,10 +255,11 @@ async function responder(p: Pedido, entregar: Emitir): Promise<void> {
       await conversar(p, eventos, mandar);
     } catch (erro) {
       const codigo = registrarErro(erro);
-      await mandar({
-        tipo: 'erro',
-        mensagem: `Algo deu errado ao responder. Tente de novo. (código ${codigo})`,
-      });
+      // "Tente de novo" depois de já ter anotado faria a pessoa anotar duas vezes.
+      const oQue = eventos.some((e) => e.tipo === 'operacao')
+        ? 'Algo deu errado depois do que está acima, que já foi feito.'
+        : 'Algo deu errado ao responder. Tente de novo.';
+      await mandar({ tipo: 'erro', mensagem: `${oQue} (código ${codigo})` });
     }
     const mensagem_id = guardarResposta(p.db, p.mensagemId, eventos, p.agora);
     await entregar({ tipo: 'fim', mensagem_id });
@@ -252,20 +276,22 @@ async function responder(p: Pedido, entregar: Emitir): Promise<void> {
 
 async function conversar(p: Pedido, eventos: readonly EventoDoChat[], mandar: Emitir): Promise<void> {
   const { db, ia, mensagemId } = p;
-  const hoje = hojeEmSaoPaulo(p.agora);
+  // O dia da conversa é o da mensagem; o uso da IA conta no dia em que ela é chamada.
+  const hoje = hojeEmSaoPaulo(p.criadoEm);
+  const diaDoUso = hojeEmSaoPaulo(p.agora);
   const pausar = (motivo: string) => {
     console.error(`Chat: IA pausada: ${motivo}.`);
     return mandar(PAUSADA);
   };
 
+  if (await retomar(db, mensagemId, mandar)) return;
   if (!ia) return pausar('sem a chave da IA');
   if (!passarNoFreio(db, p.agora)) return pausar('mensagens demais em um minuto');
   const messages = montarPedido(p, hoje);
-  if (!reservarPedido(db, hoje, ia.nome, p.limiteDia)) return pausar('limite de pedidos do dia');
+  if (!reservarPedido(db, diaDoUso, ia.nome, p.limiteDia)) return pausar('limite de pedidos do dia');
 
   const rodada: Rodada = { chamadas: 0, freio: false, falha: null };
-  // O que a ferramenta mostra espera a vez no fluxo: sem isso, o cartão poderia passar na frente do texto que o
-  // modelo escreveu antes de chamá-la.
+  // O que a ferramenta mostra espera o texto do mesmo passo, que só sai inteiro e conferido.
   const daFerramenta: EventoDoChat[] = [];
   const soltar = async () => {
     for (const evento of daFerramenta.splice(0)) await mandar(evento);
@@ -279,14 +305,25 @@ async function conversar(p: Pedido, eventos: readonly EventoDoChat[], mandar: Em
 
   let pausa: string | null = null;
   let recusas = 0;
+  let faltouUmaParte = false;
+  /** O texto do passo atual. Só o do último passo aparece: antes dele é "vou procurar". */
+  let texto = '';
+  /** O texto foi escrito antes do resultado, e o resultado pode dizer o contrário ("Cabe" num cartão "não cabe"). */
+  let adiantado = false;
+  /** O modelo não terminou: bateu no tamanho, no filtro, ou a conexão com ele caiu sem dizer por quê. */
+  let cortada: string | null = null;
   /** Depois de cada passo com ferramenta: acabou, ou vale mais um pedido ao modelo? */
   const parar = (passo: StepResult<ToolSet> | undefined): boolean => {
     if (!passo || rodada.falha || rodada.freio) return true;
     const recusou = passo.content.some((c) => c.type === 'tool-error');
+    if (passo.toolResults.some((r) => ENCERRAM.has(r.toolName))) {
+      // Uma parte feita e outra recusada: chamar o modelo de novo arriscaria repetir a que já foi feita.
+      faltouUmaParte = recusou;
+      return true;
+    }
     if (recusou) recusas++;
-    else if (passo.toolResults.some((r) => ENCERRAM.has(r.toolName))) return true;
     if (recusas >= RECUSAS) return true;
-    if (reservarPedido(db, hoje, ia.nome, p.limiteDia)) return false;
+    if (reservarPedido(db, diaDoUso, ia.nome, p.limiteDia)) return false;
     pausa = 'limite de pedidos do dia';
     return true;
   };
@@ -307,25 +344,35 @@ async function conversar(p: Pedido, eventos: readonly EventoDoChat[], mandar: Em
   });
   for await (const parte of stream) {
     switch (parte.type) {
+      case 'start-step':
+        texto = '';
+        adiantado = false;
+        break;
       case 'text-start':
-        // O texto de um passo novo não gruda no do anterior.
-        if (eventos.at(-1)?.tipo === 'texto') await mandar({ tipo: 'texto', texto: '\n' });
+        if (texto) texto += '\n';
         break;
       case 'text-delta':
-        if (parte.text) await mandar({ tipo: 'texto', texto: parte.text });
+        texto += parte.text;
         break;
       case 'tool-result':
+        // Depois da busca vem outro passo, e o texto deste não aparece: o cartão já pode sair.
+        if (!ENCERRAM.has(parte.toolName)) await soltar();
+        if (RESPONDEM_COM_NUMERO.has(parte.toolName)) adiantado = true;
+        break;
       case 'tool-error':
-        await soltar();
+        adiantado = true;
         break;
       case 'finish-step':
-        somarUso(db, hoje, {
+        somarUso(db, diaDoUso, {
           modelo: ia.nome,
           pedidos: 0,
           entrada: parte.usage.inputTokens ?? 0,
           saida: parte.usage.outputTokens ?? 0,
         });
         if (parte.finishReason === 'error') pausa ??= 'a IA parou com erro';
+        else if (parte.finishReason !== 'stop' && parte.finishReason !== 'tool-calls') {
+          cortada = parte.finishReason;
+        }
         break;
       case 'error':
         pausa = `a IA falhou (${tipoDoErro(parte.error)})`;
@@ -335,16 +382,54 @@ async function conversar(p: Pedido, eventos: readonly EventoDoChat[], mandar: Em
         break;
     }
   }
-  // O que a ferramenta já fez aparece mesmo se o fluxo parou logo depois dela.
-  await soltar();
 
   const { falha, freio } = rodada;
+  const naoEntendeu = recusas >= RECUSAS;
+  // A frase cortada por uma pausa, ou que acompanha um pedido recusado, não diz nada de certo.
+  const semFala = falha || pausa || freio || naoEntendeu || cortada || adiantado;
+  const fala = semFala ? '' : texto.trim();
+  const fez = [...eventos, ...daFerramenta].some((e) => e.tipo === 'operacao');
+  const motivo = fala && barrar(fala, fez);
+  if (motivo) console.error(`Chat: texto da IA barrado: ${motivo}.`);
+  else if (fala) await mandar({ tipo: 'texto', texto: fala });
+  // O que a ferramenta já fez aparece sempre, mesmo se a resposta parou logo depois dela.
+  await soltar();
+
   if (falha) throw falha.erro;
   if (pausa) return pausar(pausa);
   if (freio) return pausar('chamadas de ferramenta demais numa resposta');
+  if (cortada) {
+    console.error(`Chat: resposta cortada: ${cortada}.`);
+    return mandar({ tipo: 'texto', texto: fez ? FALTOU_UMA_PARTE : CORTADA });
+  }
+  if (faltouUmaParte) return mandar({ tipo: 'texto', texto: FALTOU_UMA_PARTE });
+  if (motivo === 'acao' && !eventos.some((e) => e.tipo === 'pergunta')) {
+    // A IA disse que fez, e não fez: a pessoa precisa saber, mesmo com um cartão na tela.
+    return mandar(fez ? { tipo: 'texto', texto: FALTOU_UMA_PARTE } : NO_LUGAR_DO_BARRADO.acao);
+  }
+  if (motivo && eventos.length === 0) return mandar(NO_LUGAR_DO_BARRADO[motivo]);
   // RF62: resposta vazia ou dado errado duas vezes nunca viram silêncio.
-  const disse = eventos.some((e) => e.tipo !== 'texto' || e.texto.trim() !== '');
-  if (recusas >= RECUSAS || !disse) await mandar({ tipo: 'texto', texto: NAO_ENTENDI });
+  if (naoEntendeu || eventos.length === 0) await mandar({ tipo: 'texto', texto: NAO_ENTENDI });
+}
+
+/**
+ * A mensagem refeita depois de o servidor parar (RN28). Se a primeira tentativa já mudou algum dado, o modelo não é
+ * chamado de novo: ele poderia escolher outra ação, ou a mesma em outra ordem, e a chave `mensagem:{id}:{n}` só
+ * reconhece o pedido idêntico. A pessoa vê o que ficou feito, com Desfazer, e que a resposta parou no meio.
+ */
+async function retomar(db: Banco, mensagemId: number, mandar: Emitir): Promise<boolean> {
+  const operacoes = db.$client
+    .prepare(
+      `SELECT o.id, EXISTS (SELECT 1 FROM operacao d WHERE d.desfaz_operacao_id = o.id
+                              AND NOT EXISTS (SELECT 1 FROM operacao dd WHERE dd.desfaz_operacao_id = d.id))
+              AS desfeita
+         FROM operacao o WHERE o.mensagem_id = ? ORDER BY o.id`,
+    )
+    .all(mensagemId) as { id: number; desfeita: 0 | 1 }[];
+  if (operacoes.length === 0) return false;
+  for (const { id, desfeita } of operacoes) if (!desfeita) await mandar(eventoDaOperacao(db, id));
+  await mandar({ tipo: 'texto', texto: PAROU_NO_MEIO });
+  return true;
 }
 
 // ---- O que vai para o modelo ----
@@ -379,17 +464,13 @@ function descrever(eventos: EventoDoChat[]): string {
         case 'texto':
           return e.texto;
         case 'cartao':
-          return e.cartao.tipo === 'cabe'
-            ? `[o app mostrou o cartão "cabe": ${jsonDeDados({
-                descricao: embalar(e.cartao.descricao),
-                ...e.cartao.pedido,
-                resposta: e.cartao.resultado.resposta,
-              })}]`
-            : `[o app mostrou o cartão "${e.cartao.tipo}"]`;
+          return `[o app mostrou o cartão ${descreverCartao(e.cartao)}]`;
         case 'pergunta':
-          return `${e.texto} [opções: ${e.opcoes.join(', ')}]`;
+          return e.apagar_lancamento_id === undefined
+            ? `[o app perguntou, e espera a resposta para fazer: ${jsonDeDados([embalar(e.texto), ...e.opcoes.map(embalar)])}]`
+            : `[o app perguntou se apaga o lançamento ${e.apagar_lancamento_id}; quem apaga é o toque da pessoa]`;
         case 'operacao':
-          return `[o app fez: ${embalar(e.descricao)}]`;
+          return `[o app fez: ${jsonDeDados(embalar(e.descricao))}${e.lancamento_id === undefined ? '' : `, lançamento ${e.lancamento_id}`}]`;
         case 'ia_pausada':
         case 'erro':
           return '[a IA estava em pausa e não respondeu esta mensagem]';
@@ -398,6 +479,22 @@ function descrever(eventos: EventoDoChat[]): string {
       }
     })
     .join('\n');
+}
+
+/** O `id` dos lançamentos vai junto, para "apaga o segundo" ter o que apagar. */
+function descreverCartao(cartao: CartaoDoChat): string {
+  switch (cartao.tipo) {
+    case 'cabe':
+      return `"cabe": ${jsonDeDados({
+        descricao: embalar(cartao.descricao),
+        ...cartao.pedido,
+        resposta: cartao.resultado.resposta,
+      })}`;
+    case 'lancamentos':
+      return `"lancamentos": ${jsonDeDados(cartao.itens.map((l) => [l['id'], embalar(String(l['descricao']))]))}`;
+    default:
+      return `"${cartao.tipo}"`;
+  }
 }
 
 // ---- O log ----

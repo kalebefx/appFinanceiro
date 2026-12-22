@@ -5,7 +5,7 @@
 import { formatarReais } from '@appfinanceiro/core';
 import { z } from 'zod';
 import type { Banco } from '../../db/abrir';
-import { executarComando, type Comando, type Registro } from '../../comandos/executar';
+import { executarComando, type Comando, type Linha, type Registro } from '../../comandos/executar';
 import { ligacaoDe } from '../../comandos/cartoes';
 import { lerLancamento } from '../../comandos/lancamentos';
 import { diasEntre } from './datas';
@@ -24,6 +24,10 @@ export interface LancadoAMao {
   descricao: string;
   cartao_id: number | null;
 }
+
+/** RN26, da mais fraca para a mais forte. */
+const FORCA = [null, 'ia', 'pluggy', 'regra', 'pessoa'];
+const forca = (l: Linha) => FORCA.indexOf(l['categoria_definida_por'] as string | null);
 
 /**
  * O de mão vira `juntado` no do banco, que fica com a categoria e a baixa do de mão. Usada pela busca (`regra`),
@@ -44,8 +48,9 @@ export function juntarNoDoBanco(
     estado_definido_por: definidoPor,
   });
   reg.atualizar('lancamento', bancoId, {
-    // RN26: a categoria que a pessoa deu vale mais que a da Pluggy ou da IA.
-    ...(aMao['categoria_id'] !== null && doBanco['categoria_definida_por'] !== 'pessoa'
+    // RN26: fica a categoria de quem é mais forte. A da pessoa vale mais que a da Pluggy; a que a IA escolheu no
+    // chat, menos.
+    ...(forca(aMao) > forca(doBanco)
       ? { categoria_id: aMao['categoria_id'], categoria_definida_por: aMao['categoria_definida_por'] }
       : {}),
     // A baixa feita à mão passa para o do banco, no mês dela (RN06). Também o desejo comprado e a parcela da
@@ -80,7 +85,7 @@ const distancia = (m: LancadoAMao, l: DoBanco) => Math.abs(diasEntre(m.data, l.d
 
 /**
  * Junta o lançamento do banco no lançado à mão igual, ou pergunta se há um parecido. Devolve `true` quando
- * juntou: o lançamento já tem a categoria e a ligação da pessoa, e os outros passos não mexem nele.
+ * juntou: o lançamento já tem a ligação da pessoa, e a baixa automática não mexe nele.
  */
 export function juntarLancadoAMao(db: Banco, aMao: LancadoAMao[], l: DoBanco, execucaoId: number): boolean {
   const perto = aMao.filter(

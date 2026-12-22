@@ -119,8 +119,8 @@ export const cadastroCartoes: DefinicaoCadastro<Cartao> = {
       dia_vencimento: depois['dia_vencimento'] as number,
     };
     const gastos = tx.$client
-      // Só os feitos à mão: o do banco fica no mês que a Pluggy mandar (RN08, caso difícil).
-      .prepare(`SELECT * FROM lancamento WHERE cartao_id = ? AND origem = 'tela' ORDER BY id`)
+      // Só os feitos à mão, na tela ou no chat: o do banco fica no mês que a Pluggy mandar (RN08, caso difícil).
+      .prepare(`SELECT * FROM lancamento WHERE cartao_id = ? AND origem <> 'banco' ORDER BY id`)
       .all(depois['id']) as Linha[];
     for (const gasto of gastos) {
       if (mesPresoNaLigacao(gasto)) continue;

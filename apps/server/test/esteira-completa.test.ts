@@ -396,6 +396,53 @@ describe('esteira 3: lançado à mão e depois vindo do banco (RN21)', () => {
     expect(operacao(db, 'juntar_lancado_a_mao')['quem']).toBe('busca');
   });
 
+  test.each([
+    ['a categoria da Pluggy', false, 'pluggy'],
+    ['a regra aprendida', true, 'regra'],
+  ])(
+    'RN26 %s vence a que a IA escolheu no chat, e o gasto conta uma vez só',
+    async (_nome, comRegra, quem) => {
+      const { db, mudar, pluggy, buscar } = await preparar();
+      const aMao = await criar(mudar, '/api/v1/lancamentos', {
+        sentido: 'sai',
+        valor_centavos: 4000,
+        data: '2027-01-15',
+        descricao: 'lanche',
+        categoria_id: categoria(db, 'lazer'),
+        forma_pagamento: 'pix',
+      });
+      db.$client
+        .prepare("UPDATE lancamento SET origem = 'chat', categoria_definida_por = 'ia' WHERE id = ?")
+        .run(aMao);
+      const saude = categoria(db, 'saude');
+      if (comRegra) {
+        db.$client
+          .prepare(
+            "INSERT INTO regra_aprendida (criado_em, tipo_chave, chave, categoria_id) VALUES ('2027-01-01', 'documento', ?, ?)",
+          )
+          .run(CNPJ_DA_EMPRESA, saude);
+      }
+      chegam(
+        pluggy,
+        transacao({
+          id: 't1',
+          data_hora: carimbo(16),
+          valor_centavos: -4000,
+          categoria: 'Eating out',
+          documento: CNPJ_DA_EMPRESA,
+        }),
+      );
+
+      await buscar();
+
+      expect(um(db, 'SELECT estado FROM lancamento WHERE id = ?', aMao)['estado']).toBe('juntado');
+      const doBanco = doBruto(db, 't1');
+      expect(doBanco['categoria_definida_por']).toBe(quem);
+      expect(doBanco['categoria_id']).not.toBe(categoria(db, 'lazer'));
+      if (comRegra) expect(doBanco['categoria_id']).toBe(saude);
+    },
+  );
+
   test('RN21 a pessoa disse 40 e o banco trouxe 44: pergunta', async () => {
     const { db, mudar, pluggy, buscar } = await preparar();
     const aMao = await criar(mudar, '/api/v1/lancamentos', {

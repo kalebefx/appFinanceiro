@@ -1,15 +1,18 @@
-// Lançamento à mão (RF10, RF11; docs/api.md, bloco 4). Feito na tela: `origem = tela`, já conferido,
+// Lançamento à mão (RF10, RF11, RF12; docs/api.md, bloco 4). Feito na tela ou no chat (`origem`), já conferido,
 // e o mês de caixa sai da data (RN01); no cartão, é o mês da fatura da compra (RN08).
 import { type Data, formatarReais, mesDaFatura, mesDe } from '@appfinanceiro/core';
 import { z } from 'zod';
 import type { Banco } from '../db/abrir';
-import { FORMAS_PAGAMENTO, SENTIDOS } from '../db/schema';
+import { FORMAS_PAGAMENTO, type ORIGENS, SENTIDOS } from '../db/schema';
 import { ErroApi, erroDeValidacao } from '../erros';
 import { centavos, conferirAlcance, data, semNumeroDeCartao, texto, umDe, type Edicao } from './cadastro';
 import { ensinarRegra } from '../banco/esteira/regras';
 import { cartaoDe, mesPresoNaLigacao } from './cartoes';
 import { voltarDesejoSemGasto } from './desejo-comprado';
 import type { Comando, Linha, Registro } from './executar';
+
+/** De onde veio um lançamento que não é do banco: do formulário ou da conversa com a IA. */
+export type OrigemAMao = Exclude<(typeof ORIGENS)[number], 'banco'>;
 
 /** Um id que aponta para outra tabela: número inteiro positivo. */
 export const idDe = (oQue: string) =>
@@ -137,9 +140,13 @@ function resumo(linha: Linha): string {
 
 /**
  * Lançar à mão. A data pode ser futura (o gasto conta no mês dele, decisão de 14/12/2026), mas não a
- * mais de 10 anos de hoje. No cartão, o mês de caixa é o da fatura (RN08).
+ * mais de 10 anos de hoje. No cartão, o mês de caixa é o da fatura (RN08). Pelo chat, quem escolheu a categoria foi
+ * a IA, a mais fraca (RN26).
  */
-export function comandoCriarLancamento(hoje: Data): Comando<NovoLancamento, Linha> {
+export function comandoCriarLancamento(
+  hoje: Data,
+  origem: OrigemAMao = 'tela',
+): Comando<NovoLancamento, Linha> {
   return {
     nome: 'criar_lancamento',
     esquema: semNumeroDeCartao(lancamentoInteiro),
@@ -149,14 +156,14 @@ export function comandoCriarLancamento(hoje: Data): Comando<NovoLancamento, Linh
       const categoria = l.categoria_id ?? null;
       const cartao = l.cartao_id ?? null;
       const id = reg.inserir('lancamento', {
-        origem: 'tela',
+        origem,
         sentido: l.sentido,
         valor_centavos: l.valor_centavos,
         data: l.data,
         mes_caixa: cartao === null ? mesDe(l.data) : mesDaFatura(l.data, cartaoDe(tx, cartao)),
         descricao: l.descricao,
         categoria_id: categoria,
-        categoria_definida_por: categoria === null ? null : 'pessoa',
+        categoria_definida_por: categoria === null ? null : origem === 'chat' ? 'ia' : 'pessoa',
         forma_pagamento: l.forma_pagamento ?? null,
         cartao_id: cartao,
         conferido: 1,
