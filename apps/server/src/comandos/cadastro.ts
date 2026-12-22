@@ -42,11 +42,14 @@ export const mes = z
 
 export const data = z.iso.date({ error: 'informe uma data que existe, como AAAA-MM-DD' });
 
+/** O tamanho de um nome ou de uma descrição. */
+export const MAXIMO_DE_LETRAS = 200;
+
 export const texto = z
   .string({ error: 'escreva um texto' })
   .trim()
   .min(1, 'não pode ficar vazio')
-  .max(200, 'use no máximo 200 letras')
+  .max(MAXIMO_DE_LETRAS, 'use no máximo 200 letras')
   .refine((t) => !temInvisivel(t), 'tire os caracteres invisíveis, como a quebra de linha');
 
 /** Até onde uma data ou um mês pode ir: 10 anos antes ou depois de hoje, o mesmo alcance do GET /meses. */

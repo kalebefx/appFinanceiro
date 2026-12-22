@@ -6,6 +6,7 @@ import { dataLocal, formatarReais, mesDe } from '@appfinanceiro/core';
 import { z } from 'zod';
 import type { Banco } from '../../db/abrir';
 import { ErroApi } from '../../erros';
+import { MAXIMO_DE_LETRAS } from '../../comandos/cadastro';
 import { executarComando, type Comando, type Linha } from '../../comandos/executar';
 import { traduzirCategoriaPluggy } from '../categorias-pluggy';
 
@@ -52,10 +53,11 @@ const comandoTrazerDoBanco = (
     if (valor === 0) throw new Error('Lançamento de R$ 0,00 não vira lançamento.');
 
     // O texto do banco é dado: vai como veio para a descrição, nunca como instrução.
-    const descricao =
+    const descricao = (
       String(bruto['descricao']).trim() ||
       String(bruto['nome_contraparte'] ?? '').trim() ||
-      'Lançamento do banco';
+      'Lançamento do banco'
+    ).slice(0, MAXIMO_DE_LETRAS);
     const data = dataLocal(String(bruto['data_hora_pluggy'])); // RN27
     const categoria = categoriaDaPluggy(bruto, porCodigo);
     const id = reg.inserir('lancamento', {

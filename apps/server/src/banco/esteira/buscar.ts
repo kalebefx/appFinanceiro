@@ -13,6 +13,7 @@ import { carregarConhecidos } from './conhecidos';
 import { ligarPagamentosDeFatura } from './fatura';
 import { interpretar } from './interpretar';
 import { ligarParcelas } from './parcelas';
+import { avisarPulados } from './pulados';
 import { juntarRepetidos } from './repetidos';
 import { aplicarRegras } from './regras';
 import { conferirSaldo } from './saldo';
@@ -94,6 +95,7 @@ function processar(db: Banco, lidas: ContaLida[], execucaoId: number, agora: str
   for (const lida of lidas) {
     if (lida.saldo !== null) atualizarSaldo(db, lida.conta.id, lida.saldo, agora);
     const gravados = gravarBrutos(db, lida.conta, lida.lancamentos, execucaoId, agora);
+    avisarPulados(db, lida.conta, gravados.pulados, execucaoId, agora);
     novos += interpretar(db, gravados.novos, execucaoId);
     // Juntar antes de marcar o que sumiu: o pendente que voltou confirmado é juntado, não "sumiu".
     // E antes do cartão, da transferência e da parcela: a decisão fica no confirmado, não no pendente juntado.
