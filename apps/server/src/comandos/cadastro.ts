@@ -199,6 +199,27 @@ function nomeDe(linha: Linha): string {
   return typeof nome === 'string' ? nome : '';
 }
 
+/**
+ * Excluir uma entrada ou conta fixa citada por uma pergunta da revisão ("R$ 131: é a Luz?"). A respondida é história e
+ * aponta para o cadastro, que então só ganha `excluido_em`. A aberta sai junto, no mesmo comando: perguntaria por algo
+ * que a pessoa já tirou, e o lançamento dela volta a contar no dia a dia.
+ */
+export function excluirComPerguntas(
+  coluna: 'entrada_id' | 'conta_fixa_id',
+): Required<Pick<DefinicaoCadastro<object>, 'soMarcarExcluido' | 'depoisDeExcluir'>> {
+  return {
+    soMarcarExcluido: (linha, tx) =>
+      tx.$client.prepare(`SELECT 1 FROM pergunta WHERE ${coluna} = ? LIMIT 1`).get(linha['id']) !== undefined,
+    depoisDeExcluir(reg, antes, tx) {
+      const abertas = tx.$client
+        .prepare(`SELECT id FROM pergunta WHERE ${coluna} = ? AND resposta IS NULL ORDER BY id`)
+        .pluck()
+        .all(antes['id']) as number[];
+      for (const id of abertas) reg.apagar('pergunta', id);
+    },
+  };
+}
+
 // ---- Os três comandos ----
 
 export function comandoCriar<T extends object>(
