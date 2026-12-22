@@ -1,0 +1,54 @@
+# Continuar a S03 — passagem (22/12/2026)
+
+Leia antes de abrir o Claude Code em outro computador. Mostra onde a V01 está e o que falta até a `v1.0.0` (meta: 31/12/2026).
+
+## 1. No computador novo
+
+1. Node **24.22.1 ou mais novo** e pnpm 10 (`npm i -g pnpm@10`).
+2. `git switch main && git pull && pnpm install`.
+3. `pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm e2e`.
+4. Para abrir e juntar PR pela linha de comando: GitHub CLI (`gh auth login`). A `main` só aceita PR com o CI verde.
+5. O `.env` e a pasta `pessoal/` não vão para o Git: copiar à mão do notebook, ou pegar as chaves no Bitwarden.
+
+## 2. O que está pronto
+
+- **S01 e S02:** código pronto (login, cadastros, sobra do mês, backup, busca no banco, cartão, revisão do dia, notificação).
+- **S03, servidor:** estorno, dívidas, desejos, "cabe?", busca e somas, uso da IA, teste de restauração, **chat parte 1** (conversa em fluxo, "cabe?", limite de uso e IA pausada), **login com Google** e os dados que as telas precisam.
+- **S03, tela:** a ligação com o servidor (`fluxo.ts`, `cabe.ts`, `desejos-e-dividas.ts`), sem visual.
+
+## 3. O que falta no código, nesta ordem
+
+1. **Chat, parte 2** (branch `feat/s03-chat-ferramentas`): lançar, corrigir, apagar com confirmação, buscar, somar, cadastrar e dar baixa pela conversa; barrar valor em dinheiro escrito pela IA.
+2. **Consertos da revisão independente** (feita em 22/12/2026, nada grave): 5 pontos no chat, na mesma branch da parte 2. Os principais: o texto da IA pode dizer "cabe" em cima de um cartão que diz "não cabe", e o "cabe?" de um desejo guardado usa o mês de hoje, e não o do desejo.
+3. **Telas**, no visual 4.2 (`prototipo/marca/versoes/v42-painel.html`):
+   - Entrar com Google, e depois tirar a senha do código;
+   - Seu ano, desejos e dívidas (Tarefa 6);
+   - Chat (Tarefa 9);
+   - "Sair de todos os aparelhos" em Mais.
+4. **Testes de ponta a ponta** da S03 (Tarefa 11) e o QA final.
+
+## 4. O que só a dupla pode fazer
+
+| O quê | Quem | Onde está o passo a passo |
+| --- | --- | --- |
+| Criar o acesso no Google Cloud para o login | Cada um | `infra/LEIA-ME.md`, passo 9 |
+| Chave da Groq, com "Zero Data Retention", e anotar os limites (Tarefa 0 da S03) | Cada um | plano da S03, Tarefa 0 |
+| Máquina na Oracle, DuckDNS e backup no Drive | Cada um | `infra/LEIA-ME.md` |
+| Ligar o banco de verdade e conferir os pontos "a confirmar" | Kalebe | `docs/continuar-s02.md` |
+| Conferir se a Pluggy continua depois do trial, **em 27/12** | Kalebe | `docs/continuar-s02.md` |
+| Testar com um cartão de crédito com uso | Quem tiver | `docs/continuar-s02.md` |
+| Rodar as frases do chat com a chave real da Groq | Kalebe | plano da S03, Tarefa 8, passo 4 |
+| Usar no celular, ensaio de restauração e a tag `v1.0.0` | Os dois | plano da S03, Tarefa 12 |
+
+## 5. Decisões em aberto
+
+- A paleta (a do app hoje é a A · Caderno), o logo final e o nome.
+- O selo do desejo mostra "apertado", ou só "cabe" e "não cabe", como no protótipo?
+- O "ok" do amigo no login com Google e nas etapas 13 e 14.
+
+## 6. Avisos
+
+- **Ainda não testado de verdade:** o login com a conta Google e o chat com a Groq. Nos testes, os dois são falsos.
+- A senha continua funcionando até a tela Entrar trocar.
+- Pouca memória no notebook: rodar um pacote de testes por vez, ou com `--maxWorkers=4`.
+- Commits sem `Co-Authored-By`; nenhuma chave nem dado real no repositório.
