@@ -29,7 +29,7 @@ Já decidido antes: cópia diária criptografada no Google Drive, pelo rclone, f
    *Por quê:* o banco é pequeno, então guardar um ano custa quase nada; se um erro só for notado semanas depois, ainda há uma cópia de antes dele.
 2. **Chave da criptografia e acesso ao Drive.** A senha da criptografia fica no `.env` e, obrigatoriamente, no Bitwarden. O rclone só enxerga a pasta de backups que ele mesmo criou, e não o resto do Drive.
    *Por quê:* sem a senha, a cópia não serve para ninguém, nem para quem roubar a conta do Google. Mas, se ela ficar só no servidor e ele sumir, o backup some junto.
-3. **Teste de restauração.** Toda semana, o servidor baixa a última cópia, abre, confere se o arquivo está inteiro e se as contagens batem; o resultado aparece em "Mais". Na mão: um ensaio completo antes de ir para o ar e depois a cada 3 meses, restaurando numa máquina limpa com o passo a passo deste documento.
+3. **Teste de restauração.** Toda semana, o servidor baixa a última cópia, abre, confere se o arquivo está inteiro e se as contagens batem; o resultado aparece em Ajustes. Na mão: um ensaio completo antes de ir para o ar e depois a cada 3 meses, restaurando numa máquina limpa com o passo a passo deste documento.
    *Por quê:* backup que nunca foi restaurado é só esperança.
 4. **Aviso de falha.** Se a cópia falhar, ou se a última tiver mais de 36 horas, o app avisa ao abrir (pelo `GET /api/v1/estado`) e manda uma notificação.
    *Por quê:* nunca falhar calado (RNF11), também no backup.
@@ -84,7 +84,7 @@ O risco: a Oracle desliga ou recolhe máquinas grátis. Há relatos disso, e ela
 | Autorização do banco perto de vencer | 7 dias antes do vencimento (RF59) | No app ao abrir e numa notificação | Quando a pessoa renova no Meu Pluggy |
 | Lançamento do banco que não deu para ler | A Pluggy mandou um lançamento sem id, data ou valor certo: a busca segue com os outros (22/12/2026) | Na revisão do dia, com o nome e o dia quando dá para ler; acima de 5 na mesma busca, um aviso só, com a quantidade | Quando a pessoa toca em Ok |
 | Backup falhou ou está velho | A cópia falhou, ou a última tem mais de 36 horas (bloco 2) | No app ao abrir e numa notificação | Quando sai uma cópia nova |
-| Teste de restauração falhou | O teste semanal não conseguiu baixar, abrir ou conferir a cópia (bloco 2, item 6): "O teste de restauração da cópia de DD/MM falhou." | No app ao abrir, em "Mais", e numa notificação | Quando um teste novo passa |
+| Teste de restauração falhou | O teste semanal não conseguiu baixar, abrir ou conferir a cópia (bloco 2, item 6): "O teste de restauração da cópia de DD/MM falhou." | No app ao abrir, em Ajustes, e numa notificação | Quando um teste novo passa |
 | IA perto do limite ou pausada | Perto do limite de pedidos do dia, ou limite batido e modelo fora do ar (`docs/agente.md`) | Dentro do chat e na lista ao abrir; o formulário segue funcionando | Quando a IA volta |
 | Servidor fora do ar | O `GET /api/v1/saude` falhou 2 vezes seguidas (bloco 3) | E-mail do UptimeRobot; o app mostra "servidor fora do ar desde tal hora" | Quando o servidor volta |
 | Servidor não sobe | Falta uma chave no `.env` (bloco 1) | E-mail do UptimeRobot; o log diz qual chave falta | Quando a chave é posta e o servidor sobe |

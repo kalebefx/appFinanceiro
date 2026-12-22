@@ -76,7 +76,7 @@ Tudo aqui é resultado da mesma função pura de `packages/core` (seção 5.7 do
 | `GET /api/v1/meses/{mes}` | O mês em detalhe: cada linha prevista ou real | → `{ ...resumo, linhas: [{ tipo, descricao, previsto_centavos, real_centavos, estado, ligado_a }] }`, com `tipo` = `entrada`, `conta_fixa`, `parcela`, `fatura_sem_registro` ou `dia_a_dia` e `estado` = `previsto`, `real`, `atrasado`, `a_receber`, `incerto` ou `a_conferir` (conta fixa do mês atual que passou do vencimento sem pagamento vem `atrasado`, 14/12/2026; `parcela`, `fatura_sem_registro` e `a_conferir` desde a S02, 15/12/2026) | `NAO_ENCONTRADO` | RF05, RF06, RF17, RN03, RN05, RN07 |
 | `POST /api/v1/cabe` | Responder "cabe?" sem gravar | `{ numero_parcelas, valor_parcela_centavos, primeira_parcela_centavos?, mes?, cartao_id?, desejo_id? }` → `{ resposta, mes_que_aperta, primeiro_mes_que_cabe, guardado_necessario_centavos, meses: [{ mes, livre_antes_centavos, livre_depois_centavos, situacao }] }`, com `resposta` = `cabe`, `apertado`, `cabe_com_guardado` ou `nao_cabe` | — | RF22, RF23, RF29, RN13–RN16 |
 | `GET /api/v1/guardado` | Quanto há guardado | → `{ valor_centavos, inicial_centavos, mes_inicio, reservas: [...], diferenca_saldo_centavos }` | — | RN17 |
-| `PUT /api/v1/guardado-inicial` | Definir o valor inicial (Seu começo, Mais) | `{ valor_centavos, mes_inicio }` → muda dado | — | RF64, RN17 |
+| `PUT /api/v1/guardado-inicial` | Definir o valor inicial (Seu começo, Ajustes) | `{ valor_centavos, mes_inicio }` → muda dado | — | RF64, RN17 |
 | `POST /api/v1/reservas` | Cobrir um mês ou um desejo com o Guardado | `{ mes, valor_centavos, desejo_id? }` → muda dado | `CONFLITO` (Guardado não cobre) | RF47, RN16, RN18 |
 | `DELETE /api/v1/reservas/{id}` | Tirar a reserva | → muda dado | `NAO_ENCONTRADO` | RN18 |
 | `GET /api/v1/ajustes` | Dia a dia e folga em vigor | → `{ desde_mes, dia_a_dia_centavos, folga_pct_centesimos, folga_minima_centavos, sugestao_dia_a_dia_centavos }` | — | RF63, RN13 |
@@ -303,9 +303,9 @@ Todas prontas em 22/12/2026. As 12 frases de `apps/server/test/frases-do-chat.md
 | --- | --- | --- | --- | --- |
 | `POST /api/v1/operacoes/{id}/desfazer` | Desfazer | → muda dado (a operação do desfazer) | `NAO_ENCONTRADO`, `CONFLITO` (algo mudou depois; ou a operação `trazer_do_banco`, que não se desfaz: "O que veio do banco não some. Para tirar da conta, exclua o lançamento.", 15/12/2026) | RNF05, RN28 |
 | `GET /api/v1/operacoes?quem=&dia=&cursor=` | O que foi feito, e por quem | → `{ itens: [...], proximo_cursor }` | — | RF27, RN28 |
-| `GET /api/v1/configuracao` | Horário da revisão e tema (Mais) | → `{ horario_notificacao, tema }` | — | RF66 |
+| `GET /api/v1/configuracao` | Horário da revisão e tema (Ajustes) | → `{ horario_notificacao, tema }` | — | RF66 |
 | `PATCH /api/v1/configuracao` | Mudar horário ou tema | `{ horario_notificacao?, tema? }` → muda dado | `VALIDACAO` | RF66 |
-| `GET /api/v1/uso-ia?mes=` | Uso da IA no mês (Mais) | → `{ pedidos, tokens_entrada, tokens_saida, por_dia: [...] }` | — | RNF04 |
+| `GET /api/v1/uso-ia?mes=` | Uso da IA no mês (Ajustes) | → `{ pedidos, tokens_entrada, tokens_saida, por_dia: [...] }` | — | RNF04 |
 | `GET /api/v1/saude` | O UptimeRobot saber se o servidor e o banco estão de pé (sem login; incluída em 13/12/2026, etapa 12) | → `200 { ok: true }`; `503 { ok: false }` se o banco não responder | — | RNF11 |
 | `GET /api/v1/backups` | Última cópia de segurança e as disponíveis | → `[{ arquivo, criado_em, tamanho }]` | — | RF39 |
 | `POST /api/v1/backups/restaurar` | Restaurar uma cópia | `{ arquivo }` → `202 { execucao_id }` | `NAO_ENCONTRADO` | RF39 |
@@ -334,11 +334,11 @@ Todas prontas em 22/12/2026. As 12 frases de `apps/server/test/frases-do-chat.md
 | Chat: a IA não entendeu, oferece o formulário | `POST /lancamentos` (formulário) |
 | Revisão do dia: notificação, lista, botões, "Está tudo certo" | `PUT /sessao/push`; `GET /revisao`; `POST /perguntas/{id}/responder`; `POST /revisao/tudo-certo` |
 | Lançamentos: lista por mês, filtros, conferir, corrigir, tirar | `GET /lancamentos`; `/conferir`; `PATCH`; `DELETE` |
-| Mais: banco (status, atualizar agora, renovar, ligar e desligar) | `GET /banco`; `POST /banco/atualizar`; `/renovar`; `POST`, `DELETE /banco/conexoes` |
-| Mais: cadastros (entradas, fixas com pausar, cartões, parcelados, contas futuras, dívidas, a receber, categorias) | padrão de cadastro + `/pausar`, `/reativar`, `/excecoes`, `/faturas`, `POST /baixas` |
-| Mais: dia a dia e folga | `GET`, `PUT /ajustes` |
-| Mais: Guardado | `GET /guardado`; `PUT /guardado-inicial`; `POST`, `DELETE /reservas` |
-| Mais: tema, horário, uso da IA, backup e restaurar | `/configuracao`; `/uso-ia`; `/backups` |
+| Ajustes: banco (status, atualizar agora, renovar, ligar e desligar) | `GET /banco`; `POST /banco/atualizar`; `/renovar`; `POST`, `DELETE /banco/conexoes` |
+| Ajustes: cadastros (entradas, fixas com pausar, cartões, parcelados, contas futuras, dívidas, a receber, categorias) | padrão de cadastro + `/pausar`, `/reativar`, `/excecoes`, `/faturas`, `POST /baixas` |
+| Ajustes: dia a dia e folga | `GET`, `PUT /ajustes` |
+| Ajustes: Guardado | `GET /guardado`; `PUT /guardado-inicial`; `POST`, `DELETE /reservas` |
+| Ajustes: tema, horário, uso da IA, backup e restaurar | `/configuracao`; `/uso-ia`; `/backups` |
 | Seu começo | `GET /comeco/sugestoes`; `POST /comeco/confirmar` |
 | Ao abrir o app: avisos | `GET /estado` |
 | IA: lançar, corrigir, apagar com confirmação, consultar, somar, simular, cadastrar, dar baixa, perguntar | as 10 ferramentas do bloco 7 |
