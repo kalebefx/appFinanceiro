@@ -13,6 +13,8 @@ import { execucao } from '../db/schema';
 
 /** O que o backup usa do rclone. A real chama o binário; os testes usam um Drive de mentira. */
 export type Rclone = {
+  /** O tipo do remoto do destino ("crypt", "drive"...), ou `null` se o destino não é um remoto que o rclone conhece. */
+  tipoDoRemoto(destino: string): Promise<string | null>;
   copiar(origem: string, destino: string): Promise<void>;
   /** Os nomes dos arquivos dentro da pasta (sem o caminho da pasta). */
   listar(pasta: string): Promise<string[]>;
@@ -70,6 +72,7 @@ export async function fazerBackup(
   const local = join(cfg.pastaBackups, `${dia}.db`);
 
   try {
+    await exigirCriptografia(cfg.rcloneDestino, rclone);
     mkdirSync(cfg.pastaBackups, { recursive: true });
     apagarArquivoDoBanco(local);
     await db.$client.backup(local);
@@ -97,6 +100,26 @@ export async function fazerBackup(
   } finally {
     apagarArquivoDoBanco(local);
   }
+}
+
+/**
+ * Quem criptografa é o remoto `crypt` do rclone: com o `RCLONE_DESTINO` apontando para outro, a cópia subiria aberta e
+ * "daria certo". Conferido a cada cópia, porque a configuração do rclone muda por fora do app.
+ */
+async function exigirCriptografia(destino: string, rclone: Rclone): Promise<void> {
+  const tipo = await rclone.tipoDoRemoto(destino);
+  if (tipo === 'crypt') return;
+  const qual = tipo === null ? 'o rclone não conhece esse remoto' : `o tipo dele no rclone é "${tipo}"`;
+  throw new Error(
+    `O destino do backup não criptografa (${qual}), e nada foi enviado. Confira o RCLONE_DESTINO no .env: ele tem de apontar para o remoto "crypt" (infra/LEIA-ME.md, passo 8).`,
+  );
+}
+
+/** Lê o tipo na saída do `rclone listremotes --long`: uma linha por remoto, com o nome, o tipo e a descrição. */
+export function lerTipoDoRemoto(lista: string, destino: string): string | null {
+  const nome = /^[^:/\\]+:/.exec(destino)?.[0];
+  const linha = lista.split('\n').find((l) => nome !== undefined && l.startsWith(nome));
+  return (nome && linha?.slice(nome.length).trim().split(/\s+/)[0]) || null;
 }
 
 /** Conta as linhas de cada tabela do arquivo, aberto só para ler. */
@@ -185,6 +208,10 @@ export function rcloneDoSistema(): Rclone {
     }
   };
   return {
+    async tipoDoRemoto(destino) {
+      // O `listremotes` mostra só o nome e o tipo; o `config show` mostraria a chave do Drive.
+      return lerTipoDoRemoto(await rodar(['listremotes', '--long']), destino);
+    },
     async copiar(origem, destino) {
       await rodar(['copyto', origem, destino]);
     },

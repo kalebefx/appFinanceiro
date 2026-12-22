@@ -1,6 +1,7 @@
 // Da transação da Pluggy para o bruto (modelo de dados, bloco 5; RN27). O bruto guarda o que veio, como veio,
 // menos o número do cartão e o da conta, que nunca são gravados (nem no `dados_json`).
 import { dataLocal, type Data } from '@appfinanceiro/core';
+import { mascararCartao } from '../texto';
 import type { LancamentoPluggy } from './cliente';
 
 // Os campos da Pluggy que trazem número de cartão ou de conta: `creditCardMetadata.cardNumber`,
@@ -13,13 +14,17 @@ const CAMPOS_COM_NUMERO = new Set([
   'transferNumber',
 ]);
 
-/** Uma cópia do objeto sem os campos de número de cartão e de conta, em qualquer nível. */
+/** Os campos de texto livre: alguns bancos escrevem o número do cartão ali. Id, documento e boleto ficam como vieram. */
+const CAMPOS_DE_TEXTO = new Set(['description', 'descriptionRaw', 'name', 'businessName', 'reason']);
+
+/** Uma cópia do objeto sem os números de cartão e de conta, em qualquer nível. */
 export function semNumeros<T>(valor: T): T {
   if (Array.isArray(valor)) return valor.map((v: unknown) => semNumeros(v)) as T;
   if (valor !== null && typeof valor === 'object') {
     const limpo: Record<string, unknown> = {};
     for (const [chave, v] of Object.entries(valor)) {
-      if (!CAMPOS_COM_NUMERO.has(chave)) limpo[chave] = semNumeros(v);
+      if (CAMPOS_COM_NUMERO.has(chave)) continue;
+      limpo[chave] = typeof v === 'string' && CAMPOS_DE_TEXTO.has(chave) ? mascararCartao(v) : semNumeros(v);
     }
     return limpo as T;
   }
@@ -64,9 +69,9 @@ export function paraBruto(l: LancamentoPluggy): BrutoConvertido {
       transacao_id_pluggy: l.id,
       data_hora_pluggy: l.data_hora,
       valor_centavos: l.valor_centavos,
-      descricao: l.descricao,
+      descricao: mascararCartao(String(l.descricao ?? '')),
       documento_contraparte: soDigitosOuNulo(l.documento_contraparte),
-      nome_contraparte: l.nome_contraparte,
+      nome_contraparte: l.nome_contraparte === null ? null : mascararCartao(String(l.nome_contraparte)),
       categoria_pluggy: l.categoria,
       pendente: l.pendente ? 1 : 0,
       // De novo aqui: o falso, ou outro cliente, pode mandar o objeto sem limpar.

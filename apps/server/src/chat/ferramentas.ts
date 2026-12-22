@@ -25,6 +25,7 @@ import {
   type SemNulos,
 } from './acoes';
 import { barrar } from './barreira';
+import type { Ditos } from './ditos';
 import { esquemaEnxuto } from './esquema';
 import type { Emitir } from './eventos';
 
@@ -33,6 +34,8 @@ export interface ContextoDasFerramentas {
   hoje: Data;
   /** A mensagem da pessoa: dela sai a chave de cada ação (`mensagem:{id}:{n}`), para refazer não repetir nada. */
   mensagemId: number;
+  /** O que a pessoa escreveu nesta mensagem e nas anteriores do pedido: é o que confere os valores da IA. */
+  ditos: Ditos;
   emitir: Emitir;
 }
 
@@ -240,7 +243,7 @@ function ferramentaVerMeses({ db, hoje, emitir }: ContextoDasFerramentas) {
 
 /** O texto da pergunta e as opções são da IA: passam pela mesma barreira do texto livre. */
 const semValor = (t: string) => barrar(t, false) === null;
-const SEM_VALOR = 'sem valor em dinheiro e sem dizer que fez algo';
+const SEM_VALOR = 'sem valor em dinheiro, sem dizer se cabe e sem dizer que fez algo';
 
 /** Não grava nada: a opção tocada vira a próxima mensagem da pessoa (decisão 2 do plano da S03). */
 function ferramentaPerguntar({ emitir }: ContextoDasFerramentas) {

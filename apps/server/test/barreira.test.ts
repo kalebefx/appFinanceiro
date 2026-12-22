@@ -1,7 +1,7 @@
 // A barreira do texto livre da IA (docs/agente.md, item 5; docs/seguranca-e-operacao.md, bloco 5): a IA não
 // escreve valor em dinheiro e não diz que fez o que não fez.
 import { describe, expect, test } from 'vitest';
-import { barrar } from '../src/chat/barreira';
+import { barrar, temValor } from '../src/chat/barreira';
 
 describe('RNF03 valor em dinheiro no texto da IA', () => {
   test.each([
@@ -36,6 +36,26 @@ describe('RNF03 valor em dinheiro no texto da IA', () => {
     'Custa 20 dólares.',
     'Mercado 300, Uber 184.',
     'BRL 30',
+    // O QA de segurança da S03: número sem moeda e com um verbo que a barreira não conhecia.
+    'Restam 85.',
+    'Seu saldo: 85',
+    'Tem 85 livre.',
+    'Restam oitenta e cinco.',
+    'Dá pra gastar 80 tranquilo.',
+    'Guarde 50 por mês.',
+    'Invista 50 por mês.',
+    'Uns 40 a 60.',
+    'R 90',
+    'Reserve 75 para o mercado.',
+    'sobra ٩٠ no mês',
+    'Sobra 8️⃣5️⃣ no mês.',
+    'SOBRAM 85',
+    'TEM 85',
+    'Sobram 4K.',
+    'A sobra cai de 2050 para 2030.',
+    'Sobram 2030.',
+    'Seu mercado de 12/12 foi 62.',
+    'São 3 contas, 85 cada.',
   ])('barra: %s', (texto) => {
     expect(barrar(texto, true)).toBe('valor');
   });
@@ -67,6 +87,47 @@ describe('RNF03 valor em dinheiro no texto da IA', () => {
     'Só cuido das suas finanças.',
     'Qual foi o valor?',
     'Não entendi. Quer anotar pelo formulário?',
+    'Mostrei os últimos 10 lançamentos.',
+    'São os 3 primeiros gastos do mês.',
+    'Achei dois gastos parecidos. Qual deles?',
+    'São trinta e cinco dias até lá.',
+    'É a 2ª parcela.',
+    'Entre o dia 5 e o dia 10.',
+    'Foi às 20h do dia 5.',
+    'A TV de 50 polegadas fica para 2027.',
+    'De janeiro de 2027 a março de 2027.',
+    'O Galaxy S24 está nos seus desejos.',
+    'Passaram 24 horas.',
+    'Mil desculpas.',
+  ])('deixa passar: %s', (texto) => {
+    expect(temValor(texto)).toBe(false);
+  });
+});
+
+describe('RF29 quem diz se cabe é o cartão, com a conta do app', () => {
+  test.each([
+    'Cabe sim, pode comprar.',
+    'Não cabe.',
+    'O PS5 cabe em março.',
+    'Cabe em 3x.',
+    'Não vai caber em janeiro.',
+    'Pode comprar tranquilo.',
+    'Você pode gastar mais neste mês.',
+    'Dá pra comprar em março.',
+    'Não dá para levar os dois.',
+    'Você consegue comprar o tênis.',
+  ])('barra: %s', (texto) => {
+    expect(barrar(texto, true)).toBe('cabe');
+  });
+
+  test.each([
+    'Posso anotar um gasto ou dizer se uma compra cabe.',
+    'Quer ver se cabe em março?',
+    'Cabe em qual mês? Me diga o preço.',
+    'Me diga o preço, e eu vejo se cabe.',
+    'Veja no Seu ano o que cabe em cada mês.',
+    'Não cabe a mim indicar investimento.',
+    'Dá para fazer pelas telas do app.',
   ])('deixa passar: %s', (texto) => {
     expect(barrar(texto, true)).toBeNull();
   });
@@ -86,17 +147,32 @@ describe('RNF11 dizer que fez sem ter feito', () => {
     'Vou anotar o mercado.',
     'Não se preocupe, anotei tudo.',
     '[o app fez: Lançou Mercado]',
+    'Já está na conta.',
+    'Tudo certo, está na sua lista.',
+    'Tá lançado.',
+    'Acabei de anotar.',
+    'Seu gasto entrou.',
+    'Registro feito.',
+    'Concluído.',
+    'Coloquei nos seus gastos.',
+    'O mercado foi incluído.',
   ])('barra sem operação e deixa com operação: %s', (texto) => {
     expect(barrar(texto, false)).toBe('acao');
     expect(barrar(texto, true)).toBeNull();
   });
 
-  test.each(['Apaguei o lanche.', 'O lanche foi apagado.', 'Paguei a sua conta.', 'Transferi o dinheiro.'])(
-    'a IA nunca faz isso, nem com operação: %s',
-    (texto) => {
-      expect(barrar(texto, true)).toBe('acao');
-    },
-  );
+  test.each([
+    'Apaguei o lanche.',
+    'O lanche foi apagado.',
+    'Paguei a sua conta.',
+    'Transferi o dinheiro.',
+    'Eliminei o gasto.',
+    'Deletei.',
+    'Cancelei o lançamento.',
+    'O gasto foi deletado.',
+  ])('a IA nunca faz isso, nem com operação: %s', (texto) => {
+    expect(barrar(texto, true)).toBe('acao');
+  });
 
   test.each([
     'Não anotei nada.',
@@ -106,6 +182,9 @@ describe('RNF11 dizer que fez sem ter feito', () => {
     'Qual foi o valor do mercado?',
     'Posso cadastrar como desejo?',
     'Não achei esse lançamento.',
+    'O valor está no cartão acima.',
+    'Vou procurar.',
+    'Certo.',
   ])('deixa passar: %s', (texto) => {
     expect(barrar(texto, false)).toBeNull();
   });

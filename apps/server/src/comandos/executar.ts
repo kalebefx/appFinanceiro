@@ -164,18 +164,24 @@ export function respostaRepetida<R>(
   return respostaGuardada<R>(db, chave, cmd.nome, impressaoDoPedido(cmd, entrada));
 }
 
-/** O corpo com as chaves em ordem, para o mesmo pedido dar sempre o mesmo texto. */
-function emOrdem(valor: unknown): unknown {
-  if (Array.isArray(valor)) return valor.map(emOrdem);
-  if (valor !== null && typeof valor === 'object') {
-    const objeto = valor as Record<string, unknown>;
-    return Object.fromEntries(
-      Object.keys(objeto)
-        .sort()
-        .map((k) => [k, emOrdem(objeto[k])]),
-    );
-  }
-  return valor;
+/** O corpo mais fundo de verdade tem 3 níveis (itens dentro de uma lista dentro do corpo). */
+const NIVEIS_DO_CORPO = 20;
+
+/**
+ * O corpo com as chaves em ordem, para o mesmo pedido dar sempre o mesmo texto. Um corpo com milhares de listas uma
+ * dentro da outra estouraria a pilha aqui, antes do Zod: passou dos níveis, é `VALIDACAO`.
+ */
+function emOrdem(valor: unknown, nivel = 0): unknown {
+  if (valor === null || typeof valor !== 'object') return valor;
+  if (nivel >= NIVEIS_DO_CORPO)
+    throw new ErroApi('VALIDACAO', 'O pedido chegou num formato que não entendo.');
+  if (Array.isArray(valor)) return valor.map((v) => emOrdem(v, nivel + 1));
+  const objeto = valor as Record<string, unknown>;
+  return Object.fromEntries(
+    Object.keys(objeto)
+      .sort()
+      .map((k) => [k, emOrdem(objeto[k], nivel + 1)]),
+  );
 }
 
 /** A impressão do pedido: o comando, o item do caminho e o corpo. O SHA-256 vai em `operacao.pedido_hash`. */

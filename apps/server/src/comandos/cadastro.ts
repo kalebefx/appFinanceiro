@@ -4,6 +4,7 @@ import { type Data, mesDe } from '@appfinanceiro/core';
 import { z } from 'zod';
 import type { Banco } from '../db/abrir';
 import { ErroApi, erroDeValidacao } from '../erros';
+import { temInvisivel } from '../texto';
 import type { Comando, Linha, NomeTabela, Registro } from './executar';
 
 // ---- Pedaços dos esquemas, com a mensagem escrita para a pessoa ----
@@ -41,21 +42,15 @@ export const mes = z
 
 export const data = z.iso.date({ error: 'informe uma data que existe, como AAAA-MM-DD' });
 
-/** Tem caractere de controle (o \u0000, a quebra de linha, o tab)? Invisível na tela e lixo no banco. */
-export function temControle(t: string): boolean {
-  for (const letra of t) {
-    const codigo = letra.charCodeAt(0);
-    if (codigo < 0x20 || codigo === 0x7f) return true;
-  }
-  return false;
-}
+/** O tamanho de um nome ou de uma descrição. */
+export const MAXIMO_DE_LETRAS = 200;
 
 export const texto = z
   .string({ error: 'escreva um texto' })
   .trim()
   .min(1, 'não pode ficar vazio')
-  .max(200, 'use no máximo 200 letras')
-  .refine((t) => !temControle(t), 'tire os caracteres invisíveis, como a quebra de linha');
+  .max(MAXIMO_DE_LETRAS, 'use no máximo 200 letras')
+  .refine((t) => !temInvisivel(t), 'tire os caracteres invisíveis, como a quebra de linha');
 
 /** Até onde uma data ou um mês pode ir: 10 anos antes ou depois de hoje, o mesmo alcance do GET /meses. */
 export const ALCANCE_EM_MESES = 120;

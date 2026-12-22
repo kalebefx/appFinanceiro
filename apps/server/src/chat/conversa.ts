@@ -12,8 +12,10 @@ import type { Banco } from '../db/abrir';
 import { ErroApi } from '../erros';
 import { embalar, jsonDeDados, mascararNoTexto } from '../ia/embalar';
 import { reservarPedido, somarUso } from '../ia/uso';
+import { mascararCartao } from '../texto';
 import { eventoDaOperacao } from './acoes';
-import { barrar } from './barreira';
+import { barrar, type MotivoDaBarreira } from './barreira';
+import { lerDitos } from './ditos';
 import type { CartaoDoChat, Emitir, EventoDoChat } from './eventos';
 import { criarFerramentas, ENCERRAM, RESPONDEM_COM_NUMERO } from './ferramentas';
 import { comFreio, passarNoFreio, type Rodada } from './freio';
@@ -43,12 +45,16 @@ const PAUSADA: EventoDoChat = {
 };
 
 /** No lugar do texto da IA que não pode sair (`barreira.ts`), quando o resto da resposta não basta. */
-const NO_LUGAR_DO_BARRADO: Record<'valor' | 'acao', EventoDoChat> = {
+const NO_LUGAR_DO_BARRADO: Record<MotivoDaBarreira, EventoDoChat> = {
   // As opções viram a próxima mensagem da pessoa, e aí a IA chama a ferramenta que mostra o número.
   valor: {
     tipo: 'pergunta',
     texto: 'Valor eu só mostro em cartão, com a conta do app. O que você quer ver?',
     opcoes: ['Quanto sobra em cada mês', 'Meus gastos deste mês por categoria'],
+  },
+  cabe: {
+    tipo: 'texto',
+    texto: 'Se cabe, quem responde é o cartão, com a conta do app. O que você quer comprar, e por quanto?',
   },
   acao: {
     tipo: 'texto',
@@ -203,10 +209,12 @@ export function responderMensagem(
   db: Banco,
   ia: IaDoChat | null,
   cfg: { limiteDia: number },
-  pedido: { texto: string; chave: string },
+  escrito: { texto: string; chave: string },
   agora: Date,
   emitir: Emitir,
 ): Promise<void> {
+  // RF16: o número do cartão sai antes de gravar, de comparar com o pedido repetido e de ir para a IA.
+  const pedido = { ...escrito, texto: mascararCartao(escrito.texto) };
   const vez = abrirVez(db, pedido, agora);
   // Quem recebe pode ter ido embora (o celular sem sinal): a resposta segue e fica no histórico.
   const entregar: Emitir = async (evento) => {
@@ -287,7 +295,8 @@ async function conversar(p: Pedido, eventos: readonly EventoDoChat[], mandar: Em
   if (await retomar(db, mensagemId, mandar)) return;
   if (!ia) return pausar('sem a chave da IA');
   if (!passarNoFreio(db, p.agora)) return pausar('mensagens demais em um minuto');
-  const messages = montarPedido(p, hoje);
+  const anteriores = lerAnteriores(p);
+  const messages = montarPedido(p, anteriores, hoje);
   if (!reservarPedido(db, diaDoUso, ia.nome, p.limiteDia)) return pausar('limite de pedidos do dia');
 
   const rodada: Rodada = { chamadas: 0, freio: false, falha: null };
@@ -300,6 +309,7 @@ async function conversar(p: Pedido, eventos: readonly EventoDoChat[], mandar: Em
     db,
     hoje,
     mensagemId,
+    ditos: lerDitos([...anteriores.filter((m) => m.papel === 'pessoa').map((m) => m.texto), p.texto]),
     emitir: async (evento) => void daFerramenta.push(evento),
   });
 
@@ -439,15 +449,20 @@ const MENSAGENS_ANTERIORES = 10;
 /** Cada mensagem antiga vai cortada: o pedido inteiro mira 3 mil tokens. */
 const LETRAS_POR_ANTERIOR = 300;
 
-/** O resumo dos dados, as mensagens dos últimos dias e a de agora. As instruções vão à parte. */
-function montarPedido(p: Pedido, hoje: Data): ModelMessage[] {
+/** As mensagens dos últimos dias, da mais velha para a mais nova. */
+function lerAnteriores(p: Pedido): LinhaMensagem[] {
   const desde = new Date(p.agora.getTime() - DIAS_DE_CONVERSA * 24 * 60 * 60 * 1000).toISOString();
   const anteriores = p.db.$client
     .prepare('SELECT * FROM mensagem WHERE id < ? AND criado_em >= ? ORDER BY id DESC LIMIT ?')
     .all(p.mensagemId, desde, MENSAGENS_ANTERIORES) as LinhaMensagem[];
+  return anteriores.reverse();
+}
+
+/** O resumo dos dados, as mensagens dos últimos dias e a de agora. As instruções vão à parte. */
+function montarPedido(p: Pedido, anteriores: LinhaMensagem[], hoje: Data): ModelMessage[] {
   return [
     { role: 'user', content: montarResumo(p.db, hoje) },
-    ...anteriores.reverse().map((m): ModelMessage => {
+    ...anteriores.map((m): ModelMessage => {
       const texto = m.papel === 'pessoa' ? m.texto : descrever(eventosDe(m));
       const content = mascararNoTexto(texto).slice(0, LETRAS_POR_ANTERIOR);
       return { role: m.papel === 'pessoa' ? 'user' : 'assistant', content };

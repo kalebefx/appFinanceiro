@@ -27,6 +27,10 @@ describe('o documento vai mascarado em qualquer formato', () => {
     ['cnpj 12 345 678 0001 90', `cnpj ${CNPJ}`],
     ['cnpj 12.345.678 0001-90', `cnpj ${CNPJ}`],
     ['CNPJ12345678/0001-90', `CNPJ${CNPJ}`],
+    // O que não aparece na tela não pode esconder o documento da máscara.
+    ['meu cpf 123\u200b456\u200b789\u200b09', `meu cpf ${CPF}`],
+    ['meu cpf 123.\u200b456.\u2060789-\u00ad09', `meu cpf ${CPF}`],
+    ['meu cpf １２３.４５６.７８９-０９', `meu cpf ${CPF}`],
   ])('%s', (texto, mascarado) => {
     expect(mascararNoTexto(texto)).toBe(mascarado);
     expect(embalar(texto)).toBe(mascarado);
@@ -45,6 +49,7 @@ describe('o documento vai mascarado em qualquer formato', () => {
     'de 10/12/2026 a 18/12/2026',
     'boleto 34191790010104351004791020150008291070026000',
     'pedido 123456789',
+    'almoço 👨‍👩‍👧 com 3 pessoas, 1️⃣ dia',
   ])('não mascara à toa: %s', (texto) => {
     expect(mascararNoTexto(texto)).toBe(texto);
   });

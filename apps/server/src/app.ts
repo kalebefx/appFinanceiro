@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { LoginGoogle } from './auth/google';
+import { conferirOrigem } from './auth/origem';
 import { exigirSessao, type AmbienteApp } from './auth/sessao';
 import type { Banco } from './db/abrir';
 import type { IaDoChat } from './chat/conversa';
@@ -87,6 +88,7 @@ export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
       },
     }),
   );
+  app.use('/api/v1/*', conferirOrigem(opcoes.google?.urlDoApp));
   app.use('/api/v1/*', (c, next) => (ehRotaLivre(c.req.method, c.req.path) ? next() : sessao(c, next)));
 
   app.route('/api/v1', rotasSaude(db));

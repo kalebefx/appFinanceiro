@@ -15,6 +15,11 @@ const VALIDADE_MS = 10 * 60 * 1000;
 /** Entradas começadas e largadas no meio que um navegador guarda; na próxima, começa do zero. */
 const MAX_ENTRADAS = 5;
 
+/** Trocas de código com o Google por minuto: de um mesmo endereço, e ao todo. */
+const VOLTAS_POR_ENDERECO = 10;
+const VOLTAS_AO_TODO = 60;
+const MINUTO_MS = 60 * 1000;
+
 type Motivo = 'recusado' | 'cancelado' | 'falhou' | 'desligado';
 
 // ---- O cookie temporário ----
@@ -53,6 +58,27 @@ function lerEntrada(valor: string | undefined, agora: Date): { nonce: string; ve
   return { nonce, verificador };
 }
 
+// ---- O freio da volta ----
+//
+// O cookie da entrada não é assinado: quem inventa um faz cada volta virar uma pergunta ao Google. O freio conta por
+// endereço, para quem insiste não trancar o dono, e tem um teto geral, para muitos endereços juntos. Só a volta que
+// passou conta, então insistir não empurra a espera para mais longe. Fica na memória: reiniciar zera.
+
+function criarFreio(): (endereco: string, agora: Date) => boolean {
+  let passaram: { endereco: string; em: number }[] = [];
+  return (endereco, agora) => {
+    const em = agora.getTime();
+    passaram = passaram.filter((v) => em - v.em < MINUTO_MS);
+    const doEndereco = passaram.filter((v) => v.endereco === endereco).length;
+    if (doEndereco >= VOLTAS_POR_ENDERECO || passaram.length >= VOLTAS_AO_TODO) return false;
+    passaram.push({ endereco, em });
+    return true;
+  };
+}
+
+/** Quem põe o endereço é o Caddy, no fim da lista; o que vier antes foi escrito por quem pediu. */
+const enderecoDe = (c: Context) => c.req.header('X-Forwarded-For')?.split(',').at(-1)?.trim() ?? '';
+
 // ---- As rotas ----
 
 function voltarParaATela(c: Context, motivo: Motivo): Response {
@@ -71,6 +97,7 @@ export function rotasSessaoGoogle(
   google: LoginGoogle | null,
 ): Hono<AmbienteApp> {
   const rotas = new Hono<AmbienteApp>();
+  const passaNoFreio = criarFreio();
 
   rotas.get('/sessao/google', (c) => {
     c.header('Cache-Control', 'no-store');
@@ -125,6 +152,10 @@ export function rotasSessaoGoogle(
     const codigo = c.req.query('code');
     if (erroDoGoogle !== undefined || !codigo) {
       console.error('Login com Google falhou: volta sem código.');
+      return 'falhou';
+    }
+    if (!passaNoFreio(enderecoDe(c), relogio())) {
+      console.error('Login com Google falhou: tentativas demais em um minuto.');
       return 'falhou';
     }
     try {
