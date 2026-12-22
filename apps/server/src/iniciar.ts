@@ -6,6 +6,7 @@ import { dirname } from 'node:path';
 import { serve } from '@hono/node-server';
 import { criarApp } from './app';
 import { criarClientePluggy, type ClientePluggy } from './banco/cliente';
+import { criarIaDoChat } from './chat/conversa';
 import { abrirBanco } from './db/abrir';
 import type { Env } from './env';
 import { LIMITE_PADRAO_PEDIDOS_DIA } from './ia/uso';
@@ -53,6 +54,7 @@ export function iniciarServidor(env: Env, extras: ExtrasDoServidor = {}): void {
     aoTerminarBusca,
     chavePublicaPush: env.vapid?.publica ?? null,
     ia: { temChave: ia !== null, limiteDia: limiteIa },
+    chat: env.ia ? criarIaDoChat(env.ia) : null,
   });
   const servidor = serve({ fetch: app.fetch, port: env.PORTA }, (info) => {
     console.log(`Servidor no ar na porta ${info.port}`);

@@ -19,15 +19,14 @@ const CNPJ_NO_TEXTO = /\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g;
 const CONTROLE = /[\x00-\x1f\x7f\u2028\u2029]+/g;
 const CPF_NO_TEXTO = /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g;
 
+/** O texto com todo CPF e CNPJ mascarado, sem mudar o resto (o que a pessoa escreve no chat). */
+export function mascararNoTexto(texto: string): string {
+  return texto.replace(CNPJ_NO_TEXTO, mascararDocumento).replace(CPF_NO_TEXTO, mascararDocumento);
+}
+
 /** O texto do banco como vai para a IA: sem quebra de linha, com o CPF e o CNPJ mascarados, até 80 caracteres. */
 export function embalar(texto: string): string {
-  return texto
-    .replace(CONTROLE, ' ')
-    .replace(CNPJ_NO_TEXTO, mascararDocumento)
-    .replace(CPF_NO_TEXTO, mascararDocumento)
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, TAMANHO_DO_TEXTO);
+  return mascararNoTexto(texto.replace(CONTROLE, ' ')).replace(/\s+/g, ' ').trim().slice(0, TAMANHO_DO_TEXTO);
 }
 
 /**

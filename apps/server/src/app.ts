@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { exigirSessao, type AmbienteApp } from './auth/sessao';
 import type { Banco } from './db/abrir';
+import type { IaDoChat } from './chat/conversa';
 import { cadastroCartoes } from './comandos/cartoes';
 import { cadastroCategorias } from './comandos/categorias';
 import { cadastroComprasParceladas } from './comandos/compras-parceladas';
@@ -19,6 +20,7 @@ import { rotasDesejos } from './rotas/desejos';
 import { rotasEntradas } from './rotas/entradas';
 import { rotasEstado, type IaDoServidor } from './rotas/estado';
 import { rotasLancamentos } from './rotas/lancamentos';
+import { rotasMensagens } from './rotas/mensagens';
 import { rotasMeses } from './rotas/meses';
 import { rotasOperacoes } from './rotas/operacoes';
 import { rotasPerguntas } from './rotas/perguntas';
@@ -39,6 +41,8 @@ export interface OpcoesApp {
   chavePublicaPush?: string | null;
   /** A IA: se tem a chave da Groq e o limite de pedidos por dia. Ausente: sem a chave, com o limite padrão. */
   ia?: IaDoServidor;
+  /** O modelo do chat. `null` (ou ausente): sem a chave da Groq, o chat responde "IA pausada". */
+  chat?: IaDoChat | null;
 }
 
 // As únicas rotas da API abertas sem sessão: entrar e a saúde.
@@ -59,6 +63,7 @@ export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
   const relogio = opcoes.agora ?? (() => new Date());
   const app = new Hono<AmbienteApp>();
   const sessao = exigirSessao(db, relogio);
+  const ia = opcoes.ia ?? { temChave: false, limiteDia: LIMITE_PADRAO_PEDIDOS_DIA };
 
   app.onError(tratarErro);
   app.notFound((c) => {
@@ -98,6 +103,7 @@ export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
   app.route('/api/v1/perguntas', rotasPerguntas(db, relogio));
   app.route('/api/v1/banco', rotasBanco(db, relogio, opcoes.pluggy ?? null, opcoes.aoTerminarBusca));
   app.route('/api/v1/configuracao', rotasConfiguracao(db));
+  app.route('/api/v1/mensagens', rotasMensagens(db, relogio, opcoes.chat ?? null, ia.limiteDia));
   app.route('/api/v1/uso-ia', rotasUsoIa(db, relogio));
   app.route(
     '/api/v1',
@@ -105,7 +111,7 @@ export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
       db,
       relogio,
       { banco: Boolean(opcoes.pluggy), notificacao: Boolean(opcoes.chavePublicaPush) },
-      opcoes.ia ?? { temChave: false, limiteDia: LIMITE_PADRAO_PEDIDOS_DIA },
+      ia,
     ),
   );
 
