@@ -12,6 +12,7 @@ import type { Banco } from '../db/abrir';
 import { ErroApi } from '../erros';
 import { embalar, jsonDeDados, mascararNoTexto } from '../ia/embalar';
 import { reservarPedido, somarUso } from '../ia/uso';
+import { mascararCartao } from '../texto';
 import { eventoDaOperacao } from './acoes';
 import { barrar } from './barreira';
 import type { CartaoDoChat, Emitir, EventoDoChat } from './eventos';
@@ -203,10 +204,12 @@ export function responderMensagem(
   db: Banco,
   ia: IaDoChat | null,
   cfg: { limiteDia: number },
-  pedido: { texto: string; chave: string },
+  escrito: { texto: string; chave: string },
   agora: Date,
   emitir: Emitir,
 ): Promise<void> {
+  // RF16: o número do cartão sai antes de gravar, de comparar com o pedido repetido e de ir para a IA.
+  const pedido = { ...escrito, texto: mascararCartao(escrito.texto) };
   const vez = abrirVez(db, pedido, agora);
   // Quem recebe pode ter ido embora (o celular sem sinal): a resposta segue e fica no histórico.
   const entregar: Emitir = async (evento) => {

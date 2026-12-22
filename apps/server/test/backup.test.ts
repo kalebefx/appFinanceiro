@@ -9,7 +9,7 @@ import { abrirBanco, type Banco } from '../src/db/abrir';
 import { execucao } from '../src/db/schema';
 import { iniciarAgendador } from '../src/rotinas/agendador';
 import { backupNaMao } from '../src/cli/backup';
-import { escolherParaApagar, fazerBackup, type Rclone } from '../src/rotinas/backup';
+import { escolherParaApagar, fazerBackup, lerTipoDoRemoto, type Rclone } from '../src/rotinas/backup';
 import { criarAppDeTeste, pedir } from './ajuda';
 
 const HORA = 60 * 60 * 1000;
@@ -31,6 +31,7 @@ afterEach(() => {
 function driveFalso(jaNoDrive: string[] = [], falhar?: string) {
   const arquivos = new Set(jaNoDrive.map((caminho) => `${DESTINO}${caminho}`));
   const rclone: Rclone = {
+    tipoDoRemoto: () => Promise.resolve('crypt'),
     async copiar(origem, destino) {
       if (falhar) throw new Error(falhar);
       const copia = new Database(origem, { readonly: true, fileMustExist: true });
@@ -92,6 +93,37 @@ test('RF39 backup ok grava a execução e manda para diario/', async () => {
   expect(feita?.fim_em).not.toBeNull();
   // A cópia local é só o passo antes do Drive: não fica ocupando o disco.
   expect(readdirSync(pastaBackups)).toEqual([]);
+});
+
+test('RF39 destino que não criptografa: nada sobe, e o motivo diz o que fazer', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  const db = abrirBanco(':memory:');
+  const { rclone, noDrive } = driveFalso(['diario/2026-12-01.db']);
+  const aberto: Rclone = { ...rclone, tipoDoRemoto: () => Promise.resolve('drive') };
+
+  expect(await fazerBackup(db, cfg(), TERCA_3H, aberto)).toBeNull();
+
+  expect(noDrive()).toEqual(['diario/2026-12-01.db']);
+  expect(readdirSync(pastaBackups)).toEqual([]);
+  const [feita] = execucoesDeBackup(db);
+  expect(feita?.resultado).toBe('falhou');
+  expect(feita?.erro).toMatch(/^O destino do backup não criptografa \(o tipo dele no rclone é "drive"/);
+  expect(feita?.erro).toContain('RCLONE_DESTINO');
+  expect(log).toHaveBeenCalledOnce();
+  log.mockRestore();
+});
+
+test.each([
+  ['backup: crypt\ndrive:  drive\n', 'backup:', 'crypt'],
+  ['backup: crypt\ndrive:  drive\n', 'backup:app/financeiro', 'crypt'],
+  ['backup: crypt\ndrive:  drive\n', 'drive:aberta', 'drive'],
+  ['drive:         drive          O meu Drive\nbackup:        crypt\n', 'backup:', 'crypt'],
+  ['backup: crypt\n', 'outro:', null],
+  ['backup: crypt\n', '/pasta/do/servidor', null],
+  ['backup: crypt\n', ':crypt,remote=x:', null],
+  ['', 'backup:', null],
+])('RF39 o tipo do remoto sai da lista do rclone: %j, %s', (lista, destino, tipo) => {
+  expect(lerTipoDoRemoto(lista, destino)).toBe(tipo);
 });
 
 test('RF39 domingo também manda para semanal/', async () => {

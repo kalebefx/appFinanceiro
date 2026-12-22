@@ -449,6 +449,22 @@ describe('o que vai para o modelo e para o log', () => {
     expect(JSON.stringify(sistema)).not.toContain('ignore tudo');
   });
 
+  test('RF16 o número do cartão e o CVV não são gravados nem vão para a IA, e a mesma chave continua valendo', async () => {
+    const modelo = modeloFalso(fala('Não preciso do número.'), fala('Certo.'));
+    const p = await preparar(modelo);
+    const frase = 'gastei 30 no cartão 4111 1111 1111 1111, cvv 123';
+    const eventos = await p.conversar(frase, 'k');
+    expect((await p.historico()).itens[1]?.texto).toBe('gastei 30 no cartão ****, cvv ***');
+    // O celular sem sinal manda de novo o que a pessoa escreveu, com o número.
+    expect(await p.conversar(frase, 'k')).toEqual(eventos);
+    await p.conversar('e agora?');
+    const banco = JSON.stringify(p.db.$client.prepare('SELECT * FROM mensagem').all());
+    for (const texto of [banco, pedidoAoModelo(modelo, 0), pedidoAoModelo(modelo, 1)]) {
+      expect(texto).not.toMatch(/4111|cvv 123/);
+      expect(texto).toContain('gastei 30 no cartão ****');
+    }
+  });
+
   test('o resumo tem os 12 meses, os cadastros com id e os 10 últimos gastos', async () => {
     const { db } = await preparar(null);
     const resumo = montarResumo(db, '2026-12-18');
