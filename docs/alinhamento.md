@@ -452,3 +452,11 @@ O amigo aprovou as 8 decisões do plano da S03 (`docs/superpowers/plans/2026-12-
 - **O login é com Google (Gmail), sem senha.** O servidor aceita só o e-mail do dono. Muda o login dos dois: **falta avisar o amigo.** Detalhes em `docs/api.md`, bloco 2. A senha saiu do código no mesmo dia; as decisões de 12/12 e 14/12 sobre senha e bloqueio, acima, ficam só como histórico.
 - **O front fica o mais para o fim possível.** O backend da S03 vem primeiro; as telas (tarefas 6, 9 e a troca da Entrar) vêm depois.
 - **O visual do app é a versão 4.2** do protótipo (`prototipo/marca/versoes/v42-painel.html`). A paleta, o logo e o nome continuam abertos.
+
+Decisões tomadas para seguir com as telas (22/12/2026), fáceis de trocar. **Falta o "sim" da dupla:**
+
+- **O desejo tem três selos:** "cabe", "apertado" e "não cabe". O "apertado" avisa sem proibir, igual ao cartão do "cabe?".
+- **Um desejo que não cabe pode ser guardado.** O app diz que não cabe; quem decide é a pessoa.
+- **Carnê e boleto parcelados** entram como dívida na V01. A compra parcelada sem cartão fica para janeiro.
+- **O selo "venceu"** deixou de ser âmbar (era assim desde 14/12): âmbar é só o mês apertado.
+- **"De onde vem" e "Outro mês", no Chat,** abrem a conta do mês numa folha, sem tirar a pessoa da conversa.

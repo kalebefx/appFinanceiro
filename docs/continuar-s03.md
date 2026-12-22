@@ -42,8 +42,7 @@ As telas (Tarefas 6 e 9) e o ponta a ponta (Tarefa 11) estão prontos no [PR 56]
 ## 5. Decisões em aberto
 
 - A paleta (a do app hoje é a A · Caderno), o logo final e o nome.
-- O selo do desejo mostra "apertado", ou só "cabe" e "não cabe", como no protótipo?
-- Carnê e boleto parcelados: hoje o chat sugere guardar como dívida, e não anota como compra. Basta para a V01?
+- Dar o "sim" às decisões tomadas para seguir com as telas (`docs/alinhamento.md`, "Decisões de Kalebe na S03"): os três selos do desejo, carnê como dívida e as outras.
 - O "ok" do amigo no login com Google e nas etapas 13 e 14.
 
 ## 6. Avisos

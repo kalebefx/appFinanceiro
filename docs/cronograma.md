@@ -80,6 +80,8 @@ Plano detalhado (13 tarefas, escrito em 16/12/2026 a pedido do amigo; o amigo ap
 
 **Andamento (22/12/2026):** prontos o chat no servidor (Tarefa 8), o login com Google no servidor, os dados que as telas precisam (parcelas pagas, desejo que cabe, sair de todos os aparelhos) e a camada das telas sem visual. A revisão independente do backend não achou nada grave; os 5 pontos do chat foram consertados, cada um com teste. As frases do chat ainda não rodaram com a chave real da Groq. O que falta e quem faz: `docs/continuar-s03.md`.
 
+**Código pronto em 22/12/2026 ([PR 56](https://github.com/kalebefx/appFinanceiro/pull/56)):** as telas no visual 4.2 (Entrar com Google, Chat, Seu ano com desejos, Dívidas e Conta), a senha fora do código e o ponta a ponta da S03 (Tarefas 6, 9 e 11). Sem corte no Essencial. **Falta a Tarefa 12**, que é da dupla: servidores no ar, banco de verdade, ensaio de restauração na mão, uso no celular e a tag `v1.0.0`.
+
 - Login com Google, só com o e-mail do dono (RNF13).
 - Chat em fluxo com as ferramentas: lançar, corrigir, apagar com confirmação, buscar, "cabe?" (RF12, RF26, RF29, RF56, RF62), freio de uso e IA pausada.
 - Seu ano: os próximos 12 meses, desejos e "Mudar de mês" (RF21–RF25).
