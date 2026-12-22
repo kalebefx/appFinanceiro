@@ -383,6 +383,46 @@ describe('state', () => {
   });
 });
 
+describe('o freio da volta', () => {
+  /** Uma volta com o cookie inventado: não passa pelo Google, mas faz o servidor perguntar a ele. */
+  const inventada = (app: App, endereco?: string) => {
+    const state = 'C'.repeat(43);
+    return app.request(`${RETORNO}?code=x&state=${state}`, {
+      headers: {
+        Cookie: `google_${state}=n.v.99999999999999`,
+        ...(endereco ? { 'X-Forwarded-For': endereco } : {}),
+      },
+    });
+  };
+
+  test('RNF13 300 voltas inventadas do mesmo lugar viram no máximo 10 perguntas ao Google por minuto', async () => {
+    const { app, google, tempo, sessoes } = preparar();
+    for (let i = 0; i < 300; i++) conferirFalha(await inventada(app, '203.0.113.9'), 'falhou', sessoes());
+    expect(google.trocas()).toBe(10);
+    expect(log.at(-1)).toBe('Login com Google falhou: tentativas demais em um minuto.');
+    // Insistir não empurra a volta para mais longe: um minuto depois da primeira, abre de novo.
+    tempo.andar(MINUTO);
+    await inventada(app, '203.0.113.9');
+    expect(google.trocas()).toBe(11);
+  });
+
+  test('RNF13 quem insiste de outro lugar não tranca o dono', async () => {
+    const { app, navegador, google, tempo, comecar } = preparar();
+    for (let i = 0; i < 50; i++) await inventada(app, '203.0.113.9');
+    const volta = google.aprovar(await comecar(), tempo.agora());
+    expect((await navegador.abrir(volta, { deOutroSite: true })).headers.get('Location')).toBe('/');
+  });
+
+  test('RNF13 de muitos lugares ao mesmo tempo, o total também tem teto, e um minuto depois o dono entra', async () => {
+    const { app, navegador, google, tempo, comecar } = preparar();
+    for (let i = 0; i < 300; i++) await inventada(app, `203.0.113.${i % 250}`);
+    expect(google.trocas()).toBe(60);
+    tempo.andar(MINUTO);
+    const volta = google.aprovar(await comecar(), tempo.agora());
+    expect((await navegador.abrir(volta, { deOutroSite: true })).headers.get('Location')).toBe('/');
+  });
+});
+
 describe('quando não dá certo', () => {
   test('RNF13 quem cancela volta com "cancelado", e o cookie temporário some', async () => {
     const { navegador, google, sessoes, comecar } = preparar();
