@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
+import type { LoginGoogle } from './auth/google';
 import { exigirSessao, type AmbienteApp } from './auth/sessao';
 import type { Banco } from './db/abrir';
 import { cadastroCartoes } from './comandos/cartoes';
@@ -25,12 +26,15 @@ import { rotasPerguntas } from './rotas/perguntas';
 import { rotasRevisao } from './rotas/revisao';
 import { rotasSaude } from './rotas/saude';
 import { rotasSessao } from './rotas/sessao';
+import { rotasSessaoGoogle } from './rotas/sessao-google';
 import { rotasUsoIa } from './rotas/uso-ia';
 import { LIMITE_PADRAO_PEDIDOS_DIA } from './ia/uso';
 
 export interface OpcoesApp {
   /** O relógio do servidor. Os testes passam um relógio próprio (bloqueio, validade da sessão). */
   agora?: () => Date;
+  /** O login com Google. `null` (ou ausente): sem as chaves no .env, ele fica desligado. */
+  google?: LoginGoogle | null;
   /** O Meu Pluggy. `null` (ou ausente): sem as chaves no .env, o banco fica desligado. */
   pluggy?: ClientePluggy | null;
   /** Depois de cada busca do "Atualizar agora" (o agendador recebe o mesmo): a revisão do dia. */
@@ -41,10 +45,12 @@ export interface OpcoesApp {
   ia?: IaDoServidor;
 }
 
-// As únicas rotas da API abertas sem sessão: entrar e a saúde.
+// As únicas rotas da API abertas sem sessão: entrar (com a senha ou com o Google) e a saúde.
 function ehRotaLivre(metodo: string, caminho: string): boolean {
   return (
     (metodo === 'POST' && caminho === '/api/v1/sessao') ||
+    (metodo === 'GET' && caminho === '/api/v1/sessao/google') ||
+    (metodo === 'GET' && caminho === '/api/v1/sessao/google/retorno') ||
     ((metodo === 'GET' || metodo === 'HEAD') && caminho === '/api/v1/saude')
   );
 }
@@ -81,6 +87,7 @@ export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
 
   app.route('/api/v1', rotasSaude(db));
   app.route('/api/v1', rotasSessao(db, relogio, opcoes.chavePublicaPush ?? null));
+  app.route('/api/v1', rotasSessaoGoogle(db, relogio, opcoes.google ?? null));
   app.route('/api/v1/operacoes', rotasOperacoes(db));
   app.route('/api/v1/entradas', rotasEntradas(db, relogio));
   app.route('/api/v1/contas-fixas', rotasDeCadastro(db, relogio, cadastroContasFixas));
