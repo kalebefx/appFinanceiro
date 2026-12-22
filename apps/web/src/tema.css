@@ -291,9 +291,10 @@ p {
 .campo .erro {
   font-weight: 500;
 }
+/* Com letra grande, um campo fica embaixo do outro. */
 .duas {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5em), 1fr));
   gap: 10px;
 }
 .chk {
@@ -510,6 +511,10 @@ summary {
 }
 .item + .item {
   border-top: 1px solid var(--line);
+}
+/* Sem valor para descer, a seta fica ao lado do nome. */
+.item:not(:has(.val)) {
+  flex-wrap: nowrap;
 }
 .ico {
   flex: none;
