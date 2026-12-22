@@ -229,13 +229,24 @@ Rotas próprias:
 
 | Rota | Para quê | Corpo → resposta | Erros | Atende |
 | --- | --- | --- | --- | --- |
-| `GET /api/v1/mensagens?antes=` | Histórico do chat, do mais novo para o mais velho | → `{ itens: [...], proximo_cursor }` | — | RF26 |
-| `POST /api/v1/mensagens` | Mandar uma mensagem para a IA | `{ texto }` → resposta em fluxo (SSE), com eventos `texto`, `cartao`, `pergunta`, `operacao`, `ia_pausada`, `erro`, `fim` | — | RF12, RF26, RF29, RF56, RF62 |
+| `GET /api/v1/mensagens?antes=` | Histórico do chat, do mais novo para o mais velho | → `{ itens: [{ id, criado_em, papel, texto, eventos, chave, resposta_id }], proximo_cursor }` (50 por página) | — | RF26 |
+| `POST /api/v1/mensagens` | Mandar uma mensagem para a IA | `{ texto }` → resposta em fluxo (SSE), com eventos `texto`, `cartao`, `pergunta`, `operacao`, `ia_pausada`, `erro`, `fim` | `CONFLITO` (a mesma chave ainda sendo respondida, ou usada com outro texto) | RF12, RF26, RF29, RF56, RF62 |
 
 - **A resposta vem em fluxo (SSE).** O texto da IA aparece aos poucos; o evento `cartao` traz o resultado da ferramenta, que a tela desenha com o número oficial; o evento `operacao` traz o `operacao_id` para o botão Desfazer e "Trocar categoria".
   *Por quê:* a pessoa vê a resposta começar na hora, e o número nunca passa pelo texto da IA (seção 5.7; `docs/agente.md`, item 5).
 - **IA pausada não é erro.** O evento `ia_pausada` vem com uma mensagem fixa e o atalho para o formulário; o resto do app segue (RNF04, RNF08).
   *Por quê:* limite do Groq acabado não é falha do app, e a pessoa continua lançando à mão.
+- **Como a conversa funciona (22/12/2026, Tarefa 8 da S03, parte "a"):**
+  - **Pedido:** `{ texto }`, de 1 a 2.000 letras (sem contar espaço nas pontas; aceita quebra de linha), com a `Chave-Comando`. Texto fora disso dá `400 VALIDACAO` no `texto`, e nada é gravado: "IA em pausa" para um texto comprido demais esconderia o que corrigir. Os erros saem em JSON, antes de o fluxo abrir.
+  - **Formato do fluxo:** cada evento é `event: {tipo}` e `data: {JSON}`, numa linha só, com o `tipo` também dentro do JSON. Os tipos são `EventoDoChat` e `CartaoDoChat` (`apps/server/src/chat/eventos.ts`): `texto { texto }` (em pedaços, para juntar), `cartao { cartao }`, `pergunta { texto, opcoes, apagar_lancamento_id? }`, `operacao { operacao_id, descricao, lancamento_id? }`, `ia_pausada { mensagem }`, `erro { mensagem }` e `fim { mensagem_id }`, com o id da mensagem da IA. O cartão do "cabe?" é `{ tipo: 'cabe', descricao, pedido, resultado }`: o `pedido` é um corpo que o `POST /cabe` aceita e o `resultado`, a resposta dele. Nenhum texto acompanha esse cartão: quem diz "Cabe" é a tela, com o `resultado`.
+  - **O `fim` só sai com a resposta guardada.** Fluxo que acaba sem `fim` (a rede caiu, o servidor parou ou não conseguiu guardar): a tela manda de novo com a mesma chave.
+  - **A mesma chave (RN28):** com a resposta guardada, devolve os mesmos eventos (o texto num pedaço só), sem chamar a IA nem gastar o freio, também quando a resposta foi `ia_pausada`; enquanto a primeira ainda está sendo feita, `409 CONFLITO` "Ainda estou respondendo essa mensagem. Espere um pouco."; com outro texto, `409 CONFLITO`. Se o servidor parou no meio, a mesma chave refaz a resposta. O celular que desconecta não para a resposta: ela termina e fica no histórico.
+  - **Histórico:** a mensagem da IA traz os `eventos` (sem o `fim`), para a tela desenhar igual ao fluxo. A da pessoa traz a `chave` e a `resposta_id`; `resposta_id` vazio quer dizer que ela ainda não foi respondida, e mandar de novo com aquela `chave` refaz. O `antes` é o `proximo_cursor` da página anterior; errado, `400 VALIDACAO`.
+  - **IA pausada:** sem a chave da Groq, na 11ª mensagem em 60 segundos (só contam as que passaram), no limite do dia, na 6ª chamada de ferramenta, com erro ou 429 do modelo, ou depois de 30 segundos. A mensagem é "A IA está em pausa. Você pode anotar pelo formulário.", e o que já apareceu antes dela fica. Não há nova tentativa sozinha. Cada chamada ao modelo conta 1 na `uso_ia` antes de sair, mesmo a que falha.
+  - **O que vai para o modelo:** as instruções fixas, o resumo dos dados (os 12 meses, contas fixas ativas, cartões, categorias, dívidas e desejos com o `id`, e os 10 últimos gastos; até 30 itens por lista) e até 10 mensagens dos últimos 3 dias, cada uma cortada em 300 letras. Tudo o que é texto vai embalado, e o CPF ou CNPJ que a pessoa escrever na conversa também vai mascarado.
+  - **Dado recusado por uma ferramenta** volta para o modelo uma vez, com o campo, para ele corrigir ou perguntar. Na segunda, ou quando a resposta vem vazia, o código diz "Não entendi. Quer anotar pelo formulário?" (RF62). Um erro nosso vira o evento `erro`, com o código curto que está no log.
+  - **A `mensagem` não passa pela camada de comandos:** é o registro da conversa, como a `execucao` e a `uso_ia`, sem Desfazer. O que a IA muda nos dados passa pelos comandos, dentro das ferramentas.
+  *Por quê:* no celular sem sinal, a resposta pela metade não pode virar gasto em dobro nem pergunta sem resposta; e quem lê o histórico vê o mesmo cartão, com o mesmo número.
 
 **Ferramentas da IA.** Cada ferramenta chama o mesmo comando ou a mesma função da rota indicada, com o mesmo esquema Zod; a IA não tem caminho próprio para mudar dado (seção 5.7). A chave do comando é criada pelo servidor a partir da mensagem e da chamada, então a IA repetindo a chamada não lança em dobro.
 
@@ -247,12 +258,14 @@ Rotas próprias:
 | `buscar_lancamentos` | "Quanto gastei de Uber em novembro?" | `mes?`, `de?`, `ate?`, `categoria_id?`, `texto?` | `GET /lancamentos` | Só lê |
 | `somar` | "Quanto vai de mercado por mês?" | `de`, `ate`, `agrupar` | `GET /lancamentos/somas` | Só lê; o total aparece num cartão |
 | `ver_meses` | "Como fica março?" | `de?`, `ate?` | `GET /meses` | Só lê; os números aparecem num cartão |
-| `cabe` | "Cabe um tênis de 300?", "e se eu parcelar o monitor em 6x?" | `numero_parcelas`, `valor_parcela_centavos`, `mes?`, `cartao_id?` | `POST /cabe` | Só simula; resposta num cartão, com o botão "Guardar como desejo" (RF29) |
+| `cabe` | "Cabe um tênis de 300?", "e se eu parcelar o monitor em 6x?" | `descricao`, `numero_parcelas?`, `total_centavos?` ou `valor_parcela_centavos?`, `mes?`, `cartao_id?`, `desejo_id?` | `POST /cabe` | Só simula; resposta num cartão, com o botão "Guardar como desejo" (RF29). Com o preço total, quem divide as parcelas é o código (RN09), não a IA (22/12/2026) |
 | `cadastrar` | "Coloca a TV de 2 mil como desejo para março", "minha academia é 90 todo dia 8" | `tipo`, `dados` | `POST /{recurso}` | Faz quando a pessoa pede, com Desfazer. Quando é só ideia da IA (conta fixa nova, mudar o dia a dia, mover desejo), vira pergunta (`docs/agente.md`, item 2) |
 | `dar_baixa` | "O João me pagou os 200" | `tipo`, `id`, `mes?`, `numero_parcela?`, `valor_centavos?` | `POST /baixas` | Sozinha, com Desfazer |
 | `perguntar` | Pix para "João S.": foi o quê? | `texto`, `opcoes`, `lancamento_id?` | cria uma `pergunta` | A resposta vem pelo `POST /perguntas/{id}/responder` e vira regra aprendida (RF28) |
 
-**Na revisão diária**, a IA só recebe o que o código não resolveu (seção 5.4) e usa as ferramentas `corrigir_lancamento` (classificar), `dar_baixa` e `perguntar`. Juntar repetidos, transferência e fatura são do código, não da IA.
+Prontas em 22/12/2026: só a `cabe`. As outras chegam na parte "b" da Tarefa 8 da S03.
+
+**Na revisão diária**, a IA não tem ferramentas: só recebe os lançamentos sem categoria e devolve um código da lista fechada, que o servidor confere (`docs/agente.md`, item 7; corrigido em 22/12/2026). Baixas, juntar repetidos, transferência e fatura são do código, não da IA.
 
 ## Bloco 8 · Desfazer e operação (aprovado em 12/12/2026)
 

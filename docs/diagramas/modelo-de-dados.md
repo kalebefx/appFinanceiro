@@ -74,7 +74,7 @@ O banco entra em duas camadas (seção 5.7): o bruto guarda o que a Pluggy mando
 
 ## Bloco 6 · IA e operação (aprovado em 12/12/2026)
 
-1. **`mensagem`** (RF12, RF26): `papel` (pessoa ou IA), `texto`, `resultado_json` (o cartão com o número oficial), `chave` (a `Chave-Comando` do pedido, só na mensagem da pessoa; 18/12/2026, decisão 5 do plano da S03: sem ela, reenviar a mensagem no celular sem sinal lançaria o gasto duas vezes). **`pergunta`** (RF27, RF28, RF67, RF68): `tipo`, `texto`, `opcoes_json` (os botões), `chave`, `lancamento_id`, `conta_fixa_id`, `entrada_id`, `mes`, `resposta`, `respondida_em`, `perguntar_de_novo_em`, `criada_por` (busca ou IA).
+1. **`mensagem`** (RF12, RF26): `papel` (pessoa ou IA), `texto`, `resultado_json` (na mensagem da IA, `{ eventos }`: tudo o que a resposta mostrou, com o cartão do número oficial; na da pessoa, `{ resposta_id }`, vazio até a resposta ser guardada; 22/12/2026), `chave` (a `Chave-Comando` do pedido, só na mensagem da pessoa; 18/12/2026, decisão 5 do plano da S03: sem ela, reenviar a mensagem no celular sem sinal lançaria o gasto duas vezes). **`pergunta`** (RF27, RF28, RF67, RF68): `tipo`, `texto`, `opcoes_json` (os botões), `chave`, `lancamento_id`, `conta_fixa_id`, `entrada_id`, `mes`, `resposta`, `respondida_em`, `perguntar_de_novo_em`, `criada_por` (busca ou IA).
    *Por quê:* o cartão do número é montado pela tela com o resultado da ferramenta; guardado, a conversa reaberta mostra o mesmo número. A `chave` é única ("fixa nova: CNPJ tal"): um "não" fica guardado e a pergunta não volta (RN25); "Ainda vou pagar" só muda `perguntar_de_novo_em` (RN24). Avisos de uma vez só (fatura sem registro, Guardado longe do saldo, dia a dia longe do real) usam a mesma tabela, com o botão "Ok". Chaves da busca (16/12/2026): `cartao_sem_cadastro:{conta_banco_id}`, `fatura_sem_registro:{cartao_id}:{mes}`, `transferencia_propria:{lancamento_id}` e `fatura:{lancamento_id}` (a pergunta `ligacao` de qual cartão é o pagamento).
    *Chaves da busca (16/12/2026, Tarefa 8 da S02):* `ligacao:{lancamento_id}` (baixa em dúvida, com a previsão que o lançamento ocupa em `conta_fixa_id` ou `entrada_id` e o `mes` dela), `juntar:{lancado_a_mao_id}:{lancamento_id}` (RN21, valor parecido) e `saldo:{conta_banco_id}:{diferenca}` (aviso da conferência de saldo, uma vez por diferença).
 2. **`regra_aprendida`** (RF28, RF56): `tipo_chave` (documento ou descrição), `chave`, `categoria_id`. **`uso_ia`** (RNF04): `dia`, `modelo`, `pedidos`, `tokens_entrada`, `tokens_saida`.
@@ -391,7 +391,7 @@ Excluir lançamento: o de chat ou tela é apagado de vez (bloco 1, item 4); o do
 | --- | --- | --- | --- | --- |
 | papel | TEXT | sim | | IN ('pessoa','ia') |
 | texto | TEXT | sim | | |
-| resultado_json | TEXT | não | | resultado da ferramenta para o cartão do número |
+| resultado_json | TEXT | não | | da IA: `{ eventos }`, com os cartões do número; da pessoa: `{ resposta_id }`, o id da resposta |
 | chave | TEXT | não | | UNIQUE; a `Chave-Comando` do pedido (decisão 5 da S03) |
 
 CHECK `(papel = 'pessoa') = (chave IS NOT NULL)`: só a mensagem da pessoa tem chave, e ela sempre tem.

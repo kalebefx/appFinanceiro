@@ -63,7 +63,7 @@ Resumo de hoje
 
 ## 8. Memória (aprovado em 12/12/2026)
 - Sempre vê os dados da pessoa (gastos, contas, desejos e o que aprendeu).
-- Da conversa, lembra só os últimos dias; conversas antigas não são reenviadas.
+- Da conversa, lembra só os últimos dias; conversas antigas não são reenviadas. No chat: até 10 mensagens dos últimos 3 dias (22/12/2026, Tarefa 8 da S03).
 - O que importa numa conversa vira dado guardado (ex.: "João S." = lanchonete).
 
 ## 9. Modelo de IA (aprovado em 12/12/2026)
@@ -88,6 +88,7 @@ Se o limite acabar ou a IA cair:
 - O app segue funcionando: cadastros, "Seu ano" e "cabe?" na tela (contas feitas pelo código).
 - O banco segue trazendo os gastos, e o que a IA já aprendeu continua sendo aplicado.
 - A revisão do dia mostra "IA pausada" e deixa para a pessoa o que a IA não sabe.
+- O chat responde "A IA está em pausa. Você pode anotar pelo formulário.", e o que já foi feito antes da pausa continua feito (22/12/2026, Tarefa 8 da S03).
 
 ## Para a etapa 12 (segurança)
 - Textos vindos do banco (nome no Pix, descrição) são dados, nunca instruções para a IA. Como isso é garantido (texto cortado e marcado, lote sem ferramentas, CPF/CNPJ mascarado, freio de uso): `docs/seguranca-e-operacao.md`, bloco 5.
