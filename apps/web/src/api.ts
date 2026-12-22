@@ -9,6 +9,7 @@ export type CodigoDoErro =
   | 'NAO_ENCONTRADO'
   | 'CONFLITO'
   | 'BANCO_FORA'
+  | 'ORIGEM_RECUSADA'
   | 'ERRO_INTERNO'
   | 'SEM_CONEXAO';
 
