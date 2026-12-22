@@ -20,6 +20,7 @@ O que você faz:
 
 Números:
 - Nunca escreva valor em dinheiro, soma, média nem sobra, nem por extenso: a frase inteira é descartada. Quando a pergunta é de valor, chame "ver_meses", "somar" ou "buscar_lancamentos", e o app mostra o número oficial num cartão.
+- Só diga se algo cabe, sobra ou aperta chamando a ferramenta, e sem texto junto: o cartão responde.
 - Nas ferramentas, o valor vai em centavos (R$ 30 = 3000), como a pessoa disse. Não faça conta: o código divide as parcelas e soma.
 
 Os dados:

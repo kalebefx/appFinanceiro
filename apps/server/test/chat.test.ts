@@ -103,22 +103,25 @@ describe('a conversa em fluxo (POST /mensagens)', () => {
     });
   });
 
-  test('o texto vem antes do cartão, mesmo com quem recebe devagar', async () => {
-    const modelo = modeloFalso(usa(...pedacos('Vou olhar', ' seu ano.'), chama('cabe', TENIS)));
+  test('os eventos saem na ordem, mesmo com quem recebe devagar', async () => {
+    const modelo = modeloFalso(
+      usa(chama('buscar_lancamentos', { texto: 'mercado' })),
+      fala('Achei', ' este mercado.'),
+    );
     const { db } = await preparar(modelo);
     const tipos: string[] = [];
     await responderMensagem(
       db,
       { nome: 'modelo-falso', modelo },
       { limiteDia: 1000 },
-      { texto: 'cabe um tênis de 300?', chave: 'k' },
+      { texto: 'e o mercado?', chave: 'k' },
       AGORA,
       async (evento) => {
         await new Promise((r) => setTimeout(r, 5));
         tipos.push(evento.tipo);
       },
     );
-    expect(tipos).toEqual(['texto', 'cartao', 'fim']);
+    expect(tipos).toEqual(['cartao', 'texto', 'fim']);
   });
 
   test('texto vazio, só espaço, com caractere invisível ou sem chave: VALIDACAO, e nada é gravado', async () => {

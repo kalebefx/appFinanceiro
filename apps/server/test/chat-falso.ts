@@ -23,7 +23,7 @@ type Resultado = Awaited<ReturnType<MockLanguageModelV4['doStream']>>;
 export type Parte = Resultado['stream'] extends ReadableStream<infer P> ? P : never;
 export type Passo = Parte[] | AsyncIterable<Parte> | (() => Promise<Parte[]> | Parte[]) | Error;
 
-export const fim = (motivo: 'stop' | 'tool-calls'): Parte => ({
+export const fim = (motivo: 'stop' | 'tool-calls' | 'length' | 'content-filter' | 'other'): Parte => ({
   type: 'finish',
   finishReason: { unified: motivo, raw: undefined },
   usage: {

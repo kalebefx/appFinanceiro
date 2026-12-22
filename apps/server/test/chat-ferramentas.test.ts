@@ -13,6 +13,7 @@ import {
   AGORA,
   chama,
   fala,
+  fim,
   limiteDaGroq,
   modeloFalso,
   NAO_ENTENDI,
@@ -790,6 +791,85 @@ describe('a IA pausa ou erra depois de anotar', () => {
     expect(eventos[1]).toMatchObject({
       mensagem: expect.stringMatching(/que já foi feito\. \(código \w{8}\)$/) as string,
     });
+  });
+});
+
+describe('o texto que a IA escreve antes de ver o resultado', () => {
+  const CARRO = { descricao: 'Carro', total_centavos: 9000000, mes: '2027-01' };
+
+  test('RF29 "Cabe, sem problema." antes de um cartão que diz nao_cabe não sai nem fica guardado', async () => {
+    const p = await preparar(modeloFalso(usa(...pedacos('Cabe, sem problema.'), chama('cabe', CARRO))));
+    const eventos = semFim(await p.conversar('cabe um carro de 90 mil?'));
+    expect(eventos).toEqual([
+      {
+        tipo: 'cartao',
+        cartao: expect.objectContaining({
+          tipo: 'cabe',
+          resultado: expect.objectContaining({ resposta: 'nao_cabe' }) as unknown,
+        }) as unknown,
+      },
+    ]);
+    const { itens } = await p.historico();
+    expect(itens[0]).toMatchObject({ texto: '', eventos });
+  });
+
+  test.each([
+    ['somar', { de: '2026-12-01', ate: '2026-12-31', agrupar: 'categoria' }],
+    ['ver_meses', { de: '2027-01', ate: '2027-01' }],
+  ])('%s: a conclusão adiantada também não sai', async (ferramenta, entrada) => {
+    const p = await preparar(modeloFalso(usa(...pedacos('O mês está folgado.'), chama(ferramenta, entrada))));
+    expect(semFim(await p.conversar('como está o mês?')).map((e) => e.tipo)).toEqual(['cartao']);
+  });
+
+  test('"Anotei" num passo com o comando recusado não sai, nem quando outro deu certo', async () => {
+    const errado = lancar({ ...MERCADO, categoria_id: 999 });
+    const p = await preparar(
+      modeloFalso(
+        usa(...pedacos('Anotei os dois gastos.'), errado),
+        usa(...pedacos('Anotei os dois gastos.'), errado),
+        usa(...pedacos('Anotei os dois gastos.'), lancar(MERCADO), errado),
+      ),
+    );
+    expect(semFim(await p.conversar('dois gastos'))).toEqual([NAO_ENTENDI]);
+    expect(semFim(await p.conversar('dois gastos'))).toEqual([
+      expect.objectContaining({ tipo: 'operacao' }),
+      { tipo: 'texto', texto: expect.stringMatching(/^Uma parte do que você pediu não deu certo/) as string },
+    ]);
+  });
+
+  test('a pergunta sobre o que faltou continua junto da anotação', async () => {
+    const p = await preparar(modeloFalso(usa(...pedacos('Quanto foi o ônibus?'), lancar(MERCADO))));
+    expect(semFim(await p.conversar('30 no mercado e o ônibus'))).toEqual([
+      { tipo: 'texto', texto: 'Quanto foi o ônibus?' },
+      expect.objectContaining({ tipo: 'operacao' }),
+    ]);
+  });
+});
+
+describe('a resposta cortada', () => {
+  test.each(['length', 'content-filter', 'other'] as const)(
+    'RNF11 parou por %s: a frase pela metade não sai, e a pessoa sabe que parou',
+    async (motivo) => {
+      const p = await preparar(
+        modeloFalso([...pedacos('Você pode anotar o gasto pela tela de'), fim(motivo)]),
+      );
+      const parou = {
+        tipo: 'texto',
+        texto: 'Minha resposta parou no meio, e nada foi anotado nem mudado. Mande de novo.',
+      };
+      expect(semFim(await p.conversar('oi'))).toEqual([parou]);
+      expect((await p.historico()).itens[0]?.eventos).toEqual([parou]);
+    },
+  );
+
+  test('RNF11 cortada com uma ferramenta pedida: nada é gravado, e o cartão que já saiu fica', async () => {
+    const p = await preparar(
+      modeloFalso(usa(chama('buscar_lancamentos', { texto: 'mercado' })), [lancar(MERCADO), fim('length')]),
+    );
+    const eventos = semFim(await p.conversar('gastei 30 no mercado de novo'));
+    expect(eventos.map((e) => e.tipo)).toEqual(['cartao', 'texto']);
+    expect(eventos[1]).toMatchObject({ texto: expect.stringContaining('parou no meio') as string });
+    expect(doChat(p.db)).toEqual([]);
   });
 });
 

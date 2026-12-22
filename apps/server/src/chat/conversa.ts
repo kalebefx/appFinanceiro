@@ -15,7 +15,7 @@ import { reservarPedido, somarUso } from '../ia/uso';
 import { eventoDaOperacao } from './acoes';
 import { barrar } from './barreira';
 import type { CartaoDoChat, Emitir, EventoDoChat } from './eventos';
-import { criarFerramentas, ENCERRAM } from './ferramentas';
+import { criarFerramentas, ENCERRAM, RESPONDEM_COM_NUMERO } from './ferramentas';
 import { comFreio, passarNoFreio, type Rodada } from './freio';
 import { INSTRUCOES, NAO_ENTENDI } from './instrucoes';
 import { montarResumo } from './resumo';
@@ -55,6 +55,7 @@ const NO_LUGAR_DO_BARRADO: Record<'valor' | 'acao', EventoDoChat> = {
     texto: 'Nesta mensagem, não anotei nem mudei nada. Conte de novo, com o valor, ou anote pelo formulário.',
   },
 };
+const CORTADA = 'Minha resposta parou no meio, e nada foi anotado nem mudado. Mande de novo.';
 const FALTOU_UMA_PARTE = 'Uma parte do que você pediu não deu certo. Mande de novo só o que faltou.';
 const PAROU_NO_MEIO = 'Parei no meio desta resposta. Se faltou alguma coisa, mande de novo só o que faltou.';
 
@@ -307,6 +308,10 @@ async function conversar(p: Pedido, eventos: readonly EventoDoChat[], mandar: Em
   let faltouUmaParte = false;
   /** O texto do passo atual. Só o do último passo aparece: antes dele é "vou procurar". */
   let texto = '';
+  /** O texto foi escrito antes do resultado, e o resultado pode dizer o contrário ("Cabe" num cartão "não cabe"). */
+  let adiantado = false;
+  /** O modelo não terminou: bateu no tamanho, no filtro, ou a conexão com ele caiu sem dizer por quê. */
+  let cortada: string | null = null;
   /** Depois de cada passo com ferramenta: acabou, ou vale mais um pedido ao modelo? */
   const parar = (passo: StepResult<ToolSet> | undefined): boolean => {
     if (!passo || rodada.falha || rodada.freio) return true;
@@ -341,6 +346,7 @@ async function conversar(p: Pedido, eventos: readonly EventoDoChat[], mandar: Em
     switch (parte.type) {
       case 'start-step':
         texto = '';
+        adiantado = false;
         break;
       case 'text-start':
         if (texto) texto += '\n';
@@ -351,6 +357,10 @@ async function conversar(p: Pedido, eventos: readonly EventoDoChat[], mandar: Em
       case 'tool-result':
         // Depois da busca vem outro passo, e o texto deste não aparece: o cartão já pode sair.
         if (!ENCERRAM.has(parte.toolName)) await soltar();
+        if (RESPONDEM_COM_NUMERO.has(parte.toolName)) adiantado = true;
+        break;
+      case 'tool-error':
+        adiantado = true;
         break;
       case 'finish-step':
         somarUso(db, diaDoUso, {
@@ -360,6 +370,9 @@ async function conversar(p: Pedido, eventos: readonly EventoDoChat[], mandar: Em
           saida: parte.usage.outputTokens ?? 0,
         });
         if (parte.finishReason === 'error') pausa ??= 'a IA parou com erro';
+        else if (parte.finishReason !== 'stop' && parte.finishReason !== 'tool-calls') {
+          cortada = parte.finishReason;
+        }
         break;
       case 'error':
         pausa = `a IA falhou (${tipoDoErro(parte.error)})`;
@@ -373,7 +386,8 @@ async function conversar(p: Pedido, eventos: readonly EventoDoChat[], mandar: Em
   const { falha, freio } = rodada;
   const naoEntendeu = recusas >= RECUSAS;
   // A frase cortada por uma pausa, ou que acompanha um pedido recusado, não diz nada de certo.
-  const fala = falha || pausa || freio || naoEntendeu ? '' : texto.trim();
+  const semFala = falha || pausa || freio || naoEntendeu || cortada || adiantado;
+  const fala = semFala ? '' : texto.trim();
   const fez = [...eventos, ...daFerramenta].some((e) => e.tipo === 'operacao');
   const motivo = fala && barrar(fala, fez);
   if (motivo) console.error(`Chat: texto da IA barrado: ${motivo}.`);
@@ -384,6 +398,10 @@ async function conversar(p: Pedido, eventos: readonly EventoDoChat[], mandar: Em
   if (falha) throw falha.erro;
   if (pausa) return pausar(pausa);
   if (freio) return pausar('chamadas de ferramenta demais numa resposta');
+  if (cortada) {
+    console.error(`Chat: resposta cortada: ${cortada}.`);
+    return mandar({ tipo: 'texto', texto: fez ? FALTOU_UMA_PARTE : CORTADA });
+  }
   if (faltouUmaParte) return mandar({ tipo: 'texto', texto: FALTOU_UMA_PARTE });
   if (motivo === 'acao' && !eventos.some((e) => e.tipo === 'pergunta')) {
     // A IA disse que fez, e não fez: a pessoa precisa saber, mesmo com um cartão na tela.
