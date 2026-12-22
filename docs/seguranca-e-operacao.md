@@ -106,7 +106,8 @@ Já decidido antes: texto do banco é dado, nunca instrução; a IA só age por 
 | Outra conta Google tentar entrar | Só entra o e-mail do `.env`, igual letra por letra (fora maiúscula) e confirmado pelo Google; a recusa não diz qual é o e-mail certo (bloco 1) |
 | Alguém forjar, repetir ou desviar a volta do Google | `state` preso ao navegador por um cookie de 10 minutos, `nonce` e PKCE novos a cada entrada; ID token só direto do Google e feito para este app; endereço de retorno fixo no `.env` e destino sempre `/` (`docs/api.md`, bloco 2) |
 | Google fora do ar | Quem já entrou continua usando; o login desiste em 10 segundos e diz que falhou (`docs/api.md`, bloco 2) |
-| Roubo da sessão | Cookie HttpOnly, Secure e SameSite=Strict, só HTTPS com HSTS; trocar a senha derruba as outras sessões (bloco 1) |
+| Roubo da sessão | Cookie HttpOnly, Secure e SameSite=Strict, só HTTPS com HSTS; "Sair de todos os aparelhos" derruba todas as sessões, e trocar a senha, as outras (bloco 1) |
+| Celular perdido | "Sair de todos os aparelhos" em outro aparelho, e tirar o celular perdido da conta Google: com ela aberta, dá para entrar de novo (`docs/api.md`, bloco 2) |
 | Chave vazar | Só no `.env` e no Bitwarden, nunca no Git nem no celular; servidor não sobe sem ela (bloco 1) |
 | Invasão do servidor | Usuário sem root, SSH só com chave, só as portas necessárias, atualizações de segurança sozinhas (bloco 1) |
 | Perder os dados | Backup diário criptografado fora da Oracle, 7 + 4 + 12 cópias, teste semanal e ensaio a cada 3 meses (bloco 2) |
