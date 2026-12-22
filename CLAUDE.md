@@ -22,7 +22,7 @@ Cada pessoa tem o próprio servidor (Oracle Always Free), com o próprio Meu Plu
 ## Estado atual
 
 - **Engenharia:** etapas 1 a 12, 15 e 16 fechadas; 13 e 14 aprovadas por Kalebe, faltando o "ok" do amigo. O plano da sprint atual fica em `docs/superpowers/plans/`. A tabela de status e o "Onde paramos" ficam **só** em `docs/engenharia.md`.
-- **Sprint atual:** S01 (14/12 → 20/12), pelo plano `docs/superpowers/plans/2026-12-13-s01-esqueleto-e-sobra.md`. **Meta da V01: 31/12/2026**, só com o Essencial. Sprints e cortes ficam **só** em `docs/cronograma.md`.
+- **Sprint atual:** S03 (chat, Seu ano e entrega), começada antes da data, pelo plano `docs/superpowers/plans/2026-12-16-s03-chat-e-seu-ano.md`. Da S02 falta ligar o banco de verdade (`docs/continuar-s02.md`). **Meta da V01: 31/12/2026**, só com o Essencial. Sprints e cortes ficam **só** em `docs/cronograma.md`.
 - Em paralelo: identidade da marca (nome, logo, cores, voz), a partir de `docs/referencias/brief-marca.md`. O registro final vai para `docs/marca.md`.
 
 ## Documentos

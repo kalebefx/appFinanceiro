@@ -8,7 +8,9 @@ Blocos: (1) acesso e segredos; (2) backup e restauração; (3) se a Oracle desli
 
 ## Bloco 1 · Acesso e segredos (aprovado em 13/12/2026)
 
-1. **Senha.** Pelo menos 12 caracteres (vale uma frase), guardada só como *hash* Argon2id. Não há recuperação por e-mail: senha esquecida se troca por um comando no servidor, pelo SSH.
+1. **Login com Google (22/12/2026, pedido de Kalebe).** O dono entra com a conta Google dele, e o servidor aceita só esse e-mail (`docs/api.md`, bloco 2). As chaves do Google ficam no `.env` do servidor, como as outras. A proteção da conta passa a ser a do Google: vale ligar a verificação em duas etapas nela.
+   *Por quê:* é como a maioria dos apps, sem mais uma senha para lembrar. O risco que muda: quem tomar a conta Google do dono entra no app.
+   **Senha (vale até a tela Entrar trocar).** Pelo menos 12 caracteres (vale uma frase), guardada só como *hash* Argon2id. Não há recuperação por e-mail: senha esquecida se troca por um comando no servidor, pelo SSH.
    *Por quê:* é um usuário por servidor, e quem tem o SSH é o dono. Um e-mail de recuperação seria mais uma porta para atacar.
 2. **HTTPS e portas.** O Caddy tira e renova o certificado sozinho. A porta 80 só redireciona para a 443, e o servidor manda o navegador nunca usar HTTP (HSTS). Só 443, 80 e SSH ficam abertos, no firewall da Oracle e no do próprio servidor.
    *Por quê:* menos portas abertas, menos lugares para atacar; o certificado automático não vence esquecido.

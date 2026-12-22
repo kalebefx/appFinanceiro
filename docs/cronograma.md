@@ -76,6 +76,9 @@ Plano detalhado (13 tarefas, escrito em 16/12/2026 a pedido do amigo; o amigo ap
 
 **Andamento (18/12/2026):** o backend da S03 começou antes do Planning, como na S02. Já na `main`: tarefas 1 (estorno no cartão, #47), 2 (banco, #48), 3 (dívidas e desejos na sobra, #49), 4 ("cabe?" no core, #51), 5 (desejos, dívidas e "cabe?" no servidor, #53, com revisão independente e 5 correções), 7 (busca, somas e uso da IA, #50) e 10 (teste semanal de restauração, #52). **Falta do backend:** a Tarefa 8 (chat no servidor). Combinado com Kalebe: as telas (tarefas 6, 9 e 11) esperam a marca, decidida antes do front; o servidor da Oracle fica para o mais tarde possível, com limite em **27/12**, dia de conferir o acesso à Pluggy depois do trial; o teste com cartão de crédito (Tarefa 0 da S02) fica para o último dia de backend.
 
+**Mudança de 22/12/2026 (Kalebe):** entra na sprint o **login com Google**, no lugar da senha (RNF13), e as telas ficam o mais para o fim possível. Ordem: chat no servidor e login com Google; depois as telas (6, 9 e a Entrar), o ponta a ponta (11) e a entrega (12). O visual escolhido é a versão 4.2.
+
+- Login com Google, só com o e-mail do dono (RNF13).
 - Chat em fluxo com as ferramentas: lançar, corrigir, apagar com confirmação, buscar, "cabe?" (RF12, RF26, RF29, RF56, RF62), freio de uso e IA pausada.
 - Seu ano: os próximos 12 meses, desejos e "Mudar de mês" (RF21–RF25).
 - Dívidas saindo da sobra (RF18, RF20).

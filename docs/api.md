@@ -23,7 +23,20 @@ Todos os blocos foram aprovados por Kalebe em 12/12/2026: o bloco 1 sozinho, e o
 4. **Chave do comando e Desfazer:** toda chamada que muda dado leva o cabeçalho `Chave-Comando` com um código único criado pelo app. A mesma chave duas vezes devolve a resposta da primeira e não repete nada. A chave vale para um pedido só: usada num comando diferente (um Desfazer com a chave de um lançamento, QA da S01, 13/12/2026), em outro item do caminho (`PATCH /lancamentos/8` com a chave do `/7`) ou com outro corpo (14/12/2026), dá `CONFLITO` "Essa chave já foi usada em outro pedido. Tente de novo." O corpo é comparado com as chaves em ordem, então a mesma coisa escrita em outra ordem é o mesmo pedido. A chave tem até 128 caracteres; mais que isso dá `VALIDACAO`. Toda resposta de mudança traz `operacao_id`, que é o que o Desfazer usa.
    *Por quê:* dois toques, internet ruim ou a IA repetindo a chamada não lançam o gasto em dobro (RN28). A chave fica em `operacao.chave_comando`, que não aceita repetido; a impressão do pedido (SHA-256 do comando, do item e do corpo) fica em `operacao.pedido_hash`. Devolver a resposta antiga para um pedido diferente fingiria que ele deu certo.
 
-## Bloco 2 · Login e sessão (aprovado em 12/12/2026)
+## Bloco 2 · Login e sessão (aprovado em 12/12/2026; login com Google desde 22/12/2026)
+
+**Entrar com Google (decidido por Kalebe em 22/12/2026, no lugar da senha):**
+
+| Rota | Para quê | Resposta | Atende |
+| --- | --- | --- | --- |
+| `GET /api/v1/sessao/google` | Começar: leva para a página de login do Google | `302` para o Google + cookie temporário (10 minutos) | RNF13 |
+| `GET /api/v1/sessao/google/retorno` | O Google devolve a pessoa aqui | `302` para `/` com o cookie da sessão, ou para `/?entrar=recusado`, `cancelado` ou `falhou` | RNF13 |
+
+- **Só entra o e-mail do dono**, escrito no `.env` do servidor (`GOOGLE_EMAIL_DONO`) e confirmado pelo Google (`email_verified`). Outra conta volta com `recusado`, sem dizer qual é o e-mail certo.
+  *Por quê:* cada servidor é de uma pessoa só. Sem essa trava, qualquer conta Google entraria.
+- **O app nunca vê a senha do Google** nem guarda os tokens dele: usa a resposta uma vez, para saber o e-mail, e abre a sessão de sempre (90 dias, renovada a cada uso). Pede só `openid email`.
+- **Com a sessão aberta, o Google não é consultado.** Se ele sair do ar, quem já entrou continua usando.
+- **Transição:** a senha (`POST /sessao`, `PUT /senha`, bloqueio e `pnpm senha`) sai do código junto com a troca da tela Entrar, que fica para o fim da S03. As regras de senha abaixo valem até lá.
 
 | Rota | Para quê | Corpo → resposta | Erros | Atende |
 | --- | --- | --- | --- | --- |
