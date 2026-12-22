@@ -82,6 +82,70 @@ export interface Conexao {
   ultima_busca: { inicio_em: string; resultado: string; erro: string | null } | null;
 }
 
+/** O que muda só num mês (RF06, RN05): a entrada "não vai vir", ou vem noutra data. */
+export interface ExcecaoDoMes {
+  id: number;
+  mes: Mes;
+  tipo: 'nao_vai_vir' | 'data_nova';
+  data_nova: Data | null;
+}
+
+export interface Entrada {
+  id: number;
+  nome: string;
+  tipo: string;
+  valor_centavos: Centavos;
+  certeza: 'certa' | 'incerta';
+  /** 1 = todo mês, na janela de dias; 0 = só no `mes`, e a janela pode faltar. */
+  recorrente: 0 | 1;
+  dia_inicio: number | null;
+  dia_fim: number | null;
+  mes: Mes | null;
+  excecoes: ExcecaoDoMes[];
+}
+
+export interface ContaFixa {
+  id: number;
+  nome: string;
+  tipo: string;
+  valor_centavos: Centavos;
+  valor_varia: 0 | 1;
+  dia_vencimento: number;
+  nome_extrato: string | null;
+}
+
+export function useEntradas() {
+  return useQuery({
+    queryKey: ['entradas'],
+    queryFn: () => pedir<Entrada[]>('GET', '/api/v1/entradas'),
+  });
+}
+
+export function useContasFixas() {
+  return useQuery({
+    queryKey: ['contas-fixas'],
+    queryFn: () => pedir<ContaFixa[]>('GET', '/api/v1/contas-fixas'),
+  });
+}
+
+/** O dia a dia e a folga que valem neste mês (RF63, RN04, RN13). */
+export interface Ajustes {
+  /** `null` = a pessoa ainda não disse quanto. */
+  dia_a_dia_centavos: Centavos | null;
+  /** Em centésimos de ponto: 500 = 5%. */
+  folga_pct_centesimos: number;
+  folga_minima_centavos: Centavos;
+  /** A média do que o banco mostrou; `null` enquanto o servidor não tem com que sugerir. */
+  sugestao_dia_a_dia_centavos: Centavos | null;
+}
+
+export function useAjustes() {
+  return useQuery({
+    queryKey: ['ajustes'],
+    queryFn: () => pedir<Ajustes>('GET', '/api/v1/ajustes'),
+  });
+}
+
 export function useCategorias() {
   return useQuery({
     queryKey: ['categorias'],

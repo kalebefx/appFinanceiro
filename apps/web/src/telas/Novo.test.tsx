@@ -195,6 +195,70 @@ test('fechar a folha pela tela também tira a folha do histórico', async () => 
   await waitFor(() => expect(window.history.state).toEqual({ casa: 'antes do Novo' }));
 });
 
+test('o "voltar" do celular num formulário volta ao menu do Novo, sem apagar o que foi digitado', async () => {
+  await abrirMes({});
+  fireEvent.click(screen.getByRole('button', { name: 'Gasto' }));
+  await screen.findByRole('option', { name: 'Alimentação' });
+  preencher('O que foi', 'Mercado');
+  preencher('Valor (R$)', '40');
+  preencher('Forma de pagamento', 'debito');
+
+  window.history.back();
+
+  // De volta ao menu, com a folha ainda aberta.
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Gasto' })));
+  expect(screen.getByRole('dialog', { name: 'Novo' })).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Gasto' }));
+  expect(screen.getByLabelText('O que foi')).toHaveProperty('value', 'Mercado');
+  expect(screen.getByLabelText('Valor (R$)')).toHaveProperty('value', '40');
+  expect(screen.getByLabelText('Forma de pagamento')).toHaveProperty('value', 'debito');
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('O que foi')));
+});
+
+test('o formulário escondido não recebe foco nem entra no que o leitor de tela lê', async () => {
+  await abrirMes({});
+  fireEvent.click(screen.getByRole('button', { name: 'Gasto' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Entrada' }));
+
+  expect(await screen.findByRole('heading', { name: 'Nova entrada' })).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: 'Novo gasto' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Salvar' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Anotar' })).toBeNull();
+  expect(document.activeElement?.closest('fieldset')?.hidden).toBe(false);
+});
+
+test('salvar com o formulário aberto tira as duas casas do histórico: o próximo "voltar" não fica sem efeito', async () => {
+  instalarApiFalsa({
+    'GET /api/v1/sessao': SESSAO_ABERTA,
+    'GET /api/v1/meses/*': { status: 200, corpo: detalheDoMes() },
+    'POST /api/v1/entradas': { status: 201, corpo: { operacao_id: 3, item: { id: 1 } } },
+  });
+  window.history.pushState({ casa: 'antes do Novo' }, '');
+  render(<App />);
+  await screen.findByText('R$ 420');
+  fireEvent.click(screen.getByRole('button', { name: 'Novo' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Entrada' }));
+  expect((window.history.state as { camadas?: string[] } | null)?.camadas).toHaveLength(2);
+  preencher('Nome', 'Salário');
+  preencher('Valor (R$)', '3.000');
+  preencher('Cai do dia', '1');
+  preencher('Até o dia', '5');
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+  expect(await screen.findByText('Entrada salva')).toBeTruthy();
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo' })).toBeNull());
+  await waitFor(() => expect(window.history.state).toEqual({ casa: 'antes do Novo' }));
+});
+
+test('Esc com o formulário aberto fecha a folha inteira', async () => {
+  await abrirMes({});
+  fireEvent.click(screen.getByRole('button', { name: 'Conta fixa' }));
+  fireEvent.keyDown(window, { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo' })).toBeNull());
+});
+
 test('RF16 gasto no cartão pede o cartão e manda o cartao_id', async () => {
   const { chamadas } = await abrirMes({
     'GET /api/v1/cartoes': { status: 200, corpo: CARTOES },

@@ -100,6 +100,43 @@
   margin-top: 12px;
 }
 
+/* sem cadastro e com gasto: o pedido em cima da conta do mês */
+.ano-grade .estado + .foco {
+  margin-top: 12px;
+}
+/* "Ver a conta de…": a seta diz que abre, e vira ao abrir */
+.foco summary {
+  gap: 4px;
+}
+.foco summary svg {
+  flex: none;
+  transition: transform 0.2s;
+}
+.foco details[open] summary svg {
+  transform: rotate(90deg);
+}
+/* Linha a linha: a da entrada e a da conta fixa abrem a folha delas, com a seta no fim. As que são só texto deixam o
+   lugar da seta, para os valores ficarem numa coluna só. */
+.linhas .item.previsao > svg {
+  flex: none;
+  margin-left: -4px;
+  color: var(--muted);
+}
+.linhas div.item {
+  padding-right: 30px;
+}
+.linhas .item {
+  border-radius: 0;
+}
+/* O nome cabe em até duas linhas; inteiro, ele está na folha. */
+.linhas .item .txt b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* os desejos */
 .desejos-cab {
   display: flex;
@@ -160,8 +197,21 @@
   font-size: 0.875rem;
   color: var(--muted);
 }
-.folha h3:focus {
+.folha h3:focus,
+.folha p:focus {
   outline: none;
+}
+/* o formulário do Novo: a caixa é só para desligar o que está escondido */
+.passo {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.passo:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 /* a folha do mês, "De onde vem" */
