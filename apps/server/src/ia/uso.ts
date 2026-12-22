@@ -15,21 +15,34 @@ export function pedidosHoje(db: Banco, dia: Data): number {
     .get(dia) as number;
 }
 
-/** O uso é medição, como a `execucao`: entra direto, sem comando nem Desfazer. */
+/**
+ * O uso é medição, como a `execucao`: entra direto, sem comando nem Desfazer. Soma um pedido, a não ser que
+ * `pedidos` seja 0 (os tokens de um pedido já contado pelo `reservarPedido`).
+ */
 export function somarUso(
   db: Banco,
   dia: Data,
-  uso: { modelo: string; entrada: number; saida: number },
+  uso: { modelo: string; entrada: number; saida: number; pedidos?: 0 | 1 },
 ): void {
   db.$client
     .prepare(
       `INSERT INTO uso_ia (criado_em, dia, modelo, pedidos, tokens_entrada, tokens_saida)
-       VALUES (?, ?, ?, 1, ?, ?)
-       ON CONFLICT (dia, modelo) DO UPDATE SET pedidos = pedidos + 1,
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT (dia, modelo) DO UPDATE SET pedidos = pedidos + excluded.pedidos,
          tokens_entrada = tokens_entrada + excluded.tokens_entrada,
          tokens_saida = tokens_saida + excluded.tokens_saida`,
     )
-    .run(new Date().toISOString(), dia, uso.modelo, uso.entrada, uso.saida);
+    .run(new Date().toISOString(), dia, uso.modelo, uso.pedidos ?? 1, uso.entrada, uso.saida);
+}
+
+/**
+ * Conta o pedido antes de chamar o modelo, ou devolve `false` no limite do dia. Conferir e contar no mesmo passo,
+ * sem `await` no meio, impede duas mensagens juntas de passarem do limite; e o pedido que falha também conta.
+ */
+export function reservarPedido(db: Banco, dia: Data, modelo: string, limite: number): boolean {
+  if (pedidosHoje(db, dia) >= limite) return false;
+  somarUso(db, dia, { modelo, entrada: 0, saida: 0 });
+  return true;
 }
 
 export interface SituacaoDaIa {

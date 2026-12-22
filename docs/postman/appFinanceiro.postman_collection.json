@@ -3973,7 +3973,7 @@
                 }
               ]
             },
-            "description": "Histórico do chat, do mais novo para o mais velho"
+            "description": "Histórico do chat, do mais novo para o mais velho, 50 por página. `antes` = o `proximo_cursor` da página anterior. → 200 { itens: [{ id, criado_em, papel (pessoa ou ia), texto, eventos, chave, resposta_id }], proximo_cursor }. A mensagem da IA traz os `eventos` da resposta (sem o `fim`); a da pessoa, a `chave` e a `resposta_id` (null = ainda sem resposta: mande de novo com a mesma chave). Erros: 400 VALIDACAO (antes). Pede sessão."
           },
           "event": [
             {
@@ -3981,6 +3981,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "pm.test('Traz itens e o cursor', () => { const j = pm.response.json(); pm.expect(j.itens).to.be.an('array'); pm.expect(j).to.have.property('proximo_cursor'); });",
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
                   "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
@@ -4013,10 +4014,10 @@
                 "mensagens"
               ]
             },
-            "description": "Mandar uma mensagem para a IA",
+            "description": "Mandar uma mensagem para a IA. `{ texto }`, de 1 a 2.000 letras, com a Chave-Comando. → 200 em fluxo (SSE): `event: {tipo}` e `data: {JSON}`, com os eventos texto, cartao, pergunta, operacao, ia_pausada, erro e, por último, fim { mensagem_id }. Sem a GROQ_API_KEY, vem ia_pausada e fim. A mesma chave devolve os mesmos eventos sem chamar a IA. Erros, em JSON: 400 VALIDACAO (texto, Chave-Comando), 409 CONFLITO (a mesma chave ainda sendo respondida, ou usada com outro texto). Pede sessão.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"texto\": \"gastei 40 no lanche\"\n}",
+              "raw": "{\n  \"texto\": \"cabe um tênis de 300 em janeiro?\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4030,6 +4031,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "pm.test('Vem em fluxo e termina com o fim', () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Content-Type')).to.include('text/event-stream'); pm.expect(pm.response.text()).to.include('event: fim'); });",
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
                   "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
