@@ -331,6 +331,11 @@ p {
   --s: var(--warn);
   --sbg: var(--warn-bg);
 }
+/* O que pede ação da pessoa usa a cor dos botões: âmbar é só o mês apertado. */
+.selo.voce {
+  --s: var(--accent-ink);
+  --sbg: var(--accent-soft);
+}
 .selo.bad,
 .selo.neu {
   --s: var(--ink2);
@@ -642,7 +647,8 @@ summary {
   bottom: calc(16px + var(--sb));
   max-width: 432px;
   margin: 0 auto;
-  z-index: 45;
+  /* Embaixo da folha (40): por cima, ele cobria os botões dela até sumir. */
+  z-index: 30;
   display: flex;
   align-items: center;
   gap: 10px;

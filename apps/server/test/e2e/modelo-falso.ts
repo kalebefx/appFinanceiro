@@ -48,6 +48,8 @@ export function iaDoE2e(): IaDoChat {
         ultima?.role === 'user'
           ? ultima.content.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join(' ')
           : '';
+      // Como a Groq fora do ar: o chat responde que está em pausa e mostra o formulário (RF62).
+      if (/^A IA caiu$/i.test(frase.trim())) throw new Error('IA fora do ar no e2e');
       return { stream: ReadableStream.from(responder(frase.trim())) as ReadableStream<Parte> };
     },
   });

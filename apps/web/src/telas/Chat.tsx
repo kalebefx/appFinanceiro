@@ -1,7 +1,15 @@
 // Chat (RF12, RF26, RF29, RF56, RF62; docs/api.md, bloco 7; visual 4.2): o topo com a sobra do mês, a revisão do dia,
 // a conversa e o campo fixo embaixo. Só a conversa rola; o topo encolhe quando a pessoa rola ou manda mensagem.
 import { hojeEmSaoPaulo, type Mes } from '@appfinanceiro/core';
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent,
+} from 'react';
 import { novaChave } from '../api';
 import { Avisos } from '../componentes/Avisos';
 import { ICONE, Icone } from '../componentes/Icone';
@@ -54,6 +62,7 @@ export function Chat({ aoVerOAno, aoNovo, aoVerMes }: Props) {
         onTouchMove={aoMexer}
         onPointerDown={aoMexer}
         onKeyDown={aoMexer}
+        onMouseDown={manterOFoco}
       >
         <Avisos />
         <Revisao />
@@ -84,6 +93,14 @@ export function Chat({ aoVerOAno, aoNovo, aoVerMes }: Props) {
       />
     </main>
   );
+}
+
+/**
+ * Tocar num botão não tira o foco do campo. O teclado do celular continua aberto; e, na conversa, as sugestões não somem
+ * no meio do toque: a tela andaria entre apertar e soltar, e o "Desfazer" ou o "Guardar" não receberia o clique.
+ */
+function manterOFoco(e: MouseEvent) {
+  if (e.target instanceof Element && e.target.closest('button')) e.preventDefault();
 }
 
 // ---------- a conversa ----------
@@ -227,10 +244,7 @@ function Campo({
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setFocado(false);
       }}
-      // Tocar num botão daqui não tira o foco do campo: o teclado do celular continua aberto.
-      onMouseDown={(e) => {
-        if (e.target instanceof Element && e.target.closest('button')) e.preventDefault();
-      }}
+      onMouseDown={manterOFoco}
     >
       {longeDoFim && !focado && (
         <button type="button" className="ao-fim" aria-label="Ir para o fim da conversa" onClick={aoIrAoFim}>

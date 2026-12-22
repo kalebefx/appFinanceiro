@@ -1,5 +1,6 @@
 // As 4 abas do visual 4.2: Chat, Seu ano, Lançamentos e Ajustes, na barra de baixo (no PC, à esquerda). As abas guardam
-// o que vale para o app inteiro: a folha "Novo" e o aviso de baixo com o Desfazer.
+// o que vale para o app inteiro: a folha "Novo", a folha do mês e o aviso de baixo com o Desfazer.
+import type { Mes } from '@appfinanceiro/core';
 import { useState } from 'react';
 import { Ano } from '../telas/Ano';
 import { Chat } from '../telas/Chat';
@@ -9,6 +10,7 @@ import { Novo } from '../telas/Novo';
 import { Aviso, AvisoContexto, type DadosDoAviso } from './Aviso';
 import { useFimDaBusca } from './Avisos';
 import { useCamada } from './Folha';
+import { FolhaDoMes } from './FolhaDoMes';
 import { ICONE, Icone } from './Icone';
 import { Logo } from './Logo';
 
@@ -39,10 +41,14 @@ export function Abas() {
   const [aba, setAba] = useState<Aba>(abaDaUrl);
   useFimDaBusca();
   const novo = useCamada<true>();
+  const folhaDoMes = useCamada<Mes>();
+  const [mesDoAno, setMesDoAno] = useState<Mes>();
   const [aviso, setAviso] = useState<DadosDoAviso | null>(null);
   const abrirNovo = () => novo.abrir(true);
 
-  function irPara(nova: Aba) {
+  /** `mes`: o mês que o Seu ano abre escolhido. Pela barra, ele abre no mês atual. */
+  function irPara(nova: Aba, mes?: Mes) {
+    setMesDoAno(mes);
     if (nova !== aba) setAba(nova);
     window.scrollTo({ top: 0 });
   }
@@ -51,9 +57,11 @@ export function Abas() {
     <AvisoContexto.Provider value={setAviso}>
       <div className="com-abas">
         {aba === 'chat' && (
-          <Chat aoVerOAno={() => irPara('ano')} aoVerMes={() => irPara('ano')} aoNovo={abrirNovo} />
+          <Chat aoVerOAno={() => irPara('ano')} aoVerMes={folhaDoMes.abrir} aoNovo={abrirNovo} />
         )}
-        {aba === 'ano' && <Ano aoNovo={abrirNovo} />}
+        {aba === 'ano' && (
+          <Ano key={mesDoAno} aoNovo={abrirNovo} {...(mesDoAno ? { mesInicial: mesDoAno } : {})} />
+        )}
         {aba === 'lancamentos' && <Lancamentos aoNovo={abrirNovo} />}
         {aba === 'mais' && <Mais />}
 
@@ -74,6 +82,16 @@ export function Abas() {
           ))}
         </nav>
 
+        {folhaDoMes.aberta && (
+          <FolhaDoMes
+            mes={folhaDoMes.aberta}
+            aoFechar={folhaDoMes.fechar}
+            aoAbrirNoAno={(mes) => {
+              folhaDoMes.fechar();
+              irPara('ano', mes);
+            }}
+          />
+        )}
         {novo.aberta && (
           <Novo aoFechar={novo.fechar} aoSalvar={(texto, operacaoId) => setAviso({ texto, operacaoId })} />
         )}

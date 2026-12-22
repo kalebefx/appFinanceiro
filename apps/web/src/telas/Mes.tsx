@@ -160,14 +160,14 @@ function Linha({ linha }: { linha: LinhaMes }) {
         <b className={entra && linha.estado !== 'incerto' ? 'pos' : undefined}>
           {entra ? formatarReais(valor) : saida(valor)}
         </b>
-        {selo && <span className={destaque ? 'selo warn' : 'selo neu'}>{selo}</span>}
+        {selo && <span className={destaque ? 'selo voce' : 'selo neu'}>{selo}</span>}
       </span>
     </div>
   );
 }
 
 // O texto de cada linha, pela situação que o servidor mandou. Sem culpa: "ainda não", nunca "atrasou".
-// Conta fixa que passou do vencimento ganha o selo âmbar "venceu", o mesmo do protótipo para o que vence.
+// Conta fixa que passou do vencimento ganha o selo "venceu" na cor de ação: âmbar é só o mês apertado (4.2).
 function descrever(linha: LinhaMes): { detalhe: string; selo: string | null; destaque?: boolean } {
   if (linha.tipo === 'dia_a_dia') {
     return linha.real_centavos === null

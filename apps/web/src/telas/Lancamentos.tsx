@@ -204,7 +204,7 @@ function Lista({
                     : formatarReais(l.valor_centavos)}
                 </b>
                 {aConferir(l) ? (
-                  <span className="selo neu">a conferir</span>
+                  <span className="selo voce">a conferir</span>
                 ) : l.estado !== 'interpretado' ? (
                   <span className="selo neu">não conta</span>
                 ) : null}

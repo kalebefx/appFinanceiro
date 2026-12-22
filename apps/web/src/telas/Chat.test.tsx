@@ -424,7 +424,7 @@ test('o topo encolhe ao mandar mensagem, e a falha do banco continua visível', 
   await waitFor(() => expect(api.chamadas.some((c) => c.caminho === '/api/v1/banco/atualizar')).toBe(true));
 });
 
-test('o mês que falta diz "faltam", e os atalhos do topo levam ao mês', async () => {
+test('o mês que falta diz "faltam", e os atalhos do topo abrem a conta do mês, e dela o Seu ano', async () => {
   await abrirChat({
     'GET /api/v1/meses/*': {
       status: 200,
@@ -434,6 +434,13 @@ test('o mês que falta diz "faltam", e os atalhos do topo levam ao mês', async 
   expect(screen.getByRole('button', { name: `faltam ${formatarReais(8000)}` })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Outro mês ›' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'De onde vem ›' }));
+  const folha = await screen.findByRole('dialog', { name: 'A conta do mês' });
+  // A conversa continua atrás da folha: a pessoa não sai do Chat para ver a conta.
+  const seuAno = screen.getByRole('button', { name: 'Seu ano', hidden: true });
+  expect(seuAno.getAttribute('aria-current')).toBeNull();
+
+  fireEvent.click(within(folha).getByRole('button', { name: 'Abrir no Seu ano' }));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'A conta do mês' })).toBeNull());
   expect(screen.getByRole('button', { name: 'Seu ano' }).getAttribute('aria-current')).toBe('page');
 });
 

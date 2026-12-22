@@ -24,6 +24,11 @@ test('S02: o app abre na revisão do dia, com a sobra do mês no topo', async ({
   await expect(page.getByText('Nada para conferir hoje.')).toBeVisible();
 
   await page.getByRole('button', { name: 'De onde vem ›' }).click();
+  // A conta do mês abre por cima da conversa, e dela se chega ao Seu ano.
+  await page
+    .getByRole('dialog', { name: 'A conta do mês' })
+    .getByRole('button', { name: 'Abrir no Seu ano' })
+    .click();
   await expect(barra.getByRole('button', { name: 'Seu ano' })).toHaveAttribute('aria-current', 'page');
 });
 

@@ -136,7 +136,7 @@ test('RNF01 abre sem conexão com a última leitura guardada', async () => {
   expect(screen.getByText('Sem conexão. Mostrando os últimos dados.')).toBeTruthy();
 });
 
-test('conta fixa que já venceu sem pagamento ganha o selo âmbar "venceu"', async () => {
+test('conta fixa que já venceu sem pagamento ganha o selo "venceu", sem o âmbar do mês apertado', async () => {
   const mes = detalheDoMes();
   instalarApiFalsa({
     'GET /api/v1/sessao': SESSAO_ABERTA,
@@ -151,7 +151,7 @@ test('conta fixa que já venceu sem pagamento ganha o selo âmbar "venceu"', asy
   render(<App />);
 
   expect(await screen.findByText('Já venceu, ainda não paga')).toBeTruthy();
-  expect(screen.getByText('venceu').className).toBe('selo warn');
+  expect(screen.getByText('venceu').className).toBe('selo voce');
 });
 
 test('RN03 linha "a_conferir" aparece como "a conferir", nunca como "a pagar"', async () => {
@@ -170,7 +170,7 @@ test('RN03 linha "a_conferir" aparece como "a conferir", nunca como "a pagar"', 
   render(<App />);
 
   const selo = await screen.findByText('a conferir');
-  expect(selo.classList.contains('warn')).toBe(true);
+  expect(selo.classList.contains('voce')).toBe(true);
   expect(screen.queryByText('a pagar')).toBeNull();
 });
 
