@@ -19,9 +19,12 @@ Leia antes de abrir o Claude Code em outro computador. Mostra onde a V01 está e
 
 ## 3. O que falta no código, nesta ordem
 
-1. **Telas**, no visual 4.2 (`prototipo/marca/versoes/v42-painel.html`):
-   - Seu ano, desejos e dívidas (Tarefa 6);
-2. **Testes de ponta a ponta** da S03 (Tarefa 11) e o QA final.
+As telas (Tarefas 6 e 9) e o ponta a ponta (Tarefa 11) estão prontos no [PR 56](https://github.com/kalebefx/appFinanceiro/pull/56), branch `feat/s03-telas`, ainda fora da `main`. Falta:
+
+1. **QA final**, em duas partes: segurança, e uso (contas, telas, acessibilidade). Começou em 22/12/2026 e parou no meio, sem relatório.
+2. Consertar o que o QA achar, cada falha com teste.
+3. Atualizar os documentos (`engenharia.md`, `README.md`, `cronograma.md`, `marca.md`, `alinhamento.md`) e os cards da S03 no Trello.
+4. Juntar o PR 56 na `main` com o CI verde e apagar as branches da S03 já juntadas.
 
 ## 4. O que só a dupla pode fazer
 
