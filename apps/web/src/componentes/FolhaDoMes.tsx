@@ -14,7 +14,7 @@ import {
 } from '@appfinanceiro/core';
 import { useState } from 'react';
 import { mensagemDe } from '../consultas';
-import { mesComoTitulo, mesPorExtenso, nomeDoMes, reaisSemSinal } from '../formatar';
+import { mesComoTitulo, mesPorExtenso, nomeDoMes, reaisSemSinal, saida } from '../formatar';
 import { useMes, useMeses } from '../leituras';
 import { ErroDaLeitura } from './ErroDaLeitura';
 import { Fita } from './Fita';
@@ -194,7 +194,7 @@ function ContaDoMes({ resumo, linhas }: { resumo: ResumoMes; linhas: LinhaMes[] 
           <Linha rotulo="Desejos" valor={saida(resumo.desejos_centavos)} nota={nomes('desejo')} />
         )}
         {resumo.buraco_anterior_centavos < 0 && (
-          <Linha rotulo="Faltou no mês anterior" valor={saida(resumo.buraco_anterior_centavos)} />
+          <Linha rotulo="Faltou no mês anterior" valor={saida(-resumo.buraco_anterior_centavos)} />
         )}
         <Linha rotulo={falta ? 'Falta' : 'Livre'} valor={reaisSemSinal(resumo.livre_centavos)} total />
       </ul>
@@ -203,7 +203,6 @@ function ContaDoMes({ resumo, linhas }: { resumo: ResumoMes; linhas: LinhaMes[] 
 }
 
 const entrada = (c: Centavos) => (c === 0 ? formatarReais(0) : `+ ${formatarReais(c)}`);
-const saida = (c: Centavos) => (c === 0 ? formatarReais(0) : `− ${reaisSemSinal(c)}`);
 
 function Linha({
   rotulo,

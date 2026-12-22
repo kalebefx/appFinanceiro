@@ -5,6 +5,7 @@ import {
   formatarReais,
   hojeEmSaoPaulo,
   mesDe,
+  type Centavos,
   type DetalheMes,
   type LinhaMes,
   type Mes,
@@ -14,7 +15,7 @@ import { Fita } from '../componentes/Fita';
 import { ICONE, Icone } from '../componentes/Icone';
 import { SeloDoMes } from '../componentes/Selo';
 import { mensagemDe } from '../consultas';
-import { mesComoTitulo, nomeDoMes, reaisSemSinal } from '../formatar';
+import { mesComoTitulo, nomeDoMes, reaisSemSinal, saida } from '../formatar';
 import { useMes } from '../leituras';
 
 /** O mês escolhido no Seu ano, com o carregando e o erro dele. */
@@ -97,7 +98,7 @@ export function Conteudo({
             <LinhaDaConta rotulo="Desejos" valor={saida(detalhe.desejos_centavos)} />
           )}
           {detalhe.buraco_anterior_centavos < 0 && (
-            <LinhaDaConta rotulo="Faltou no mês anterior" valor={saida(detalhe.buraco_anterior_centavos)} />
+            <LinhaDaConta rotulo="Faltou no mês anterior" valor={saida(-detalhe.buraco_anterior_centavos)} />
           )}
           <p className="fraco conta-nota">
             {falta
@@ -110,15 +111,15 @@ export function Conteudo({
       <h2>Linha a linha</h2>
       <div className="card lista">
         {detalhe.linhas.map((linha, i) => (
-          <Linha key={`${linha.tipo}-${linha.ligado_a}-${i}`} linha={linha} />
+          <Linha
+            key={`${linha.tipo}-${linha.ligado_a}-${i}`}
+            linha={linha}
+            diaADia={detalhe.dia_a_dia_centavos}
+          />
         ))}
       </div>
     </>
   );
-}
-
-function saida(c: number): string {
-  return `− ${reaisSemSinal(c)}`;
 }
 
 function LinhaDaConta({ rotulo, valor }: { rotulo: string; valor: string }) {
@@ -140,11 +141,11 @@ const ICONE_DA_LINHA: Record<LinhaMes['tipo'], string> = {
   dia_a_dia: ICONE.sacola,
 };
 
-function Linha({ linha }: { linha: LinhaMes }) {
+/** `diaADia`: o que pesa na conta do mês (RN04), que não é só o reservado nem só o gasto. */
+function Linha({ linha, diaADia }: { linha: LinhaMes; diaADia: Centavos }) {
   const { detalhe, selo, destaque } = descrever(linha);
   const entra = linha.tipo === 'entrada';
-  const valor =
-    linha.tipo === 'dia_a_dia' ? linha.previsto_centavos : (linha.real_centavos ?? linha.previsto_centavos);
+  const valor = linha.tipo === 'dia_a_dia' ? diaADia : (linha.real_centavos ?? linha.previsto_centavos);
   const icone = ICONE_DA_LINHA[linha.tipo];
   return (
     <div className="item">
@@ -170,9 +171,10 @@ function Linha({ linha }: { linha: LinhaMes }) {
 // Conta fixa que passou do vencimento ganha o selo "venceu" na cor de ação: âmbar é só o mês apertado (4.2).
 function descrever(linha: LinhaMes): { detalhe: string; selo: string | null; destaque?: boolean } {
   if (linha.tipo === 'dia_a_dia') {
-    return linha.real_centavos === null
-      ? { detalhe: 'Reservado para o mês', selo: null }
-      : { detalhe: `${formatarReais(linha.real_centavos)} gastos até agora`, selo: null };
+    const gasto = linha.real_centavos;
+    if (gasto === null) return { detalhe: 'Reservado para o mês', selo: null };
+    // Mais estorno que gasto: "−R$ 50 gastos" não diz nada.
+    return { detalhe: `${reaisSemSinal(gasto)} ${gasto < 0 ? 'de volta' : 'gastos'} até agora`, selo: null };
   }
   if (linha.tipo === 'fatura_sem_registro') {
     // RN10: a parte do pagamento da fatura que nenhuma compra explica.

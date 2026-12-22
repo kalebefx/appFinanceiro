@@ -211,3 +211,26 @@ test('RN09 a parcela do mês e a fatura sem registro aparecem com o texto delas'
   expect(screen.getByText('Pagamento da fatura sem compra registrada')).toBeTruthy();
   expect(screen.getByText('− R$ 33,34')).toBeTruthy();
 });
+
+const linhaDoDiaADia = async () => (await screen.findByText(/até agora$/)).closest('.item')?.textContent;
+
+const comDiaADia = (conta: number, gasto: number) => {
+  const mes = detalheDoMes({ dia_a_dia_centavos: conta });
+  const linhas = mes.linhas.map((l) => (l.tipo === 'dia_a_dia' ? { ...l, real_centavos: gasto } : l));
+  instalarApiFalsa({
+    'GET /api/v1/sessao': SESSAO_ABERTA,
+    'GET /api/v1/meses/*': { status: 200, corpo: { ...mes, linhas } },
+  });
+};
+
+test('RN04 a linha do dia a dia mostra o que pesa na conta do mês, não o reservado', async () => {
+  comDiaADia(169032, 140000);
+  render(<App />);
+  expect(await linhaDoDiaADia()).toBe('Dia a diaR$ 1.400 gastos até agora− R$ 1.690,32');
+});
+
+test('estorno maior que o gasto aparece somando', async () => {
+  comDiaADia(-10000, -10000);
+  render(<App />);
+  expect(await linhaDoDiaADia()).toBe('Dia a diaR$ 100 de volta até agora+ R$ 100');
+});

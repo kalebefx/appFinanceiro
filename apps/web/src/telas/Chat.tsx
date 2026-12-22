@@ -366,6 +366,8 @@ function useRolagem(trocas: readonly Troca[]) {
       el.scrollTop += el.scrollHeight - altura;
     }
     antes.current = { primeira, altura: el.scrollHeight };
+    // Também sem rolar: o app abre na revisão do dia, e a última mensagem pode estar bem abaixo.
+    setLongeDoFim(el.scrollHeight - el.clientHeight - el.scrollTop > el.clientHeight);
   });
 
   return {

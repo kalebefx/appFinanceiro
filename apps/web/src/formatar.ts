@@ -14,6 +14,12 @@ export function reaisSemSinal(c: Centavos): string {
   return formatarReais(Math.abs(c));
 }
 
+/** Um valor na coluna das saídas. Estorno maior que o gasto deixa o dia a dia negativo: aí ele soma. */
+export function saida(c: Centavos): string {
+  if (c === 0) return formatarReais(0);
+  return `${c > 0 ? '−' : '+'} ${reaisSemSinal(c)}`;
+}
+
 /** "2026-12-15" → "15 de dezembro". */
 export function diaEMes(data: Data): string {
   return new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
