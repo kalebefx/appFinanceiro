@@ -49,7 +49,7 @@ Para o bloco 5: o lançamento terá várias ligações opcionais (`entrada_id`, 
 
 Mesma ideia das parcelas: o desejo guarda o mês e as parcelas, e a função da sobra monta os meses na hora. O Guardado continua calculado; só o valor inicial e as reservas são gravados.
 
-1. **`desejo`** (RF22–RF25): `descricao`, `numero_parcelas` (1 = à vista), `valor_parcela_centavos`, `primeira_parcela_centavos`, `mes` (o mês escolhido; no parcelado, o da 1ª parcela), `situacao` (planejado, comprado ou desistiu), `situacao_em`, `excluido_em`.
+1. **`desejo`** (RF22–RF25): `descricao`, `numero_parcelas` (1 = à vista), `valor_parcela_centavos`, `primeira_parcela_centavos`, `mes` (o mês escolhido; no parcelado, o da 1ª parcela), `situacao` (planejado, comprado ou desistiu), `situacao_em`, `excluido_em`, `mensagem_id` e `mensagem_posicao` (o cartão do chat que guardou o desejo, quando houver).
    *Por quê:* "Mudar de mês" troca uma coluna só, e o parcelado ocupa os meses seguintes sem uma linha por mês (RN15). Comprado à vista, vira lançamento com `desejo_id`; parcelado, vira `compra_parcelada` com `desejo_id` (bloco 3). Assim ele não entra de novo no dia a dia (RN04). Desistir só muda a situação, sem bronca.
 2. **`categoria`** (RF10, RNF12): `nome`, `tipo` (gasto ou entrada), `codigo` (só nas 8 de começo, ex.: `alimentacao`), `ordem`, `excluido_em`.
    *Por quê:* o `codigo` fixo é o que o código usa para traduzir a categoria da Pluggy (seção 5.4), mesmo que a pessoa renomeie "Alimentação" para "Comida". O `tipo` separa a lista de gasto da de entrada (o RF10 fala em "tipo" sem dizer qual; ver "Pontos decididos").
@@ -101,6 +101,7 @@ Combinados técnicos, além dos do bloco 1:
 - **S01** (`0000`, `0001`): blocos 2, 4 (`categoria` e `ajuste_sobra`) e 6 (`operacao`, `operacao_item`, `configuracao`, `sessao`, `aparelho_conhecido`, `execucao`), e a `lancamento` com as ligações `entrada_id` e `conta_fixa_id`.
 - **S02** (`0002_banco_e_cartao`): `cartao` e `compra_parcelada` (bloco 3, sem o `desejo_id`), o bloco 5 inteiro e `pergunta`, `regra_aprendida` e `uso_ia` (bloco 6). A `lancamento` ganha `lancamento_bruto_id`, `conta_banco_id`, `compra_parcelada_id`, `numero_parcela`, `fatura_cartao_id` e `fatura_mes`, a chave estrangeira do `cartao_id` e as travas delas.
 - **S03** (`0003_chat_e_desejos`, 18/12/2026): `divida` (bloco 3), `desejo` (bloco 4) e `mensagem` (bloco 6, com a `chave`). A `lancamento` ganha `divida_id` e `desejo_id`, que entram na trava de uma ligação, na de sentido (`sai`) e na de `ligacao_definida_por`; o `numero_parcela` passa a valer para `compra_parcelada_id` ou `divida_id`. A `compra_parcelada` ganha `desejo_id` (único), a `operacao.mensagem_id` ganha a chave estrangeira e a `execucao` aceita a rotina `restauracao`. A `lancamento`, a `operacao` e a `execucao` são reconstruídas; a `compra_parcelada` só ganha a coluna e um índice único.
+- **S03** (`0004_desejo_do_cartao`, 22/12/2026): o `desejo` ganha `mensagem_id` e `mensagem_posicao`, com o índice único do cartão. São duas colunas novas e vazias, sem reconstruir tabela.
 - **Depois da V01:** `valor_a_receber`, `conta_futura`, `reserva_guardado` e `guardado_inicial` (o Guardado ficou para janeiro, decisão 1 do plano da S03), com as ligações `valor_a_receber_id` e `conta_futura_id` no `lancamento` e a sua parte nas travas. Até lá, a trava de uma ligação soma só as ligações que existem, e o `numero_parcela` vale para a `compra_parcelada` e a `divida`.
 
 ### Bloco 2 · Entradas e contas fixas
@@ -241,6 +242,10 @@ Não existe coluna de número do cartão.
 | situacao | TEXT | sim | | IN ('planejado','comprado','desistiu'), padrão 'planejado' |
 | situacao_em | TEXT | não | | |
 | excluido_em | TEXT | não | | |
+| mensagem_id | INTEGER | não | `mensagem` · RESTRICT | a resposta da IA com o cartão "cabe?" que guardou o desejo |
+| mensagem_posicao | INTEGER | não | | a posição do cartão nos eventos dela, a partir de 0 |
+
+UNIQUE `(mensagem_id, mensagem_posicao) WHERE excluido_em IS NULL AND situacao <> 'desistiu'`: um cartão guarda um desejo só, e o Desfazer não traz um segundo de volta (22/12/2026).
 
 CHECK `(situacao = 'planejado') = (situacao_em IS NULL)`. CHECK `numero_parcelas > 1 OR primeira_parcela_centavos = valor_parcela_centavos` (à vista tem um valor só). Total = primeira + (n − 1) × parcela, como na `compra_parcelada`.
 

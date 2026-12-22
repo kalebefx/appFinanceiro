@@ -46,6 +46,8 @@ A pessoa decide. Exemplos:
   - Também não sai o que diz "anotei", "já está na conta" ou "apaguei" sem a ferramenta ter feito, nem "cabe", "não cabe" ou "pode comprar": se cabe, quem responde é o cartão. Perguntar ("Cabe em qual mês?") pode.
   - Para conferir antes de mostrar, o texto sai inteiro, não letra a letra. As respostas têm uma ou duas frases.
   - A pessoa nunca fica sem resposta. Se já há um cartão que responde, ele fica sozinho. Sem cartão, o código pergunta o que ela quer ver ou avisa que nada foi anotado nesta mensagem.
+  - Sem nenhuma entrada certa cadastrada, "cabe?" não vira cartão, nem "quanto sobra" quando a conta dá zero: o código pede o cadastro e ensina a frase que cadastra o salário pelo chat, "recebo 3000 de salário todo dia 5" (22/12/2026, QA de uso da S03). Um "não cabe" ali pareceria resposta, e é só falta de cadastro.
+  - A conversa reaberta mostra o estado de agora: o desejo que já foi guardado, a mudança que já foi desfeita e o lançamento que já foi apagado (22/12/2026, QA de uso da S03).
   - O exemplo acima ("vai de R$ 420 para R$ 320") hoje é o cartão da tela, não o texto da IA.
   *Por quê:* a pessoa decide dinheiro com o que lê ali, e um número inventado no meio da conversa parece oficial.
 
