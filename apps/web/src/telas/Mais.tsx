@@ -27,7 +27,7 @@ export function Mais() {
       <div className="cab">
         <div>
           <h1>Ajustes</h1>
-          <p className="sub">Banco, cadastros e revisão</p>
+          <p className="sub">Banco, cadastros, revisão e conta</p>
         </div>
       </div>
       <ResumoDoBanco aoAbrir={() => dentro.abrir('banco')} />

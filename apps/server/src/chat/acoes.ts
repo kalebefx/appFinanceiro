@@ -86,7 +86,7 @@ function comData<T extends { data?: string | undefined }>(campos: T, hoje: Data)
 
 // ---- O cartão que a pessoa não disse ----
 
-const SEM_CARTAO = 'Você ainda não cadastrou um cartão. Cadastre em Mais, em Cartões, e me conte de novo.';
+const SEM_CARTAO = 'Você ainda não cadastrou um cartão. Cadastre em Ajustes, em Cartões, e me conte de novo.';
 const SO_NO_CARTAO =
   'Compra parcelada, por enquanto, eu só anoto no cartão. Carnê e boleto dá para guardar como dívida.';
 

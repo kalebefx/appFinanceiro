@@ -240,7 +240,7 @@ describe('compra no cartão', () => {
       expect(semFim(await p.conversar(frase))).toEqual([
         {
           tipo: 'texto',
-          texto: 'Você ainda não cadastrou um cartão. Cadastre em Mais, em Cartões, e me conte de novo.',
+          texto: 'Você ainda não cadastrou um cartão. Cadastre em Ajustes, em Cartões, e me conte de novo.',
         },
       ]);
     }
