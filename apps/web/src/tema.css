@@ -18,12 +18,15 @@
   --ok-fita: light-dark(#8fcda4, #2f7a57);
   --warn: light-dark(#a15c07, #e0a64a);
   --bad: light-dark(#c62828, #e5484d);
+  /* As mesmas cores em letra: no claro, mais escuras, para ler no cartão (contraste de 4,5 ou mais). */
+  --ok-ink: light-dark(#126131, #4cc38a);
+  --warn-ink: light-dark(#7f4804, #e0a64a);
   --bg: var(--c60);
   --card: var(--c30);
   --accent: var(--c10);
   --raised: color-mix(in srgb, var(--c30) 88%, var(--ink));
   --ink2: color-mix(in srgb, var(--ink) 80%, var(--c30));
-  --muted: color-mix(in srgb, var(--ink) 66%, var(--c30));
+  --muted: color-mix(in srgb, var(--ink) 72%, var(--c30));
   --line: color-mix(in srgb, var(--ink) 10%, transparent);
   --line-2: color-mix(in srgb, var(--ink) 19%, transparent);
   --accent-soft: color-mix(in srgb, var(--c10) 14%, transparent);
@@ -193,7 +196,7 @@ p {
 }
 .btn-p {
   flex: none;
-  min-height: 40px;
+  min-height: 44px;
   border-radius: 999px;
   border: 0;
   background: var(--accent);
@@ -212,7 +215,7 @@ p {
   font-weight: 600;
   font-size: 0.875rem;
   padding: 0 4px;
-  min-height: 36px;
+  min-height: 44px;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -314,7 +317,7 @@ p {
   gap: 5px;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--s, var(--ok));
+  color: var(--s, var(--ok-ink));
   background: var(--sbg, var(--ok-bg));
   padding: 1px 9px;
   border-radius: 999px;
@@ -325,16 +328,18 @@ p {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--d, var(--s, var(--ok)));
+  background: var(--d, var(--ok));
 }
 .selo.warn {
-  --s: var(--warn);
+  --s: var(--warn-ink);
   --sbg: var(--warn-bg);
+  --d: var(--warn);
 }
 /* O que pede ação da pessoa usa a cor dos botões: âmbar é só o mês apertado. */
 .selo.voce {
   --s: var(--accent-ink);
   --sbg: var(--accent-soft);
+  --d: var(--accent-ink);
 }
 .selo.bad,
 .selo.neu {
@@ -462,7 +467,7 @@ summary {
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink2);
-  min-height: 40px;
+  min-height: 44px;
   display: flex;
   align-items: center;
 }
@@ -508,7 +513,7 @@ summary {
 }
 .ico.ent {
   background: var(--ok-bg);
-  color: var(--ok);
+  color: var(--ok-ink);
 }
 .item .txt {
   flex: 1;
@@ -536,7 +541,7 @@ summary {
   white-space: nowrap;
 }
 .item .val b.pos {
-  color: var(--ok);
+  color: var(--ok-ink);
 }
 .esq {
   border-radius: 12px;
@@ -668,7 +673,7 @@ summary {
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 8px;
 }
 .aviso button:disabled {
@@ -1020,7 +1025,7 @@ a.btn {
 .rev-i .ok {
   flex: none;
   margin-top: 2px;
-  color: var(--ok);
+  color: var(--ok-ink);
 }
 .rev-i.duv .ok {
   color: var(--accent-ink);
