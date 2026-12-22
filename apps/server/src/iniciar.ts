@@ -7,7 +7,7 @@ import { serve } from '@hono/node-server';
 import { criarApp } from './app';
 import { criarClienteGoogle } from './auth/google';
 import { criarClientePluggy, type ClientePluggy } from './banco/cliente';
-import { criarIaDoChat } from './chat/conversa';
+import { criarIaDoChat, type IaDoChat } from './chat/conversa';
 import { abrirBanco } from './db/abrir';
 import type { Env } from './env';
 import { LIMITE_PADRAO_PEDIDOS_DIA } from './ia/uso';
@@ -19,6 +19,8 @@ import { iniciarAgendador } from './rotinas/agendador';
 export interface ExtrasDoServidor {
   /** Só o teste de ponta a ponta passa: o Meu Pluggy de mentira no lugar do cliente real. */
   pluggy?: ClientePluggy;
+  /** Só o teste de ponta a ponta passa: a IA de mentira do chat no lugar da Groq. */
+  iaDoChat?: IaDoChat;
 }
 
 export function iniciarServidor(env: Env, extras: ExtrasDoServidor = {}): void {
@@ -64,7 +66,7 @@ export function iniciarServidor(env: Env, extras: ExtrasDoServidor = {}): void {
     aoTerminarBusca,
     chavePublicaPush: env.vapid?.publica ?? null,
     ia: { temChave: ia !== null, limiteDia: limiteIa },
-    chat: env.ia ? criarIaDoChat(env.ia) : null,
+    chat: extras.iaDoChat ?? (env.ia ? criarIaDoChat(env.ia) : null),
   });
   const servidor = serve({ fetch: app.fetch, port: env.PORTA }, (info) => {
     console.log(`Servidor no ar na porta ${info.port}`);
