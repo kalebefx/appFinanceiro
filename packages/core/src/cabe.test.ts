@@ -213,28 +213,31 @@ describe('situacaoDosDesejos', () => {
     expect(situacaoDosDesejos(dadosComLivre([50000]))).toEqual([]);
   });
 
-  test('RN14 dá a mesma resposta do cabe() sem o próprio desejo, em 300 casos sorteados', () => {
-    // Sorteio com semente fixa: os mesmos casos em toda rodada.
-    let semente = 7;
-    const sorteia = (n: number) => {
-      semente = (semente * 48271) % 2147483647;
-      return semente % n;
-    };
-    const vistas = new Set<string>();
-    for (let caso = 0; caso < 300; caso++) {
-      const dados = {
-        ...dadosComLivre(Array.from({ length: 12 }, () => sorteia(90000) - 15000)),
-        desejos: Array.from({ length: 1 + sorteia(5) }, (_, i) =>
-          desejo(i + 1, somarMeses('2027-01', sorteia(14)), 1 + sorteia(40000), 1 + sorteia(15)),
-        ),
+  // 300 casos em 5 partes: juntos passam dos 5 s de um teste. Semente fixa: os mesmos casos em toda rodada.
+  test.each([7, 11, 13, 17, 19])(
+    'RN14 dá a mesma resposta do cabe() sem o próprio desejo, em 60 casos sorteados (semente %i)',
+    (inicio) => {
+      let semente = inicio;
+      const sorteia = (n: number) => {
+        semente = (semente * 48271) % 2147483647;
+        return semente % n;
       };
-      const esperado = dados.desejos.map((d) => {
-        const r = cabe({ ...dados, desejos: dados.desejos.filter((x) => x !== d) }, d);
-        vistas.add(r.resposta);
-        return { id: d.id, resposta: r.resposta, mes_que_aperta: r.mes_que_aperta };
-      });
-      expect(situacaoDosDesejos(dados), `caso ${caso}`).toEqual(esperado);
-    }
-    expect([...vistas].sort()).toEqual(['apertado', 'cabe', 'nao_cabe']);
-  });
+      const vistas = new Set<string>();
+      for (let caso = 0; caso < 60; caso++) {
+        const dados = {
+          ...dadosComLivre(Array.from({ length: 12 }, () => sorteia(90000) - 15000)),
+          desejos: Array.from({ length: 1 + sorteia(5) }, (_, i) =>
+            desejo(i + 1, somarMeses('2027-01', sorteia(14)), 1 + sorteia(40000), 1 + sorteia(15)),
+          ),
+        };
+        const esperado = dados.desejos.map((d) => {
+          const r = cabe({ ...dados, desejos: dados.desejos.filter((x) => x !== d) }, d);
+          vistas.add(r.resposta);
+          return { id: d.id, resposta: r.resposta, mes_que_aperta: r.mes_que_aperta };
+        });
+        expect(situacaoDosDesejos(dados), `caso ${caso}`).toEqual(esperado);
+      }
+      expect([...vistas].sort()).toEqual(['apertado', 'cabe', 'nao_cabe']);
+    },
+  );
 });
