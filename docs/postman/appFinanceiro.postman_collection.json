@@ -73,6 +73,88 @@
           ]
         },
         {
+          "name": "GET /sessao/google",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessao/google",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessao",
+                "google"
+              ]
+            },
+            "description": "Começar a entrar com Google. É uma página: → 302 para accounts.google.com e o cookie temporário `google_<state>` (10 minutos, SameSite=Lax), ou 302 para /?entrar=desligado sem as chaves do Google no .env. Sem sessão. O login completo só dá para fazer no navegador; aqui o Postman não segue o redirecionamento."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Redireciona (302)', () => pm.response.to.have.status(302));",
+                  "pm.test('Vai para o Google, ou diz que está desligado', () => pm.expect(pm.response.headers.get('Location')).to.match(/^(https:\\/\\/accounts\\.google\\.com\\/|\\/\\?entrar=desligado$)/));",
+                  "pm.test('Não guarda em cache', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /sessao/google/retorno (state trocado)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessao/google/retorno?code=codigo-de-mentira&state=trocado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessao",
+                "google",
+                "retorno"
+              ],
+              "query": [
+                {
+                  "key": "code",
+                  "value": "codigo-de-mentira"
+                },
+                {
+                  "key": "state",
+                  "value": "trocado"
+                }
+              ]
+            },
+            "description": "A volta do Google. → 302 para / com o cookie da sessão, ou para /?entrar=recusado, cancelado, falhou ou desligado. Quem chama é o Google, pelo navegador; aqui vai um state de mentira, que nunca abre sessão. Sem sessão."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Redireciona (302)', () => pm.response.to.have.status(302));",
+                  "pm.test('Não entra', () => pm.expect(pm.response.headers.get('Location')).to.match(/^\\/\\?entrar=(falhou|desligado)$/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "GET /sessao",
           "request": {
             "method": "GET",

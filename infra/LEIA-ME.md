@@ -187,6 +187,58 @@ Essa conferência o servidor também faz sozinho, uma vez por semana, logo depoi
 
 > **Restaurar numa máquina nova** (o ensaio a cada 3 meses do bloco 2): `instalar.sh`, o `.env` e o `rclone.conf` do Bitwarden, e, com o serviço parado, apagar o `financeiro.db` e os `financeiro.db-wal` e `-shm` que houver em `dados/` e rodar `rclone copyto backup:diario/<dia>.db /opt/appfinanceiro/dados/financeiro.db` como o usuário `appfinanceiro` (com o `.env` carregado, como no comando acima).
 
+## 9. Entrar com Google
+
+O login é com a conta Google do dono, e o servidor aceita só o e-mail escrito no `.env`. Para isso, o Google precisa conhecer o app: é um cadastro grátis, sem cartão, feito uma vez. Cada pessoa da dupla faz o seu, com a própria conta.
+
+**9.1. Criar o acesso.** No navegador, entre na conta Google **que vai usar para entrar no app** e abra <https://console.cloud.google.com/auth/overview/personal>. É a página do modo pessoal (*Personal mode*): só a conta que criou o acesso consegue entrar, e o Google não pede verificação do app.
+
+1. Se for a primeira vez no Google Cloud, ele pede para escolher o país e aceitar os termos.
+2. Projeto: deixe criar um novo.
+3. Tipo de aplicativo (*Application type*): **Aplicativo da Web** (*Web application*).
+4. **URIs de redirecionamento autorizados** (*Authorized redirect URIs*): ponha os dois endereços, exatamente assim, sem barra no fim. Troque só o subdomínio:
+
+   | Onde | Endereço de retorno |
+   | --- | --- |
+   | No servidor | `https://<seu-subdominio>.duckdns.org/api/v1/sessao/google/retorno` |
+   | No PC (`pnpm dev`) | `http://localhost:5173/api/v1/sessao/google/retorno` |
+
+   Se aparecer "Origens JavaScript autorizadas" (*Authorized JavaScript origins*), deixe em branco: o app não usa.
+5. Aceite os termos e continue. O Google mostra o **ID do cliente** e a **chave secreta** (*Client secret*). **Guarde os dois no Bitwarden agora:** a chave secreta não aparece de novo depois de fechar a janela.
+
+> Se a página do modo pessoal não abrir: **Google Auth Platform → Get started**, público **Externo** (*External*), e depois **Clients → Create client → Web application**, com os mesmos endereços. O app só pede o e-mail, então não precisa de verificação nem de lista de usuários de teste. Quem barra as outras contas é o servidor.
+
+**9.2. Pôr no `.env` do servidor.** As quatro juntas; com só uma parte, o servidor não sobe e diz qual falta:
+
+```bash
+sudo -u appfinanceiro nano /opt/appfinanceiro/.env
+```
+
+```
+GOOGLE_CLIENT_ID=<o ID do cliente>
+GOOGLE_CLIENT_SECRET=<a chave secreta>
+GOOGLE_EMAIL_DONO=<o seu e-mail, igual ao que aparece na conta Google>
+URL_DO_APP=https://<seu-subdominio>.duckdns.org
+```
+
+Depois: `sudo systemctl restart appfinanceiro` e guardar a cópia nova do `.env` no Bitwarden. No PC, as mesmas chaves vão no `.env` da raiz do repositório, com `URL_DO_APP=http://localhost:5173`.
+
+- O e-mail precisa ter os mesmos pontos que o Google mostra (`nome.sobrenome@` e `nomesobrenome@` são diferentes para o app). Maiúscula não importa.
+- Prefira um endereço `@gmail.com`: numa conta Google feita com e-mail de outro serviço, quem passar a ser dono daquele e-mail poderia criar uma conta igual.
+- Ligue a verificação em duas etapas na conta Google: ela passa a ser a proteção do app.
+
+**9.3. Conferir.** Abra `https://<seu-subdominio>.duckdns.org/api/v1/sessao/google` no navegador. Tem que aparecer a escolha de conta do Google e, depois dela, o app já aberto. No PC, abra por `http://localhost:5173`, e não pelo número do IP.
+
+| O que aparece | O que fazer |
+| --- | --- |
+| Erro `redirect_uri_mismatch`, na página do Google | O endereço de retorno do 9.1 não está igual. Confira `https`, o subdomínio e a barra no fim. Uma mudança pode levar de 5 minutos a algumas horas para valer |
+| Erro `client_user_mismatch`, na página do Google | A conta escolhida não é a que criou o acesso |
+| Volta com `/?entrar=recusado` | O e-mail da conta não é o de `GOOGLE_EMAIL_DONO` |
+| Volta com `/?entrar=desligado` | Faltam as chaves no `.env`, ou o servidor não foi reiniciado |
+| Volta com `/?entrar=falhou` | `journalctl -u appfinanceiro -n 20` diz o tipo: `recusou (invalid_client)` é ID ou chave secreta errada; `fora`, o Google não respondeu; `state`, passou de 10 minutos ou voltou em outro navegador |
+
+> **Acesso parado some.** O Google apaga um acesso que fica 6 meses sem uso e avisa por e-mail 30 dias antes. Como a sessão do app se renova sozinha, dá para passar meses sem usar o Google: se o aviso chegar, saia e entre de novo no app. Um acesso apagado pode ser recuperado por 30 dias.
+
 ## Como a publicação funciona
 
 1. O GitHub Actions faz o build da versão que passou no CI, empacota (`appfinanceiro-<commit>.tar.gz`) e manda por `scp` para `~/recebidos/` do `publicador`, junto com o `publicar-no-servidor.sh`.
