@@ -68,3 +68,14 @@ export function diaDoCarimbo(carimbo: string): string {
     timeZone: 'America/Sao_Paulo',
   }).format(new Date(carimbo));
 }
+
+/** O mês no meio da frase: "março", ou "março de 2027" quando não é o ano de hoje. */
+export function mesNaFrase(mes: Mes, hoje: Data): string {
+  return mes.slice(0, 4) === hoje.slice(0, 4) ? nomeDoMes(mes).toLowerCase() : mesPorExtenso(mes);
+}
+
+/** O mês como título ou no começo da linha: "Março", ou "Março de 2027" quando não é o ano de hoje. */
+export function mesComoTitulo(mes: Mes, hoje: Data): string {
+  const nome = mesNaFrase(mes, hoje);
+  return nome.charAt(0).toUpperCase() + nome.slice(1);
+}

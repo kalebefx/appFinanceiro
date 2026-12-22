@@ -1,1 +1,311 @@
-/* Seu ano, desejos, dívidas e a folha do mês (visual 4.2). */
+/* Seu ano, desejos, dívidas e a folha do mês (visual 4.2). Cores lisas; âmbar só no mês apertado, e a barra do mês
+   que falta é cinza: o vermelho é só do tracinho da fita. */
+
+/* as 12 barras */
+.ano-card {
+  padding: 10px 8px 12px;
+}
+.ano-esq {
+  height: 186px;
+}
+.barras {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.coluna {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px 3px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--muted);
+  transition: background-color 0.2s;
+}
+.coluna[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+/* o anel do foco por cima das barras vizinhas */
+.coluna:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+.coluna .quanto {
+  display: none;
+}
+.coluna .trilho {
+  position: relative;
+  height: 132px;
+}
+.coluna .zero {
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  height: 1px;
+  background: var(--line-2);
+}
+.barra {
+  background: var(--ok);
+}
+.barra.aperta {
+  background: var(--warn);
+}
+.barra.falta {
+  background: var(--muted);
+}
+.trilho .barra {
+  position: absolute;
+  left: 0;
+  right: 0;
+  min-height: 3px;
+  border-radius: 5px 5px 0 0;
+  transition:
+    top 0.6s var(--ease),
+    height 0.6s var(--ease);
+}
+.trilho .barra.falta {
+  border-radius: 0 0 5px 5px;
+}
+.pontos {
+  display: flex;
+  justify-content: center;
+  height: 6px;
+}
+.ponto {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.coluna .nome {
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.coluna .nome span {
+  display: none;
+}
+.ano-leg {
+  margin: 10px 6px 0;
+}
+.ano-leg .ponto {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.ano-grade {
+  margin-top: 12px;
+}
+
+/* os desejos */
+.desejos-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 18px 0 10px;
+}
+.desejos-cab h2 {
+  margin: 0;
+}
+.item.desejo {
+  align-items: flex-start;
+}
+.item.desejo + .item.desejo {
+  border-radius: 0;
+}
+.item.desejo > svg {
+  flex: none;
+  align-self: center;
+  color: var(--muted);
+}
+.item.desejo .txt b {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* O preço quebra inteiro para a linha de baixo, e nunca entre o "R$" e o número. */
+.item.desejo .preco {
+  display: inline-block;
+}
+.desejo-estado {
+  display: flex;
+  align-items: center;
+  gap: 2px 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.desejo-resumo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.desejo-resumo .sub {
+  margin: 0;
+}
+.cabe-resposta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 78px;
+}
+.linha-m .t small {
+  display: block;
+  font-weight: 400;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.folha h3:focus {
+  outline: none;
+}
+
+/* a folha do mês, "De onde vem" */
+.fm-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fm-cab > div {
+  text-align: center;
+}
+.fm-seta {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--raised);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+}
+.fm-seta[aria-disabled='true'] {
+  opacity: 0.35;
+  cursor: default;
+}
+.fm-meses {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(44px, 1fr));
+  gap: 4px;
+}
+.fm-meses button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.fm-meses button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.fm-meses i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.fm-meses i.cabe {
+  background: var(--ok);
+}
+.fm-meses i.apertado {
+  background: var(--warn);
+}
+.fm-meses i.negativo {
+  background: var(--muted);
+}
+.fm-meses button[aria-pressed='true'] i {
+  background: var(--on-accent);
+}
+.fm-num {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  font-size: 1.75rem;
+  line-height: 1.25;
+}
+.fm-titulo {
+  margin: 6px 0 -4px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.fm-lista {
+  flex: none;
+  margin: 0;
+  list-style: none;
+}
+.fm-lista b {
+  font-weight: 500;
+}
+.fm-lista .n {
+  font-size: 1rem;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fm-lista .fm-total b,
+.fm-lista .fm-total .n {
+  font-weight: 700;
+}
+
+/* o título comprido quebra sem empurrar o "Fechar" para fora da folha */
+.folha-cab {
+  gap: 12px;
+}
+.folha-cab h3 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.folha-cab > button {
+  flex: none;
+  width: auto;
+}
+
+/* no PC: barras mais altas, com o nome curto do mês */
+@media (min-width: 900px) {
+  .com-abas .app.ano {
+    /* 264px é a coluna do menu */
+    padding-inline: max(36px, calc((100% - 264px - 1000px) / 2));
+  }
+  .coluna .trilho {
+    height: 210px;
+  }
+  .coluna .nome span {
+    display: inline;
+  }
+}
+/* com largura sobrando: o valor em cima da barra, e o mês e os desejos lado a lado. Em "em", para a letra grande do
+   navegador voltar para uma coluna em vez de atropelar os valores. */
+@media (min-width: 68.75em) {
+  .coluna .quanto {
+    display: block;
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .ano-grade {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  .ano-grade .desejos-cab {
+    margin-top: 0;
+  }
+}

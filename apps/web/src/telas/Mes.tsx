@@ -1,4 +1,5 @@
-// A tela do mês: o livre, a fita e as linhas do GET /api/v1/meses/{mes} (RF20, RN02–RN05, RN13, RN14).
+// A conta de um mês, dentro do Seu ano: o livre, a fita e as linhas do GET /api/v1/meses/{mes} (RF20, RN02–RN05,
+// RN13, RN14).
 // Todo número vem pronto do servidor (packages/core); aqui só se formata.
 import {
   formatarReais,
@@ -6,78 +7,49 @@ import {
   mesDe,
   type DetalheMes,
   type LinhaMes,
-  type Mes as TipoMes,
-  type Situacao,
+  type Mes,
 } from '@appfinanceiro/core';
-import { useQuery } from '@tanstack/react-query';
-import { pedir } from '../api';
+import { ErroDaLeitura } from '../componentes/ErroDaLeitura';
 import { Fita } from '../componentes/Fita';
 import { ICONE, Icone } from '../componentes/Icone';
-import { SemConexao } from '../componentes/SemConexao';
+import { SeloDoMes } from '../componentes/Selo';
 import { mensagemDe } from '../consultas';
-import { nomeDoMes, reaisSemSinal } from '../formatar';
+import { mesComoTitulo, nomeDoMes, reaisSemSinal } from '../formatar';
+import { useMes } from '../leituras';
 
-const SELO: Record<Situacao, { classe: string; texto: string }> = {
-  cabe: { classe: 'selo', texto: 'cabe' },
-  apertado: { classe: 'selo warn', texto: 'apertado' },
-  negativo: { classe: 'selo bad', texto: 'ajustar' },
-};
-
-export function Mes({ aoNovo }: { aoNovo: () => void }) {
-  const mes = mesDe(hojeEmSaoPaulo(new Date()));
-  const detalhe = useQuery({
-    queryKey: ['mes', mes],
-    queryFn: () => pedir<DetalheMes>('GET', `/api/v1/meses/${mes}`),
-  });
-
-  return (
-    <main className="app">
-      <SemConexao />
-      <div className="cab">
-        <div>
-          <h1>{nomeDoMes(mes)}</h1>
-          <p className="sub">{mes.slice(0, 4)} · o que sobra no mês</p>
-        </div>
-        <button type="button" className="btn-p" onClick={aoNovo}>
-          <Icone d={ICONE.mais1} />
-          Novo
-        </button>
+/** O mês escolhido no Seu ano, com o carregando e o erro dele. */
+export function MesEscolhido({ mes, aoCadastrar }: { mes: Mes; aoCadastrar: () => void }) {
+  const detalhe = useMes(mes);
+  if (detalhe.data) {
+    return (
+      <>
+        {detalhe.isError && (
+          <p className="erro" role="alert">
+            {mensagemDe(detalhe.error)}
+          </p>
+        )}
+        <Conteudo detalhe={detalhe.data} mes={mes} aoCadastrar={aoCadastrar} />
+      </>
+    );
+  }
+  if (detalhe.isError) return <ErroDaLeitura erro={detalhe.error} aoTentar={() => void detalhe.refetch()} />;
+  if (detalhe.fetchStatus === 'paused') {
+    return (
+      <div className="card estado">
+        <p>Sem conexão, e este mês ainda não foi aberto neste aparelho.</p>
       </div>
-
-      {detalhe.data ? (
-        <>
-          {detalhe.isError && (
-            <p className="erro" role="alert">
-              {mensagemDe(detalhe.error)}
-            </p>
-          )}
-          <Conteudo detalhe={detalhe.data} mes={mes} aoCadastrar={aoNovo} />
-        </>
-      ) : detalhe.isError ? (
-        <div className="card estado" role="alert">
-          <p>{mensagemDe(detalhe.error)}</p>
-          <button type="button" className="btn sec" onClick={() => void detalhe.refetch()}>
-            Tentar de novo
-          </button>
-        </div>
-      ) : detalhe.fetchStatus === 'paused' ? (
-        <div className="card estado">
-          <p>Sem conexão, e ainda não há dados guardados neste aparelho. Abra com internet uma vez.</p>
-        </div>
-      ) : (
-        <Carregando />
-      )}
-    </main>
-  );
+    );
+  }
+  return <Carregando />;
 }
 
-function Conteudo({
+export function Conteudo({
   detalhe,
   mes,
   aoCadastrar,
 }: {
   detalhe: DetalheMes;
-  mes: TipoMes;
+  mes: Mes;
   aoCadastrar: () => void;
 }) {
   const temCadastro = detalhe.linhas.some((l) => l.tipo === 'entrada' || l.tipo === 'conta_fixa');
@@ -92,7 +64,7 @@ function Conteudo({
     );
   }
 
-  const selo = SELO[detalhe.situacao];
+  const hoje = hojeEmSaoPaulo(new Date());
   const falta = detalhe.livre_centavos < 0;
   const nome = nomeDoMes(mes).toLowerCase();
 
@@ -100,9 +72,9 @@ function Conteudo({
     <>
       <section className="card foco" aria-label="Sobra do mês">
         <div className="foco-cab">
-          <h2>Sobra</h2>
-          <span className="tag">este mês</span>
-          <span className={selo.classe}>{selo.texto}</span>
+          <h2>{mesComoTitulo(mes, hoje)}</h2>
+          {mes === mesDe(hoje) && <span className="tag">este mês</span>}
+          <SeloDoMes situacao={detalhe.situacao} />
         </div>
         <p className="grande">{reaisSemSinal(detalhe.livre_centavos)}</p>
         <p className="rot">{falta ? 'faltam neste mês' : 'livres depois das contas'}</p>
@@ -138,7 +110,7 @@ function Conteudo({
       <h2>Linha a linha</h2>
       <div className="card lista">
         {detalhe.linhas.map((linha, i) => (
-          <Linha key={`${linha.tipo}-${linha.ligado_a ?? i}`} linha={linha} />
+          <Linha key={`${linha.tipo}-${linha.ligado_a}-${i}`} linha={linha} />
         ))}
       </div>
     </>

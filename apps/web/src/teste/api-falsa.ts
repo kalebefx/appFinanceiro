@@ -272,7 +272,8 @@ const DOZE_MESES = [
 
 /** Os 12 meses do `GET /api/v1/meses`, iguais ao `detalheDoMes`, com o que mudar em cada um. */
 export function resumosDoAno(mudancas: Record<string, Partial<ResumoMes>> = {}): ResumoMes[] {
-  const { linhas: _linhas, ...resumo } = detalheDoMes();
+  const resumo: ResumoMes & { linhas?: unknown } = detalheDoMes();
+  delete resumo.linhas;
   return DOZE_MESES.map((mes) => ({ ...resumo, mes, ...mudancas[mes] }));
 }
 
