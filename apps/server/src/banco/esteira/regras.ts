@@ -60,7 +60,17 @@ export function aplicarRegras(db: Banco, regras: Regras, brutosNovos: number[], 
     .filter(confirmadoSolto)
     .map((n): DoBanco => ({ ...n, texto: normalizarTexto(n.descricao_banco) }));
   for (const l of lancamentos) {
-    if (juntarLancadoAMao(db, regras.aMao, l, execucaoId)) continue;
+    if (juntarLancadoAMao(db, regras.aMao, l, execucaoId)) {
+      // A categoria que a IA escolheu no chat não vence a regra aprendida (RN26); a da pessoa, sim.
+      const { categoria_definida_por } = lerLancamento(db, l.id);
+      categoriaPorRegra(
+        db,
+        regras,
+        { ...l, categoria_definida_por: categoria_definida_por as string | null },
+        execucaoId,
+      );
+      continue;
+    }
     baixaAutomatica(db, regras.previsoes, l, execucaoId);
     categoriaPorRegra(db, regras, l, execucaoId);
   }

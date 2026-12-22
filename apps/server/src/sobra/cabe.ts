@@ -6,6 +6,7 @@ import {
   mesDaFatura,
   mesDe,
   ondeCabe,
+  situacaoDosDesejos,
   type Centavos,
   type DadosSobra,
   type Data,
@@ -18,6 +19,7 @@ import { cartaoDe } from '../comandos/cartoes';
 import { centavos, foraDoAlcance, itemAtivo, lerItem, mes } from '../comandos/cadastro';
 import { INVALIDO, parcelas } from '../comandos/dividas';
 import { idDe } from '../comandos/lancamentos';
+import type { Linha } from '../comandos/executar';
 import type { Banco } from '../db/abrir';
 import { ErroApi } from '../erros';
 import { carregarDadosSobra } from './carregar';
@@ -127,4 +129,28 @@ export function responderOndeCabe(db: Banco, desejoId: number, hoje: Data): MesO
     valor_parcela_centavos: desejo['valor_parcela_centavos'] as Centavos,
     primeira_parcela_centavos: desejo['primeira_parcela_centavos'] as Centavos,
   }).map((m) => ({ mes: m.mes, resposta: m.resposta, motivo: motivo(m.resposta, m.mes_que_aperta, hoje) }));
+}
+
+/** Se o desejo cabe no mês dele, para o selo da lista. O `motivo` é o mesmo do "Mudar de mês". */
+export interface CabeNoMes {
+  resposta: RespostaCabe;
+  mes_que_aperta: Mes | null;
+  motivo: string | null;
+}
+
+/**
+ * Os desejos com a resposta de cada um no mês dele (RF22, RF23): `cabe` só no planejado de hoje em diante, e
+ * `mes_passou` no planejado que ficou num mês que já passou, fora da conta até a pessoa escolher outro (decisão 3
+ * da S03). A sobra é calculada uma vez para a lista inteira.
+ */
+export function comCabeNoMes(db: Banco, desejos: Linha[], hoje: Data): Linha[] {
+  const planejado = (d: Linha) => d['situacao'] === 'planejado';
+  const passou = (d: Linha) => planejado(d) && String(d['mes']) < mesDe(hoje);
+  const respostas = new Map<unknown, CabeNoMes>();
+  if (desejos.some((d) => planejado(d) && !passou(d))) {
+    for (const { id, resposta, mes_que_aperta } of situacaoDosDesejos(carregarDadosSobra(db, hoje))) {
+      respostas.set(id, { resposta, mes_que_aperta, motivo: motivo(resposta, mes_que_aperta, hoje) });
+    }
+  }
+  return desejos.map((d) => ({ ...d, mes_passou: passou(d), cabe: respostas.get(d['id']) ?? null }));
 }

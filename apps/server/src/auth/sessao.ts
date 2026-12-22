@@ -194,6 +194,11 @@ export function fecharSessao(db: Banco, id: number): void {
   db.delete(sessao).where(eq(sessao.id, id)).run();
 }
 
+/** "Sair de todos os aparelhos": fecha todas as sessões, com as assinaturas de notificação que ficam nelas. */
+export function fecharTodasAsSessoes(db: Banco): void {
+  db.delete(sessao).run();
+}
+
 /**
  * Grava a senha nova, zera o bloqueio e fecha as sessões: todas menos `manter` (a de quem trocou),
  * ou todas, quando a troca vem do terminal do servidor.

@@ -54,6 +54,8 @@ export interface Comando<E, R> {
 export interface ContextoComando {
   chave: string;
   quem: Quem;
+  /** A mensagem do chat que pediu a operação (só com `quem = 'ia'`). */
+  mensagemId?: number;
 }
 
 export interface Resposta<R> {
@@ -111,6 +113,7 @@ export function rodarComando<E, R>(
         pedido_hash: impressao,
         quem: ctx.quem,
         descricao,
+        mensagem_id: ctx.mensagemId ?? null,
         desfaz_operacao_id: desfazOperacaoId,
       })
       .returning({ id: schema.operacao.id })

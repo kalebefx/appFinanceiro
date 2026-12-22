@@ -12,7 +12,7 @@ import { centavos, conferirAlcance, data, itemAtivo, mes, umDe } from './cadastr
 import type { Comando, Linha } from './executar';
 import { cartaoDe } from './cartoes';
 import { parcelasDaDivida, parcelasPagas } from './dividas';
-import { idDe, lerLancamento, travasDoCartao } from './lancamentos';
+import { idDe, lerLancamento, travasDoCartao, type OrigemAMao } from './lancamentos';
 
 const TIPOS_BAIXA = ['entrada', 'conta_fixa', 'divida'] as const;
 
@@ -146,7 +146,7 @@ function alvoDaDivida(tx: Banco, b: Baixa, divida: Linha): Alvo {
   };
 }
 
-export function comandoDarBaixa(hoje: Data): Comando<Baixa, ResultadoBaixa> {
+export function comandoDarBaixa(hoje: Data, origem: OrigemAMao = 'tela'): Comando<Baixa, ResultadoBaixa> {
   return {
     nome: 'dar_baixa',
     esquema: baixa,
@@ -194,7 +194,7 @@ export function comandoDarBaixa(hoje: Data): Comando<Baixa, ResultadoBaixa> {
       // Pago no cartão: o cartão tem de existir; o mês continua o da previsão (RN06).
       if (b.cartao_id !== undefined) cartaoDe(tx, b.cartao_id);
       const id = reg.inserir('lancamento', {
-        origem: 'tela',
+        origem,
         sentido: como.sentido,
         valor_centavos: b.valor_centavos ?? alvo.valor_centavos,
         data: dataDoDinheiro,

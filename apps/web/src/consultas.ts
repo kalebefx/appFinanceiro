@@ -40,7 +40,7 @@ export function criarPersistencia(): PersistQueryClientProviderProps['persistOpt
     persister: createSyncStoragePersister({ storage: localStorage, key: 'appfinanceiro-consultas' }),
     maxAge: SETE_DIAS_MS,
     // Mudou o formato do que está guardado? Troque o número e o app joga fora o cache velho.
-    buster: '1',
+    buster: '2',
   };
 }
 

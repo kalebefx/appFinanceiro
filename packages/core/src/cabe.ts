@@ -3,6 +3,7 @@
 import type { Centavos } from './dinheiro';
 import { type Mes, listaMeses, mesDe, somarMeses } from './datas';
 import { calcularMeses } from './sobra/calcular';
+import { desejosDoMes } from './sobra/parcelas';
 import type { DadosSobra, ResumoMes, Situacao } from './sobra/tipos';
 
 export type RespostaCabe = 'cabe' | 'apertado' | 'nao_cabe';
@@ -117,5 +118,50 @@ export function ondeCabe(
   return listaMeses(mesDe(dados.hoje), horizonte).map((mes) => {
     const { resposta, mes_que_aperta } = avaliar(dados, antes, { ...compra, mes });
     return { mes, resposta, mes_que_aperta };
+  });
+}
+
+export interface SituacaoDoDesejo {
+  id: number;
+  resposta: RespostaCabe;
+  /** O primeiro mês com a pior resposta; `null` quando cabe. */
+  mes_que_aperta: Mes | null;
+}
+
+/**
+ * Se cada desejo planejado cabe no mês dele, com os outros desejos na conta: a mesma resposta do `cabe` sem o
+ * próprio desejo. A sobra é calculada uma vez só. O livre sem um desejo sai dela, devolvendo a parcela de cada mês
+ * e refazendo o negativo que passa adiante (RN14), porque o desejo só entra na conta por esses dois lugares.
+ * O desejo de um mês que já passou não está na conta, então não vem.
+ */
+export function situacaoDosDesejos(dados: DadosSobra): SituacaoDoDesejo[] {
+  const mesDeHoje = mesDe(dados.hoje);
+  const planejados = dados.desejos.filter((d) => d.mes >= mesDeHoje);
+  if (planejados.length === 0) return [];
+
+  const ate = planejados
+    .map((d) => somarMeses(d.mes, d.numero_parcelas - 1))
+    .reduce((a, b) => (a > b ? a : b));
+  const meses = calcularMeses(dados, mesDeHoje, ate).map((m) => ({
+    ...m,
+    parcelas: new Map(desejosDoMes(dados, m.mes).map((x) => [x.desejo.id, x.parcela.valor_centavos])),
+  }));
+
+  return planejados.map(({ id }) => {
+    let resposta: RespostaCabe = 'cabe';
+    let mesQueAperta: Mes | null = null;
+    let buracoSem = 0;
+    for (const m of meses) {
+      const livreSem = m.livre_centavos - m.buraco_anterior_centavos + (m.parcelas.get(id) ?? 0) + buracoSem;
+      buracoSem = Math.min(livreSem, 0);
+      // Como no `avaliar`: só pesa o mês que o desejo mexeu.
+      if (livreSem === m.livre_centavos) continue;
+      const r = RESPOSTA[m.situacao];
+      if (PESO[r] > PESO[resposta]) {
+        resposta = r;
+        mesQueAperta = m.mes;
+      }
+    }
+    return { id, resposta, mes_que_aperta: mesQueAperta };
   });
 }

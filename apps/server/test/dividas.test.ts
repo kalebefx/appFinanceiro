@@ -31,9 +31,9 @@ describe('cadastro de dívidas (RF18, RN11)', () => {
       valor_parcela_centavos: 3333,
       juros_mes_centesimos: null,
       parcelas: [
-        { numero: 1, mes: '2027-01', valor_centavos: 3334 },
-        { numero: 2, mes: '2027-02', valor_centavos: 3333 },
-        { numero: 3, mes: '2027-03', valor_centavos: 3333 },
+        { numero: 1, mes: '2027-01', valor_centavos: 3334, paga: false, lancamento_id: null },
+        { numero: 2, mes: '2027-02', valor_centavos: 3333, paga: false, lancamento_id: null },
+        { numero: 3, mes: '2027-03', valor_centavos: 3333, paga: false, lancamento_id: null },
       ],
     });
   });
@@ -129,6 +129,42 @@ describe('"Paguei esta parcela" (RF20, decisão 7)', () => {
     const repetida = await pagar(p, { id: divida.id, numero_parcela: 1, forma_pagamento: 'pix' });
     expect(repetida.status).toBe(409);
     expect((await erroDe(repetida)).codigo).toBe('CONFLITO');
+  });
+
+  test('RF20 a dívida diz quais parcelas já foram pagas e por qual lançamento', async () => {
+    const p = await prepararComRelogio(AGORA);
+    const { item } = await criarDivida(p, { total_centavos: 10000 });
+    const outra = await criarDivida(p, { descricao: 'Fogão', total_centavos: 9000 });
+    interface Parcela {
+      numero: number;
+      paga: boolean;
+      lancamento_id: number | null;
+    }
+    const pagas = async () => {
+      const lista = await json<(Item & { parcelas: Parcela[] })[]>(await p.ler('/api/v1/dividas'));
+      const uma = await json<{ parcelas: Parcela[] }>(await p.ler(`/api/v1/dividas/${item.id}`));
+      const daLista = lista.find((d) => d.id === item.id)?.parcelas;
+      expect(daLista).toEqual(uma.parcelas);
+      // A outra dívida não é tocada pelo pagamento desta.
+      expect(lista.find((d) => d.id === outra.item.id)?.parcelas.every((x) => !x.paga)).toBe(true);
+      return uma.parcelas.map((x) => [x.numero, x.paga, x.lancamento_id]);
+    };
+
+    // Paga fora de ordem: a 2ª antes da 1ª.
+    const pagou = await json<{ operacao_id: number }>(
+      await pagar(p, { id: item.id, numero_parcela: 2, data: '2026-12-18', forma_pagamento: 'pix' }),
+    );
+    const { id } = p.db.$client.prepare('SELECT id FROM lancamento WHERE divida_id = ?').get(item.id) as {
+      id: number;
+    };
+    expect(await pagas()).toEqual([
+      [1, false, null],
+      [2, true, id],
+      [3, false, null],
+    ]);
+
+    await p.mudar('POST', `/api/v1/operacoes/${pagou.operacao_id}/desfazer`);
+    expect((await pagas()).map(([, paga]) => paga)).toEqual([false, false, false]);
   });
 
   test('RN11 a parcela paga conta o real no mês dela, e a prevista some', async () => {

@@ -10,6 +10,7 @@ Cada item diz se é **decidido**, **proposta** ou **aberto**. A decisão final d
 - Assinatura visual: **fita da sobra** (reservado · desejos · livre).
 - Voz: resposta primeiro, curta, sem exclamação (`docs/agente.md`). A palavra "controle" não entra.
 - Fonte do app: **Figtree**.
+- Visual: **versão 4.2 · Painel**, escolhida por Kalebe em 22/12/2026.
 
 ## Logos — 10 propostas (13/12/2026)
 
@@ -362,7 +363,7 @@ Kalebe pediu em 13/12/2026 que o fundo do tema claro seja **branco** em todas: o
 
 ## Aberto
 
-- Qual versão segue (a recomendada é a 4.2) para o protótipo oficial, e com qual paleta (escolha de Kalebe).
+- Com qual paleta a versão 4.2 segue (escolha de Kalebe, adiada em 22/12/2026 para antes das telas). A 4.2 abre na I · Grafite; o app usa a A · Caderno.
 - Quais 2–3 logos seguem para aplicar na tela do mês do protótipo (escolha de Kalebe).
 - O nome final (Kalebe e o amigo), depois da checagem de colisão.
 - A arte final do logo escolhido: versão em contornos (sem depender da fonte), favicon e ícones do PWA (192/512).

@@ -1,6 +1,6 @@
 // Mudar um dado pela tela: um toque, um comando (RN28). Igual em todas as telas: a chave, o "salvando",
 // o erro para a pessoa e as leituras que o comando deixa velhas.
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { ErroDaApi, novaChave, pedir, type Metodo } from './api';
 import { useConectado } from './componentes/SemConexao';
@@ -30,7 +30,31 @@ export type Leitura =
   | 'categorias'
   | 'estado'
   | 'revisao'
-  | 'configuracao';
+  | 'configuracao'
+  | 'desejos'
+  | 'dividas'
+  | 'mensagens'
+  | 'uso-ia';
+
+function reler(cliente: QueryClient, leituras: readonly Leitura[]): void {
+  for (const raiz of leituras) void cliente.invalidateQueries({ queryKey: [raiz] });
+}
+
+/** O que uma ferramenta do chat pode mudar: lançar, corrigir, cadastrar ou dar baixa (plano da S03, Tarefa 8). */
+const MUDA_PELO_CHAT: readonly Leitura[] = [
+  'mes',
+  'lancamentos',
+  'compras-parceladas',
+  'revisao',
+  'desejos',
+  'dividas',
+];
+
+/** Para chamar no evento `operacao` do chat: quem mudou o dado foi a IA, no servidor, sem passar pelo `useComando`. */
+export function useAtualizarDepoisDoChat(): () => void {
+  const cliente = useQueryClient();
+  return () => reler(cliente, MUDA_PELO_CHAT);
+}
 
 /**
  * Manda o comando com uma chave por toque. A chave vale para o mesmo pedido: se a rede cair e a pessoa
@@ -52,7 +76,7 @@ export function useComando(invalida: readonly Leitura[]) {
     try {
       const resposta = await pedir<T>(metodo, caminho, corpo, { chave: chave.current.chave });
       chave.current = null;
-      for (const raiz of invalida) void cliente.invalidateQueries({ queryKey: [raiz] });
+      reler(cliente, invalida);
       return resposta;
     } catch (e) {
       if (!(e instanceof ErroDaApi && e.codigo === 'SEM_CONEXAO')) chave.current = null;

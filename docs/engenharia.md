@@ -159,7 +159,9 @@ Como usar:
 
 ---
 
-## Onde paramos e como continuar (16/12/2026)
+## Onde paramos e como continuar (22/12/2026)
+
+**Para continuar agora: [`docs/continuar-s03.md`](continuar-s03.md)**, com o que está pronto, o que falta até a `v1.0.0` e quem faz cada parte.
 
 **Feito:** etapas 1 a 12.
 - Escopo e requisitos: `docs/requisitos.md`. Comportamento da IA: `docs/agente.md`. Teste do banco: `docs/referencias/teste-pluggy.md`. Protótipo: `prototipo/index.html` (decisões em `docs/alinhamento.md`, "Etapa 5"). Stack: `docs/tech-stack.md`.
@@ -178,8 +180,9 @@ Como usar:
 - **Engenharia concluída. S01 em andamento (14/12 → 20/12):** em 13/12/2026 as 11 tarefas de código da S01 entraram na `main` (o detalhe está no "Andamento" de `docs/cronograma.md`). QA feito (#21): 7 falhas consertadas, cada uma com teste. Os 10 pontos que o QA deixou foram decididos pelo amigo em 14/12/2026, consertados e aprovados por Kalebe em 15/12/2026 (#24; detalhe em `docs/alinhamento.md`). Falta: a tarefa 0 (Oracle e rclone, Kalebe), conferir no celular e a Review de 20/12. Falta o "ok" do amigo nas etapas 13 e 14.
 - **Plano da S02 escrito em 14/12/2026**, antes do Planning de 21/12, a pedido do amigo: `docs/superpowers/plans/2026-12-14-s02-o-banco-entra.md` (14 tarefas; a 0 é o teste do cartão com uso e as chaves, e a 13 é ligar o banco no servidor de Kalebe). Kalebe aprovou em 15/12/2026, com as 8 decisões; falta o "sim" do amigo da seção "Decisões que este plano pede".
 - **S02 com o código pronto em 16/12/2026:** as tarefas 1 a 12 do plano, o QA e a revisão independente estão na `main` (#26 a #43; detalhe no "Andamento" da S02 em `docs/cronograma.md`). Falta o que depende do banco de verdade: a Tarefa 0 (cartão com uso) e a 13 (ligar o banco no servidor de Kalebe), e conferir os pontos "a confirmar" (`docs/continuar-s02.md`). Para rodar no PC é preciso Node 24.22.1 ou mais novo.
-- **S03, backend quase pronto em 18/12/2026:** plano aprovado pelos dois; tarefas 1 a 5, 7 e 10 na `main` (#47 a #53; detalhe no "Andamento" da S03 em `docs/cronograma.md`). Falta do backend a Tarefa 8 (chat no servidor). As telas (6, 9 e 11) esperam a marca; o servidor da Oracle tem limite em 27/12.
-- **Plano da S03 escrito em 16/12/2026**, antes do Planning de 28/12, a pedido do amigo: `docs/superpowers/plans/2026-12-16-s03-chat-e-seu-ano.md` (13 tarefas; a 0 confere os limites da Groq e a 12 põe o servidor do amigo no ar). O amigo aprovou em 16/12/2026, com as 8 decisões; falta o "sim" de Kalebe na seção "Decisões que este plano pede".
+- **S03, backend quase pronto em 18/12/2026:** plano aprovado pelos dois; tarefas 1 a 5, 7 e 10 na `main` (#47 a #53; detalhe no "Andamento" da S03 em `docs/cronograma.md`). O servidor da Oracle tem limite em 27/12.
+- **S03 em 22/12/2026:** entraram o chat no servidor inteiro (Tarefa 8), o login com Google no servidor, os dados que as telas precisam e a ligação das telas com o servidor. Faltam as telas (Entrar, 6 e 9), o ponta a ponta (11) e a entrega (12).
+- **Plano da S03 escrito em 16/12/2026**, antes do Planning de 28/12, a pedido do amigo: `docs/superpowers/plans/2026-12-16-s03-chat-e-seu-ano.md` (13 tarefas; a 0 confere os limites da Groq e a 12 põe o servidor do amigo no ar). O amigo aprovou em 16/12/2026, com as 8 decisões, e Kalebe em 18/12/2026.
 - **Para quem chega agora:** rodar o app no PC pelo "Como rodar no PC" do `README.md`; pegar um card do Trello e seguir a skill `.claude/skills/appfinanceiro-dev/`.
 - **Lembretes com data:** em 27/12/2026, conferir se o acesso à Pluggy continua depois do trial do Dashboard. Antes da sprint do cartão, testar com um cartão com uso.
 - Histórico das decisões e dos motivos: `docs/alinhamento.md`.

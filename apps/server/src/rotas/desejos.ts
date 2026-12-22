@@ -1,17 +1,26 @@
-// Desejos: as cinco rotas de cadastro, "Mudar de mês", "Comprei" e "Desisti" (docs/api.md, bloco 5; RF22–RF25).
+// Desejos: as cinco rotas de cadastro (as leituras dizem se cada um cabe no mês dele), "Mudar de mês", "Comprei" e
+// "Desisti" (docs/api.md, bloco 5; RF22–RF25).
 import { hojeEmSaoPaulo } from '@appfinanceiro/core';
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { itemAtivo, listar } from '../comandos/cadastro';
 import { cadastroDesejos, comandoComprarDesejo, comandoDesistirDoDesejo } from '../comandos/desejos';
 import { executarComando } from '../comandos/executar';
 import type { Banco } from '../db/abrir';
-import { responderOndeCabe } from '../sobra/cabe';
+import { comCabeNoMes, responderOndeCabe } from '../sobra/cabe';
 import { momentoDe, rotasDeCadastro } from './cadastros';
 import { lerChave, lerCorpo, lerId } from './corpo';
 
 export function rotasDesejos(db: Banco, relogio: () => Date): Hono {
   const rotas = new Hono();
   const pessoa = (chave: string) => ({ chave, quem: 'pessoa' as const });
+
+  // Vêm antes das do cadastro: a lista e o desejo sozinho ganham `cabe` e `mes_passou`.
+  rotas.get('/', (c) => c.json(comCabeNoMes(db, listar(cadastroDesejos, db), hojeEmSaoPaulo(relogio()))));
+  rotas.get('/:id', (c) => {
+    const [desejo] = comCabeNoMes(db, [itemAtivo(db, 'desejo', lerId(c, 'id'))], hojeEmSaoPaulo(relogio()));
+    return c.json(desejo);
+  });
 
   // Só lê: os 12 meses, com o motivo quando não cabe (RF24, RN15).
   rotas.get('/:id/onde-cabe', (c) =>

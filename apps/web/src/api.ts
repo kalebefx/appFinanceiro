@@ -2,7 +2,7 @@
 
 export type Metodo = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-/** Os códigos do bloco 1 do docs/api.md, mais SEM_CONEXAO, quando a resposta nem chegou. */
+/** Os códigos do bloco 1 do docs/api.md, mais SEM_CONEXAO: a resposta não chegou, ou o fluxo do chat parou no meio. */
 export type CodigoDoErro =
   | 'NAO_AUTENTICADO'
   | 'VALIDACAO'
@@ -73,7 +73,8 @@ async function buscar(caminho: string, init: RequestInit, esperas: number[]): Pr
   }
 }
 
-async function lerErro(resposta: Response): Promise<ErroDaApi> {
+/** A resposta de erro como `ErroDaApi`. O `fluxo.ts` também usa: o erro antes do fluxo vem no mesmo formato. */
+export async function lerErro(resposta: Response): Promise<ErroDaApi> {
   const corpo: unknown = await resposta.json().catch(() => null);
   const erro = (corpo as { erro?: { codigo?: unknown; mensagem?: unknown; campos?: unknown } } | null)?.erro;
   if (erro && typeof erro.codigo === 'string' && typeof erro.mensagem === 'string' && erro.mensagem !== '') {

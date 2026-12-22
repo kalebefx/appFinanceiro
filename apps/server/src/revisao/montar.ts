@@ -23,7 +23,7 @@ export interface Revisao {
 }
 
 // Não entram no "feito": o lançamento que só chegou do banco e as operações que só criam pergunta (a pergunta
-// já aparece na lista dela).
+// já aparece na lista dela). O que a IA fez a pedido, no chat, também não: a pessoa já viu na conversa.
 const FORA_DO_FEITO = [
   'trazer_do_banco',
   'criar_pergunta',
@@ -37,7 +37,7 @@ export function montarRevisao(db: Banco, dia: Data): Revisao {
   const feito = db.$client
     .prepare(
       `SELECT o.id AS operacao_id, o.descricao, o.quem FROM operacao o
-        WHERE o.quem IN ('busca', 'ia') AND o.criado_em >= ? AND o.criado_em < ?
+        WHERE o.quem IN ('busca', 'ia') AND o.mensagem_id IS NULL AND o.criado_em >= ? AND o.criado_em < ?
           AND o.comando NOT IN (SELECT value FROM json_each(?))
           AND NOT EXISTS (SELECT 1 FROM operacao d WHERE d.desfaz_operacao_id = o.id
                             AND NOT EXISTS (SELECT 1 FROM operacao dd WHERE dd.desfaz_operacao_id = d.id))

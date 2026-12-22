@@ -5,7 +5,9 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { serve } from '@hono/node-server';
 import { criarApp } from './app';
+import { criarClienteGoogle } from './auth/google';
 import { criarClientePluggy, type ClientePluggy } from './banco/cliente';
+import { criarIaDoChat } from './chat/conversa';
 import { abrirBanco } from './db/abrir';
 import type { Env } from './env';
 import { LIMITE_PADRAO_PEDIDOS_DIA } from './ia/uso';
@@ -48,11 +50,21 @@ export function iniciarServidor(env: Env, extras: ExtrasDoServidor = {}): void {
     enviar,
   });
 
+  const google = env.google && {
+    cliente: criarClienteGoogle(env.google),
+    clientId: env.google.clientId,
+    emailDono: env.google.emailDono,
+    urlDoApp: env.google.urlDoApp,
+  };
+  if (!google) console.log('Login com Google desligado: faltam as chaves do Google no .env.');
+
   const app = criarApp(db, {
+    google,
     pluggy,
     aoTerminarBusca,
     chavePublicaPush: env.vapid?.publica ?? null,
     ia: { temChave: ia !== null, limiteDia: limiteIa },
+    chat: env.ia ? criarIaDoChat(env.ia) : null,
   });
   const servidor = serve({ fetch: app.fetch, port: env.PORTA }, (info) => {
     console.log(`Servidor no ar na porta ${info.port}`);

@@ -141,7 +141,16 @@ describe('"Comprei" e "Desisti" (RF25, RN04)', () => {
       numero_parcelas: 3,
       valor_parcela_centavos: 30000,
       primeiro_mes: '2027-02',
+      parcelas: [
+        { numero: 1, mes: '2027-02', valor_centavos: 30000 },
+        { numero: 2, mes: '2027-03', valor_centavos: 30000 },
+        { numero: 3, mes: '2027-04', valor_centavos: 30000 },
+      ],
     });
+    // O mesmo formato da rota de compras parceladas.
+    expect(await json(await p.ler(`/api/v1/compras-parceladas/${comprou.compra_parcelada.id}`))).toEqual(
+      comprou.compra_parcelada,
+    );
     const meses = await json<ResumoMes[]>(await p.ler('/api/v1/meses?de=2027-01&ate=2027-05'));
     expect(meses.map((m) => [m.parcelas_centavos, m.desejos_centavos])).toEqual([
       [0, 0],
