@@ -384,6 +384,7 @@ describe('.env', () => {
       PASTA_BACKUPS: 'backups',
       RCLONE_DESTINO: 'backup:',
       pluggy: null,
+      google: null,
       vapid: null,
       ia: null,
     });

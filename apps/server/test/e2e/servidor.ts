@@ -61,7 +61,10 @@ if (import.meta.main) {
     }
     const env = lerEnv(process.env);
     exigirPastaTemporaria(env.CAMINHO_BANCO);
-    iniciarServidor({ ...env, pluggy: null, ia: null, vapid: null }, { pluggy: pluggyDoE2e(new Date()) });
+    iniciarServidor(
+      { ...env, pluggy: null, google: null, ia: null, vapid: null },
+      { pluggy: pluggyDoE2e(new Date()) },
+    );
     console.log('Servidor do e2e com o Meu Pluggy de mentira.');
   } catch (erro) {
     console.error(erro instanceof Error ? erro.message : erro);

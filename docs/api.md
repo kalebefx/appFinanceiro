@@ -4,7 +4,7 @@ Etapa 10 do `docs/engenharia.md`. Começou em 12/12/2026. Servidor: Node + Hono,
 
 Todos os blocos foram aprovados por Kalebe em 12/12/2026: o bloco 1 sozinho, e os blocos 2 a 8, escritos de uma vez a pedido dele, com a aprovação da etapa.
 
-**Como ler as tabelas:** "Muda dado" = leva o cabeçalho `Chave-Comando` e devolve `operacao_id` (bloco 1, item 4). Toda rota, menos o login e o `GET /api/v1/saude`, exige sessão; sem ela, `401 NAO_AUTENTICADO`. Todo corpo é validado com Zod; dado errado dá `400 VALIDACAO`. Esses dois erros não se repetem nas tabelas.
+**Como ler as tabelas:** "Muda dado" = leva o cabeçalho `Chave-Comando` e devolve `operacao_id` (bloco 1, item 4). Toda rota, menos o login (com a senha ou com o Google) e o `GET /api/v1/saude`, exige sessão; sem ela, `401 NAO_AUTENTICADO`. Todo corpo é validado com Zod; dado errado dá `400 VALIDACAO`. Esses dois erros não se repetem nas tabelas.
 
 ## Bloco 1 · Combinados para toda a API (aprovado em 12/12/2026)
 
@@ -29,13 +29,19 @@ Todos os blocos foram aprovados por Kalebe em 12/12/2026: o bloco 1 sozinho, e o
 
 | Rota | Para quê | Resposta | Atende |
 | --- | --- | --- | --- |
-| `GET /api/v1/sessao/google` | Começar: leva para a página de login do Google | `302` para o Google + cookie temporário (10 minutos) | RNF13 |
-| `GET /api/v1/sessao/google/retorno` | O Google devolve a pessoa aqui | `302` para `/` com o cookie da sessão, ou para `/?entrar=recusado`, `cancelado` ou `falhou` | RNF13 |
+| `GET /api/v1/sessao/google` | Começar: leva para a página de login do Google | `302` para o Google + cookie temporário (10 minutos); `302` para `/?entrar=desligado` sem as chaves no `.env` | RNF13 |
+| `GET /api/v1/sessao/google/retorno` | O Google devolve a pessoa aqui | `302` para `/` com o cookie da sessão, ou para `/?entrar=recusado`, `cancelado`, `falhou` ou `desligado` | RNF13 |
 
 - **Só entra o e-mail do dono**, escrito no `.env` do servidor (`GOOGLE_EMAIL_DONO`) e confirmado pelo Google (`email_verified`). Outra conta volta com `recusado`, sem dizer qual é o e-mail certo.
   *Por quê:* cada servidor é de uma pessoa só. Sem essa trava, qualquer conta Google entraria.
 - **O app nunca vê a senha do Google** nem guarda os tokens dele: usa a resposta uma vez, para saber o e-mail, e abre a sessão de sempre (90 dias, renovada a cada uso). Pede só `openid email`.
 - **Com a sessão aberta, o Google não é consultado.** Se ele sair do ar, quem já entrou continua usando.
+- **São páginas, não chamadas da tela** (22/12/2026, na implementação): a tela abre `/api/v1/sessao/google` com um link comum, nunca com `fetch`. Por isso a resposta é sempre um `302`, também no erro, e não o JSON de erro do bloco 1. O destino é sempre `/`, sem parâmetro que o mude. As duas respondem `Cache-Control: no-store`. A tela explica cada `entrar`: `recusado` (a conta não é a do dono), `cancelado` (a pessoa desistiu), `falhou` (tentar de novo: o Google não respondeu, passou de 10 minutos ou a volta não confere) e `desligado` (faltam as chaves).
+- **As chaves são opcionais e vêm juntas**, como as da Pluggy: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_EMAIL_DONO` e `URL_DO_APP`. O endereço de retorno sai sempre de `URL_DO_APP`, nunca do cabeçalho `Host`. Passo a passo em `infra/LEIA-ME.md`, passo 9.
+- **O que protege a volta:** `state`, `nonce` e PKCE (S256), novos a cada entrada. O `state` é conferido antes de tudo; depois, no ID token, `iss`, `aud`, `exp`, `nonce`, `email_verified` e o e-mail. A assinatura do ID token não é conferida, porque ele vem direto do Google, por HTTPS e com a chave secreta, caso em que a documentação do Google diz que se pode confiar nele. Se o Google não responder em 10 segundos, volta com `falhou`.
+- **O cookie temporário** é um por entrada (`google_<state>`), `HttpOnly`, `Secure`, `SameSite=Lax`, só para o caminho `/api/v1/sessao/google`, e é apagado na volta. O da sessão continua `SameSite=Strict`.
+  *Por quê:* a volta do Google é uma navegação que vem de outro site, e um cookie `Strict` não chegaria nela. Um por entrada deixa duas abas entrarem ao mesmo tempo. Depois do login, a tela lê a sessão com um pedido do próprio site, que já leva o cookie `Strict`.
+- **A sessão aberta pelo Google fica sem nome de aparelho** (`aparelho` = `null`): o login começa por um link, sem corpo. Nenhuma tela usa esse nome hoje.
 - **Transição:** a senha (`POST /sessao`, `PUT /senha`, bloqueio e `pnpm senha`) sai do código junto com a troca da tela Entrar, que fica para o fim da S03. As regras de senha abaixo valem até lá.
 
 | Rota | Para quê | Corpo → resposta | Erros | Atende |
@@ -58,7 +64,7 @@ Todos os blocos foram aprovados por Kalebe em 12/12/2026: o bloco 1 sozinho, e o
   *Por quê:* contar antes de conferir impede que várias tentativas ao mesmo tempo passem juntas do limite; e a troca de senha não pode virar um jeito de testar senhas com uma sessão esquecida aberta.
 - **O bloqueio conta por aparelho** (decidido em 14/12/2026, no QA da S01). Na primeira vez que a senha certa entra num aparelho, a resposta traz também o cookie `aparelho` (400 dias, `HttpOnly`, `Secure`, `SameSite=Strict`), e o servidor guarda só o hash dele, em `aparelho_conhecido`. Com esse cookie, as senhas erradas contam só para aquele aparelho; sem ele (aparelho novo ou cookie que não existe mais), contam na contagem geral, em `configuracao`. Trocar a senha zera todas as contagens.
   *Por quê:* antes, qualquer pessoa na internet fechava o login do dono por 15 minutos errando 5 senhas. Agora ela fecha só o login de aparelho novo; o celular onde o dono já entrou continua entrando, e cada aparelho segue com o limite de 5 senhas.
-- **Sem sessão, toda rota de `/api/v1/` responde `401 NAO_AUTENTICADO`**, menos `POST /api/v1/sessao` e `GET /api/v1/saude`. É assim que o app sabe que precisa pedir a senha (`GET /api/v1/sessao`). Cada uso renova também o cookie, não só o banco.
+- **Sem sessão, toda rota de `/api/v1/` responde `401 NAO_AUTENTICADO`**, menos `POST /api/v1/sessao`, `GET /api/v1/sessao/google`, `GET /api/v1/sessao/google/retorno` e `GET /api/v1/saude`. É assim que o app sabe que precisa pedir a senha (`GET /api/v1/sessao`). Cada uso renova também o cookie, não só o banco.
 
 ## Bloco 3 · Meses, "cabe?" e Guardado (aprovado em 12/12/2026)
 

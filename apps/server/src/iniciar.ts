@@ -5,6 +5,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { serve } from '@hono/node-server';
 import { criarApp } from './app';
+import { criarClienteGoogle } from './auth/google';
 import { criarClientePluggy, type ClientePluggy } from './banco/cliente';
 import { criarIaDoChat } from './chat/conversa';
 import { abrirBanco } from './db/abrir';
@@ -49,7 +50,16 @@ export function iniciarServidor(env: Env, extras: ExtrasDoServidor = {}): void {
     enviar,
   });
 
+  const google = env.google && {
+    cliente: criarClienteGoogle(env.google),
+    clientId: env.google.clientId,
+    emailDono: env.google.emailDono,
+    urlDoApp: env.google.urlDoApp,
+  };
+  if (!google) console.log('Login com Google desligado: faltam as chaves do Google no .env.');
+
   const app = criarApp(db, {
+    google,
     pluggy,
     aoTerminarBusca,
     chavePublicaPush: env.vapid?.publica ?? null,

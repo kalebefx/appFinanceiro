@@ -20,6 +20,8 @@ const esquema = z.object({
 export type Env = Omit<z.infer<typeof esquema>, 'RCLONE_CONFIG_BACKUP_PASSWORD'> & {
   /** As chaves da Pluggy, ou `null` quando o banco fica desligado. Nunca vão para um log. */
   pluggy: { clientId: string; clientSecret: string } | null;
+  /** O login com Google, ou `null` quando ele fica desligado (docs/api.md, bloco 2). Nunca vai para um log. */
+  google: { clientId: string; clientSecret: string; emailDono: string; urlDoApp: string } | null;
   /**
    * A chave e o modelo da Groq e o limite de pedidos por dia, ou `null`: sem a chave, a revisão sai com
    * "IA pausada". A chave nunca vai para um log.
@@ -67,6 +69,27 @@ function lerPluggy(env: NodeJS.ProcessEnv): Env['pluggy'] {
   return lido && { clientId: lido[0] ?? '', clientSecret: lido[1] ?? '' };
 }
 
+/** Confere a origem pública do app e tira a barra do fim. `http` só no próprio PC, como o Google aceita. */
+function lerOrigem(valor: string): string {
+  const url = URL.canParse(valor) ? new URL(valor) : null;
+  const segura = url?.protocol === 'https:' || (url?.protocol === 'http:' && url.hostname === 'localhost');
+  // Com caminho, parâmetro ou usuário, o endereço não é só a origem.
+  if (!url || !segura || url.href !== `${url.origin}/`) {
+    throw new Error('O valor de URL_DO_APP no .env não está certo.');
+  }
+  return url.origin;
+}
+
+function lerGoogle(env: NodeJS.ProcessEnv): Env['google'] {
+  const lido = lerGrupo(env, ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_EMAIL_DONO', 'URL_DO_APP']);
+  if (!lido) return null;
+  const [clientId = '', clientSecret = '', emailDono = '', url = ''] = lido;
+  if (!z.email().safeParse(emailDono).success) {
+    throw new Error('O valor de GOOGLE_EMAIL_DONO no .env não está certo.');
+  }
+  return { clientId, clientSecret, emailDono, urlDoApp: lerOrigem(url) };
+}
+
 function lerVapid(env: NodeJS.ProcessEnv): Env['vapid'] {
   const lido = lerGrupo(env, ['VAPID_CHAVE_PUBLICA', 'VAPID_CHAVE_PRIVADA', 'VAPID_CONTATO']);
   return lido && { publica: lido[0] ?? '', privada: lido[1] ?? '', contato: lido[2] ?? '' };
@@ -82,6 +105,7 @@ export function lerEnv(env: NodeJS.ProcessEnv): Env {
       PASTA_BACKUPS,
       RCLONE_DESTINO,
       pluggy: lerPluggy(env),
+      google: lerGoogle(env),
       ia: lerIa(env),
       vapid: lerVapid(env),
     };
