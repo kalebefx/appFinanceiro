@@ -206,7 +206,7 @@ function FormGasto({ aoSalvar }: { aoSalvar: AoSalvar }) {
             </Campo>
             {cartoes.isError && <p className="erro">{mensagemDe(cartoes.error)}</p>}
             {cartoes.isSuccess && cartoes.data.length === 0 && (
-              <p className="erro">Nenhum cartão cadastrado. Cadastre em Mais, Cartões.</p>
+              <p className="erro">Nenhum cartão cadastrado. Cadastre em Ajustes, em Cartões.</p>
             )}
           </>
         )}

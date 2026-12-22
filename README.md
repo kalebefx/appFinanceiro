@@ -43,7 +43,7 @@ Precisa de Node 24.22.1 ou mais novo (o `pluggy-sdk` pede; o `.npmrc` tem `engin
    RCLONE_CONFIG_BACKUP_PASSWORD=qualquer-coisa
    ```
    Sem rclone, a cópia das 3h falha e o app mostra o aviso, como deve.
-3. Crie a sua senha local (12 caracteres ou mais), no seu terminal: `pnpm --filter @appfinanceiro/server senha`
+3. Para entrar, ponha as quatro chaves do Google no `.env`, com `URL_DO_APP=http://localhost:5173` (passo a passo em `infra/LEIA-ME.md`, passo 9). O app não tem senha própria.
 4. Se quiser a pessoa de mentira (salário, contas, alguns gastos): `pnpm --filter @appfinanceiro/server seed` (só roda num banco vazio).
 5. `pnpm dev` e abra http://localhost:5173. No navegador, o modo celular (F12) mostra o app no tamanho certo.
 

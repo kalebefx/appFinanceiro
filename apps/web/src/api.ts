@@ -8,7 +8,6 @@ export type CodigoDoErro =
   | 'VALIDACAO'
   | 'NAO_ENCONTRADO'
   | 'CONFLITO'
-  | 'BLOQUEADO'
   | 'BANCO_FORA'
   | 'ERRO_INTERNO'
   | 'SEM_CONEXAO';

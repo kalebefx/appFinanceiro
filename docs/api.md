@@ -4,7 +4,7 @@ Etapa 10 do `docs/engenharia.md`. Começou em 12/12/2026. Servidor: Node + Hono,
 
 Todos os blocos foram aprovados por Kalebe em 12/12/2026: o bloco 1 sozinho, e os blocos 2 a 8, escritos de uma vez a pedido dele, com a aprovação da etapa.
 
-**Como ler as tabelas:** "Muda dado" = leva o cabeçalho `Chave-Comando` e devolve `operacao_id` (bloco 1, item 4). Toda rota, menos o login (com a senha ou com o Google) e o `GET /api/v1/saude`, exige sessão; sem ela, `401 NAO_AUTENTICADO`. Todo corpo é validado com Zod; dado errado dá `400 VALIDACAO`. Esses dois erros não se repetem nas tabelas.
+**Como ler as tabelas:** "Muda dado" = leva o cabeçalho `Chave-Comando` e devolve `operacao_id` (bloco 1, item 4). Toda rota, menos as duas do login com o Google e o `GET /api/v1/saude`, exige sessão; sem ela, `401 NAO_AUTENTICADO`. Todo corpo é validado com Zod; dado errado dá `400 VALIDACAO`. Esses dois erros não se repetem nas tabelas.
 
 ## Bloco 1 · Combinados para toda a API (aprovado em 12/12/2026)
 
@@ -13,12 +13,12 @@ Todos os blocos foram aprovados por Kalebe em 12/12/2026: o bloco 1 sozinho, e o
    **Valor sem teto de produto** (decidido em 14/12/2026, no lugar do teto de R$ 10 milhões do QA da S01): um valor vai até o limite técnico de R$ 90 bilhões (`9000000000000` centavos); acima disso, `VALIDACAO` "use no máximo R$ 90 bilhões". Se mesmo assim a soma de um mês passar do inteiro exato do JavaScript, o `packages/core` dá erro em vez de um número errado.
    *Por quê:* o produto não limita quanto a pessoa ganha ou gasta. O limite técnico é o ponto em que a conta do mês continua exata: só passaria do inteiro seguro com mais de mil itens desse tamanho no mesmo mês.
    **Outros tetos** (do QA da S01, 13/12/2026; aprovados pela dupla em 15/12/2026): a folga até 100% (`10000`) e o corpo de um pedido até 100 KB; acima disso, `VALIDACAO` ("O pedido é grande demais."). As mensagens padrão do Zod saem em português.
-   *Por quê:* sem teto no corpo, qualquer um, até sem sessão (no login), fazia o servidor guardar centenas de MB na memória.
+   *Por quê:* sem teto no corpo, qualquer um, até sem sessão, fazia o servidor guardar centenas de MB na memória.
    **Datas e textos** (decidido em 14/12/2026): a data de um lançamento ou de uma baixa, e o mês de uma baixa, vão até 10 anos antes ou depois de hoje, o mesmo alcance do `GET /meses`; fora disso, `VALIDACAO` "use uma data até 10 anos antes ou depois de hoje". Texto da pessoa (descrição, nome, nome do aparelho) não aceita caractere de controle (`\u0000`, quebra de linha, tab): `VALIDACAO` "tire os caracteres invisíveis".
    *Por quê:* `0000-01-01` e `9999-12-31` eram aceitas e caíam fora de qualquer mês que a tela mostra; caractere de controle é invisível na tela e só serve para sujar o banco.
-2. **Login:** a senha vira um cookie de sessão que o JavaScript da página não lê (`HttpOnly`, `Secure`, `SameSite=Strict`). O servidor guarda só o hash do token, na tabela `sessao`. Depois de 5 senhas erradas seguidas, o login fica bloqueado por 15 minutos, contando por aparelho (bloco 2, 14/12/2026).
-   *Por quê:* um bug na página não consegue roubar o cookie, e o bloqueio impede alguém de testar senha atrás de senha no servidor, que fica aberto na internet (RNF13).
-3. **Um formato só de erro:** `{ "erro": { "codigo": "VALIDACAO", "mensagem": "O valor precisa ser maior que zero.", "campos": { "valor_centavos": "maior que zero" } } }`. Códigos fixos: `NAO_AUTENTICADO` 401, `VALIDACAO` 400, `NAO_ENCONTRADO` 404, `CONFLITO` 409 (Desfazer que não dá mais, item já excluído), `BLOQUEADO` 429, `BANCO_FORA` 502, `ERRO_INTERNO` 500. A `mensagem` já vem escrita para a pessoa.
+2. **Login:** a volta do Google vira um cookie de sessão que o JavaScript da página não lê (`HttpOnly`, `Secure`, `SameSite=Strict`). O servidor guarda só o hash do token, na tabela `sessao`. Sem senha desde 22/12/2026 (bloco 2).
+   *Por quê:* um bug na página não consegue roubar o cookie, e quem lê o banco não consegue usar a sessão (RNF13).
+3. **Um formato só de erro:** `{ "erro": { "codigo": "VALIDACAO", "mensagem": "O valor precisa ser maior que zero.", "campos": { "valor_centavos": "maior que zero" } } }`. Códigos fixos: `NAO_AUTENTICADO` 401, `VALIDACAO` 400, `NAO_ENCONTRADO` 404, `CONFLITO` 409 (Desfazer que não dá mais, item já excluído), `BANCO_FORA` 502, `ERRO_INTERNO` 500. (O `BLOQUEADO` 429 era do bloqueio da senha e saiu com ela, em 22/12/2026.) A `mensagem` já vem escrita para a pessoa.
    *Por quê:* tela, chat e ferramentas da IA tratam o erro do mesmo jeito, e nada falha calado; a IA lê o `codigo` e explica, sem inventar.
 4. **Chave do comando e Desfazer:** toda chamada que muda dado leva o cabeçalho `Chave-Comando` com um código único criado pelo app. A mesma chave duas vezes devolve a resposta da primeira e não repete nada. A chave vale para um pedido só: usada num comando diferente (um Desfazer com a chave de um lançamento, QA da S01, 13/12/2026), em outro item do caminho (`PATCH /lancamentos/8` com a chave do `/7`) ou com outro corpo (14/12/2026), dá `CONFLITO` "Essa chave já foi usada em outro pedido. Tente de novo." O corpo é comparado com as chaves em ordem, então a mesma coisa escrita em outra ordem é o mesmo pedido. A chave tem até 128 caracteres; mais que isso dá `VALIDACAO`. Toda resposta de mudança traz `operacao_id`, que é o que o Desfazer usa.
    *Por quê:* dois toques, internet ruim ou a IA repetindo a chamada não lançam o gasto em dobro (RN28). A chave fica em `operacao.chave_comando`, que não aceita repetido; a impressão do pedido (SHA-256 do comando, do item e do corpo) fica em `operacao.pedido_hash`. Devolver a resposta antiga para um pedido diferente fingiria que ele deu certo.
@@ -42,32 +42,28 @@ Todos os blocos foram aprovados por Kalebe em 12/12/2026: o bloco 1 sozinho, e o
 - **O cookie temporário** é um por entrada (`google_<state>`), `HttpOnly`, `Secure`, `SameSite=Lax`, só para o caminho `/api/v1/sessao/google`, e é apagado na volta. O da sessão continua `SameSite=Strict`.
   *Por quê:* a volta do Google é uma navegação que vem de outro site, e um cookie `Strict` não chegaria nela. Um por entrada deixa duas abas entrarem ao mesmo tempo. Depois do login, a tela lê a sessão com um pedido do próprio site, que já leva o cookie `Strict`.
 - **A sessão aberta pelo Google fica sem nome de aparelho** (`aparelho` = `null`): o login começa por um link, sem corpo. Nenhuma tela usa esse nome hoje.
-- **Transição:** a senha (`POST /sessao`, `PUT /senha`, bloqueio e `pnpm senha`) sai do código junto com a troca da tela Entrar, que fica para o fim da S03. As regras de senha abaixo valem até lá.
+- **A senha saiu do código em 22/12/2026,** junto com a troca da tela Entrar: `POST /sessao`, `PUT /senha`, o bloqueio por tentativas, o cookie `aparelho` e o comando `pnpm senha`. As colunas `senha_hash`, `tentativas_erradas` e `bloqueado_ate` da `configuracao` e a tabela `aparelho_conhecido` continuam no banco, sem uso.
+  *Por quê:* migração neste projeto só acrescenta, para a versão anterior abrir o mesmo banco se for preciso voltar.
+
+**A sessão:**
 
 | Rota | Para quê | Corpo → resposta | Erros | Atende |
 | --- | --- | --- | --- | --- |
-| `POST /api/v1/sessao` | Entrar | `{ senha, aparelho }` → `204` + cookie | `NAO_AUTENTICADO` (senha errada), `BLOQUEADO` | RNF13 |
 | `GET /api/v1/sessao` | O app saber se está logado | → `{ aparelho, expira_em }` | — | RNF13 |
-| `DELETE /api/v1/sessao` | Sair (Mais) | → `204` | — | RNF13 |
-| `DELETE /api/v1/sessoes` | Sair de todos os aparelhos, inclusive deste (22/12/2026) | → `204` | — | RNF13 |
-| `PUT /api/v1/senha` | Trocar senha (Mais) | `{ senha_atual, senha_nova }` → `204`; fecha as outras sessões | `NAO_AUTENTICADO` (senha atual errada) | RNF13 |
+| `DELETE /api/v1/sessao` | Sair (Ajustes › Conta) | → `204` | — | RNF13 |
+| `DELETE /api/v1/sessoes` | Sair de todos os aparelhos, inclusive deste (Ajustes › Conta, com confirmação; 22/12/2026) | → `204` | — | RNF13 |
 | `GET /api/v1/sessao/push` | A chave pública para o app assinar a notificação (S02, Tarefa 11, 16/12/2026) | → `{ chave_publica }`, `null` sem as chaves VAPID | — | RF27, RF46 |
 | `PUT /api/v1/sessao/push` | Guardar a assinatura de notificação deste aparelho | `{ assinatura }` → `204` | `VALIDACAO` | RF27, RF46 |
 
 - **A assinatura de notificação (S02, Tarefa 11, 16/12/2026)** é a do navegador (`PushSubscription.toJSON()`: `endpoint` HTTPS e `keys.p256dh`, `keys.auth`) e fica na sessão do aparelho (`sessao.push_assinatura_json`), gravada direto, como a sessão. Sair apaga a sessão e, com ela, a assinatura. Quando o serviço de push responde que ela não vale mais (404 ou 410), o servidor apaga a assinatura daquela sessão. O `endpoint` aceita qualquer endereço HTTPS: só quem tem sessão grava, e o conteúdo vai criptografado; limitar aos serviços conhecidos (Google, Apple, Mozilla) fica para depois, se precisar.
 - **"Sair de todos os aparelhos" (22/12/2026)** fecha todas as sessões, inclusive a de quem pediu, e apaga as assinaturas de notificação que ficam nelas. Cada aparelho precisa entrar de novo. Como o `DELETE /sessao`, não leva `Chave-Comando` nem tem Desfazer.
-  *Por quê:* só a troca de senha derrubava as outras sessões, e a senha vai sair. É o que a pessoa usa quando perde o celular.
-- **A primeira senha é criada na instalação**, por um comando no servidor, e não por uma rota da API.
-  *Por quê:* entre subir o servidor e abrir o app pela primeira vez, qualquer pessoa na internet poderia criar a senha antes do dono.
-- **A sessão dura 90 dias** e é renovada a cada uso; ao trocar a senha, as outras sessões caem.
-  *Por quê:* o RNF13 pede sessão que fica aberta no celular; trocar a senha é o que a pessoa faz quando acha que alguém entrou.
-- **Login, sessão e senha não passam pela camada de comandos nem levam `Chave-Comando`** (decidido em 13/12/2026, na Tarefa 6 da S01). Eles gravam direto nas tabelas `sessao` e `configuracao` (`senha_hash`, `tentativas_erradas`, `bloqueado_ate`), como `operacao` e `execucao`.
-  *Por quê:* são estado de segurança do sistema, não dado da pessoa. Pelo registro de operações, o hash da senha ficaria no histórico e uma troca de senha poderia ser desfeita; e cada senha errada viraria uma "operação".
-- **Como o bloqueio conta** (decidido em 13/12/2026, na Tarefa 6 da S01): cada tentativa é contada antes de a senha ser conferida, e a 5ª errada seguida já responde `BLOQUEADO`. Enquanto bloqueado, até a senha certa recebe `BLOQUEADO`, dizendo em quantos minutos tenta de novo. Um acerto zera a contagem. A troca de senha (`PUT /api/v1/senha`) conta no mesmo bloqueio.
-  *Por quê:* contar antes de conferir impede que várias tentativas ao mesmo tempo passem juntas do limite; e a troca de senha não pode virar um jeito de testar senhas com uma sessão esquecida aberta.
-- **O bloqueio conta por aparelho** (decidido em 14/12/2026, no QA da S01). Na primeira vez que a senha certa entra num aparelho, a resposta traz também o cookie `aparelho` (400 dias, `HttpOnly`, `Secure`, `SameSite=Strict`), e o servidor guarda só o hash dele, em `aparelho_conhecido`. Com esse cookie, as senhas erradas contam só para aquele aparelho; sem ele (aparelho novo ou cookie que não existe mais), contam na contagem geral, em `configuracao`. Trocar a senha zera todas as contagens.
-  *Por quê:* antes, qualquer pessoa na internet fechava o login do dono por 15 minutos errando 5 senhas. Agora ela fecha só o login de aparelho novo; o celular onde o dono já entrou continua entrando, e cada aparelho segue com o limite de 5 senhas.
-- **Sem sessão, toda rota de `/api/v1/` responde `401 NAO_AUTENTICADO`**, menos `POST /api/v1/sessao`, `GET /api/v1/sessao/google`, `GET /api/v1/sessao/google/retorno` e `GET /api/v1/saude`. É assim que o app sabe que precisa pedir a senha (`GET /api/v1/sessao`). Cada uso renova também o cookie, não só o banco.
+  *Por quê:* é o que a pessoa usa quando perde o celular, e, sem senha, não há outra forma de derrubar as outras sessões.
+- **Sair apaga também o que o aparelho guardou** (meses, lançamentos, conversa) para abrir sem internet.
+- **A sessão dura 90 dias** e é renovada a cada uso, no banco e no cookie.
+  *Por quê:* o RNF13 pede sessão que fica aberta no celular.
+- **Login e sessão não passam pela camada de comandos nem levam `Chave-Comando`** (decidido em 13/12/2026, na Tarefa 6 da S01). Gravam direto na tabela `sessao`, como `operacao` e `execucao`.
+  *Por quê:* são estado de segurança do sistema, não dado da pessoa. Pelo registro de operações, um "Sair" poderia ser desfeito.
+- **Sem sessão, toda rota de `/api/v1/` responde `401 NAO_AUTENTICADO`**, menos `GET /api/v1/sessao/google`, `GET /api/v1/sessao/google/retorno` e `GET /api/v1/saude`. É assim que o app sabe que precisa mostrar a tela Entrar (`GET /api/v1/sessao`).
 
 ## Bloco 3 · Meses, "cabe?" e Guardado (aprovado em 12/12/2026)
 
@@ -308,13 +304,13 @@ Todas prontas em 22/12/2026. As 12 frases de `apps/server/test/frases-do-chat.md
 | `GET /api/v1/uso-ia?mes=` | Uso da IA no mês (Mais) | → `{ pedidos, tokens_entrada, tokens_saida, por_dia: [...] }` | — | RNF04 |
 | `GET /api/v1/saude` | O UptimeRobot saber se o servidor e o banco estão de pé (sem login; incluída em 13/12/2026, etapa 12) | → `200 { ok: true }`; `503 { ok: false }` se o banco não responder | — | RNF11 |
 | `GET /api/v1/backups` | Última cópia de segurança e as disponíveis | → `[{ arquivo, criado_em, tamanho }]` | — | RF39 |
-| `POST /api/v1/backups/restaurar` | Restaurar uma cópia | `{ arquivo, senha }` → `202 { execucao_id }` | `NAO_AUTENTICADO` (senha errada), `NAO_ENCONTRADO` | RF39 |
+| `POST /api/v1/backups/restaurar` | Restaurar uma cópia | `{ arquivo }` → `202 { execucao_id }` | `NAO_ENCONTRADO` | RF39 |
 
-- **Configuração (S02, Tarefa 11, 16/12/2026):** o `PATCH /configuracao` passa pela camada de comandos (`mudar_configuracao`, com `Chave-Comando` e Desfazer) e responde `{ operacao_id, item: { horario_notificacao, tema } }`. O horário é `HH:MM` (00:00 a 23:59); vem pelo menos um dos dois; outro campo dá `VALIDACAO`. A `configuracao` divide a linha com a senha: o registro de operações guarda dela só `horario_notificacao` e `tema`, e o Desfazer volta só eles.
+- **Configuração (S02, Tarefa 11, 16/12/2026):** o `PATCH /configuracao` passa pela camada de comandos (`mudar_configuracao`, com `Chave-Comando` e Desfazer) e responde `{ operacao_id, item: { horario_notificacao, tema } }`. O horário é `HH:MM` (00:00 a 23:59); vem pelo menos um dos dois; outro campo dá `VALIDACAO`. A `configuracao` ainda tem as colunas da senha antiga na mesma linha: o registro de operações guarda dela só `horario_notificacao` e `tema`, e o Desfazer volta só eles.
 
 - **Uso da IA (18/12/2026, Tarefa 7 da S03):** `GET /uso-ia?mes=` (padrão: o mês de hoje) devolve `{ pedidos, tokens_entrada, tokens_saida, por_dia: [{ dia, pedidos, tokens_entrada, tokens_saida }] }`, os dias em ordem e só os que tiveram uso, somando os modelos. Mês fora do formato: `400 VALIDACAO` no `mes`.
 
-- **Restaurar pede a senha de novo.** E antes de restaurar, o servidor faz uma cópia do estado atual.
+- **Restaurar pelo app fica para janeiro** (na V01 é pelo guia do `infra/LEIA-ME.md`). O desenho pedia a senha de novo; com ela fora desde 22/12/2026, falta decidir como confirmar que é o dono (proposta: entrar com o Google de novo). Antes de restaurar, o servidor faz uma cópia do estado atual.
   *Por quê:* restaurar troca todos os dados; uma sessão esquecida aberta não pode fazer isso, e uma restauração errada precisa ter volta.
 - **Exportar planilha (RF40) e apagar todos os dados (RF61) ficam fora da V01**, como nos requisitos ("Depois da v1").
 
@@ -324,7 +320,7 @@ Todas prontas em 22/12/2026. As 12 frases de `apps/server/test/frases-do-chat.md
 
 | Tela ou ação | Rota ou ferramenta |
 | --- | --- |
-| Entrar, sair, trocar senha | `POST`, `DELETE /sessao`; `PUT /senha` |
+| Entrar com Google, sair, sair de todos | `GET /sessao/google` (link); `DELETE /sessao`; `DELETE /sessoes` |
 | Seu ano: os 12 meses | `GET /meses` |
 | Seu ano: abrir um mês | `GET /meses/{mes}` |
 | Seu ano: adicionar desejo, "Mudar de mês", comprar, desistir | `POST`, `PATCH /desejos`; `GET /desejos/{id}/onde-cabe`; `/comprar`; `/desistir` |
@@ -349,7 +345,7 @@ Nenhuma tela do protótipo nem ação da IA ficou sem rota ou ferramenta. RNF01 
 
 Aprovados com a etapa 10. O item 3 continua como tarefa: conferir o endereço quando houver acesso ao Meu Pluggy.
 
-1. **Primeira senha na instalação**, por comando no servidor, e não pelo app (bloco 2).
+1. ~~Primeira senha na instalação, por comando no servidor, e não pelo app.~~ Histórico: sem senha desde 22/12/2026 (bloco 2).
 2. **Sessão de 90 dias**, renovada a cada uso (bloco 2).
 3. **Endereço de renovação da autorização no Meu Pluggy (RF59):** a rota existe, mas o endereço certo ainda precisa ser conferido com a conta do Meu Pluggy (pendência do design, seção 5.6).
 4. **Chat em fluxo (SSE)** e "IA pausada" como aviso dentro do chat, sem código de erro novo (bloco 7).

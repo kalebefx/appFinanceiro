@@ -668,7 +668,8 @@ export const configuracao = sqliteTable(
   {
     id: id(),
     criado_em: criadoEm(),
-    // Vazia até a pessoa definir a senha pelo terminal (pnpm senha). Sem senha, não há login.
+    // Sem uso desde 22/12/2026, quando o login passou a ser só com Google. As três colunas da senha ficam no banco
+    // porque migração neste projeto só acrescenta (a versão anterior precisa abrir o mesmo arquivo). Ninguém lê.
     senha_hash: text('senha_hash'),
     tentativas_erradas: integer('tentativas_erradas').notNull().default(0),
     bloqueado_ate: text('bloqueado_ate'),
@@ -693,8 +694,8 @@ export const sessao = sqliteTable('sessao', {
   push_assinatura_json: text('push_assinatura_json'),
 });
 
-// Aparelho onde a senha já foi acertada (RNF13). Tem a própria contagem de senhas erradas: quem erra
-// senha de fora fecha só o login de aparelho novo, e o dono continua entrando pelo aparelho dele.
+// Sem uso desde 22/12/2026 (login só com Google): era a contagem de senhas erradas de cada aparelho. Fica no banco
+// pelo mesmo motivo das colunas da senha na `configuracao`.
 export const aparelho_conhecido = sqliteTable(
   'aparelho_conhecido',
   {

@@ -33,7 +33,7 @@ jobs:
         run: pnpm test
       - name: Build
         run: pnpm build
-      # Ponta a ponta (apps/web/e2e): a tela e o servidor reais, num banco temporário com senha sorteada.
+      # Ponta a ponta (apps/web/e2e): a tela e o servidor reais, num banco temporário com a sessão sorteada na rodada.
       - name: Chromium do Playwright
         run: pnpm --filter @appfinanceiro/web exec playwright install --with-deps chromium
       - name: Ponta a ponta

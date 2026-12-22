@@ -2,12 +2,11 @@
 // aparece no mês da fatura (RN08), não no mês da compra. Com o servidor real e o banco temporário.
 import { hojeEmSaoPaulo, listaMeses, mesDaFatura, mesDe } from '@appfinanceiro/core';
 import { expect, test } from '@playwright/test';
+import { entrar } from './entrar';
 
 const CARTAO = { dia_fechamento: 20, dia_vencimento: 28 };
 
 test('S02: cadastrar cartão e ver o gasto no cartão no mês da fatura', async ({ page }) => {
-  const senha = process.env.E2E_SENHA;
-  if (!senha) throw new Error('Falta E2E_SENHA: o e2e/preparar.ts sorteia a senha da rodada.');
   // O 25 de janeiro que vem: depois do fechamento (dia 20), a compra cai na fatura de fevereiro.
   const hoje = hojeEmSaoPaulo(new Date());
   const dataDaCompra = `${Number(hoje.slice(0, 4)) + 1}-01-25`;
@@ -15,9 +14,7 @@ test('S02: cadastrar cartão e ver o gasto no cartão no mês da fatura', async 
   const mesEsperado = mesDaFatura(dataDaCompra, CARTAO);
   expect(mesEsperado).not.toBe(mesDaCompra);
 
-  await page.goto('/');
-  await page.getByLabel('Senha').fill(senha);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await entrar(page);
 
   // Mais › Cartões › Adicionar
   await page.getByRole('navigation', { name: 'Telas' }).getByRole('button', { name: 'Ajustes' }).click();

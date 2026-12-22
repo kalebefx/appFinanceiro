@@ -26,6 +26,7 @@ function abrirChat(rotas: Record<string, Rota>) {
     'GET /api/v1/meses/*': { status: 200, corpo: detalheDoMes() },
     'GET /api/v1/estado': { status: 200, corpo: ESTADO_LIMPO },
     'GET /api/v1/revisao*': { status: 200, corpo: REVISAO },
+    'GET /api/v1/mensagens': { status: 200, corpo: { itens: [], proximo_cursor: null } },
     ...rotas,
   });
   render(<App />);
@@ -34,7 +35,7 @@ function abrirChat(rotas: Record<string, Rota>) {
 
 test('RF27 o app abre no Chat com a sobra do mês no topo', async () => {
   abrirChat({});
-  expect(await screen.findByRole('button', { name: /Dezembro: sobram R\$ 420/ })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: /^sobram R\$ 420$/ })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Chat' }).getAttribute('aria-current')).toBe('page');
 });
 

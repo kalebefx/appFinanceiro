@@ -1,4 +1,4 @@
-// Horário da notificação e tema (docs/api.md, bloco 8; RF66). A `configuracao` divide a linha com a senha:
+// Horário da notificação e tema (docs/api.md, bloco 8; RF66). A `configuracao` ainda tem as colunas da senha antiga:
 // o comando muda só estas duas colunas, e o registro de operações só guarda elas (`executar.ts`).
 import { z } from 'zod';
 import type { Banco } from '../db/abrir';

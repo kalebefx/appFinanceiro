@@ -1,37 +1,23 @@
-// Ajuda para os testes das rotas: app com banco em memória, senha de teste e sessão aberta.
+// Ajuda para os testes das rotas: app com banco em memória e sessão aberta.
 import { randomUUID } from 'node:crypto';
-import { eq } from 'drizzle-orm';
 import { criarApp, type App, type OpcoesApp } from '../src/app';
-import { gerarHashSenha } from '../src/auth/senha';
+import { abrirSessao } from '../src/auth/sessao';
 import { abrirBanco, type Banco } from '../src/db/abrir';
-import { configuracao } from '../src/db/schema';
 
-/** Senha só de teste (nunca uma senha real). */
-export const SENHA_DE_TESTE = 'senha-so-de-teste-123';
-
-// O Argon2id é lento de propósito: o hash da senha de teste é feito uma vez só.
-let hashDeTeste: Promise<string> | undefined;
-
-/** Grava a senha de teste direto na configuração, como o CLI `pnpm senha` faz na instalação. */
-export async function gravarSenhaDeTeste(db: Banco): Promise<void> {
-  hashDeTeste ??= gerarHashSenha(SENHA_DE_TESTE);
-  db.update(configuracao)
-    .set({ senha_hash: await hashDeTeste })
-    .where(eq(configuracao.id, 1))
-    .run();
+/**
+ * Abre uma sessão direto no banco do teste, como a volta do Google faz, e devolve o par `sessao=<token>`. O login
+ * de verdade (`/sessao/google`) tem os testes dele; aqui só importa ter uma sessão.
+ */
+export function abrirSessaoDeTeste(db: Banco, agora = new Date(), aparelho = 'teste'): string {
+  return `sessao=${abrirSessao(db, agora, aparelho)}`;
 }
 
 export async function criarAppDeTeste(
   opcoes: OpcoesApp = {},
 ): Promise<{ app: App; db: Banco; cookie: string }> {
   const db = abrirBanco(':memory:');
-  await gravarSenhaDeTeste(db);
   const app = criarApp(db, opcoes);
-  const resposta = await pedir(app, 'POST', '/api/v1/sessao', {
-    corpo: { senha: SENHA_DE_TESTE, aparelho: 'teste' },
-  });
-  if (resposta.status !== 204) throw new Error(`Login de teste falhou: ${resposta.status}`);
-  return { app, db, cookie: cookieDaResposta(resposta) };
+  return { app, db, cookie: abrirSessaoDeTeste(db, opcoes.agora?.()) };
 }
 
 /** Faz um pedido ao app, com JSON, o cookie da sessão e a Chave-Comando quando vierem. */
@@ -52,14 +38,6 @@ export function pedir(
       ...(opcoes.corpo !== undefined ? { body: JSON.stringify(opcoes.corpo) } : {}),
     }),
   );
-}
-
-/** O par `sessao=<token>` do Set-Cookie, pronto para mandar no cabeçalho Cookie. */
-export function cookieDaResposta(resposta: Response): string {
-  const setCookie = resposta.headers.get('Set-Cookie') ?? '';
-  const par = setCookie.split(';')[0] ?? '';
-  if (!par.startsWith('sessao=')) throw new Error('A resposta não trouxe o cookie da sessão.');
-  return par;
 }
 
 /** O corpo JSON da resposta, já com o tipo esperado. */
