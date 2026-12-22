@@ -9,14 +9,17 @@ import {
   type DetalheMes,
   type LinhaMes,
   type Mes,
+  type ResumoMes,
 } from '@appfinanceiro/core';
 import { ErroDaLeitura } from '../componentes/ErroDaLeitura';
 import { Fita } from '../componentes/Fita';
+import { useCamada } from '../componentes/Folha';
 import { ICONE, Icone } from '../componentes/Icone';
 import { SeloDoMes } from '../componentes/Selo';
 import { mensagemDe } from '../consultas';
 import { mesComoTitulo, nomeDoMes, reaisSemSinal, saida } from '../formatar';
-import { useMes } from '../leituras';
+import { useContasFixas, useEntradas, useMes } from '../leituras';
+import { FolhaDaPrevisao, type QualPrevisao } from './Previsao';
 
 /** O mês escolhido no Seu ano, com o carregando e o erro dele. */
 export function MesEscolhido({ mes, aoCadastrar }: { mes: Mes; aoCadastrar: () => void }) {
@@ -44,6 +47,21 @@ export function MesEscolhido({ mes, aoCadastrar }: { mes: Mes; aoCadastrar: () =
   return <Carregando />;
 }
 
+/** Algum valor pesa neste mês. A sobra zero, sozinha, não diz isso: a conta pode fechar em zero. */
+export function temConta(m: ResumoMes): boolean {
+  return [
+    m.entradas_certas_centavos,
+    m.fixas_centavos,
+    m.parcelas_centavos,
+    m.futuras_centavos,
+    m.dia_a_dia_centavos,
+    m.desejos_centavos,
+    m.livre_centavos,
+  ].some((centavos) => centavos !== 0);
+}
+
+const daPrevisao = (l: LinhaMes) => l.tipo === 'entrada' || l.tipo === 'conta_fixa';
+
 export function Conteudo({
   detalhe,
   mes,
@@ -53,17 +71,22 @@ export function Conteudo({
   mes: Mes;
   aoCadastrar: () => void;
 }) {
-  const temCadastro = detalhe.linhas.some((l) => l.tipo === 'entrada' || l.tipo === 'conta_fixa');
-  if (!temCadastro) {
-    return (
-      <div className="card estado">
-        <p>Cadastre o salário e as contas fixas para ver a sobra do mês.</p>
-        <button type="button" className="btn" onClick={aoCadastrar}>
-          Cadastrar
-        </button>
-      </div>
-    );
-  }
+  const folha = useCamada<QualPrevisao>();
+  // A entrada marcada "não vai vir" não tem linha no mês, mas já está cadastrada.
+  const entradas = useEntradas();
+  const contas = useContasFixas();
+  const temCadastro =
+    detalhe.linhas.some(daPrevisao) || Boolean(entradas.data?.length) || Boolean(contas.data?.length);
+  const pedido = !temCadastro && (
+    <div className="card estado">
+      <p>Cadastre o salário e as contas fixas para ver a sobra do mês.</p>
+      <button type="button" className="btn" onClick={aoCadastrar}>
+        Cadastrar
+      </button>
+    </div>
+  );
+  // Só com gastos, a conta do mês já existe: ela aparece, e o pedido continua em cima.
+  if (pedido && !temConta(detalhe)) return pedido;
 
   const hoje = hojeEmSaoPaulo(new Date());
   const falta = detalhe.livre_centavos < 0;
@@ -71,6 +94,7 @@ export function Conteudo({
 
   return (
     <>
+      {pedido}
       <section className="card foco" aria-label="Sobra do mês">
         <div className="foco-cab">
           <h2>{mesComoTitulo(mes, hoje)}</h2>
@@ -81,7 +105,10 @@ export function Conteudo({
         <p className="rot">{falta ? 'faltam neste mês' : 'livres depois das contas'}</p>
         <Fita resumo={detalhe} />
         <details>
-          <summary>Ver a conta de {nome}</summary>
+          <summary>
+            Ver a conta de {nome}
+            <Icone d={ICONE.seta} tamanho={16} />
+          </summary>
           <LinhaDaConta
             rotulo="Entra (o que é certo)"
             valor={formatarReais(detalhe.entradas_certas_centavos)}
@@ -109,15 +136,17 @@ export function Conteudo({
       </section>
 
       <h2>Linha a linha</h2>
-      <div className="card lista">
+      <div className="card lista linhas">
         {detalhe.linhas.map((linha, i) => (
           <Linha
             key={`${linha.tipo}-${linha.ligado_a}-${i}`}
             linha={linha}
             diaADia={detalhe.dia_a_dia_centavos}
+            aoAbrir={folha.abrir}
           />
         ))}
       </div>
+      {folha.aberta && <FolhaDaPrevisao qual={folha.aberta} mes={mes} aoFechar={folha.fechar} />}
     </>
   );
 }
@@ -141,14 +170,25 @@ const ICONE_DA_LINHA: Record<LinhaMes['tipo'], string> = {
   dia_a_dia: ICONE.sacola,
 };
 
-/** `diaADia`: o que pesa na conta do mês (RN04), que não é só o reservado nem só o gasto. */
-function Linha({ linha, diaADia }: { linha: LinhaMes; diaADia: Centavos }) {
+/**
+ * `diaADia`: o que pesa na conta do mês (RN04), que não é só o reservado nem só o gasto. A entrada e a conta fixa são
+ * botões, que abrem a folha delas; as outras linhas têm a tela delas (Desejos, Ajustes).
+ */
+function Linha({
+  linha,
+  diaADia,
+  aoAbrir,
+}: {
+  linha: LinhaMes;
+  diaADia: Centavos;
+  aoAbrir: (qual: QualPrevisao) => void;
+}) {
   const { detalhe, selo, destaque } = descrever(linha);
   const entra = linha.tipo === 'entrada';
   const valor = linha.tipo === 'dia_a_dia' ? diaADia : (linha.real_centavos ?? linha.previsto_centavos);
   const icone = ICONE_DA_LINHA[linha.tipo];
-  return (
-    <div className="item">
+  const conteudo = (
+    <>
       <span className={entra ? 'ico ent' : 'ico'}>
         <Icone d={icone} tamanho={20} />
       </span>
@@ -163,7 +203,17 @@ function Linha({ linha, diaADia }: { linha: LinhaMes; diaADia: Centavos }) {
         </b>
         {selo && <span className={destaque ? 'selo voce' : 'selo neu'}>{selo}</span>}
       </span>
-    </div>
+    </>
+  );
+  const { tipo, ligado_a: id, descricao: nome } = linha;
+  if ((tipo !== 'entrada' && tipo !== 'conta_fixa') || id === null) {
+    return <div className="item">{conteudo}</div>;
+  }
+  return (
+    <button type="button" className="item previsao" onClick={() => aoAbrir({ tipo, id, nome })}>
+      {conteudo}
+      <Icone d={ICONE.seta} tamanho={16} />
+    </button>
   );
 }
 

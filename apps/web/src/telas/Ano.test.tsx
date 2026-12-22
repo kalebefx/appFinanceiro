@@ -178,12 +178,18 @@ test('sem conexão, Novo desejo fica desligado', async () => {
   expect(folha.getByText('Sem conexão. Dá para mudar quando a internet voltar.')).toBeTruthy();
 });
 
+const MES_ZERADO = {
+  entradas_certas_centavos: 0,
+  fixas_centavos: 0,
+  dia_a_dia_centavos: 0,
+  desejos_centavos: 0,
+  livre_centavos: 0,
+  situacao: 'apertado',
+};
+
 test('sem nada cadastrado, o ano não desenha 12 meses zerados: só pede o cadastro', async () => {
   await abrirAno({
-    'GET /api/v1/meses': {
-      status: 200,
-      corpo: ANO.map((m) => ({ ...m, livre_centavos: 0, situacao: 'apertado' })),
-    },
+    'GET /api/v1/meses': { status: 200, corpo: ANO.map((m) => ({ ...m, ...MES_ZERADO })) },
     'GET /api/v1/meses/*': { status: 200, corpo: detalheDoMes({ linhas: [] }) },
   });
   expect(
@@ -191,6 +197,18 @@ test('sem nada cadastrado, o ano não desenha 12 meses zerados: só pede o cadas
   ).toBeTruthy();
   await waitFor(() => expect(screen.queryByText('Carregando o ano…')).toBeNull());
   expect(screen.queryByRole('group', { name: 'Os 12 meses' })).toBeNull();
+});
+
+test('RF21 conta que fecha em zero nos 12 meses continua no gráfico: zero de sobra não é falta de cadastro', async () => {
+  await abrirAno({
+    'GET /api/v1/meses': {
+      status: 200,
+      corpo: ANO.map((m) => ({ ...m, desejos_centavos: 0, livre_centavos: 0, situacao: 'apertado' })),
+    },
+  });
+  const meses = (await barras()).getAllByRole('button');
+  expect(meses).toHaveLength(12);
+  expect(meses[0]?.getAttribute('aria-label')).toBe('Dezembro de 2026: livres R$ 0, apertado');
 });
 
 test('quando os 12 meses não chegam, o erro aparece e o mês continua na tela', async () => {

@@ -6,6 +6,8 @@ import { abrirEmSeuAno } from '../teste/api-falsa';
 
 beforeEach(abrirEmSeuAno);
 
+const PEDIDO = 'Cadastre o salário e as contas fixas para ver a sobra do mês.';
+
 function ficarSemConexao() {
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
   act(() => {
@@ -90,9 +92,62 @@ test('sem cadastro mostra o que fazer primeiro', async () => {
 
   render(<App />);
 
-  expect(
-    await screen.findByText('Cadastre o salário e as contas fixas para ver a sobra do mês.'),
-  ).toBeTruthy();
+  expect(await screen.findByText(PEDIDO)).toBeTruthy();
+});
+
+test('só com gasto, sem salário: mostra a conta do mês e ainda pede o cadastro', async () => {
+  const soGasto = detalheDoMes().linhas.filter((l) => l.tipo === 'dia_a_dia');
+  instalarApiFalsa({
+    'GET /api/v1/sessao': SESSAO_ABERTA,
+    'GET /api/v1/meses/*': {
+      status: 200,
+      corpo: detalheDoMes({
+        entradas_certas_centavos: 0,
+        fixas_centavos: 0,
+        dia_a_dia_centavos: 20000,
+        livre_centavos: -20000,
+        situacao: 'negativo',
+        linhas: soGasto,
+      }),
+    },
+  });
+
+  render(<App />);
+
+  expect(await screen.findByText(PEDIDO)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Cadastrar' })).toBeTruthy();
+  expect(screen.getByText('faltam neste mês')).toBeTruthy();
+  expect(screen.getByText('R$ 200 gastos até agora')).toBeTruthy();
+});
+
+test('RF06 o único salário marcado para não vir neste mês não vira "cadastre o salário"', async () => {
+  const semNada = {
+    entradas_certas_centavos: 0,
+    fixas_centavos: 0,
+    dia_a_dia_centavos: 0,
+    livre_centavos: 0,
+    situacao: 'apertado' as const,
+  };
+  instalarApiFalsa({
+    'GET /api/v1/sessao': SESSAO_ABERTA,
+    'GET /api/v1/meses/*': { status: 200, corpo: detalheDoMes({ ...semNada, linhas: [] }) },
+    'GET /api/v1/entradas': { status: 200, corpo: [{ id: 1, nome: 'Salário' }] },
+  });
+
+  render(<App />);
+
+  expect(await screen.findByText('livres depois das contas')).toBeTruthy();
+  await waitFor(() => expect(screen.queryByText(PEDIDO)).toBeNull());
+});
+
+test('"Ver a conta do mês" tem uma seta, para se ver que abre', async () => {
+  instalarApiFalsa({
+    'GET /api/v1/sessao': SESSAO_ABERTA,
+    'GET /api/v1/meses/*': { status: 200, corpo: detalheDoMes() },
+  });
+  render(<App />);
+  const resumo = (await screen.findByText(/^Ver a conta de/)).closest('summary');
+  expect(resumo?.querySelector('svg')).toBeTruthy();
 });
 
 test('sem conexão mostra o aviso e desliga o salvar', async () => {

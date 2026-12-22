@@ -1,53 +1,90 @@
 // "+ Novo": a folha que sobe por baixo com o gasto, a entrada e a conta fixa (RF01, RF02, RF05, RF07, RF10,
-// RF11), e o gasto no cartão e parcelado (RF14, RF16).
+// RF11), e o gasto no cartão e parcelado (RF14, RF16). Os formulários da entrada e da conta fixa também corrigem uma
+// que já existe (Previsao.tsx).
 import { hojeEmSaoPaulo, mesDe } from '@appfinanceiro/core';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useComando, type Leitura, type RespostaDeMudanca } from '../comando';
-import { Folha } from '../componentes/Folha';
+import { Folha, useCamada } from '../componentes/Folha';
 import { Campo, Formulario, lerDia, lerInteiro, lerValor, marcado, texto } from '../componentes/Formulario';
 import { ICONE, Icone } from '../componentes/Icone';
+import { Voltar } from '../componentes/Voltar';
 import { mensagemDe } from '../consultas';
 import { resumoDasParcelas } from '../formatar';
-import { useCartoes, useCategorias, type CompraParcelada } from '../leituras';
+import { useCartoes, useCategorias, type CompraParcelada, type ContaFixa, type Entrada } from '../leituras';
+import { CabDaFolha } from './Cartoes';
+import { noCampo, soOQueMudou } from './edicao';
 
 type Tipo = 'gasto' | 'entrada' | 'conta_fixa';
+
+const TIPOS: { tipo: Tipo; rotulo: string; icone: string }[] = [
+  { tipo: 'gasto', rotulo: 'Gasto', icone: ICONE.sacola },
+  { tipo: 'entrada', rotulo: 'Entrada', icone: ICONE.entra },
+  { tipo: 'conta_fixa', rotulo: 'Conta fixa', icone: ICONE.cal },
+];
 
 /** O que o aviso de baixo mostra depois de salvar: o texto e a operação do Desfazer. */
 export type AoSalvar = (texto: string, operacaoId: number) => void;
 
-export function Novo({ aoFechar, aoSalvar }: { aoFechar: () => void; aoSalvar: AoSalvar }) {
-  const [tipo, setTipo] = useState<Tipo | null>(null);
+export function Novo({
+  aoFechar,
+  aoSalvar,
+  semGasto = false,
+}: {
+  aoFechar: () => void;
+  aoSalvar: AoSalvar;
+  /** Em Ajustes, "Entradas e contas fixas" não oferece o gasto. */
+  semGasto?: boolean;
+}) {
+  // O formulário é uma camada: o "voltar" do celular volta ao menu, em vez de fechar a folha.
+  const passo = useCamada<Tipo>();
+  // Do mais recente para o mais antigo: é no primeiro que a folha põe o foco. Os outros ficam montados e desligados,
+  // para guardar o que a pessoa já digitou.
+  const [abertos, setAbertos] = useState<Tipo[]>([]);
+  const [saindo, setSaindo] = useState(false);
+  // Saindo, o formulário fica na tela até a folha fechar: o menu não pisca.
+  const tipo = saindo ? abertos[0] : passo.aberta;
+
+  function abrir(novo: Tipo) {
+    setAbertos((antes) => [novo, ...antes.filter((t) => t !== novo)]);
+    passo.abrir(novo);
+  }
+
+  // Duas camadas, duas casas no histórico: a do formulário sai primeiro, e a da folha depois dela.
+  function fecharTudo() {
+    if (passo.aberta === null) return aoFechar();
+    setSaindo(true);
+    passo.fechar();
+  }
+  useEffect(() => {
+    if (saindo && passo.aberta === null) aoFechar();
+  }, [saindo, passo.aberta, aoFechar]);
 
   function salvo(textoDoAviso: string, operacaoId: number) {
-    aoFechar();
+    fecharTudo();
     aoSalvar(textoDoAviso, operacaoId);
   }
 
   return (
-    <Folha rotulo="Novo" aoFechar={aoFechar} focar={tipo}>
-      {tipo === null && (
+    <Folha rotulo="Novo" aoFechar={fecharTudo} focar={tipo}>
+      {tipo ? (
+        <Voltar aoVoltar={passo.fechar} />
+      ) : (
         <>
-          <div className="folha-cab">
-            <h3>Novo</h3>
-            <button type="button" className="link" onClick={aoFechar}>
-              Fechar
-            </button>
-          </div>
+          <CabDaFolha titulo="Novo" aoFechar={fecharTudo} />
           <div className="card menu">
-            <ItemDoMenu rotulo="Gasto" icone={ICONE.sacola} aoTocar={() => setTipo('gasto')} />
-            <ItemDoMenu rotulo="Entrada" icone={ICONE.entra} aoTocar={() => setTipo('entrada')} />
-            <ItemDoMenu rotulo="Conta fixa" icone={ICONE.cal} aoTocar={() => setTipo('conta_fixa')} />
+            {TIPOS.filter((t) => !(semGasto && t.tipo === 'gasto')).map((t) => (
+              <ItemDoMenu key={t.tipo} rotulo={t.rotulo} icone={t.icone} aoTocar={() => abrir(t.tipo)} />
+            ))}
           </div>
         </>
       )}
-      {tipo !== null && (
-        <button type="button" className="voltar" onClick={() => setTipo(null)}>
-          <Icone d={ICONE.volta} /> Voltar
-        </button>
-      )}
-      {tipo === 'gasto' && <FormGasto aoSalvar={salvo} />}
-      {tipo === 'entrada' && <FormEntrada aoSalvar={(r) => salvo('Entrada salva', r.operacao_id)} />}
-      {tipo === 'conta_fixa' && <FormContaFixa aoSalvar={(r) => salvo('Conta fixa salva', r.operacao_id)} />}
+      {abertos.map((t) => (
+        <fieldset key={t} className="passo" hidden={t !== tipo} disabled={t !== tipo}>
+          {t === 'gasto' && <FormGasto aoSalvar={salvo} />}
+          {t === 'entrada' && <FormEntrada aoSalvar={(r) => salvo('Entrada salva', r.operacao_id)} />}
+          {t === 'conta_fixa' && <FormContaFixa aoSalvar={(r) => salvo('Conta fixa salva', r.operacao_id)} />}
+        </fieldset>
+      ))}
     </Folha>
   );
 }
@@ -64,16 +101,39 @@ function ItemDoMenu({ rotulo, icone, aoTocar }: { rotulo: string; icone: string;
   );
 }
 
-/** O POST de um formulário: salva e chama `aoSalvar` com a resposta. O erro fica no comando. */
+/** O envio de um formulário: salva e chama `aoSalvar` com a resposta. O erro fica no comando. */
 function useEnvio(invalida: readonly Leitura[]) {
   const comando = useComando(invalida);
+  async function enviar<T>(
+    caminho: string,
+    corpo: unknown,
+    aoSalvar: (r: RespostaDeMudanca<T>) => void,
+    metodo: 'POST' | 'PATCH' = 'POST',
+  ) {
+    const resposta = await comando.executar<RespostaDeMudanca<T>>(metodo, caminho, corpo);
+    if (resposta) aoSalvar(resposta);
+  }
   return {
     comando,
-    async enviar<T>(caminho: string, corpo: unknown, aoSalvar: (r: RespostaDeMudanca<T>) => void) {
-      const resposta = await comando.executar<RespostaDeMudanca<T>>('POST', caminho, corpo);
-      if (resposta) aoSalvar(resposta);
+    enviar,
+    /** Corrige o que já existe: só o que mudou. Nada mudou, nada a salvar (e nenhum Desfazer à toa). */
+    async corrigir<T extends { id: number }>(
+      recurso: string,
+      antes: T,
+      dados: Partial<T>,
+      { aoSalvar, semMudanca }: AoCorrigir,
+    ) {
+      const mudou = soOQueMudou(antes, dados);
+      if (Object.keys(mudou).length === 0) return semMudanca?.();
+      await enviar(`${recurso}/${antes.id}`, mudou, aoSalvar, 'PATCH');
     },
   };
+}
+
+interface AoCorrigir {
+  aoSalvar: (r: RespostaDeMudanca) => void;
+  /** Só ao corrigir: a pessoa tocou em Salvar sem mudar nada. */
+  semMudanca?: () => void;
 }
 
 // ---------- gasto (POST /api/v1/lancamentos; parcelado: POST /api/v1/compras-parceladas) ----------
@@ -224,7 +284,7 @@ function FormGasto({ aoSalvar }: { aoSalvar: AoSalvar }) {
   );
 }
 
-// ---------- entrada (POST /api/v1/entradas) ----------
+// ---------- entrada (POST /api/v1/entradas; corrigir: PATCH) ----------
 
 const TIPOS_DE_ENTRADA = [
   ['salario', 'Salário'],
@@ -233,43 +293,44 @@ const TIPOS_DE_ENTRADA = [
   ['outro', 'Outro'],
 ] as const;
 
-function FormEntrada({ aoSalvar }: { aoSalvar: (r: RespostaDeMudanca) => void }) {
-  const { comando, enviar } = useEnvio(['mes']);
+export function FormEntrada({ entrada, ...ao }: { entrada?: Entrada } & AoCorrigir) {
+  const { comando, enviar, corrigir } = useEnvio(['mes', 'entradas']);
+  // A de um mês só pode não ter os dias (o chat cadastra assim).
+  const umMesSo = entrada?.recorrente === 0;
 
   function aoEnviar(form: HTMLFormElement) {
     const campos: Record<string, string> = {};
     const nome = texto(form, 'nome').trim();
     if (!nome) campos.nome = 'Dê um nome.';
     const valor = lerValor(texto(form, 'valor'), campos);
-    const inicio = lerDia(texto(form, 'dia_inicio'), 'dia_inicio', campos);
-    const fim = lerDia(texto(form, 'dia_fim'), 'dia_fim', campos);
+    const dia = (campo: string) =>
+      umMesSo && !texto(form, campo).trim() ? null : lerDia(texto(form, campo), campo, campos);
+    const inicio = dia('dia_inicio');
+    const fim = dia('dia_fim');
     if (inicio !== null && fim !== null && fim < inicio)
       campos.dia_fim = 'Precisa ser depois do primeiro dia.';
     if (Object.keys(campos).length > 0 || valor === null) return comando.recusar(campos);
-    void enviar(
-      '/api/v1/entradas',
-      {
-        nome,
-        tipo: texto(form, 'tipo'),
-        valor_centavos: valor,
-        certeza: marcado(form, 'incerta') ? 'incerta' : 'certa',
-        recorrente: 1,
-        dia_inicio: inicio,
-        dia_fim: fim,
-      },
-      aoSalvar,
-    );
+    const dados = {
+      nome,
+      tipo: texto(form, 'tipo'),
+      valor_centavos: valor,
+      certeza: marcado(form, 'incerta') ? ('incerta' as const) : ('certa' as const),
+      dia_inicio: inicio,
+      dia_fim: fim,
+    };
+    if (entrada) void corrigir('/api/v1/entradas', entrada, dados, ao);
+    else void enviar('/api/v1/entradas', { ...dados, recorrente: 1 }, ao.aoSalvar);
   }
 
   return (
     <>
-      <h3>Nova entrada</h3>
+      {!entrada && <h3>Nova entrada</h3>}
       <Formulario comando={comando} botao="Salvar" aoEnviar={aoEnviar}>
         <Campo rotulo="Nome" nome="nome" comando={comando}>
-          <input name="nome" placeholder="Ex.: Salário" autoComplete="off" />
+          <input name="nome" placeholder="Ex.: Salário" autoComplete="off" defaultValue={entrada?.nome} />
         </Campo>
         <Campo rotulo="Tipo" nome="tipo" comando={comando}>
-          <select name="tipo" defaultValue="salario">
+          <select name="tipo" defaultValue={entrada?.tipo ?? 'salario'}>
             {TIPOS_DE_ENTRADA.map(([valor, rotulo]) => (
               <option key={valor} value={valor}>
                 {rotulo}
@@ -278,18 +339,34 @@ function FormEntrada({ aoSalvar }: { aoSalvar: (r: RespostaDeMudanca) => void })
           </select>
         </Campo>
         <Campo rotulo="Valor (R$)" nome="valor_centavos" comando={comando}>
-          <input name="valor" inputMode="decimal" placeholder="0,00" autoComplete="off" />
+          <input
+            name="valor"
+            inputMode="decimal"
+            placeholder="0,00"
+            autoComplete="off"
+            defaultValue={entrada && noCampo(entrada.valor_centavos)}
+          />
         </Campo>
         <div className="duas">
           <Campo rotulo="Cai do dia" nome="dia_inicio" comando={comando}>
-            <input name="dia_inicio" inputMode="numeric" autoComplete="off" />
+            <input
+              name="dia_inicio"
+              inputMode="numeric"
+              autoComplete="off"
+              defaultValue={entrada?.dia_inicio ?? undefined}
+            />
           </Campo>
           <Campo rotulo="Até o dia" nome="dia_fim" comando={comando}>
-            <input name="dia_fim" inputMode="numeric" autoComplete="off" />
+            <input
+              name="dia_fim"
+              inputMode="numeric"
+              autoComplete="off"
+              defaultValue={entrada?.dia_fim ?? undefined}
+            />
           </Campo>
         </div>
         <label className="chk">
-          <input type="checkbox" name="incerta" />
+          <input type="checkbox" name="incerta" defaultChecked={entrada?.certeza === 'incerta'} />
           <span>Incerta (freela não garantido): só conta quando cair</span>
         </label>
       </Formulario>
@@ -297,7 +374,7 @@ function FormEntrada({ aoSalvar }: { aoSalvar: (r: RespostaDeMudanca) => void })
   );
 }
 
-// ---------- conta fixa (POST /api/v1/contas-fixas) ----------
+// ---------- conta fixa (POST /api/v1/contas-fixas; corrigir: PATCH) ----------
 
 const TIPOS_DE_CONTA = [
   ['moradia', 'Moradia'],
@@ -309,8 +386,8 @@ const TIPOS_DE_CONTA = [
   ['outro', 'Outro'],
 ] as const;
 
-function FormContaFixa({ aoSalvar }: { aoSalvar: (r: RespostaDeMudanca) => void }) {
-  const { comando, enviar } = useEnvio(['mes']);
+export function FormContaFixa({ conta, ...ao }: { conta?: ContaFixa } & AoCorrigir) {
+  const { comando, enviar, corrigir } = useEnvio(['mes', 'contas-fixas']);
 
   function aoEnviar(form: HTMLFormElement) {
     const campos: Record<string, string> = {};
@@ -318,31 +395,36 @@ function FormContaFixa({ aoSalvar }: { aoSalvar: (r: RespostaDeMudanca) => void 
     if (!nome) campos.nome = 'Dê um nome.';
     const valor = lerValor(texto(form, 'valor'), campos);
     const dia = lerDia(texto(form, 'dia_vencimento'), 'dia_vencimento', campos);
-    if (Object.keys(campos).length > 0 || valor === null) return comando.recusar(campos);
+    if (Object.keys(campos).length > 0 || valor === null || dia === null) return comando.recusar(campos);
     const nomeNoExtrato = texto(form, 'nome_extrato').trim();
+    const dados = {
+      nome,
+      tipo: texto(form, 'tipo'),
+      valor_centavos: valor,
+      valor_varia: marcado(form, 'valor_varia') ? (1 as const) : (0 as const),
+      dia_vencimento: dia,
+    };
+    if (conta) {
+      // Apagar o nome no extrato também é uma correção.
+      const comExtrato = { ...dados, nome_extrato: nomeNoExtrato || null };
+      return void corrigir('/api/v1/contas-fixas', conta, comExtrato, ao);
+    }
     void enviar(
       '/api/v1/contas-fixas',
-      {
-        nome,
-        tipo: texto(form, 'tipo'),
-        valor_centavos: valor,
-        valor_varia: marcado(form, 'valor_varia') ? 1 : 0,
-        dia_vencimento: dia,
-        ...(nomeNoExtrato ? { nome_extrato: nomeNoExtrato } : {}),
-      },
-      aoSalvar,
+      { ...dados, ...(nomeNoExtrato ? { nome_extrato: nomeNoExtrato } : {}) },
+      ao.aoSalvar,
     );
   }
 
   return (
     <>
-      <h3>Nova conta fixa</h3>
+      {!conta && <h3>Nova conta fixa</h3>}
       <Formulario comando={comando} botao="Salvar" aoEnviar={aoEnviar}>
         <Campo rotulo="Nome" nome="nome" comando={comando}>
-          <input name="nome" placeholder="Ex.: Aluguel" autoComplete="off" />
+          <input name="nome" placeholder="Ex.: Aluguel" autoComplete="off" defaultValue={conta?.nome} />
         </Campo>
         <Campo rotulo="Tipo" nome="tipo" comando={comando}>
-          <select name="tipo" defaultValue="moradia">
+          <select name="tipo" defaultValue={conta?.tipo ?? 'moradia'}>
             {TIPOS_DE_CONTA.map(([valor, rotulo]) => (
               <option key={valor} value={valor}>
                 {rotulo}
@@ -352,17 +434,33 @@ function FormContaFixa({ aoSalvar }: { aoSalvar: (r: RespostaDeMudanca) => void 
         </Campo>
         <div className="duas">
           <Campo rotulo="Valor (R$)" nome="valor_centavos" comando={comando}>
-            <input name="valor" inputMode="decimal" placeholder="0,00" autoComplete="off" />
+            <input
+              name="valor"
+              inputMode="decimal"
+              placeholder="0,00"
+              autoComplete="off"
+              defaultValue={conta && noCampo(conta.valor_centavos)}
+            />
           </Campo>
           <Campo rotulo="Vence dia" nome="dia_vencimento" comando={comando}>
-            <input name="dia_vencimento" inputMode="numeric" autoComplete="off" />
+            <input
+              name="dia_vencimento"
+              inputMode="numeric"
+              autoComplete="off"
+              defaultValue={conta?.dia_vencimento}
+            />
           </Campo>
         </div>
         <Campo rotulo="Nome no extrato (opcional)" nome="nome_extrato" comando={comando}>
-          <input name="nome_extrato" placeholder="Ex.: PIX IMOBILIARIA SOL" autoComplete="off" />
+          <input
+            name="nome_extrato"
+            placeholder="Ex.: PIX IMOBILIARIA SOL"
+            autoComplete="off"
+            defaultValue={conta?.nome_extrato ?? undefined}
+          />
         </Campo>
         <label className="chk">
-          <input type="checkbox" name="valor_varia" />
+          <input type="checkbox" name="valor_varia" defaultChecked={conta?.valor_varia === 1} />
           <span>O valor varia (luz, água): use um valor aproximado</span>
         </label>
       </Formulario>

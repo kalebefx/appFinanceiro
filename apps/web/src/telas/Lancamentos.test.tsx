@@ -80,6 +80,98 @@ test('trocar a categoria manda o PATCH e mostra o aviso com Desfazer', async () 
   expect(patch?.cabecalhos.get('Chave-Comando')).toBeTruthy();
 });
 
+async function abrirEditar(nome: string) {
+  fireEvent.click(screen.getByText(nome));
+  const folha = within(screen.getByRole('dialog', { name: nome }));
+  fireEvent.click(folha.getByRole('button', { name: 'Editar' }));
+  return folha;
+}
+const preencher = (rotulo: string, valor: string) =>
+  fireEvent.change(screen.getByLabelText(rotulo), { target: { value: valor } });
+
+test('RF10 editar o lançamento manda só o que mudou e mostra Desfazer', async () => {
+  const { chamadas } = await abrirLancamentos({
+    'PATCH /api/v1/lancamentos/10': { status: 200, corpo: { operacao_id: 43, item: lancamento() } },
+  });
+  const folha = await abrirEditar('Mercado');
+  expect(screen.getByLabelText('O que foi')).toHaveProperty('value', 'Mercado');
+  expect(screen.getByLabelText('Valor (R$)')).toHaveProperty('value', '30');
+  expect(screen.getByLabelText('Data')).toHaveProperty('value', '2026-12-10');
+  expect(screen.getByLabelText('Forma de pagamento')).toHaveProperty('value', 'pix');
+  preencher('Valor (R$)', '35,90');
+  preencher('O que foi', 'Feira');
+  fireEvent.click(folha.getByRole('button', { name: 'Salvar' }));
+
+  expect(await screen.findByText('Lançamento corrigido')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Desfazer' })).toBeTruthy();
+  expect(chamadas.find((c) => c.metodo === 'PATCH')?.corpo).toEqual({
+    valor_centavos: 3590,
+    descricao: 'Feira',
+  });
+});
+
+test('RF11 trocar a forma para cartão pede qual, e o aviso diz o mês em que passou a contar', async () => {
+  const { chamadas } = await abrirLancamentos({
+    'PATCH /api/v1/lancamentos/10': {
+      status: 200,
+      corpo: { operacao_id: 44, item: lancamento({ cartao_id: 3, mes_caixa: '2027-01' }) },
+    },
+  });
+  const folha = await abrirEditar('Mercado');
+  preencher('Forma de pagamento', 'cartao');
+  fireEvent.click(folha.getByRole('button', { name: 'Salvar' }));
+  expect(await folha.findByText('Escolha o cartão.')).toBeTruthy();
+  preencher('Cartão', '3');
+  fireEvent.click(folha.getByRole('button', { name: 'Salvar' }));
+
+  expect(await screen.findByText('Lançamento corrigido. Agora conta em janeiro de 2027')).toBeTruthy();
+  expect(chamadas.find((c) => c.metodo === 'PATCH')?.corpo).toEqual({
+    forma_pagamento: 'cartao',
+    cartao_id: 3,
+  });
+});
+
+test('o gasto no cartão abre com o cartão dele escolhido; mudar só o nome não mexe no cartão', async () => {
+  const { chamadas } = await abrirLancamentos({
+    // O cartão foi excluído depois: ele não vem mais na lista.
+    'GET /api/v1/cartoes': { status: 200, corpo: [] },
+    'PATCH /api/v1/lancamentos/12': { status: 200, corpo: { operacao_id: 45, item: NO_CARTAO } },
+  });
+  const folha = await abrirEditar('Farmácia');
+  expect(screen.getByLabelText('Cartão')).toHaveProperty('value', '3');
+  preencher('O que foi', 'Remédio');
+  fireEvent.click(folha.getByRole('button', { name: 'Salvar' }));
+  await screen.findByText('Lançamento corrigido');
+  expect(chamadas.find((c) => c.metodo === 'PATCH')?.corpo).toEqual({ descricao: 'Remédio' });
+});
+
+test('o que veio do banco: a tela deixa tentar, e a recusa do servidor aparece no campo', async () => {
+  await abrirLancamentos({
+    'PATCH /api/v1/lancamentos/11': {
+      status: 400,
+      corpo: erro('VALIDACAO', 'Algum dado não está certo. Confira os campos.', {
+        valor_centavos: 'o valor do banco não muda',
+      }),
+    },
+  });
+  const folha = await abrirEditar('PIX JOAO');
+  preencher('Valor (R$)', '31');
+  fireEvent.click(folha.getByRole('button', { name: 'Salvar' }));
+  expect(await folha.findByText('o valor do banco não muda')).toBeTruthy();
+  expect(folha.getAllByRole('alert')).toHaveLength(1);
+});
+
+test('a entrada não tem forma de pagamento para editar, e "Voltar" volta para a folha', async () => {
+  const pix = lancamento({ id: 13, descricao: 'Pix da Ana', sentido: 'entra', forma_pagamento: null });
+  await abrirLancamentos({
+    'GET /api/v1/lancamentos*': { status: 200, corpo: { itens: [DO_BANCO, pix], proximo_cursor: null } },
+  });
+  const folha = await abrirEditar('Pix da Ana');
+  expect(screen.queryByLabelText('Forma de pagamento')).toBeNull();
+  fireEvent.click(folha.getByRole('button', { name: 'Voltar' }));
+  expect(folha.getByRole('button', { name: 'Excluir' })).toBeTruthy();
+});
+
 test('RN03 Conferir manda o comando e o lançamento já conferido não mostra o botão', async () => {
   const { chamadas } = await abrirLancamentos({
     'POST /api/v1/lancamentos/11/conferir': { status: 200, corpo: { operacao_id: 41 } },
