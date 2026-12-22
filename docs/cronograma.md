@@ -82,6 +82,8 @@ Plano detalhado (13 tarefas, escrito em 16/12/2026 a pedido do amigo; o amigo ap
 
 **Código pronto em 22/12/2026 ([PR 56](https://github.com/kalebefx/appFinanceiro/pull/56)):** as telas no visual 4.2 (Entrar com Google, Chat, Seu ano com desejos, Dívidas e Conta), a senha fora do código e o ponta a ponta da S03 (Tarefas 6, 9 e 11). Sem corte no Essencial. **Falta a Tarefa 12**, que é da dupla: servidores no ar, banco de verdade, ensaio de restauração na mão, uso no celular e a tag `v1.0.0`.
 
+**QA final em 22/12/2026:** dois agentes tentaram quebrar o app, um na segurança e outro no uso. O de segurança não entrou sem login e achou o valor da IA sem conferência, a porta aberta em todas as redes e o backup sem conferir a criptografia. O de uso achou o desejo guardado duas vezes, a falta de tela para corrigir salário, conta fixa e dia a dia, e a letra grande quebrando as telas. Tudo isso foi consertado, cada um com teste. O que ficou anotado: `docs/continuar-s03.md`, seção 3.
+
 - Login com Google, só com o e-mail do dono (RNF13).
 - Chat em fluxo com as ferramentas: lançar, corrigir, apagar com confirmação, buscar, "cabe?" (RF12, RF26, RF29, RF56, RF62), freio de uso e IA pausada.
 - Seu ano: os próximos 12 meses, desejos e "Mudar de mês" (RF21–RF25).

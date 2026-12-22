@@ -460,3 +460,11 @@ Decisões tomadas para seguir com as telas (22/12/2026), fáceis de trocar. **Fa
 - **Carnê e boleto parcelados** entram como dívida na V01. A compra parcelada sem cartão fica para janeiro.
 - **O selo "venceu"** deixou de ser âmbar (era assim desde 14/12): âmbar é só o mês apertado.
 - **"De onde vem" e "Outro mês", no Chat,** abrem a conta do mês numa folha, sem tirar a pessoa da conversa.
+
+Decisões tomadas ao consertar o QA (22/12/2026), também fáceis de trocar. **Falta o "sim" da dupla:**
+
+- **O chat só grava um valor que a pessoa escreveu.** Se a IA trouxer outro, ele vira pergunta com o valor à vista. No máximo 5 mudanças por mensagem.
+- **O chat abre na última mensagem.** Se há algo para conferir ou um aviso, ao abrir o app isso vem antes.
+- **Dívida ou compra com parcela paga não muda de valor nem de mês.** O caminho é excluir e cadastrar o que falta; o que foi pago continua anotado. Mudar o nome ou acrescentar parcela pode.
+- **"Cabe?" sem salário cadastrado** pede o cadastro, em vez de responder "não cabe".
+- **Salário, contas fixas, dia a dia e folga se corrigem em dois lugares:** tocando na linha do Seu ano e em Ajustes.

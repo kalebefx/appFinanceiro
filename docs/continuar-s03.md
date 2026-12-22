@@ -15,16 +15,19 @@ Leia antes de abrir o Claude Code em outro computador. Mostra onde a V01 está e
 - **S01 e S02:** código pronto (login, cadastros, sobra do mês, backup, busca no banco, cartão, revisão do dia, notificação).
 - **S03, servidor:** estorno, dívidas, desejos, "cabe?", busca e somas, uso da IA, teste de restauração, **chat inteiro** (conversar, "cabe?", lançar, corrigir, apagar com confirmação, buscar, somar, cadastrar e dar baixa; limite de uso e IA pausada; o código barra valor em dinheiro escrito pela IA), **login com Google** e os dados que as telas precisam.
 - **Revisão independente** do backend da S03 em 22/12/2026: nada grave; os 5 pontos do chat foram consertados, cada um com teste.
-- **S03, tela:** a ligação com o servidor (`fluxo.ts`, `cabe.ts`, `desejos-e-dividas.ts`); a tela **Entrar com Google**, com a senha já fora do código; a seção Conta em Ajustes, com "Sair" e "Sair de todos os aparelhos"; e o **Chat** (Tarefa 9), com o topo do mês, a revisão do dia, a conversa e os cartões. Falta conferir o Chat num celular de verdade, com o teclado aberto, e com a chave real da Groq.
+- **S03, tela:** a ligação com o servidor (`fluxo.ts`, `cabe.ts`, `desejos-e-dividas.ts`); a tela **Entrar com Google**, com a senha já fora do código; a seção Conta em Ajustes, com "Sair" e "Sair de todos os aparelhos"; o **Chat** (Tarefa 9), com o topo do mês, a revisão do dia, a conversa e os cartões; o **Seu ano**, com os 12 meses, os desejos e a edição de cada linha (Tarefa 6); e as **Dívidas**. Falta conferir num celular de verdade, com o teclado aberto, e com a chave real da Groq.
+- **Ponta a ponta** (Tarefa 11): o Playwright entra, lança pelo formulário e pelo chat, responde "cabe?", guarda e compra um desejo, cadastra dívida, corrige um cadastro e responde a revisão.
+- **QA final** em 22/12/2026, em duas partes: segurança e uso. Nenhuma falha que deixe entrar sem login nem chave no repositório. A conta da sobra bateu em 60 cenários sorteados. As falhas graves e médias foram consertadas com teste; o que ficou está na seção 3.
 
-## 3. O que falta no código, nesta ordem
+## 3. O que falta no código
 
-As telas (Tarefas 6 e 9) e o ponta a ponta (Tarefa 11) estão prontos no [PR 56](https://github.com/kalebefx/appFinanceiro/pull/56), branch `feat/s03-telas`, ainda fora da `main`. Falta:
+Do Essencial da V01, nada: as telas, o ponta a ponta e os consertos do QA entraram pelo [PR 56](https://github.com/kalebefx/appFinanceiro/pull/56). Ficou anotado, sem travar a entrega:
 
-1. **QA final**, em duas partes: segurança, e uso (contas, telas, acessibilidade). A de segurança terminou em 22/12/2026, sem nada grave: ninguém entrou sem login e não há chave no repositório. A de uso está em andamento.
-2. Consertar o que o QA achar, cada falha com teste.
-3. Atualizar os documentos (`engenharia.md`, `README.md`, `cronograma.md`, `marca.md`, `alinhamento.md`) e os cards da S03 no Trello.
-4. Juntar o PR 56 na `main` com o CI verde e apagar as branches da S03 já juntadas.
+- **Número de cartão digitado num formulário** não é mascarado (no chat e na descrição do banco, é).
+- **Registro por pedido** (quem chamou o quê, sem os dados) e **"Apagar tudo"** não existem ainda; `docs/seguranca-e-operacao.md` diz isso.
+- **Data, categoria e forma de pagamento** que a IA escolhe não são conferidas com a frase, como o valor é. O "Desfazer" e o "Trocar categoria" estão no próprio cartão.
+- **Fechar o app no meio de um formulário** perde o que foi digitado. O texto do chat fica guardado até o app fechar.
+- **Pausar e reativar uma conta fixa** (RF68) é do Importante: fica para janeiro.
 
 ## 4. O que só a dupla pode fazer
 
