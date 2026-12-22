@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { App } from '../App';
-import { SESSAO_ABERTA, detalheDoMes, erro, instalarApiFalsa } from '../teste/api-falsa';
+import { ROTAS_DA_S03, SESSAO_ABERTA, detalheDoMes, erro, instalarApiFalsa } from '../teste/api-falsa';
 import { abrirEmSeuAno } from '../teste/api-falsa';
 
 beforeEach(abrirEmSeuAno);
@@ -65,6 +65,7 @@ test('mês negativo mostra quanto falta e o tracinho vermelho na fita', async ()
 
 test('erro da API aparece com a mensagem', async () => {
   instalarApiFalsa({
+    ...ROTAS_DA_S03,
     'GET /api/v1/sessao': SESSAO_ABERTA,
     'GET /api/v1/meses/*': {
       status: 502,

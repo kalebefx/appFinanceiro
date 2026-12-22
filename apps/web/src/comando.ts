@@ -36,8 +36,14 @@ export type Leitura =
   | 'mensagens'
   | 'uso-ia';
 
-function reler(cliente: QueryClient, leituras: readonly Leitura[]): void {
-  for (const raiz of leituras) void cliente.invalidateQueries({ queryKey: [raiz] });
+/**
+ * Marca as leituras como velhas. Quem muda o mês muda também os desejos: o "cabe" da lista sai da mesma conta
+ * (`GET /desejos`), e apagar o gasto de um desejo comprado devolve o desejo para a lista.
+ */
+export function reler(cliente: QueryClient, leituras: readonly Leitura[]): void {
+  const raizes = new Set(leituras);
+  if (raizes.has('mes')) raizes.add('desejos');
+  for (const raiz of raizes) void cliente.invalidateQueries({ queryKey: [raiz] });
 }
 
 /** O que uma ferramenta do chat pode mudar: lançar, corrigir, cadastrar ou dar baixa (plano da S03, Tarefa 8). */

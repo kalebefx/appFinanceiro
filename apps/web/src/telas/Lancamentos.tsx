@@ -1,5 +1,6 @@
 // Lançamentos: a lista do mês, com o filtro "a conferir" (RF10, RF21, RN03). Tocar num lançamento abre
-// "Trocar categoria", "Conferir" e "Excluir". Os valores vêm do servidor; aqui só se formata e filtra.
+// "Trocar categoria", "É parcela de uma dívida" (RF20), "Conferir" e "Excluir". Os valores vêm do servidor; aqui
+// só se formata e filtra.
 import { formatarReais, hojeEmSaoPaulo, mesDe, somarMeses, type Data } from '@appfinanceiro/core';
 import { useEffect, useState } from 'react';
 import { useComando, type RespostaDeMudanca } from '../comando';
@@ -8,15 +9,20 @@ import { Folha, useCamada } from '../componentes/Folha';
 import { ICONE, Icone } from '../componentes/Icone';
 import { SemConexao } from '../componentes/SemConexao';
 import { mensagemDe } from '../consultas';
+import { useBaixaDeDivida } from '../desejos-e-dividas';
 import { diaEMes, mesPorExtenso } from '../formatar';
 import {
   useCartoes,
   useCategorias,
+  useDividas,
   useLancamentos,
   type Cartao,
   type Categoria,
+  type Divida,
   type Lancamento,
+  type ParcelaDaDivida,
 } from '../leituras';
+import { emAberto } from './Dividas';
 
 type Filtro = 'tudo' | 'sai' | 'entra' | 'a_conferir';
 
@@ -241,11 +247,22 @@ function DetalheDoLancamento({
   aoFechar: () => void;
 }) {
   const avisar = useAvisar();
-  const comando = useComando(['mes', 'lancamentos']);
-  const [trocando, setTrocando] = useState(false);
+  // Excluir o gasto que pagou uma dívida reabre a parcela; o do desejo comprado devolve o desejo (relido com o mês).
+  const comando = useComando(['mes', 'lancamentos', 'dividas']);
+  const [passo, setPasso] = useState<'ver' | 'categoria' | 'divida'>('ver');
+  const trocando = passo === 'categoria';
+  const dividas = useDividas();
+  const comParcela = (dividas.data ?? []).filter((d) => emAberto(d).length > 0);
   const doTipo = categorias.filter((c) => c.tipo === (l.sentido === 'sai' ? 'gasto' : 'entrada'));
   const categoria = categorias.find((c) => c.id === l.categoria_id);
   const foraDaConta = l.estado !== 'interpretado';
+  // Sem ligar, o Pix que paga a dívida conta no dia a dia, e a parcela prevista também. Se as dívidas não chegaram,
+  // o botão aparece e o passo mostra o erro.
+  const podeSerDivida =
+    l.sentido === 'sai' &&
+    !foraDaConta &&
+    l.ligacao_definida_por === null &&
+    (comParcela.length > 0 || (dividas.isError && !dividas.data));
   const desligado = comando.executando || !comando.conectado;
 
   async function executar(
@@ -263,9 +280,11 @@ function DetalheDoLancamento({
   const base = `/api/v1/lancamentos/${l.id}`;
 
   return (
-    <Folha rotulo={l.descricao} aoFechar={aoFechar} focar={trocando}>
+    <Folha rotulo={l.descricao} aoFechar={aoFechar} focar={passo}>
       <div className="folha-cab">
-        <h3>{trocando ? 'Em que categoria?' : l.descricao}</h3>
+        <h3>
+          {trocando ? 'Em que categoria?' : passo === 'divida' ? 'É parcela de qual dívida?' : l.descricao}
+        </h3>
         <button type="button" className="link" onClick={aoFechar}>
           Fechar
         </button>
@@ -274,7 +293,14 @@ function DetalheDoLancamento({
         {formatarReais(l.valor_centavos)} · {diaEMes(l.data)} · {descrever(l, categorias, cartoes)}
       </p>
 
-      {trocando && doTipo.length === 0 ? (
+      {passo === 'divida' ? (
+        <LigarADivida
+          lancamentoId={l.id}
+          dividas={comParcela}
+          erro={dividas.data ? null : dividas.error}
+          aoFechar={aoFechar}
+        />
+      ) : trocando && doTipo.length === 0 ? (
         <p className="erro">Nenhuma categoria de {l.sentido === 'sai' ? 'gasto' : 'entrada'} cadastrada.</p>
       ) : trocando ? (
         <div className="chips">
@@ -294,9 +320,14 @@ function DetalheDoLancamento({
       ) : (
         <>
           {foraDaConta && <p className="fraco">Este lançamento está fora da conta: não mexe na sobra.</p>}
-          <button type="button" className="btn sec" onClick={() => setTrocando(true)}>
+          <button type="button" className="btn sec" onClick={() => setPasso('categoria')}>
             {categoria ? `Trocar categoria (${categoria.nome})` : 'Escolher categoria'}
           </button>
+          {podeSerDivida && (
+            <button type="button" className="btn sec" onClick={() => setPasso('divida')}>
+              É parcela de uma dívida
+            </button>
+          )}
           {l.conferido === 0 && (
             <button
               type="button"
@@ -334,5 +365,67 @@ function DetalheDoLancamento({
       )}
       {!comando.conectado && <p className="fraco">Sem conexão. Dá para mudar quando a internet voltar.</p>}
     </Folha>
+  );
+}
+
+/** Liga o gasto à primeira parcela em aberto da dívida escolhida (RF20, RN11). Fica com o valor e a data dele. */
+function LigarADivida({
+  lancamentoId,
+  dividas,
+  erro,
+  aoFechar,
+}: {
+  lancamentoId: number;
+  dividas: Divida[];
+  erro: unknown;
+  aoFechar: () => void;
+}) {
+  const comando = useBaixaDeDivida();
+  const avisar = useAvisar();
+
+  async function ligar(d: Divida, { numero, mes }: ParcelaDaDivida) {
+    const r = await comando.ligarLancamento(d.id, lancamentoId, numero);
+    if (!r) return;
+    aoFechar();
+    // Com o mês: ligado, o lançamento vai para o mês da parcela (RN06) e pode sair da lista que está aberta.
+    avisar({
+      texto: `Ligado à dívida ${d.descricao}: ${numero}ª parcela, ${mesPorExtenso(mes)}`,
+      operacaoId: r.operacao_id,
+    });
+  }
+
+  if (erro) return <p className="erro">{mensagemDe(erro)}</p>;
+  return (
+    <>
+      <div className="card menu">
+        {dividas.map((d) => {
+          const [proxima] = emAberto(d);
+          if (!proxima) return null;
+          return (
+            <button
+              key={d.id}
+              type="button"
+              className="linha-m"
+              disabled={comando.executando || !comando.conectado}
+              onClick={() => void ligar(d, proxima)}
+            >
+              <span className="t">
+                {d.descricao}
+                <small>
+                  {proxima.numero}ª parcela, {mesPorExtenso(proxima.mes)} · {d.pessoa}
+                </small>
+              </span>
+              <span className="n">{formatarReais(proxima.valor_centavos)}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="fraco">Ligado, ele conta como a parcela, no mês dela, e não no dia a dia.</p>
+      {comando.erro && (
+        <p className="erro" role="alert">
+          {comando.erro.mensagem}
+        </p>
+      )}
+    </>
   );
 }

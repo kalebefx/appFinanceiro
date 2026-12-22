@@ -6,12 +6,13 @@ import { ICONE, Icone } from '../componentes/Icone';
 import { SemConexao } from '../componentes/SemConexao';
 import { mensagemDe } from '../consultas';
 import { quando } from '../formatar';
-import { useBanco, useCartoes, useComprasParceladas } from '../leituras';
+import { useBanco, useCartoes, useComprasParceladas, useDividas } from '../leituras';
 import { AjustesDaRevisao } from './AjustesDaRevisao';
 import { Banco } from './Banco';
 import { Cartoes, Parcelados } from './Cartoes';
+import { Dividas } from './Dividas';
 
-type Dentro = 'banco' | 'cartoes' | 'parcelados';
+type Dentro = 'banco' | 'cartoes' | 'parcelados' | 'dividas';
 
 export function Mais() {
   const dentro = useCamada<Dentro>();
@@ -19,6 +20,7 @@ export function Mais() {
   if (dentro.aberta === 'banco') return <Banco aoVoltar={dentro.fechar} />;
   if (dentro.aberta === 'cartoes') return <Cartoes aoVoltar={dentro.fechar} />;
   if (dentro.aberta === 'parcelados') return <Parcelados aoVoltar={dentro.fechar} />;
+  if (dentro.aberta === 'dividas') return <Dividas aoVoltar={dentro.fechar} />;
 
   return (
     <main className="app">
@@ -74,6 +76,7 @@ function ResumoDoBanco({ aoAbrir }: { aoAbrir: () => void }) {
 function Cadastros({ aoAbrir }: { aoAbrir: (d: Dentro) => void }) {
   const cartoes = useCartoes();
   const compras = useComprasParceladas();
+  const dividas = useDividas();
   return (
     <div className="card menu">
       <LinhaDoMenu
@@ -87,6 +90,12 @@ function Cadastros({ aoAbrir }: { aoAbrir: (d: Dentro) => void }) {
         icone={ICONE.camadas}
         quantos={compras.data?.length}
         aoTocar={() => aoAbrir('parcelados')}
+      />
+      <LinhaDoMenu
+        rotulo="Dívidas"
+        icone={ICONE.pessoa}
+        quantos={dividas.data?.length}
+        aoTocar={() => aoAbrir('dividas')}
       />
     </div>
   );

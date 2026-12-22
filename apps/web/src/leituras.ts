@@ -1,9 +1,25 @@
 // As leituras da API que mais de uma tela usa, com as chaves do TanStack Query num lugar só
 // (as mesmas que o `useComando` invalida). Os formatos são os do docs/api.md.
-import type { Centavos, Data, Mes, Parcela, RespostaCabe } from '@appfinanceiro/core';
+import type { Centavos, Data, DetalheMes, Mes, Parcela, RespostaCabe, ResumoMes } from '@appfinanceiro/core';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { pedir } from './api';
 import type { EventoDoChat } from './fluxo';
+
+/** Os 12 meses do Seu ano, do de hoje em diante (RF21). A chave começa em `mes`: o que muda um mês relê todos. */
+export function useMeses() {
+  return useQuery({
+    queryKey: ['mes', 'todos'],
+    queryFn: () => pedir<ResumoMes[]>('GET', '/api/v1/meses'),
+  });
+}
+
+/** O mês em detalhe, com as linhas. */
+export function useMes(mes: Mes) {
+  return useQuery({
+    queryKey: ['mes', mes],
+    queryFn: () => pedir<DetalheMes>('GET', `/api/v1/meses/${mes}`),
+  });
+}
 
 export interface Categoria {
   id: number;
@@ -180,11 +196,19 @@ export interface Desejo {
   situacao: 'planejado' | 'comprado' | 'desistiu';
 }
 
+/** O desejo como a lista traz. As respostas das mudanças não têm estes dois: a lista é lida de novo. */
+export interface DesejoDaLista extends Desejo {
+  /** Se cabe no mês dele, com os outros desejos na conta; `null` fora do planejado ou com o mês passado. */
+  cabe: { resposta: RespostaCabe; mes_que_aperta: Mes | null; motivo: string | null } | null;
+  /** Planejado para um mês que já passou: está fora da conta e pede outro mês. */
+  mes_passou: boolean;
+}
+
 /** Todos os desejos, na ordem do mês, também os comprados e os desistidos: a tela filtra pela `situacao`. */
 export function useDesejos() {
   return useQuery({
     queryKey: ['desejos'],
-    queryFn: () => pedir<Desejo[]>('GET', '/api/v1/desejos'),
+    queryFn: () => pedir<DesejoDaLista[]>('GET', '/api/v1/desejos'),
   });
 }
 
@@ -203,6 +227,12 @@ export function useOndeCabe(desejoId: number) {
   });
 }
 
+export interface ParcelaDaDivida extends Parcela {
+  paga: boolean;
+  /** O lançamento que pagou; `null` na que está em aberto. */
+  lancamento_id: number | null;
+}
+
 export interface Divida {
   id: number;
   /** A quem deve. */
@@ -214,7 +244,7 @@ export interface Divida {
   valor_parcela_centavos: Centavos;
   primeira_parcela_centavos: Centavos;
   primeiro_mes: Mes;
-  parcelas: Parcela[];
+  parcelas: ParcelaDaDivida[];
 }
 
 export function useDividas() {
