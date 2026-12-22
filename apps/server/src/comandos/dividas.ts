@@ -76,15 +76,15 @@ export function valoresDasParcelas(
   return null;
 }
 
-/** As parcelas que já têm lançamento valendo, pelo número. */
-export function parcelasPagas(tx: Banco, divida_id: number): Set<number> {
-  const numeros = tx.$client
+/** As parcelas que já têm lançamento valendo: do número da parcela para o `id` do lançamento que a pagou. */
+export function parcelasPagas(tx: Banco, divida_id: number): Map<number, number> {
+  const pagas = tx.$client
     .prepare(
-      `SELECT numero_parcela FROM lancamento WHERE divida_id = ? AND estado = 'interpretado' ORDER BY numero_parcela`,
+      `SELECT numero_parcela, id FROM lancamento WHERE divida_id = ? AND estado = 'interpretado' ORDER BY numero_parcela`,
     )
-    .pluck()
-    .all(divida_id) as number[];
-  return new Set(numeros);
+    .raw()
+    .all(divida_id) as [number, number][];
+  return new Map(pagas);
 }
 
 /** As parcelas da dívida (RN11), uma por mês a partir do `primeiro_mes`. */
@@ -140,7 +140,7 @@ function montarDivida(c: Edicao<CorpoDivida>, atual: Linha | null, tx: Banco, ho
 
   // Parcela já paga não pode ficar fora da dívida: "Empréstimo (3/2)" não existe.
   if (atual !== null && numero_parcelas !== undefined) {
-    const maior = Math.max(0, ...parcelasPagas(tx, atual['id'] as number));
+    const maior = Math.max(0, ...parcelasPagas(tx, atual['id'] as number).keys());
     if (n < maior) {
       throw new ErroApi(
         'CONFLITO',
@@ -151,9 +151,17 @@ function montarDivida(c: Edicao<CorpoDivida>, atual: Linha | null, tx: Banco, ho
   return colunas;
 }
 
-/** A dívida como a API devolve: as colunas e as parcelas, uma por mês (RN11). */
-function comParcelas(linha: Linha): Linha {
-  return { ...linha, parcelas: parcelasDaDivida(linha) };
+/** A dívida como a API devolve: as colunas e as parcelas, uma por mês (RN11), cada uma com o lançamento que a pagou. */
+function comParcelas(linha: Linha, tx: Banco): Linha {
+  const pagas = parcelasPagas(tx, linha['id'] as number);
+  return {
+    ...linha,
+    parcelas: parcelasDaDivida(linha).map((p) => ({
+      ...p,
+      paga: pagas.has(p.numero),
+      lancamento_id: pagas.get(p.numero) ?? null,
+    })),
+  };
 }
 
 export const cadastroDividas: DefinicaoCadastro<CorpoDivida> = {
