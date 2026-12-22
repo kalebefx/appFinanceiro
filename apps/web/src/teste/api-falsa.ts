@@ -1,5 +1,5 @@
 // API falsa para os testes da tela: responde como o contrato de docs/api.md, sem servidor.
-import type { DetalheMes } from '@appfinanceiro/core';
+import type { DetalheMes, ResumoMes } from '@appfinanceiro/core';
 import { vi } from 'vitest';
 import type { RespostaCabeApi } from '../cabe';
 import type { EventoDoChat } from '../fluxo';
@@ -198,7 +198,7 @@ export function lancamento(parcial: Record<string, unknown> = {}) {
 
 // ---------- desejos, dívidas, "cabe?" e chat (S03): as linhas como as rotas devolvem ----------
 
-/** Um desejo do `GET /api/v1/desejos`: a TV de R$ 2.000 à vista em março. */
+/** Um desejo do `GET /api/v1/desejos`: a TV de R$ 2.000 à vista em março, que cabe. */
 export function desejo(parcial: Record<string, unknown> = {}) {
   return {
     id: 1,
@@ -211,6 +211,8 @@ export function desejo(parcial: Record<string, unknown> = {}) {
     situacao: 'planejado',
     situacao_em: null,
     excluido_em: null,
+    cabe: { resposta: 'cabe', mes_que_aperta: null, motivo: null },
+    mes_passou: false,
     ...parcial,
   };
 }
@@ -231,9 +233,9 @@ export function divida(parcial: Record<string, unknown> = {}) {
     juros_mes_centesimos: null,
     excluido_em: null,
     parcelas: [
-      { numero: 1, mes: '2026-12', valor_centavos: 3334 },
-      { numero: 2, mes: '2027-01', valor_centavos: 3333 },
-      { numero: 3, mes: '2027-02', valor_centavos: 3333 },
+      { numero: 1, mes: '2026-12', valor_centavos: 3334, paga: false, lancamento_id: null },
+      { numero: 2, mes: '2027-01', valor_centavos: 3333, paga: false, lancamento_id: null },
+      { numero: 3, mes: '2027-02', valor_centavos: 3333, paga: false, lancamento_id: null },
     ],
     ...parcial,
   };
@@ -268,6 +270,12 @@ const DOZE_MESES = [
   '2027-11',
 ];
 
+/** Os 12 meses do `GET /api/v1/meses`, iguais ao `detalheDoMes`, com o que mudar em cada um. */
+export function resumosDoAno(mudancas: Record<string, Partial<ResumoMes>> = {}): ResumoMes[] {
+  const { linhas: _linhas, ...resumo } = detalheDoMes();
+  return DOZE_MESES.map((mes) => ({ ...resumo, mes, ...mudancas[mes] }));
+}
+
 /** A resposta do `POST /api/v1/cabe`: R$ 100 à vista em dezembro, com R$ 420 livres por mês. */
 export function respostaDoCabe(parcial: Partial<RespostaCabeApi> = {}): RespostaCabeApi {
   return {
@@ -297,6 +305,7 @@ export const ONDE_CABE = DOZE_MESES.map((mes) => {
  * espalhe e troque: `{ ...ROTAS_DA_S03, 'POST /api/v1/cabe': ... }`.
  */
 export const ROTAS_DA_S03: Record<string, Rota> = {
+  'GET /api/v1/meses': { status: 200, corpo: resumosDoAno() },
   'GET /api/v1/desejos': { status: 200, corpo: [desejo()] },
   'POST /api/v1/desejos': { status: 201, corpo: { operacao_id: 101, item: desejo() } },
   'PATCH /api/v1/desejos/1': { status: 200, corpo: { operacao_id: 102, item: desejo({ mes: '2027-04' }) } },

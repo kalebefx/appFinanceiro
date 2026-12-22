@@ -60,7 +60,13 @@ export function useCamada<T>() {
   return { aberta, abrir, fechar };
 }
 
-/** A folha: véu, Esc fecha e o foco vai para o primeiro campo ou botão. */
+const FOCAVEIS =
+  'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary';
+
+/**
+ * A folha: véu, Esc fecha e o foco vai para o que tiver `data-foco` (o título) ou para o primeiro campo ou botão.
+ * O Tab não sai dela, e ao fechar o foco volta ao botão que a abriu.
+ */
 export function Folha({
   rotulo,
   aoFechar,
@@ -76,12 +82,25 @@ export function Folha({
   const folha = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const aoTeclar = (e: KeyboardEvent) => e.key === 'Escape' && aoFechar();
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') aoFechar();
+      if (e.key === 'Tab') prenderOTab(e, folha.current);
+    };
     window.addEventListener('keydown', aoTeclar);
     return () => window.removeEventListener('keydown', aoTeclar);
   }, [aoFechar]);
+  // Antes do foco entrar na folha: quem estava com ele é quem a abriu.
   useEffect(() => {
-    folha.current?.querySelector<HTMLElement>('input, select, button.linha-m, button.chip, .btn')?.focus();
+    const quemAbriu = document.activeElement;
+    return () => {
+      if (quemAbriu instanceof HTMLElement && quemAbriu.isConnected) quemAbriu.focus({ preventScroll: true });
+    };
+  }, []);
+  useEffect(() => {
+    const alvo =
+      folha.current?.querySelector<HTMLElement>('[data-foco]') ??
+      folha.current?.querySelector<HTMLElement>('input, select, button.linha-m, button.chip, .btn');
+    alvo?.focus();
   }, [focar]);
 
   return (
@@ -93,4 +112,20 @@ export function Folha({
       </div>
     </>
   );
+}
+
+/** Na última parada, o Tab volta para a primeira; na primeira, o Shift+Tab vai para a última. */
+function prenderOTab(e: KeyboardEvent, folha: HTMLElement | null) {
+  const paradas = Array.from(folha?.querySelectorAll<HTMLElement>(FOCAVEIS) ?? []);
+  const [primeira] = paradas;
+  const ultima = paradas[paradas.length - 1];
+  if (!folha || !primeira || !ultima) return;
+  const aqui = document.activeElement;
+  const fora = !folha.contains(aqui);
+  // O título com foco (tabindex -1) não é parada: dali, o Shift+Tab também sairia da folha.
+  const noComeco = aqui === primeira || !paradas.includes(aqui as HTMLElement);
+  if (e.shiftKey ? fora || noComeco : fora || aqui === ultima) {
+    e.preventDefault();
+    (e.shiftKey ? ultima : primeira).focus();
+  }
 }
