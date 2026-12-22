@@ -46,4 +46,12 @@ export { ehEstorno } from './sobra/estorno';
 export { comprasDaFatura, parteSemRegistro } from './sobra/fatura';
 export { calcularMeses, detalharMes, fixaAtiva } from './sobra/calcular';
 export { desejosDoMes, dividasPrevistas } from './sobra/parcelas';
-export { type CompraPensada, type RespostaCabe, type ResultadoCabe, cabe, ondeCabe } from './cabe';
+export {
+  type CompraPensada,
+  type RespostaCabe,
+  type ResultadoCabe,
+  type SituacaoDoDesejo,
+  cabe,
+  ondeCabe,
+  situacaoDosDesejos,
+} from './cabe';

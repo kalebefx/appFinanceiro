@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { type CompraPensada, cabe, ondeCabe } from './cabe';
-import type { DadosSobra } from './sobra/tipos';
+import { type CompraPensada, cabe, ondeCabe, situacaoDosDesejos } from './cabe';
+import type { DadosSobra, DesejoSobra } from './sobra/tipos';
 import { somarMeses } from './datas';
 
 // Hoje é 10/01/2027. Entrada certa de R$ 3.000 todo mês → folga de R$ 150 (RN13).
@@ -161,5 +161,80 @@ describe('ondeCabe', () => {
       { mes: '2027-04', resposta: 'cabe', mes_que_aperta: null },
     ]);
     expect(r.at(-1)).toEqual({ mes: '2027-12', resposta: 'cabe', mes_que_aperta: null });
+  });
+});
+
+describe('situacaoDosDesejos', () => {
+  function desejo(id: number, mes: string, valor: number, parcelas = 1): DesejoSobra {
+    return {
+      id,
+      descricao: `Desejo ${id}`,
+      numero_parcelas: parcelas,
+      valor_parcela_centavos: valor,
+      primeira_parcela_centavos: valor,
+      mes,
+    };
+  }
+
+  test('RN13 cada desejo no mês dele: cabe, apertado ou não cabe', () => {
+    const dados = {
+      ...dadosComLivre([50000]),
+      desejos: [desejo(1, '2027-01', 30000), desejo(2, '2027-02', 40000), desejo(3, '2027-03', 55000)],
+    };
+    expect(situacaoDosDesejos(dados)).toEqual([
+      { id: 1, resposta: 'cabe', mes_que_aperta: null },
+      { id: 2, resposta: 'apertado', mes_que_aperta: '2027-02' },
+      { id: 3, resposta: 'nao_cabe', mes_que_aperta: '2027-03' },
+    ]);
+  });
+
+  test('RF23 parcelado vale a pior resposta e diz o primeiro mês que aperta', () => {
+    const dados = { ...dadosComLivre(livresDoMonitor), desejos: [desejo(1, '2027-01', 30000, 3)] };
+    expect(situacaoDosDesejos(dados)).toEqual([{ id: 1, resposta: 'nao_cabe', mes_que_aperta: '2027-03' }]);
+  });
+
+  test('dois desejos que só não cabem juntos: os dois dizem que não cabe', () => {
+    const dados = {
+      ...dadosComLivre([50000]),
+      desejos: [desejo(1, '2027-01', 30000), desejo(2, '2027-01', 30000), desejo(3, '2027-05', 10000)],
+    };
+    expect(situacaoDosDesejos(dados).map((s) => s.resposta)).toEqual(['nao_cabe', 'nao_cabe', 'cabe']);
+  });
+
+  test('desejo de um mês que já passou fica de fora: não está na conta', () => {
+    const dados = {
+      ...dadosComLivre([50000]),
+      desejos: [desejo(1, '2026-12', 30000, 3), desejo(2, '2027-01', 30000)],
+    };
+    expect(situacaoDosDesejos(dados).map((s) => s.id)).toEqual([2]);
+  });
+
+  test('sem nenhum desejo na conta, a lista vem vazia', () => {
+    expect(situacaoDosDesejos(dadosComLivre([50000]))).toEqual([]);
+  });
+
+  test('RN14 dá a mesma resposta do cabe() sem o próprio desejo, em 300 casos sorteados', () => {
+    // Sorteio com semente fixa: os mesmos casos em toda rodada.
+    let semente = 7;
+    const sorteia = (n: number) => {
+      semente = (semente * 48271) % 2147483647;
+      return semente % n;
+    };
+    const vistas = new Set<string>();
+    for (let caso = 0; caso < 300; caso++) {
+      const dados = {
+        ...dadosComLivre(Array.from({ length: 12 }, () => sorteia(90000) - 15000)),
+        desejos: Array.from({ length: 1 + sorteia(5) }, (_, i) =>
+          desejo(i + 1, somarMeses('2027-01', sorteia(14)), 1 + sorteia(40000), 1 + sorteia(15)),
+        ),
+      };
+      const esperado = dados.desejos.map((d) => {
+        const r = cabe({ ...dados, desejos: dados.desejos.filter((x) => x !== d) }, d);
+        vistas.add(r.resposta);
+        return { id: d.id, resposta: r.resposta, mes_que_aperta: r.mes_que_aperta };
+      });
+      expect(situacaoDosDesejos(dados), `caso ${caso}`).toEqual(esperado);
+    }
+    expect([...vistas].sort()).toEqual(['apertado', 'cabe', 'nao_cabe']);
   });
 });
