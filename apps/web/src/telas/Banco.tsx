@@ -109,7 +109,7 @@ function CartaoDaConexao({ conexao: c }: { conexao: Conexao }) {
           <b>{c.banco_nome}</b>
           <p className="fraco">Ligado pelo Meu Pluggy</p>
         </div>
-        <span className={status.aviso ? 'selo warn' : 'selo'}>{status.texto}</span>
+        <span className={status.aviso ? 'selo neu' : 'selo'}>{status.texto}</span>
       </div>
       <div className="conta">
         <span>Última atualização</span>

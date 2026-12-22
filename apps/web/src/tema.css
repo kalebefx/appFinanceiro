@@ -956,7 +956,7 @@ a.btn {
 .avisos li {
   padding: 10px 14px;
   border-radius: 14px;
-  background: var(--warn-bg);
+  background: var(--accent-soft);
   color: var(--ink);
   font-size: 0.875rem;
 }
@@ -1163,7 +1163,8 @@ a.btn {
     max-width: none;
     min-height: 100dvh;
     margin: 0 0 0 264px;
-    padding: 32px max(36px, calc((100% - 760px) / 2)) 48px;
+    /* 264px é a coluna do menu */
+    padding: 32px max(36px, calc((100% - 264px - 760px) / 2)) 48px;
     border-radius: 0;
     box-shadow: none;
   }
