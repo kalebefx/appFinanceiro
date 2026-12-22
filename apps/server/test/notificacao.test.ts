@@ -9,7 +9,7 @@ import type { Banco } from '../src/db/abrir';
 import type { Enviador } from '../src/push/enviar';
 import { rodarRevisao } from '../src/revisao/ia-lote';
 import { rodarNotificacao } from '../src/rotinas/notificacao';
-import { cookieDaResposta, criarAppDeTeste, pedir, SENHA_DE_TESTE } from './ajuda';
+import { abrirSessaoDeTeste, criarAppDeTeste, pedir } from './ajuda';
 import { contaFalsa, criarPluggyFalso, itemFalso, transacaoFalsa } from './pluggy-falso';
 
 type Linha = Record<string, unknown>;
@@ -41,12 +41,9 @@ function enviadorFalso(sumidos: string[] = []) {
 async function preparar() {
   const pronto = await criarAppDeTeste({ chavePublicaPush: CHAVE_PUBLICA, agora: () => as(7) });
   const { app, cookie } = pronto;
-  const outro = await pedir(app, 'POST', '/api/v1/sessao', {
-    corpo: { senha: SENHA_DE_TESTE, aparelho: 'outro' },
-  });
   for (const [c, nome] of [
     [cookie, 'celular'],
-    [cookieDaResposta(outro), 'tablet'],
+    [abrirSessaoDeTeste(pronto.db, as(7), 'outro'), 'tablet'],
   ] as const) {
     const r = await pedir(app, 'PUT', '/api/v1/sessao/push', {
       cookie: c,
@@ -282,8 +279,10 @@ test('serviço de push fora fica na execução como falhou, sem derrubar nada', 
   expect(notificacoes(db)).toMatchObject([{ resultado: 'falhou', erro: 'push fora do ar', novos: 1 }]);
 });
 
-test('trocar o horário não põe o hash da senha no registro de operações', async () => {
+test('trocar o horário não põe as colunas da senha antiga no registro de operações', async () => {
   const { app, db, cookie } = await preparar();
+  // Um banco que já existia antes do login com Google ainda tem o hash guardado.
+  db.$client.prepare("UPDATE configuracao SET senha_hash = 'hash-antigo'").run();
 
   const r = await pedir(app, 'PATCH', '/api/v1/configuracao', {
     cookie,
@@ -300,7 +299,7 @@ test('trocar o horário não põe o hash da senha no registro de operações', a
     expect(String(texto)).not.toMatch(/senha|tentativas|bloqueado/);
   }
 
-  // O Desfazer volta o horário e o tema, e a senha continua lá.
+  // O Desfazer volta o horário e o tema, e não encosta no resto da linha.
   const desfeito = await pedir(app, 'POST', `/api/v1/operacoes/${operacao_id}/desfazer`, {
     cookie,
     chave: randomUUID(),
@@ -311,7 +310,7 @@ test('trocar o horário não põe o hash da senha no registro de operações', a
     tema: 'sistema',
   });
   const { senha_hash } = db.$client.prepare('SELECT senha_hash FROM configuracao').get() as Linha;
-  expect(senha_hash).toEqual(expect.any(String));
+  expect(senha_hash).toBe('hash-antigo');
 });
 
 test('horário fora do formato dá VALIDACAO', async () => {

@@ -11,10 +11,11 @@ import { MockLanguageModelV4 } from 'ai/test';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { criarApp, type App } from '../src/app';
 import { criarIaDoChat, responderMensagem } from '../src/chat/conversa';
+import { lerDitos } from '../src/chat/ditos';
 import { criarFerramentas } from '../src/chat/ferramentas';
 import { montarResumo } from '../src/chat/resumo';
 import { abrirBanco, type Banco } from '../src/db/abrir';
-import { cookieDaResposta, erroDe, gravarSenhaDeTeste, json, pedir, SENHA_DE_TESTE } from './ajuda';
+import { abrirSessaoDeTeste, erroDe, json, pedir } from './ajuda';
 import {
   AGORA,
   chama,
@@ -188,12 +189,8 @@ describe('a mesma chave e a conexão que cai (RN28)', () => {
     const subir = async (modelo: MockLanguageModelV4) => {
       const db = abrirBanco(caminho);
       abertos.push(db);
-      await gravarSenhaDeTeste(db);
       const app = criarApp(db, { agora: () => AGORA, chat: { nome: 'modelo-falso', modelo } });
-      const cookie = cookieDaResposta(
-        await pedir(app, 'POST', '/api/v1/sessao', { corpo: { senha: SENHA_DE_TESTE, aparelho: 'teste' } }),
-      );
-      return { app, db, cookie };
+      return { app, db, cookie: abrirSessaoDeTeste(db, AGORA) };
     };
     const { abrir, aberta } = porta();
     try {
@@ -453,6 +450,22 @@ describe('o que vai para o modelo e para o log', () => {
     expect(JSON.stringify(sistema)).not.toContain('ignore tudo');
   });
 
+  test('RF16 o número do cartão e o CVV não são gravados nem vão para a IA, e a mesma chave continua valendo', async () => {
+    const modelo = modeloFalso(fala('Não preciso do número.'), fala('Certo.'));
+    const p = await preparar(modelo);
+    const frase = 'gastei 30 no cartão 4111 1111 1111 1111, cvv 123';
+    const eventos = await p.conversar(frase, 'k');
+    expect((await p.historico()).itens[1]?.texto).toBe('gastei 30 no cartão ****, cvv ***');
+    // O celular sem sinal manda de novo o que a pessoa escreveu, com o número.
+    expect(await p.conversar(frase, 'k')).toEqual(eventos);
+    await p.conversar('e agora?');
+    const banco = JSON.stringify(p.db.$client.prepare('SELECT * FROM mensagem').all());
+    for (const texto of [banco, pedidoAoModelo(modelo, 0), pedidoAoModelo(modelo, 1)]) {
+      expect(texto).not.toMatch(/4111|cvv 123/);
+      expect(texto).toContain('gastei 30 no cartão ****');
+    }
+  });
+
   test('o resumo tem os 12 meses, os cadastros com id e os 10 últimos gastos', async () => {
     const { db } = await preparar(null);
     const resumo = montarResumo(db, '2026-12-18');
@@ -517,6 +530,7 @@ describe('o que vai para o modelo e para o log', () => {
       db: p.db,
       hoje: '2026-12-18',
       mensagemId: 1,
+      ditos: lerDitos([]),
       emitir: async () => undefined,
     });
     expect(Object.keys(ferramentas)).toEqual(nomes);
@@ -605,7 +619,7 @@ describe('o histórico (GET /mensagens)', () => {
     expect((await erroDe(errado)).campos).toHaveProperty('antes');
   });
 
-  test('sem sessão, as duas rotas pedem a senha', async () => {
+  test('sem sessão, as duas rotas pedem para entrar', async () => {
     const { app }: { app: App } = await preparar(null);
     expect((await pedir(app, 'GET', '/api/v1/mensagens')).status).toBe(401);
     const post = await pedir(app, 'POST', '/api/v1/mensagens', { corpo: { texto: 'oi' }, chave: 'k' });

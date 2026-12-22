@@ -9,7 +9,13 @@ import type { CompraParcelada, Desejo, Divida, Lancamento } from './leituras';
 type Valor = { total_centavos: Centavos } | { valor_parcela_centavos: Centavos };
 
 /** Sem `numero_parcelas`, à vista. O `mes` é de hoje em diante. */
-export type NovoDesejo = { descricao: string; mes: Mes; numero_parcelas?: number } & Valor;
+export type NovoDesejo = {
+  descricao: string;
+  mes: Mes;
+  numero_parcelas?: number;
+  /** Guardado por um cartão do chat: a mensagem e a posição dele nela. O mesmo cartão não guarda duas vezes. */
+  cartao?: { mensagem_id: number; posicao: number };
+} & Valor;
 
 interface DadosDaDivida {
   /** A quem deve. */
@@ -46,7 +52,7 @@ export interface DesejoComprado extends RespostaDeMudanca<Desejo> {
 
 /** Guardar, "Mudar de mês" e "Desistir". */
 export function useMudarDesejos() {
-  const comando = useComando(['desejos', 'mes']);
+  const comando = useComando(['desejos', 'mes', 'mensagens']);
   return {
     ...comando,
     guardar: (desejo: NovoDesejo) =>

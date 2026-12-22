@@ -1,0 +1,474 @@
+/* Entrar e Chat (visual 4.2). */
+
+/* ---------- Entrar ---------- */
+.entrar .marca {
+  font-size: 1.25rem;
+}
+.slogan {
+  color: var(--ink2);
+  font-size: 1.5rem;
+  line-height: 1.35;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+/* No celular, o botão fica embaixo, perto do polegar. */
+.entrar-fim {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: auto;
+}
+.entrar .btn {
+  min-height: 56px;
+}
+.entrar .fraco {
+  text-align: center;
+}
+
+/* ---------- Chat: só a conversa rola, entre o topo e o campo ---------- */
+.app.chat {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: 0;
+  overflow: hidden;
+}
+@media (min-width: 620px) {
+  .app.chat {
+    height: calc(100dvh - 48px);
+    min-height: 0;
+  }
+}
+
+/* o topo */
+.chat-top {
+  flex: none;
+  padding: calc(var(--st) + 12px) 18px 6px;
+  z-index: 2;
+}
+.chat-top .hoje {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.chat-top .link {
+  min-height: 44px;
+  padding: 0;
+  text-decoration: none;
+}
+.chat-top .hoje .link {
+  margin-left: auto;
+}
+.ola {
+  color: var(--ink2);
+  font-size: min(1.625rem, 8vw);
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  margin: 0 0 12px;
+}
+button.etq {
+  border: 0;
+  background: none;
+  font-weight: 800;
+  line-height: inherit;
+}
+button.etq b {
+  font-weight: inherit;
+}
+button.etq:hover::after {
+  height: 0.6em;
+}
+.comeco {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink2);
+}
+.chat-top .fita {
+  height: 12px;
+  border-radius: 999px;
+}
+.fita-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 8px;
+  font-size: 0.875rem;
+}
+.fita-rodape .de-onde {
+  margin-left: auto;
+}
+.banco-st {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  color: var(--muted);
+}
+.banco-st i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.banco-st.falhou {
+  color: var(--ink);
+}
+/* Menor, para o "Tentar de novo" e o "De onde vem" caberem na mesma linha em 375 px. */
+@media (max-width: 899px) {
+  .banco-falhou .fita-rodape,
+  .banco-falhou .fita-rodape .link {
+    font-size: 0.8125rem;
+  }
+}
+.banco-st.falhou b {
+  font-weight: 600;
+}
+.banco-st .erro {
+  flex-basis: 100%;
+}
+.chat-top.encolhe {
+  padding-top: calc(var(--st) + 10px);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.chat-top.encolhe .ola {
+  font-size: 1.0625rem;
+  margin-bottom: 8px;
+}
+.chat-top.encolhe .hoje,
+.chat-top.encolhe .leg,
+.chat-top.encolhe .de-onde,
+.chat-top.encolhe:not(.banco-falhou) .fita-rodape {
+  display: none;
+}
+.chat-top.encolhe.banco-falhou {
+  padding-bottom: 0;
+}
+
+/* a conversa */
+.msgs {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  padding: 8px 18px 16px;
+}
+/* Âmbar é só do mês apertado: aqui o aviso do servidor usa a cor do cartão. */
+.chat .avisos li {
+  background: var(--card);
+}
+.conversa {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.historico {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.msg {
+  overflow-wrap: anywhere;
+  animation: sobe-msg 0.3s var(--ease) backwards;
+}
+@keyframes sobe-msg {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.msg.eu {
+  align-self: flex-end;
+  max-width: 80%;
+  padding: 9px 14px;
+  border-radius: 20px 20px 6px 20px;
+  background: var(--card);
+  white-space: pre-wrap;
+}
+.msg.ia {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.msg.ia:empty {
+  display: none;
+}
+.msg.ia .respostas {
+  margin-top: 0;
+}
+.msg.ia .rev,
+.msg.ia .rev-i {
+  margin: 0;
+}
+.msg.ia .rev-i {
+  border-top: 0;
+  padding: 2px 0;
+}
+.rev-i .acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+.rev-i .acoes .link {
+  min-height: 44px;
+  padding: 0;
+}
+.rev-i b {
+  font-weight: 600;
+}
+.rev-i .desfeito {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.texto-ia {
+  white-space: pre-line;
+}
+
+/* "Pensando": os pauzinhos do logo aparecem um a um */
+.pensando {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.pensando::before {
+  content: '';
+  width: 26px;
+  height: 16px;
+  background: var(--muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 24'%3E%3Cpath d='M5 3v18M12 3v18M19 3v18M26 3v18M1 18 35 6' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E")
+    no-repeat center / contain;
+  animation: conta-pauzinhos 1.2s steps(5, end) infinite;
+}
+@keyframes conta-pauzinhos {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pensando::before {
+    animation: none;
+  }
+}
+
+/* os cartões */
+.cartao-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.veredito {
+  font-size: 1.375rem;
+  line-height: 1.3;
+  font-weight: 500;
+  color: var(--ink2);
+}
+.cartao-chat .conta {
+  padding: 4px 0;
+}
+.cartao-chat .conta + .conta {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.cartao-chat .conta small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.cartao-chat .conta .selo {
+  margin-left: 8px;
+}
+.mini {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  margin: 6px 0;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.mini > span {
+  display: flex;
+  flex-direction: column;
+}
+.mini .alvo {
+  color: var(--ink);
+  font-weight: 700;
+}
+.mini .cima,
+.mini .baixo {
+  display: flex;
+  align-items: flex-end;
+}
+.mini .baixo {
+  align-items: flex-start;
+  border-top: 1px solid var(--line-2);
+}
+.mini i {
+  width: 100%;
+  border-radius: 3px;
+  background: var(--ok-fita);
+}
+.mini i.apertado {
+  background: var(--warn);
+}
+.mini i.negativo {
+  background: var(--fita-res);
+}
+
+/* o campo: acima da barra e, com o teclado do celular aberto, acima dele */
+.compo {
+  position: relative;
+  flex: none;
+  margin: 0 14px max(calc(88px + var(--sb)), calc(12px + var(--kb, 0px)));
+  background: var(--bg);
+  border: 1px solid var(--line-2);
+  border-radius: 28px;
+}
+.compo form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 5px 5px 18px;
+}
+.compo input {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  outline: 0;
+}
+.compo input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.compo:focus-within {
+  border-color: var(--accent);
+}
+.compo:has(input:focus-visible) {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.enviar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.enviar:disabled {
+  background: var(--raised);
+  color: var(--muted);
+}
+.sugs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 8px 8px 0;
+  border-radius: 28px 28px 0 0;
+}
+.sugs::-webkit-scrollbar {
+  display: none;
+}
+.sug {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink2);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ao-fim {
+  position: absolute;
+  right: 5px;
+  bottom: calc(100% + 8px);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--accent-ink);
+  box-shadow: var(--sombra);
+}
+/* O aviso de baixo não cobre o campo. */
+.com-abas:has(.chat) .aviso {
+  bottom: max(calc(158px + var(--sb)), calc(82px + var(--kb, 0px)));
+}
+
+/* Tela baixa (janela pequena, celular deitado, letra grande): a conversa e o campo vêm antes do resto. */
+@media (max-height: 30em) {
+  .chat-top .hoje,
+  .chat-top .leg,
+  .chat-top:not(.banco-falhou) .fita-rodape,
+  .compo .sugs {
+    display: none;
+  }
+}
+
+@media (max-width: 359px) {
+  .ola {
+    font-size: min(1.375rem, 7.5vw);
+  }
+  .compo form {
+    gap: 0;
+    padding-left: 12px;
+  }
+}
+@media (min-width: 900px) {
+  .com-abas .app.chat {
+    --lado: max(36px, calc((100% - 760px) / 2));
+    height: 100dvh;
+    padding: 0;
+  }
+  .chat .chat-top {
+    padding: 28px var(--lado) 8px;
+  }
+  .chat .msgs {
+    padding: 8px var(--lado) 24px;
+  }
+  .chat .compo {
+    margin: 0 var(--lado) 24px;
+  }
+  .chat-top .hoje svg {
+    display: none;
+  }
+  .ola {
+    font-size: 2.5rem;
+    line-height: 1.2;
+  }
+  .chat-top.encolhe {
+    padding-top: 16px;
+  }
+  .chat-top.encolhe .ola {
+    font-size: 1.375rem;
+  }
+  .com-abas:has(.chat) .aviso {
+    bottom: 100px;
+  }
+}

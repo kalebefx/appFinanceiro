@@ -7,7 +7,7 @@ import { limitesDoDia } from '../comandos/revisao';
 import type { Banco } from '../db/abrir';
 import { QUEM } from '../db/schema';
 import { ErroApi } from '../erros';
-import { lerConsulta } from './corpo';
+import { lerChave, lerConsulta } from './corpo';
 
 const POR_PAGINA = 50;
 
@@ -48,11 +48,7 @@ export function rotasOperacoes(db: Banco): Hono {
     if (!Number.isInteger(id) || id <= 0) {
       throw new ErroApi('NAO_ENCONTRADO', 'Não achei essa mudança.');
     }
-    const chave = c.req.header('Chave-Comando');
-    if (!chave) {
-      throw new ErroApi('VALIDACAO', 'Faltou a chave do comando.', { 'Chave-Comando': 'obrigatória' });
-    }
-    return c.json(desfazer(db, id, { chave, quem: 'pessoa' }));
+    return c.json(desfazer(db, id, { chave: lerChave(c), quem: 'pessoa' }));
   });
 
   return rotas;

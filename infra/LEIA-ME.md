@@ -96,8 +96,15 @@ No repositório: **Settings → Secrets and variables → Actions → New reposi
 | `SSH_CHAVE_DEPLOY` | o conteúdo inteiro de `~/.ssh/appfinanceiro-deploy` (a privada, com as linhas `BEGIN` e `END`) |
 | `SSH_HOST` | o subdomínio do DuckDNS (ou o IP) |
 | `SSH_USUARIO` | `publicador` |
+| `SSH_IDENTIDADE` | a identidade da máquina, para a publicação nunca entregar o app a um servidor falso (comando abaixo) |
 
-Depois, apague a chave privada do PC (ela fica no Bitwarden). Enquanto os três *Secrets* não existirem, o workflow **Publicar** termina verde, com o aviso "Publicação pulada", sem tentar nada.
+A identidade sai da própria máquina. Rode nela e copie a linha inteira, trocando `<SSH_HOST>` pelo mesmo valor do *Secret*:
+
+```bash
+echo "<SSH_HOST> $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"
+```
+
+Depois, apague a chave privada do PC (ela fica no Bitwarden). Enquanto os quatro *Secrets* não existirem, o workflow **Publicar** termina verde, com o aviso "Publicação pulada", sem tentar nada.
 
 ## 6. Primeira publicação
 
@@ -109,16 +116,17 @@ Para conferir:
 curl https://<seu-subdominio>.duckdns.org/api/v1/saude     # { "ok": true }
 ```
 
-## 7. A senha do app e o UptimeRobot
+## 7. O login e o UptimeRobot
 
-- A senha do app é criada no servidor, por um comando que lê a senha do terminal sem mostrar (pelo menos 12 caracteres; vale uma frase). A senha nunca vai na linha do comando, para não ficar no histórico. Rode como o usuário do app, que é quem lê o `.env` e o banco:
+- O app não tem senha própria desde 22/12/2026: o login é só com o Google, e as chaves dele são o passo 9. **Sem elas, ninguém entra**, então faça o passo 9 antes de abrir o app pela primeira vez.
+- Perdeu um celular? Em Ajustes › Conta, "Sair de todos os aparelhos". Sem nenhum aparelho aberto, no servidor:
 
   ```bash
-  cd /opt/appfinanceiro/atual/apps/server
-  sudo -u appfinanceiro node dist/definir-senha.js --env /opt/appfinanceiro/.env
+  sudo systemctl stop appfinanceiro
+  sudo -u appfinanceiro sqlite3 <o CAMINHO_BANCO do .env> "DELETE FROM sessao;"
+  sudo systemctl start appfinanceiro
   ```
 
-  O mesmo comando troca uma senha esquecida, e fecha todas as sessões abertas. No PC, o equivalente é `pnpm --filter @appfinanceiro/server senha`, que lê o `.env` da raiz do repositório.
 - No UptimeRobot: monitor HTTP(s) em `https://<seu-subdominio>.duckdns.org/api/v1/saude`, a cada 5 minutos, e-mail depois de 2 falhas seguidas.
 
 ## 8. Backup no Google Drive (rclone)
@@ -178,7 +186,7 @@ sudo -u appfinanceiro -H node dist/backup.js --env /opt/appfinanceiro/.env
 Tem que aparecer "Cópia de DD/MM enviada para backup:diario/AAAA-MM-DD.db.". Se falhar, ele diz o motivo do rclone. Para conferir que a cópia abre (baixa, descriptografa e checa o arquivo, sem mexer no banco):
 
 ```bash
-sudo -u appfinanceiro -H bash -c 'set -a; . /opt/appfinanceiro/.env; rclone lsf backup:diario; rclone copyto "backup:diario/$(TZ=America/Sao_Paulo date +%F).db" /tmp/conferir.db; sqlite3 /tmp/conferir.db "PRAGMA integrity_check"; rm /tmp/conferir.db'
+sudo -u appfinanceiro -H bash -c 'set -a; . /opt/appfinanceiro/.env; rclone lsf backup:diario; cd /opt/appfinanceiro/backups; rclone copyto "backup:diario/$(TZ=America/Sao_Paulo date +%F).db" conferir.db; sqlite3 conferir.db "PRAGMA integrity_check"; rm conferir.db'
 ```
 
 Tem que mostrar o arquivo do dia e `ok`. No Drive, pelo navegador, a pasta `appFinanceiro-backup` mostra só nomes embaralhados: é a criptografia funcionando.
@@ -263,7 +271,7 @@ sudo systemctl restart appfinanceiro
 A tag da Review (`v0.N.0`) publica no servidor do amigo pelo mesmo workflow, quando:
 
 1. o amigo fizer os passos 1 a 4 na máquina dele;
-2. os *Secrets* `SSH_CHAVE_DEPLOY_AMIGO`, `SSH_HOST_AMIGO` e `SSH_USUARIO_AMIGO` existirem;
+2. os *Secrets* `SSH_CHAVE_DEPLOY_AMIGO`, `SSH_HOST_AMIGO`, `SSH_USUARIO_AMIGO` e `SSH_IDENTIDADE_AMIGO` existirem;
 3. a variável `PUBLICAR_NO_AMIGO` for `true` (**Settings → Secrets and variables → Actions → Variables**).
 
 Sem a variável, a tag não publica nada.

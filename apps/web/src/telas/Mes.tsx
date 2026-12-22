@@ -1,114 +1,114 @@
-// A tela do mês: o livre, a fita e as linhas do GET /api/v1/meses/{mes} (RF20, RN02–RN05, RN13, RN14).
+// A conta de um mês, dentro do Seu ano: o livre, a fita e as linhas do GET /api/v1/meses/{mes} (RF20, RN02–RN05,
+// RN13, RN14).
 // Todo número vem pronto do servidor (packages/core); aqui só se formata.
 import {
   formatarReais,
   hojeEmSaoPaulo,
   mesDe,
+  type Centavos,
   type DetalheMes,
   type LinhaMes,
-  type Mes as TipoMes,
-  type Situacao,
+  type Mes,
+  type ResumoMes,
 } from '@appfinanceiro/core';
-import { useQuery } from '@tanstack/react-query';
-import { pedir } from '../api';
+import { ErroDaLeitura } from '../componentes/ErroDaLeitura';
 import { Fita } from '../componentes/Fita';
+import { useCamada } from '../componentes/Folha';
 import { ICONE, Icone } from '../componentes/Icone';
-import { SemConexao } from '../componentes/SemConexao';
+import { SeloDoMes } from '../componentes/Selo';
 import { mensagemDe } from '../consultas';
-import { nomeDoMes, reaisSemSinal } from '../formatar';
+import { mesComoTitulo, nomeDoMes, reaisSemSinal, saida } from '../formatar';
+import { useContasFixas, useEntradas, useMes } from '../leituras';
+import { FolhaDaPrevisao, type QualPrevisao } from './Previsao';
 
-const SELO: Record<Situacao, { classe: string; texto: string }> = {
-  cabe: { classe: 'selo', texto: 'cabe' },
-  apertado: { classe: 'selo warn', texto: 'apertado' },
-  negativo: { classe: 'selo bad', texto: 'ajustar' },
-};
-
-export function Mes({ aoNovo }: { aoNovo: () => void }) {
-  const mes = mesDe(hojeEmSaoPaulo(new Date()));
-  const detalhe = useQuery({
-    queryKey: ['mes', mes],
-    queryFn: () => pedir<DetalheMes>('GET', `/api/v1/meses/${mes}`),
-  });
-
-  return (
-    <main className="app">
-      <SemConexao />
-      <div className="cab">
-        <div>
-          <h1>{nomeDoMes(mes)}</h1>
-          <p className="sub">{mes.slice(0, 4)} · o que sobra no mês</p>
-        </div>
-        <button type="button" className="btn-p" onClick={aoNovo}>
-          <Icone d={ICONE.mais1} />
-          Novo
-        </button>
+/** O mês escolhido no Seu ano, com o carregando e o erro dele. */
+export function MesEscolhido({ mes, aoCadastrar }: { mes: Mes; aoCadastrar: () => void }) {
+  const detalhe = useMes(mes);
+  if (detalhe.data) {
+    return (
+      <>
+        {detalhe.isError && (
+          <p className="erro" role="alert">
+            {mensagemDe(detalhe.error)}
+          </p>
+        )}
+        <Conteudo detalhe={detalhe.data} mes={mes} aoCadastrar={aoCadastrar} />
+      </>
+    );
+  }
+  if (detalhe.isError) return <ErroDaLeitura erro={detalhe.error} aoTentar={() => void detalhe.refetch()} />;
+  if (detalhe.fetchStatus === 'paused') {
+    return (
+      <div className="card estado">
+        <p>Sem conexão, e este mês ainda não foi aberto neste aparelho.</p>
       </div>
-
-      {detalhe.data ? (
-        <>
-          {detalhe.isError && (
-            <p className="erro" role="alert">
-              {mensagemDe(detalhe.error)}
-            </p>
-          )}
-          <Conteudo detalhe={detalhe.data} mes={mes} aoCadastrar={aoNovo} />
-        </>
-      ) : detalhe.isError ? (
-        <div className="card estado" role="alert">
-          <p>{mensagemDe(detalhe.error)}</p>
-          <button type="button" className="btn sec" onClick={() => void detalhe.refetch()}>
-            Tentar de novo
-          </button>
-        </div>
-      ) : detalhe.fetchStatus === 'paused' ? (
-        <div className="card estado">
-          <p>Sem conexão, e ainda não há dados guardados neste aparelho. Abra com internet uma vez.</p>
-        </div>
-      ) : (
-        <Carregando />
-      )}
-    </main>
-  );
+    );
+  }
+  return <Carregando />;
 }
 
-function Conteudo({
+/** Algum valor pesa neste mês. A sobra zero, sozinha, não diz isso: a conta pode fechar em zero. */
+export function temConta(m: ResumoMes): boolean {
+  return [
+    m.entradas_certas_centavos,
+    m.fixas_centavos,
+    m.parcelas_centavos,
+    m.futuras_centavos,
+    m.dia_a_dia_centavos,
+    m.desejos_centavos,
+    m.livre_centavos,
+  ].some((centavos) => centavos !== 0);
+}
+
+const daPrevisao = (l: LinhaMes) => l.tipo === 'entrada' || l.tipo === 'conta_fixa';
+
+export function Conteudo({
   detalhe,
   mes,
   aoCadastrar,
 }: {
   detalhe: DetalheMes;
-  mes: TipoMes;
+  mes: Mes;
   aoCadastrar: () => void;
 }) {
-  const temCadastro = detalhe.linhas.some((l) => l.tipo === 'entrada' || l.tipo === 'conta_fixa');
-  if (!temCadastro) {
-    return (
-      <div className="card estado">
-        <p>Cadastre o salário e as contas fixas para ver a sobra do mês.</p>
-        <button type="button" className="btn" onClick={aoCadastrar}>
-          Cadastrar
-        </button>
-      </div>
-    );
-  }
+  const folha = useCamada<QualPrevisao>();
+  // A entrada marcada "não vai vir" não tem linha no mês, mas já está cadastrada.
+  const entradas = useEntradas();
+  const contas = useContasFixas();
+  const temCadastro =
+    detalhe.linhas.some(daPrevisao) || Boolean(entradas.data?.length) || Boolean(contas.data?.length);
+  const pedido = !temCadastro && (
+    <div className="card estado">
+      <p>Cadastre o salário e as contas fixas para ver a sobra do mês.</p>
+      <button type="button" className="btn" onClick={aoCadastrar}>
+        Cadastrar
+      </button>
+    </div>
+  );
+  // Só com gastos, a conta do mês já existe: ela aparece, e o pedido continua em cima.
+  if (pedido && !temConta(detalhe)) return pedido;
 
-  const selo = SELO[detalhe.situacao];
+  const hoje = hojeEmSaoPaulo(new Date());
   const falta = detalhe.livre_centavos < 0;
   const nome = nomeDoMes(mes).toLowerCase();
 
   return (
     <>
+      {pedido}
       <section className="card foco" aria-label="Sobra do mês">
         <div className="foco-cab">
-          <h2>Sobra</h2>
-          <span className="tag">este mês</span>
-          <span className={selo.classe}>{selo.texto}</span>
+          <h2>{mesComoTitulo(mes, hoje)}</h2>
+          {mes === mesDe(hoje) && <span className="tag">este mês</span>}
+          <SeloDoMes situacao={detalhe.situacao} />
         </div>
         <p className="grande">{reaisSemSinal(detalhe.livre_centavos)}</p>
         <p className="rot">{falta ? 'faltam neste mês' : 'livres depois das contas'}</p>
         <Fita resumo={detalhe} />
         <details>
-          <summary>Ver a conta de {nome}</summary>
+          <summary>
+            Ver a conta de {nome}
+            <Icone d={ICONE.seta} tamanho={16} />
+          </summary>
           <LinhaDaConta
             rotulo="Entra (o que é certo)"
             valor={formatarReais(detalhe.entradas_certas_centavos)}
@@ -125,7 +125,7 @@ function Conteudo({
             <LinhaDaConta rotulo="Desejos" valor={saida(detalhe.desejos_centavos)} />
           )}
           {detalhe.buraco_anterior_centavos < 0 && (
-            <LinhaDaConta rotulo="Faltou no mês anterior" valor={saida(detalhe.buraco_anterior_centavos)} />
+            <LinhaDaConta rotulo="Faltou no mês anterior" valor={saida(-detalhe.buraco_anterior_centavos)} />
           )}
           <p className="fraco conta-nota">
             {falta
@@ -136,17 +136,19 @@ function Conteudo({
       </section>
 
       <h2>Linha a linha</h2>
-      <div className="card lista">
+      <div className="card lista linhas">
         {detalhe.linhas.map((linha, i) => (
-          <Linha key={`${linha.tipo}-${linha.ligado_a ?? i}`} linha={linha} />
+          <Linha
+            key={`${linha.tipo}-${linha.ligado_a}-${i}`}
+            linha={linha}
+            diaADia={detalhe.dia_a_dia_centavos}
+            aoAbrir={folha.abrir}
+          />
         ))}
       </div>
+      {folha.aberta && <FolhaDaPrevisao qual={folha.aberta} mes={mes} aoFechar={folha.fechar} />}
     </>
   );
-}
-
-function saida(c: number): string {
-  return `− ${reaisSemSinal(c)}`;
 }
 
 function LinhaDaConta({ rotulo, valor }: { rotulo: string; valor: string }) {
@@ -168,14 +170,25 @@ const ICONE_DA_LINHA: Record<LinhaMes['tipo'], string> = {
   dia_a_dia: ICONE.sacola,
 };
 
-function Linha({ linha }: { linha: LinhaMes }) {
+/**
+ * `diaADia`: o que pesa na conta do mês (RN04), que não é só o reservado nem só o gasto. A entrada e a conta fixa são
+ * botões, que abrem a folha delas; as outras linhas têm a tela delas (Desejos, Ajustes).
+ */
+function Linha({
+  linha,
+  diaADia,
+  aoAbrir,
+}: {
+  linha: LinhaMes;
+  diaADia: Centavos;
+  aoAbrir: (qual: QualPrevisao) => void;
+}) {
   const { detalhe, selo, destaque } = descrever(linha);
   const entra = linha.tipo === 'entrada';
-  const valor =
-    linha.tipo === 'dia_a_dia' ? linha.previsto_centavos : (linha.real_centavos ?? linha.previsto_centavos);
+  const valor = linha.tipo === 'dia_a_dia' ? diaADia : (linha.real_centavos ?? linha.previsto_centavos);
   const icone = ICONE_DA_LINHA[linha.tipo];
-  return (
-    <div className="item">
+  const conteudo = (
+    <>
       <span className={entra ? 'ico ent' : 'ico'}>
         <Icone d={icone} tamanho={20} />
       </span>
@@ -188,19 +201,30 @@ function Linha({ linha }: { linha: LinhaMes }) {
         <b className={entra && linha.estado !== 'incerto' ? 'pos' : undefined}>
           {entra ? formatarReais(valor) : saida(valor)}
         </b>
-        {selo && <span className={destaque ? 'selo warn' : 'selo neu'}>{selo}</span>}
+        {selo && <span className={destaque ? 'selo voce' : 'selo neu'}>{selo}</span>}
       </span>
-    </div>
+    </>
+  );
+  const { tipo, ligado_a: id, descricao: nome } = linha;
+  if ((tipo !== 'entrada' && tipo !== 'conta_fixa') || id === null) {
+    return <div className="item">{conteudo}</div>;
+  }
+  return (
+    <button type="button" className="item previsao" onClick={() => aoAbrir({ tipo, id, nome })}>
+      {conteudo}
+      <Icone d={ICONE.seta} tamanho={16} />
+    </button>
   );
 }
 
 // O texto de cada linha, pela situação que o servidor mandou. Sem culpa: "ainda não", nunca "atrasou".
-// Conta fixa que passou do vencimento ganha o selo âmbar "venceu", o mesmo do protótipo para o que vence.
+// Conta fixa que passou do vencimento ganha o selo "venceu" na cor de ação: âmbar é só o mês apertado (4.2).
 function descrever(linha: LinhaMes): { detalhe: string; selo: string | null; destaque?: boolean } {
   if (linha.tipo === 'dia_a_dia') {
-    return linha.real_centavos === null
-      ? { detalhe: 'Reservado para o mês', selo: null }
-      : { detalhe: `${formatarReais(linha.real_centavos)} gastos até agora`, selo: null };
+    const gasto = linha.real_centavos;
+    if (gasto === null) return { detalhe: 'Reservado para o mês', selo: null };
+    // Mais estorno que gasto: "−R$ 50 gastos" não diz nada.
+    return { detalhe: `${reaisSemSinal(gasto)} ${gasto < 0 ? 'de volta' : 'gastos'} até agora`, selo: null };
   }
   if (linha.tipo === 'fatura_sem_registro') {
     // RN10: a parte do pagamento da fatura que nenhuma compra explica.

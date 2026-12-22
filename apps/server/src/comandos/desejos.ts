@@ -3,6 +3,7 @@
 // compra parcelada com `desejo_id`. Desistir só marca a situação. Os dois só valem no desejo planejado.
 import { dividirParcelas, formatarReais, mesDaFatura, mesDe, type Data } from '@appfinanceiro/core';
 import { z } from 'zod';
+import { temCartaoCabe } from '../chat/historico';
 import type { Banco } from '../db/abrir';
 import { FORMAS_PAGAMENTO } from '../db/schema';
 import { ErroApi } from '../erros';
@@ -36,7 +37,17 @@ const corpo = z.object({
   mes,
 });
 
-export type CorpoDesejo = z.infer<typeof corpo>;
+/** O cartão "cabe?" do chat de onde veio o desejo (RF29). Só ao criar. */
+const corpoCriar = corpo.extend({
+  cartao: z
+    .object({
+      mensagem_id: idDe('a mensagem do cartão'),
+      posicao: z.number({ error: 'informe a posição do cartão' }).int().nonnegative(),
+    })
+    .optional(),
+});
+
+export type CorpoDesejo = z.infer<typeof corpoCriar>;
 
 const PERMITIDOS = ['numero_parcelas'] as const;
 
@@ -77,18 +88,38 @@ function montarDesejo(c: Edicao<CorpoDesejo>, atual: Linha | null, hoje: Data): 
   return colunas;
 }
 
+/**
+ * As colunas que ligam o desejo ao cartão do chat. O mesmo cartão tocado duas vezes, ou reaberto no histórico, não
+ * guarda dois desejos: sem isso, o segundo pesaria de novo na sobra. O desfeito, o excluído e o desistido liberam.
+ */
+function doCartao(cartao: CorpoDesejo['cartao'], tx: Banco): Linha {
+  if (!cartao) return {};
+  const { mensagem_id, posicao } = cartao;
+  if (!temCartaoCabe(tx, mensagem_id, posicao)) {
+    throw new ErroApi('VALIDACAO', INVALIDO, { cartao: 'não achei esse cartão na conversa' });
+  }
+  const jaGuardado = tx.$client
+    .prepare(
+      `SELECT 1 FROM desejo WHERE mensagem_id = ? AND mensagem_posicao = ?
+          AND excluido_em IS NULL AND situacao <> 'desistiu'`,
+    )
+    .get(mensagem_id, posicao);
+  if (jaGuardado) throw new ErroApi('CONFLITO', 'Esse desejo já foi guardado.');
+  return { mensagem_id, mensagem_posicao: posicao };
+}
+
 export const cadastroDesejos: DefinicaoCadastro<CorpoDesejo> = {
   recurso: 'desejos',
   tabela: 'desejo',
   oQue: 'o desejo',
-  esquemaCriar: semNumeroDeCartao(corpo, PERMITIDOS),
+  esquemaCriar: semNumeroDeCartao(corpoCriar, PERMITIDOS),
   esquemaEditar: semNumeroDeCartao(corpo.partial(), PERMITIDOS),
   colunaNoLancamento: 'desejo_id',
   // O desejo comprado parcelado é a compra parcelada dele: o banco recusa apagá-lo.
   soMarcarExcluido: (linha, tx) =>
     tx.$client.prepare('SELECT 1 FROM compra_parcelada WHERE desejo_id = ?').get(linha['id']) !== undefined,
   ordem: 'mes, id',
-  completar: (c, _tx, momento) => montarDesejo(c, null, momento.hoje),
+  completar: (c, tx, momento) => ({ ...montarDesejo(c, null, momento.hoje), ...doCartao(c.cartao, tx) }),
   editar(atual, c, tx, momento) {
     planejado(tx, atual['id'] as number);
     return montarDesejo(c, atual, momento.hoje);

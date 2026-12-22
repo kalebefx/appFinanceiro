@@ -36,7 +36,7 @@ export function Banco({ aoVoltar }: { aoVoltar: () => void }) {
   return (
     <main className="app">
       <SemConexao />
-      <Voltar para="Mais" aoVoltar={aoVoltar} />
+      <Voltar aoVoltar={aoVoltar} />
       <div className="cab">
         <h1>Banco</h1>
         {banco.data && (
@@ -109,7 +109,7 @@ function CartaoDaConexao({ conexao: c }: { conexao: Conexao }) {
           <b>{c.banco_nome}</b>
           <p className="fraco">Ligado pelo Meu Pluggy</p>
         </div>
-        <span className={status.aviso ? 'selo warn' : 'selo'}>{status.texto}</span>
+        <span className={status.aviso ? 'selo voce' : 'selo'}>{status.texto}</span>
       </div>
       <div className="conta">
         <span>Última atualização</span>

@@ -40,7 +40,7 @@ async function abrirEmMais(item: 'Cartões' | 'Parcelados', rotas: Record<string
     ...rotas,
   });
   render(<App />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Mais' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Ajustes' }));
   fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${item}`) }));
   return api;
 }

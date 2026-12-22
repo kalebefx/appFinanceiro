@@ -6,7 +6,7 @@ import { tool } from 'ai';
 import { z } from 'zod';
 import { somarDias } from '../banco/esteira/datas';
 import { comandoDarBaixa } from '../comandos/baixas';
-import { centavos, comandoCriar, dia, mes, texto, umDe, type Momento } from '../comandos/cadastro';
+import { centavos, comandoCriar, dia, itemAtivo, mes, texto, umDe, type Momento } from '../comandos/cadastro';
 import { cadastroComprasParceladas } from '../comandos/compras-parceladas';
 import { cadastroContasFixas } from '../comandos/contas-fixas';
 import { cadastroDesejos } from '../comandos/desejos';
@@ -22,6 +22,7 @@ import {
 import type { Banco } from '../db/abrir';
 import { CERTEZAS, FORMAS_PAGAMENTO, SENTIDOS, TIPOS_CONTA_FIXA, TIPOS_ENTRADA } from '../db/schema';
 import { ErroApi } from '../erros';
+import { nomeFoiDito, valorFoiDito } from './ditos';
 import type { Emitir, EventoDoChat } from './eventos';
 import type { ContextoDasFerramentas } from './ferramentas';
 
@@ -65,6 +66,43 @@ export function semNulos<T extends object>(entrada: T): SemNulos<T> {
   ) as SemNulos<T>;
 }
 
+// ---- O que a pessoa não disse (RNF03) ----
+//
+// O valor vem da IA, e ela erra ou inventa: só é gravado se a pessoa o escreveu na conversa (`ditos.ts`). Se não, nada
+// é gravado e o código pergunta. A opção tocada vira a próxima mensagem da pessoa, com o valor dentro: aí ele foi
+// dito, e o mesmo pedido passa. O valor que já está gravado (a conta prevista, o lançamento de agora) não precisa disso.
+
+const NAO = 'Não';
+
+/** A pergunta com um sim só, escrita pelo código. */
+function confirmar(texto: string, sim: string): EventoDoChat {
+  return { tipo: 'pergunta', texto, opcoes: [sim, NAO] };
+}
+
+/** "Mercado", "Mercado e Ônibus", "Mercado, Ônibus e Lanche". */
+function emLista(partes: string[]): string {
+  return [partes.slice(0, -1).join(', '), partes.at(-1)].filter(Boolean).join(' e ');
+}
+
+const MUDANCAS_POR_MENSAGEM = 5;
+
+/**
+ * No máximo 5 mudanças por mensagem, somando as chamadas: um modelo enganado não enche a conta de lançamentos. O que
+ * fica de fora é dito pelo nome, nunca calado. As chamadas rodam uma de cada vez, então a conta do banco está certa.
+ */
+async function passouDoLimite({ db, mensagemId, emitir }: Acoes, nomes: string[]): Promise<boolean> {
+  const feitas = db.$client
+    .prepare('SELECT count(*) FROM operacao WHERE mensagem_id = ?')
+    .pluck()
+    .get(mensagemId) as number;
+  if (feitas + nomes.length <= MUDANCAS_POR_MENSAGEM) return false;
+  await emitir({
+    tipo: 'texto',
+    texto: `Eu mudo até ${MUDANCAS_POR_MENSAGEM} coisas por mensagem. Ficou de fora: ${emLista(nomes)}. Mande em outra mensagem.`,
+  });
+  return true;
+}
+
 // ---- As datas que a pessoa fala ----
 
 const DIAS_ATRAS: Record<string, number> = { hoje: 0, ontem: 1, anteontem: 2 };
@@ -86,7 +124,7 @@ function comData<T extends { data?: string | undefined }>(campos: T, hoje: Data)
 
 // ---- O cartão que a pessoa não disse ----
 
-const SEM_CARTAO = 'Você ainda não cadastrou um cartão. Cadastre em Mais, em Cartões, e me conte de novo.';
+const SEM_CARTAO = 'Você ainda não cadastrou um cartão. Cadastre em Ajustes, em Cartões, e me conte de novo.';
 const SO_NO_CARTAO =
   'Compra parcelada, por enquanto, eu só anoto no cartão. Carnê e boleto dá para guardar como dívida.';
 
@@ -107,7 +145,7 @@ function cartaoOuPergunta(db: Banco, oQue: string, falta: string): number | Even
 
 // ---- lancar ----
 
-const MAXIMO_DE_ITENS = 5;
+const MAXIMO_DE_ITENS = MUDANCAS_POR_MENSAGEM;
 
 const itemDoLancar = z.strictObject({
   sentido: umDe(SENTIDOS).describe('"sai" para gasto, "entra" para dinheiro recebido.'),
@@ -127,7 +165,15 @@ const itemDoLancar = z.strictObject({
 type ItemDoLancar = z.infer<typeof itemDoLancar>;
 
 /** Um item conferido, pronto para virar operação. */
-type Pronto = { rodar: () => number };
+interface Pronto {
+  rodar: () => number;
+  /** A pessoa escreveu o valor dele? */
+  dito: boolean;
+  /** "Mercado de R$ 30", para a pergunta. */
+  nome: string;
+  /** "R$ 30 em Mercado", para a opção. */
+  pedido: string;
+}
 
 /** O comando de um item, ou o evento a mostrar quando falta saber o cartão. */
 function prepararItem(
@@ -161,6 +207,16 @@ function prepararItem(
     cartao = achado;
   }
   const data = dataDe(i.data ?? 'hoje', ctx.hoje);
+  const valor = formatarReais(valores.total_centavos);
+  const vezes = parcelado ? ` em ${n}x` : '';
+  const conferido = {
+    dito: valorFoiDito(ctx.ditos, i.valor_centavos ?? valores.valor_parcela_centavos, n),
+    nome: `${item.descricao} de ${valor}${vezes}`,
+    pedido:
+      i.sentido === 'entra'
+        ? `${valor} que recebi de ${item.descricao}`
+        : `${valor}${vezes} em ${item.descricao}`,
+  };
   const comum = {
     descricao: i.descricao,
     ...(i.categoria_id === undefined ? {} : { categoria_id: i.categoria_id }),
@@ -175,7 +231,10 @@ function prepararItem(
         ? { valor_parcela_centavos: valores.valor_parcela_centavos }
         : { total_centavos: valores.total_centavos }),
     };
-    return { rodar: () => ctx.rodar(comandoCriar(cadastroComprasParceladas, momento), corpo) };
+    return {
+      ...conferido,
+      rodar: () => ctx.rodar(comandoCriar(cadastroComprasParceladas, momento), corpo),
+    };
   }
   // Sem a forma na frase, "outro" (o gasto sempre tem uma). Com o cartão dito, a forma só pode ser ele.
   const forma =
@@ -189,7 +248,7 @@ function prepararItem(
     data,
     ...(forma === null ? {} : { forma_pagamento: forma }),
   };
-  return { rodar: () => ctx.rodar(comandoCriarLancamento(ctx.hoje, 'chat'), corpo) };
+  return { ...conferido, rodar: () => ctx.rodar(comandoCriarLancamento(ctx.hoje, 'chat'), corpo) };
 }
 
 /** Diz ao modelo qual item foi recusado, e que nenhum ficou. */
@@ -214,7 +273,7 @@ function noItem<T>(posicao: number, fazer: () => T): T {
 export function ferramentaLancar(ctx: Acoes) {
   return tool({
     description:
-      'Anota o que a pessoa gastou, comprou (à vista ou parcelado) ou recebeu. Mande todos os itens da frase juntos, até 5 por chamada; se passar de 5, faça outra chamada na mesma resposta.',
+      'Anota o que a pessoa gastou, comprou (à vista ou parcelado) ou recebeu. Mande todos os itens da frase juntos, até 5 por chamada; se passar de 5, faça outra chamada na mesma resposta, e o app avisa o que ficou de fora.',
     inputSchema: z.strictObject({
       itens: z
         .array(itemDoLancar)
@@ -223,6 +282,14 @@ export function ferramentaLancar(ctx: Acoes) {
     }),
     execute: async ({ itens }) => {
       const momento: Momento = { agora: new Date().toISOString(), hoje: ctx.hoje, mes: mesDe(ctx.hoje) };
+      if (
+        await passouDoLimite(
+          ctx,
+          itens.map((i) => i.descricao),
+        )
+      ) {
+        return { feito: false };
+      }
       const prontos: Pronto[] = [];
       // A pergunta do cartão segura todos os itens: a pessoa vê quais ainda não estão anotados.
       const falta = `Falta anotar: ${itens.map((i) => i.descricao).join(', ')}.`;
@@ -233,6 +300,16 @@ export function ferramentaLancar(ctx: Acoes) {
           return { feito: false };
         }
         prontos.push(pronto);
+      }
+      // Um valor que a pessoa não disse segura todos os itens, como a pergunta do cartão.
+      if (prontos.some((p) => !p.dito)) {
+        await ctx.emitir(
+          confirmar(
+            `Anotar ${emLista(prontos.map((p) => p.nome))}?`,
+            `Anotar ${emLista(prontos.map((p) => p.pedido))}`,
+          ),
+        );
+        return { feito: false };
       }
       const operacoes = ctx.db.$client.transaction(() =>
         prontos.map(({ rodar }, posicao) => noItem(posicao, rodar)),
@@ -252,6 +329,23 @@ function lancamentoNaConta(db: Banco, id: number): Linha {
   return l;
 }
 
+/** O valor e o nome novos que a pessoa não escreveu. Iguais aos de agora não são mudança. */
+function mudancasNaoDitas(
+  { ditos }: Acoes,
+  atual: Linha,
+  novo: { valor_centavos?: number | null | undefined; descricao?: string | null | undefined },
+): string[] {
+  const { valor_centavos: valor, descricao } = novo;
+  return [
+    ...(valor && valor !== atual['valor_centavos'] && !valorFoiDito(ditos, valor)
+      ? [formatarReais(valor)]
+      : []),
+    ...(descricao && descricao !== atual['descricao'] && !nomeFoiDito(ditos, descricao)
+      ? [`"${descricao}"`]
+      : []),
+  ];
+}
+
 export function ferramentaCorrigir(ctx: Acoes) {
   return tool({
     description: 'Corrige um lançamento que já existe. Mande só os campos que a pessoa pediu para mudar.',
@@ -266,6 +360,18 @@ export function ferramentaCorrigir(ctx: Acoes) {
     }),
     execute: async ({ lancamento_id, ...resto }) => {
       const atual = lancamentoNaConta(ctx.db, lancamento_id);
+      const nome = String(atual['descricao']);
+      if (await passouDoLimite(ctx, [nome])) return { feito: false };
+      const naoDitos = mudancasNaoDitas(ctx, atual, resto);
+      if (naoDitos.length > 0) {
+        await ctx.emitir(
+          confirmar(
+            `Mudar ${nome} para ${naoDitos.join(', ')}?`,
+            `Mudar ${nome} para ${naoDitos.join(', ')}`,
+          ),
+        );
+        return { feito: false };
+      }
       let campos = comData(semNulos(resto), ctx.hoje);
       if (campos.cartao_id !== undefined && campos.forma_pagamento === undefined) {
         campos = { ...campos, forma_pagamento: 'cartao' };
@@ -275,7 +381,7 @@ export function ferramentaCorrigir(ctx: Acoes) {
         campos.cartao_id === undefined &&
         atual['cartao_id'] === null
       ) {
-        const cartao = cartaoOuPergunta(ctx.db, `"${String(atual['descricao'])}"`, 'Falta corrigir.');
+        const cartao = cartaoOuPergunta(ctx.db, `"${nome}"`, 'Falta corrigir.');
         if (typeof cartao !== 'number') {
           await ctx.emitir(cartao);
           return { feito: false };
@@ -314,6 +420,12 @@ export function ferramentaApagar({ db, emitir }: { db: Banco; emitir: Emitir }) 
 // ---- cadastrar ----
 
 const CADASTROS = ['desejo', 'divida', 'conta_fixa', 'entrada'] as const;
+const NOME_DO_CADASTRO: Record<(typeof CADASTROS)[number], string> = {
+  desejo: 'o desejo',
+  divida: 'a dívida',
+  conta_fixa: 'a conta fixa',
+  entrada: 'a entrada',
+};
 
 // Os campos dos quatro cadastros, com os nomes dos comandos. O comando de cada tipo confere os dele.
 const dadosDoCadastro = z.strictObject({
@@ -367,6 +479,17 @@ export function ferramentaCadastrar(ctx: Acoes) {
           INVALIDO,
           Object.fromEntries(sobrando.map((k) => [k, `esse campo não vale para ${tipo}`])),
         );
+      }
+      const nome = d.descricao ?? d.nome ?? d.pessoa ?? '';
+      if (await passouDoLimite(ctx, [nome])) return { feito: false };
+      const n = d.numero_parcelas ?? 1;
+      const valor = d.valor_centavos ?? d.total_centavos ?? d.valor_parcela_centavos;
+      if (valor !== undefined && !valorFoiDito(ctx.ditos, valor, n)) {
+        const parcela = d.valor_centavos === undefined && d.total_centavos === undefined;
+        const quanto = `${parcela && n > 1 ? `${n}x de ` : ''}${formatarReais(valor)}${!parcela && n > 1 ? ` em ${n}x` : ''}`;
+        const oQue = `${NOME_DO_CADASTRO[tipo]} ${nome}, de ${quanto}`;
+        await ctx.emitir(confirmar(`Cadastrar ${oQue}?`, `Cadastrar ${oQue}`));
+        return { feito: false };
       }
       const momento: Momento = { agora: new Date().toISOString(), hoje: ctx.hoje, mes: mesDe(ctx.hoje) };
       // O que o código completa é só o que a frase já diz; o que falta de verdade o comando recusa, e a IA pergunta.
@@ -422,6 +545,25 @@ export function ferramentaDarBaixa(ctx: Acoes) {
     }),
     execute: async (entrada) => {
       let corpo = comData(semNulos(entrada), ctx.hoje);
+      const previsto = itemAtivo(ctx.db, entrada.tipo, entrada.id);
+      const nome = String(previsto['nome'] ?? previsto['descricao']);
+      if (await passouDoLimite(ctx, [nome])) return { feito: false };
+      const valor = corpo.valor_centavos;
+      // O valor da conta ou da parcela, repetido pela IA, já está gravado.
+      const gravado = ['valor_centavos', 'valor_parcela_centavos', 'primeira_parcela_centavos'].some(
+        (c) => previsto[c] === valor,
+      );
+      if (valor !== undefined && !gravado && !valorFoiDito(ctx.ditos, valor)) {
+        const verbo = entrada.tipo === 'entrada' ? 'Recebi' : 'Paguei';
+        const quanto = `${formatarReais(valor)} de ${nome}`;
+        await ctx.emitir(
+          confirmar(
+            `Marcar ${quanto} como ${entrada.tipo === 'entrada' ? 'recebido' : 'pago'}?`,
+            `${verbo} ${quanto}`,
+          ),
+        );
+        return { feito: false };
+      }
       if (corpo.cartao_id !== undefined && corpo.forma_pagamento === undefined) {
         corpo = { ...corpo, forma_pagamento: 'cartao' };
       }

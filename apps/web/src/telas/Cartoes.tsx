@@ -20,15 +20,15 @@ import {
 } from '../leituras';
 
 /** O que a folha mostra: o formulário novo ou um item (para ver, editar ou excluir). */
-type NaFolha = { novo: true } | { id: number };
+export type NaFolha = { novo: true } | { id: number };
 
 // Mudar o fechamento ou o vencimento leva os gastos no cartão para o mês da fatura nova (RN08).
 const MUDA_CARTAO: readonly Leitura[] = ['cartoes', 'mes', 'lancamentos'];
 const MUDA_COMPRA: readonly Leitura[] = ['compras-parceladas', 'mes'];
 
-// ---------- a moldura das duas telas ----------
+// ---------- a moldura das telas de cadastro (Dívidas também usa) ----------
 
-function TelaDeCadastro({
+export function TelaDeCadastro({
   titulo,
   aoVoltar,
   aoAdicionar,
@@ -52,7 +52,7 @@ function TelaDeCadastro({
   return (
     <main className="app">
       <SemConexao />
-      <Voltar para="Mais" aoVoltar={aoVoltar} />
+      <Voltar aoVoltar={aoVoltar} />
       <div className="cab">
         <h1>{titulo}</h1>
         <button type="button" className="btn-p" onClick={aoAdicionar}>
@@ -83,7 +83,7 @@ function TelaDeCadastro({
   );
 }
 
-function ItemDaLista({
+export function ItemDaLista({
   icone,
   titulo,
   detalhe,
@@ -148,7 +148,7 @@ function BotaoExcluir({
   );
 }
 
-function CabDaFolha({ titulo, aoFechar }: { titulo: string; aoFechar: () => void }) {
+export function CabDaFolha({ titulo, aoFechar }: { titulo: string; aoFechar: () => void }) {
   return (
     <div className="folha-cab">
       <h3>{titulo}</h3>

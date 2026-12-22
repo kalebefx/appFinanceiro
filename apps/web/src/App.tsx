@@ -10,7 +10,8 @@ import { criarCliente, criarPersistencia, mensagemDe } from './consultas';
 import { Entrar } from './telas/Entrar';
 
 interface Sessao {
-  aparelho: string;
+  /** `null` na sessão aberta pelo Google: o login começa por um link, sem corpo. */
+  aparelho: string | null;
   expira_em: string;
 }
 

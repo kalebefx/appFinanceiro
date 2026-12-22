@@ -21,6 +21,7 @@ import { cartaoDe } from './cartoes';
 import { voltarDesejoSemGasto } from './desejo-comprado';
 import type { Linha } from './executar';
 import { conferirCategoria, idDe } from './lancamentos';
+import { conferirParcelaPaga, mudaValores } from './parcela-paga';
 
 export const MAXIMO_DE_PARCELAS = 72;
 
@@ -48,6 +49,12 @@ const PERMITIDOS = ['numero_parcelas'] as const;
 
 const INVALIDO = 'Algum dado não está certo. Confira os campos.';
 const DATA_DA_COMPRA = 'informe a data da compra: o mês sai da fatura do cartão';
+
+/** Alguma parcela já tem o gasto de verdade ligado, valendo? */
+const temParcelaPaga = (tx: Banco, compraId: unknown) =>
+  tx.$client
+    .prepare("SELECT 1 FROM lancamento WHERE compra_parcelada_id = ? AND estado = 'interpretado' LIMIT 1")
+    .get(compraId) !== undefined;
 
 /**
  * As colunas da compra, a partir do corpo e, ao editar, do que já está gravado. Toda trava que envolve
@@ -77,6 +84,8 @@ function montarCompra(c: Edicao<CorpoCompra>, atual: Linha | null, tx: Banco, ho
   }
   if (c.total_centavos !== undefined && c.valor_parcela_centavos !== undefined) {
     erros['valor_parcela_centavos'] = 'mande o total ou o valor da parcela, não os dois';
+  } else if (atual !== null && !mudaValores(atual, c)) {
+    // Os mesmos valores de agora: nada a refazer.
   } else if (c.total_centavos !== undefined) {
     if (c.total_centavos < n) {
       erros['total_centavos'] = 'o total precisa dar ao menos 1 centavo por parcela';
@@ -86,7 +95,7 @@ function montarCompra(c: Edicao<CorpoCompra>, atual: Linha | null, tx: Banco, ho
   } else if (c.valor_parcela_centavos !== undefined) {
     colunas['valor_parcela_centavos'] = c.valor_parcela_centavos;
     colunas['primeira_parcela_centavos'] = c.valor_parcela_centavos;
-  } else if (atual === null || c.numero_parcelas !== undefined) {
+  } else {
     // Mudar o número de parcelas sem o valor deixaria o total ambíguo: a pessoa diz qual vale.
     erros['total_centavos'] = 'informe o total ou o valor da parcela';
   }
@@ -121,6 +130,9 @@ function montarCompra(c: Edicao<CorpoCompra>, atual: Linha | null, tx: Banco, ho
   }
 
   if (Object.keys(erros).length > 0) throw new ErroApi('VALIDACAO', INVALIDO, erros);
+  if (atual !== null && temParcelaPaga(tx, atual['id'])) {
+    conferirParcelaPaga('compra', atual, colunas, c, cartaoId === null ? 'primeiro_mes' : 'data_compra');
+  }
   if (c.categoria_id !== undefined) {
     conferirCategoria(tx, c.categoria_id, 'sai');
     colunas['categoria_id'] = c.categoria_id;

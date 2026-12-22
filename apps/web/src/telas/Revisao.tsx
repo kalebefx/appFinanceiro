@@ -1,30 +1,23 @@
 // A revisão do dia na aba Chat (RF27, RF28; docs/agente.md, item 7): o que a busca e a IA fizeram, cada um
-// com Desfazer; cada pergunta com os botões; "Está tudo certo"; "IA pausada" sem tom de erro. O chat entra
-// em volta dela na S03. Os textos e valores vêm prontos do servidor.
-import { formatarReais, hojeEmSaoPaulo, mesDe, type DetalheMes } from '@appfinanceiro/core';
-import { useQuery } from '@tanstack/react-query';
-import { pedir } from '../api';
+// com Desfazer; cada pergunta com os botões; "Está tudo certo"; "IA pausada" sem tom de erro. É o começo da
+// conversa (telas/Chat.tsx). Os textos e valores vêm prontos do servidor.
+import { hojeEmSaoPaulo } from '@appfinanceiro/core';
 import { useComando, type Leitura, type RespostaDeMudanca } from '../comando';
 import { useAvisar } from '../componentes/Aviso';
-import { Avisos } from '../componentes/Avisos';
 import { ICONE, Icone } from '../componentes/Icone';
-import { SemConexao } from '../componentes/SemConexao';
 import { mensagemDe } from '../consultas';
-import { diaEMes, nomeDoMes, reaisSemSinal } from '../formatar';
+import { diaEMes } from '../formatar';
 import { useRevisao, type PerguntaDaRevisao, type Revisao as DadosDaRevisao } from '../leituras';
 
 // Responder, desfazer ou dar tudo por certo muda a revisão, o mês e a lista.
 const MUDA_REVISAO: readonly Leitura[] = ['revisao', 'mes', 'lancamentos', 'estado'];
 
-export function Revisao({ aoVerOAno }: { aoVerOAno: () => void }) {
+export function Revisao() {
   const hoje = hojeEmSaoPaulo(new Date());
   const revisao = useRevisao(hoje);
 
   return (
-    <main className="app">
-      <SemConexao />
-      <Avisos />
-      <SobraDoMes aoVerOAno={aoVerOAno} />
+    <section className="revisao" aria-label="Revisão do dia">
       <p className="dia">Hoje, {diaEMes(hoje)}</p>
       {revisao.data ? (
         <>
@@ -37,7 +30,7 @@ export function Revisao({ aoVerOAno }: { aoVerOAno: () => void }) {
         </>
       ) : revisao.isError ? (
         <div className="card estado" role="alert">
-          <p>{mensagemDe(revisao.error)}</p>
+          <p>A revisão de hoje não carregou.</p>
           <button type="button" className="btn sec" onClick={() => void revisao.refetch()}>
             Tentar de novo
           </button>
@@ -52,27 +45,7 @@ export function Revisao({ aoVerOAno }: { aoVerOAno: () => void }) {
           <div className="esq" style={{ height: 56 }} />
         </div>
       )}
-    </main>
-  );
-}
-
-/** "Dezembro: sobram R$ 420 · ver o ano ›", como no topo do chat do protótipo. */
-function SobraDoMes({ aoVerOAno }: { aoVerOAno: () => void }) {
-  const mes = mesDe(hojeEmSaoPaulo(new Date()));
-  const detalhe = useQuery({
-    queryKey: ['mes', mes],
-    queryFn: () => pedir<DetalheMes>('GET', `/api/v1/meses/${mes}`),
-  });
-  const livre = detalhe.data?.livre_centavos;
-  return (
-    <button type="button" className="sobra-linha" onClick={aoVerOAno}>
-      <span>
-        {nomeDoMes(mes)}
-        {livre === undefined ? '' : livre < 0 ? ': faltam ' : ': sobram '}
-        {livre !== undefined && <b>{livre < 0 ? reaisSemSinal(livre) : formatarReais(livre)}</b>}
-      </span>
-      <span className="ver">ver o ano ›</span>
-    </button>
+    </section>
   );
 }
 

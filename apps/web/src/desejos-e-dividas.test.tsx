@@ -3,7 +3,7 @@ import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { expect, test } from 'vitest';
-import { useAtualizarDepoisDoChat, type Leitura } from './comando';
+import { useAtualizarDepoisDoChat, useComando, type Leitura } from './comando';
 import { criarCliente } from './consultas';
 import { useBaixaDeDivida, useComprarDesejo, useMudarDesejos, useMudarDividas } from './desejos-e-dividas';
 import { useDesejos, useDividas, useMensagens, useOndeCabe, useUsoDaIa } from './leituras';
@@ -54,7 +54,7 @@ test('RF22 guardar um desejo manda o total e relê os desejos e os meses', async
   const corpo = { descricao: 'TV', mes: '2027-03', numero_parcelas: 3, total_centavos: 200000 };
   const velhas = await velhasDepois(cliente, () => result.current.guardar(corpo));
   expect(chamadas[0]).toMatchObject({ metodo: 'POST', caminho: '/api/v1/desejos', corpo });
-  expect(velhas).toEqual(['mes', 'desejos']);
+  expect(velhas).toEqual(['mes', 'desejos', 'mensagens']);
 });
 
 test('RF24 mudar de mês é um PATCH no mês e devolve a operação para o Desfazer', async () => {
@@ -69,14 +69,14 @@ test('RF24 mudar de mês é um PATCH no mês e devolve a operação para o Desfa
     corpo: { mes: '2027-04' },
   });
   expect(operacao).toBe(102);
-  expect(velhas).toEqual(['mes', 'desejos']);
+  expect(velhas).toEqual(['mes', 'desejos', 'mensagens']);
 });
 
 test('RF25 desistir relê os desejos e os meses', async () => {
   const { chamadas, cliente, result } = montar(useMudarDesejos);
   const velhas = await velhasDepois(cliente, () => result.current.desistir(1));
   expect(chamadas[0]).toMatchObject({ metodo: 'POST', caminho: '/api/v1/desejos/1/desistir' });
-  expect(velhas).toEqual(['mes', 'desejos']);
+  expect(velhas).toEqual(['mes', 'desejos', 'mensagens']);
 });
 
 test('RF25 comprar relê também os lançamentos e as compras parceladas', async () => {
@@ -96,12 +96,10 @@ test('RF18 cadastrar, editar e excluir uma dívida relê as dívidas e os meses'
     total_centavos: 10000,
     primeiro_mes: '2026-12',
   };
-  expect(await velhasDepois(cliente, () => result.current.cadastrar(corpo))).toEqual(['mes', 'dividas']);
-  expect(await velhasDepois(cliente, () => result.current.editar(2, { motivo: null }))).toEqual([
-    'mes',
-    'dividas',
-  ]);
-  expect(await velhasDepois(cliente, () => result.current.excluir(2))).toEqual(['mes', 'dividas']);
+  const todas = ['mes', 'desejos', 'dividas'];
+  expect(await velhasDepois(cliente, () => result.current.cadastrar(corpo))).toEqual(todas);
+  expect(await velhasDepois(cliente, () => result.current.editar(2, { motivo: null }))).toEqual(todas);
+  expect(await velhasDepois(cliente, () => result.current.excluir(2))).toEqual(todas);
   expect(chamadas.map((c) => [c.metodo, c.caminho, c.corpo])).toEqual([
     ['POST', '/api/v1/dividas', corpo],
     ['PATCH', '/api/v1/dividas/2', { motivo: null }],
@@ -111,7 +109,7 @@ test('RF18 cadastrar, editar e excluir uma dívida relê as dívidas e os meses'
 
 test('RF20 pagar uma parcela ou ligar um lançamento relê o mês, os lançamentos, a revisão e as dívidas', async () => {
   const { chamadas, cliente, result } = montar(useBaixaDeDivida);
-  const todas = ['mes', 'lancamentos', 'revisao', 'dividas'];
+  const todas = ['mes', 'lancamentos', 'revisao', 'desejos', 'dividas'];
   expect(
     await velhasDepois(cliente, () => result.current.pagarParcela(2, { forma_pagamento: 'pix' })),
   ).toEqual(todas);
@@ -124,14 +122,27 @@ test('RF20 pagar uma parcela ou ligar um lançamento relê o mês, os lançament
   ]);
 });
 
-test('a mudança que falha não relê nada e deixa o erro', async () => {
+test('RF22 o que muda o mês relê os desejos: o selo "cabe" sai da mesma conta', async () => {
+  const { cliente, result } = montar(() => useComando(['mes', 'lancamentos']), {
+    'DELETE /api/v1/lancamentos/30': { status: 200, corpo: { operacao_id: 110 } },
+  });
+  expect(
+    await velhasDepois(cliente, () => result.current.executar('DELETE', '/api/v1/lancamentos/30')),
+  ).toEqual(['mes', 'lancamentos', 'desejos']);
+});
+
+test('o item que mudou por outro aparelho relê a lista e deixa o erro', async () => {
   const { cliente, result } = montar(useMudarDesejos, {
     'POST /api/v1/desejos/1/desistir': {
       status: 409,
       corpo: { erro: { codigo: 'CONFLITO', mensagem: 'Você já desistiu desse desejo.' } },
     },
   });
-  expect(await velhasDepois(cliente, () => result.current.desistir(1))).toEqual([]);
+  expect(await velhasDepois(cliente, () => result.current.desistir(1))).toEqual([
+    'mes',
+    'desejos',
+    'mensagens',
+  ]);
   expect(result.current.erro?.mensagem).toBe('Você já desistiu desse desejo.');
 });
 

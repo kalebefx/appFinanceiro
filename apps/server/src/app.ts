@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { LoginGoogle } from './auth/google';
+import { conferirOrigem } from './auth/origem';
 import { exigirSessao, type AmbienteApp } from './auth/sessao';
 import type { Banco } from './db/abrir';
 import type { IaDoChat } from './chat/conversa';
@@ -33,7 +34,7 @@ import { rotasUsoIa } from './rotas/uso-ia';
 import { LIMITE_PADRAO_PEDIDOS_DIA } from './ia/uso';
 
 export interface OpcoesApp {
-  /** O relógio do servidor. Os testes passam um relógio próprio (bloqueio, validade da sessão). */
+  /** O relógio do servidor. Os testes passam um relógio próprio (validade da sessão). */
   agora?: () => Date;
   /** O login com Google. `null` (ou ausente): sem as chaves no .env, ele fica desligado. */
   google?: LoginGoogle | null;
@@ -49,10 +50,9 @@ export interface OpcoesApp {
   chat?: IaDoChat | null;
 }
 
-// As únicas rotas da API abertas sem sessão: entrar (com a senha ou com o Google) e a saúde.
+// As únicas rotas da API abertas sem sessão: entrar com o Google e a saúde.
 function ehRotaLivre(metodo: string, caminho: string): boolean {
   return (
-    (metodo === 'POST' && caminho === '/api/v1/sessao') ||
     (metodo === 'GET' && caminho === '/api/v1/sessao/google') ||
     (metodo === 'GET' && caminho === '/api/v1/sessao/google/retorno') ||
     ((metodo === 'GET' || metodo === 'HEAD') && caminho === '/api/v1/saude')
@@ -77,7 +77,7 @@ export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
     return c.json(erro.paraJson(), erro.status);
   });
 
-  // O maior corpo de verdade tem poucos KB. Sem teto, qualquer um (até sem sessão, no login) faria o
+  // O maior corpo de verdade tem poucos KB. Sem teto, qualquer um (até sem sessão) faria o
   // servidor guardar na memória um corpo de centenas de MB. Vale antes da sessão e de ler o JSON.
   app.use(
     '/api/v1/*',
@@ -88,10 +88,11 @@ export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
       },
     }),
   );
+  app.use('/api/v1/*', conferirOrigem(opcoes.google?.urlDoApp));
   app.use('/api/v1/*', (c, next) => (ehRotaLivre(c.req.method, c.req.path) ? next() : sessao(c, next)));
 
   app.route('/api/v1', rotasSaude(db));
-  app.route('/api/v1', rotasSessao(db, relogio, opcoes.chavePublicaPush ?? null));
+  app.route('/api/v1', rotasSessao(db, opcoes.chavePublicaPush ?? null));
   app.route('/api/v1', rotasSessaoGoogle(db, relogio, opcoes.google ?? null));
   app.route('/api/v1/operacoes', rotasOperacoes(db));
   app.route('/api/v1/entradas', rotasEntradas(db, relogio));

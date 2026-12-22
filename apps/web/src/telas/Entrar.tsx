@@ -1,105 +1,67 @@
-// Entrar com a senha (RNF13, docs/api.md bloco 2). O servidor devolve um cookie que o JavaScript não lê.
-import { useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
-import { pedir } from '../api';
+// Entrar (RNF13; docs/api.md, bloco 2): só com o Google, sem senha. O botão é um link comum, nunca um `fetch`:
+// quem vai ao Google e volta é a página inteira. O servidor devolve um cookie que o JavaScript não lê e, quando
+// não dá certo, `/?entrar=<motivo>`, que aqui vira a mensagem.
+import { useEffect, useState } from 'react';
+import { Logo } from '../componentes/Logo';
 import { SemConexao, useConectado } from '../componentes/SemConexao';
-import { mensagemDe } from '../consultas';
 
-/** Um nome curto para a sessão deste aparelho ("Android", "iPhone", "Windows"). */
-function nomeDoAparelho(agente: string): string {
-  const conhecidos: [RegExp, string][] = [
-    [/iPhone/, 'iPhone'],
-    [/iPad/, 'iPad'],
-    [/Android/, 'Android'],
-    [/Windows/, 'Windows'],
-    [/Macintosh|Mac OS X/, 'Mac'],
-    [/Linux/, 'Linux'],
-  ];
-  return conhecidos.find(([padrao]) => padrao.test(agente))?.[1] ?? 'Navegador';
+const FALHOU = 'Não deu para confirmar com o Google. Tente de novo.';
+
+const MENSAGENS: Record<string, string> = {
+  recusado: 'Essa conta Google não é a do dono deste servidor. Entre com a outra conta.',
+  cancelado: 'A entrada foi cancelada. Toque no botão para tentar de novo.',
+  falhou: FALHOU,
+  desligado:
+    'A entrada com o Google ainda não está ligada neste servidor. O passo a passo está em infra/LEIA-ME.md, passo 9.',
+};
+
+function mensagemDaVolta(): string | null {
+  const motivo = new URLSearchParams(window.location.search).get('entrar');
+  if (motivo === null) return null;
+  // Um motivo que esta versão da tela não conhece também aparece: nunca falhar calado.
+  return Object.hasOwn(MENSAGENS, motivo) ? (MENSAGENS[motivo] ?? FALHOU) : FALHOU;
 }
 
 export function Entrar() {
-  const cliente = useQueryClient();
   const conectado = useConectado();
-  const [senha, setSenha] = useState('');
-  const [ver, setVer] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
-  const [entrando, setEntrando] = useState(false);
+  const [mensagem] = useState(mensagemDaVolta);
 
-  async function entrar(e: FormEvent) {
-    e.preventDefault();
-    if (!senha) return setErro('Digite a senha.');
-    setErro(null);
-    setEntrando(true);
-    try {
-      await pedir('POST', '/api/v1/sessao', { senha, aparelho: nomeDoAparelho(navigator.userAgent) });
-      await cliente.invalidateQueries({ queryKey: ['sessao'] });
-      // Se a sessão abriu, o App troca de tela. Se ainda está fechada, o navegador recusou o cookie
-      // (ex.: endereço sem https na rede local): dizer isso em vez de ficar parado.
-      if (cliente.getQueryState(['sessao'])?.status === 'error') {
-        setErro(
-          'A senha está certa, mas o navegador não guardou a sessão. Abra o app pelo endereço com https.',
-        );
-      }
-    } catch (falha) {
-      setErro(mensagemDe(falha));
-    } finally {
-      setEntrando(false);
-    }
-  }
+  // Lido uma vez, o motivo sai do endereço: recarregar a página não repete a mensagem de uma tentativa antiga.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('entrar')) return;
+    url.searchParams.delete('entrar');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  }, []);
 
   return (
     <main className="app entrar">
       <SemConexao texto="Sem conexão. Entre quando a internet voltar." />
-      <div className="marca">
-        <svg
-          width="30"
-          height="30"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <rect x="3" y="5" width="18" height="14" rx="3" />
-          <path d="m3.5 8 8.5 6 8.5-6" />
-        </svg>
-        appFinanceiro
-      </div>
-      <div>
-        <h1>Entrar</h1>
-        <p className="sub">No seu servidor. Você digita a senha uma vez e este aparelho fica conectado.</p>
-      </div>
-      <form className="form" noValidate onSubmit={entrar}>
-        <div className="campo">
-          <label htmlFor="senha">Senha</label>
-          <span className="com-botao">
-            <input
-              id="senha"
-              type={ver ? 'text' : 'password'}
-              autoComplete="current-password"
-              value={senha}
-              onChange={(e) => setSenha(e.target.value)}
-            />
-            <button type="button" className="link" onClick={() => setVer(!ver)} aria-pressed={ver}>
-              {ver ? 'Esconder' : 'Ver'}
-            </button>
-          </span>
+      <Logo />
+      <p className="slogan">
+        <span className="etq">Isso cabe?</span> A resposta sai da sua sobra, mês a mês.
+      </p>
+      <div className="entrar-fim">
+        <div>
+          <h1>Entrar</h1>
+          <p className="sub">No seu servidor, com a sua conta Google. Este aparelho fica conectado.</p>
         </div>
-        {erro && (
+        {mensagem && (
           <p className="erro" role="alert">
-            {erro}
+            {mensagem}
           </p>
         )}
-        <button className="btn" disabled={entrando || !conectado} aria-busy={entrando}>
-          Entrar
-        </button>
-      </form>
-      <p className="fraco rodape">
-        Depois de 5 senhas erradas, o servidor espera 15 minutos antes de deixar tentar de novo.
-      </p>
+        {conectado ? (
+          <a className="btn" href="/api/v1/sessao/google">
+            Entrar com Google
+          </a>
+        ) : (
+          <button type="button" className="btn" disabled>
+            Entrar com Google
+          </button>
+        )}
+        <p className="fraco">O app só vê o seu e-mail. A senha do Google nunca passa por aqui.</p>
+      </div>
     </main>
   );
 }

@@ -25,14 +25,17 @@ import {
   type SemNulos,
 } from './acoes';
 import { barrar } from './barreira';
+import type { Ditos } from './ditos';
 import { esquemaEnxuto } from './esquema';
-import type { Emitir } from './eventos';
+import type { Emitir, EventoDoChat } from './eventos';
 
 export interface ContextoDasFerramentas {
   db: Banco;
   hoje: Data;
   /** A mensagem da pessoa: dela sai a chave de cada ação (`mensagem:{id}:{n}`), para refazer não repetir nada. */
   mensagemId: number;
+  /** O que a pessoa escreveu nesta mensagem e nas anteriores do pedido: é o que confere os valores da IA. */
+  ditos: Ditos;
   emitir: Emitir;
 }
 
@@ -112,6 +115,20 @@ function comODesejo(db: Banco, id: number, e: Pergunta, hoje: Data): Pergunta {
   };
 }
 
+/**
+ * Sem nenhuma entrada certa, a conta só tem o que sai: "não cabe" ou "sobra R$ 0" pareceria uma resposta, e é falta de
+ * cadastro. O exemplo diz "de salário" porque o cadastro precisa do nome e de saber se o dinheiro é certo.
+ */
+const FALTA_O_QUE_ENTRA: EventoDoChat = {
+  tipo: 'texto',
+  texto:
+    'Para responder, preciso saber o que entra. Cadastre o salário e as contas fixas em Novo, ou me conte aqui: "recebo 3000 de salário todo dia 5".',
+};
+const temEntradaCerta = (db: Banco) =>
+  db.$client
+    .prepare("SELECT 1 FROM entrada WHERE certeza = 'certa' AND excluido_em IS NULL LIMIT 1")
+    .get() !== undefined;
+
 /** RF29: responde "cabe?" com o cartão do packages/core, pela mesma função do POST /cabe. Não grava nada. */
 function ferramentaCabe({ db, hoje, emitir }: ContextoDasFerramentas) {
   return tool({
@@ -119,6 +136,10 @@ function ferramentaCabe({ db, hoje, emitir }: ContextoDasFerramentas) {
       'Diz se uma compra cabe nos meses da pessoa, à vista ou parcelada. Só simula: não grava nada.',
     inputSchema: entradaCabe,
     execute: async (entrada) => {
+      if (!temEntradaCerta(db)) {
+        await emitir(FALTA_O_QUE_ENTRA);
+        return { mostrado: true };
+      }
       const e = entrada.desejo_id
         ? comODesejo(db, entrada.desejo_id, semNulos(entrada), hoje)
         : semNulos(entrada);
@@ -232,7 +253,12 @@ function ferramentaVerMeses({ db, hoje, emitir }: ContextoDasFerramentas) {
     }),
     execute: async (periodo) => {
       const meses = mesesDoPeriodo(db, hoje, semNulos(periodo));
-      await emitir({ tipo: 'cartao', cartao: { tipo: 'meses', meses } });
+      const zerado = meses.every((m) => m.livre_centavos === 0);
+      await emitir(
+        zerado && !temEntradaCerta(db)
+          ? FALTA_O_QUE_ENTRA
+          : { tipo: 'cartao', cartao: { tipo: 'meses', meses } },
+      );
       return { mostrado: true };
     },
   });
@@ -240,7 +266,7 @@ function ferramentaVerMeses({ db, hoje, emitir }: ContextoDasFerramentas) {
 
 /** O texto da pergunta e as opções são da IA: passam pela mesma barreira do texto livre. */
 const semValor = (t: string) => barrar(t, false) === null;
-const SEM_VALOR = 'sem valor em dinheiro e sem dizer que fez algo';
+const SEM_VALOR = 'sem valor em dinheiro, sem dizer se cabe e sem dizer que fez algo';
 
 /** Não grava nada: a opção tocada vira a próxima mensagem da pessoa (decisão 2 do plano da S03). */
 function ferramentaPerguntar({ emitir }: ContextoDasFerramentas) {

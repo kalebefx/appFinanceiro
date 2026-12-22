@@ -6,21 +6,36 @@ import { ErroDaApi } from './api';
 
 const SETE_DIAS_MS = 7 * 24 * 60 * 60 * 1000;
 
+const GUARDADO = 'appfinanceiro-consultas';
+
+export const semSessao = (erro: unknown): boolean =>
+  erro instanceof ErroDaApi && erro.codigo === 'NAO_AUTENTICADO';
+
+export function conferirSessao(cliente: QueryClient): void {
+  void cliente.invalidateQueries({ queryKey: ['sessao'] });
+}
+
+/**
+ * Tira deste aparelho os gastos, os meses e a conversa (RNF13). O localStorage sai na hora: o TanStack só o regrava
+ * depois de um tempo, e quem toca em "Sair" e fecha a aba deixaria tudo lá.
+ */
+export function apagarDoAparelho(cliente: QueryClient): void {
+  cliente.removeQueries({ predicate: (q) => q.queryKey[0] !== 'sessao' });
+  localStorage.removeItem(GUARDADO);
+}
+
 export function criarCliente(): QueryClient {
   // O TanStack começa achando que há internet; o navegador sabe de verdade.
   onlineManager.setOnline(navigator.onLine);
 
   const cliente: QueryClient = new QueryClient({
     queryCache: new QueryCache({
-      // Sessão vencida no meio do uso: confere a sessão de novo, e o App mostra o Entrar.
       onError: (erro, consulta) => {
-        if (
-          erro instanceof ErroDaApi &&
-          erro.codigo === 'NAO_AUTENTICADO' &&
-          consulta.queryKey[0] !== 'sessao'
-        ) {
-          void cliente.invalidateQueries({ queryKey: ['sessao'] });
-        }
+        if (!semSessao(erro)) return;
+        // Sessão fechada, daqui ou de outro aparelho: os dados não ficam neste.
+        if (consulta.queryKey[0] === 'sessao') apagarDoAparelho(cliente);
+        // Sessão vencida no meio do uso: confere a sessão de novo, e o App mostra o Entrar.
+        else conferirSessao(cliente);
       },
     }),
     defaultOptions: {
@@ -37,7 +52,7 @@ export function criarCliente(): QueryClient {
 
 export function criarPersistencia(): PersistQueryClientProviderProps['persistOptions'] {
   return {
-    persister: createSyncStoragePersister({ storage: localStorage, key: 'appfinanceiro-consultas' }),
+    persister: createSyncStoragePersister({ storage: localStorage, key: GUARDADO }),
     maxAge: SETE_DIAS_MS,
     // Mudou o formato do que está guardado? Troque o número e o app joga fora o cache velho.
     buster: '2',

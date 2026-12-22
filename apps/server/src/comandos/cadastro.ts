@@ -4,6 +4,7 @@ import { type Data, mesDe } from '@appfinanceiro/core';
 import { z } from 'zod';
 import type { Banco } from '../db/abrir';
 import { ErroApi, erroDeValidacao } from '../erros';
+import { temInvisivel } from '../texto';
 import type { Comando, Linha, NomeTabela, Registro } from './executar';
 
 // ---- Pedaços dos esquemas, com a mensagem escrita para a pessoa ----
@@ -41,21 +42,15 @@ export const mes = z
 
 export const data = z.iso.date({ error: 'informe uma data que existe, como AAAA-MM-DD' });
 
-/** Tem caractere de controle (o \u0000, a quebra de linha, o tab)? Invisível na tela e lixo no banco. */
-export function temControle(t: string): boolean {
-  for (const letra of t) {
-    const codigo = letra.charCodeAt(0);
-    if (codigo < 0x20 || codigo === 0x7f) return true;
-  }
-  return false;
-}
+/** O tamanho de um nome ou de uma descrição. */
+export const MAXIMO_DE_LETRAS = 200;
 
 export const texto = z
   .string({ error: 'escreva um texto' })
   .trim()
   .min(1, 'não pode ficar vazio')
-  .max(200, 'use no máximo 200 letras')
-  .refine((t) => !temControle(t), 'tire os caracteres invisíveis, como a quebra de linha');
+  .max(MAXIMO_DE_LETRAS, 'use no máximo 200 letras')
+  .refine((t) => !temInvisivel(t), 'tire os caracteres invisíveis, como a quebra de linha');
 
 /** Até onde uma data ou um mês pode ir: 10 anos antes ou depois de hoje, o mesmo alcance do GET /meses. */
 export const ALCANCE_EM_MESES = 120;
@@ -202,6 +197,27 @@ export function listar<T extends object>(def: DefinicaoCadastro<T>, tx: Banco): 
 function nomeDe(linha: Linha): string {
   const nome = linha['nome'] ?? linha['apelido'] ?? linha['descricao'];
   return typeof nome === 'string' ? nome : '';
+}
+
+/**
+ * Excluir uma entrada ou conta fixa citada por uma pergunta da revisão ("R$ 131: é a Luz?"). A respondida é história e
+ * aponta para o cadastro, que então só ganha `excluido_em`. A aberta sai junto, no mesmo comando: perguntaria por algo
+ * que a pessoa já tirou, e o lançamento dela volta a contar no dia a dia.
+ */
+export function excluirComPerguntas(
+  coluna: 'entrada_id' | 'conta_fixa_id',
+): Required<Pick<DefinicaoCadastro<object>, 'soMarcarExcluido' | 'depoisDeExcluir'>> {
+  return {
+    soMarcarExcluido: (linha, tx) =>
+      tx.$client.prepare(`SELECT 1 FROM pergunta WHERE ${coluna} = ? LIMIT 1`).get(linha['id']) !== undefined,
+    depoisDeExcluir(reg, antes, tx) {
+      const abertas = tx.$client
+        .prepare(`SELECT id FROM pergunta WHERE ${coluna} = ? AND resposta IS NULL ORDER BY id`)
+        .pluck()
+        .all(antes['id']) as number[];
+      for (const id of abertas) reg.apagar('pergunta', id);
+    },
+  };
 }
 
 // ---- Os três comandos ----

@@ -26,6 +26,14 @@ function proximaOrdem(tx: Banco): number {
   return maior === null ? 0 : maior + 1;
 }
 
+const categoriaEmUso = (tx: Banco, id: unknown) =>
+  tx.$client
+    .prepare(
+      `SELECT 1 FROM compra_parcelada WHERE categoria_id = :id
+       UNION ALL SELECT 1 FROM regra_aprendida WHERE categoria_id = :id LIMIT 1`,
+    )
+    .get({ id }) !== undefined;
+
 export const cadastroCategorias: DefinicaoCadastro<Categoria> = {
   recurso: 'categorias',
   tabela: 'categoria',
@@ -35,8 +43,9 @@ export const cadastroCategorias: DefinicaoCadastro<Categoria> = {
   esquemaEditar: campos.pick({ nome: true, ordem: true }).partial(),
   colunaNoLancamento: 'categoria_id',
   ordem: 'ordem, id',
-  // As 8 de começo guardam o `codigo` da tradução da Pluggy: excluídas, só saem da lista.
-  soMarcarExcluido: (linha) => linha['codigo'] !== null,
+  // As 8 de começo guardam o `codigo` da tradução da Pluggy: excluídas, só saem da lista. A que uma compra parcelada
+  // ou uma regra aprendida usa também.
+  soMarcarExcluido: (linha, tx) => linha['codigo'] !== null || categoriaEmUso(tx, linha['id']),
   completar: (c, tx) => ({ ...c, ordem: c.ordem ?? proximaOrdem(tx) }),
   conferir(linha, tx, id) {
     // O banco também trava (índice único entre as não excluídas); aqui o erro sai com o campo.

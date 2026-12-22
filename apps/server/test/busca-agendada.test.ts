@@ -346,6 +346,7 @@ test('o backup continua rodando às 3h', async () => {
   const { db, pluggy } = await preparar();
   const enviados: string[] = [];
   const rclone: Rclone = {
+    tipoDoRemoto: () => Promise.resolve('crypt'),
     copiar: (_origem, destino) => Promise.resolve(void enviados.push(destino)),
     listar: () => Promise.resolve([]),
     apagar: () => Promise.resolve(),
@@ -365,6 +366,7 @@ test('o backup continua rodando às 3h', async () => {
 
 function rcloneQueNaoCopia(): Rclone {
   return {
+    tipoDoRemoto: () => Promise.resolve('crypt'),
     copiar: () => Promise.reject(new Error('sem Drive no teste')),
     listar: () => Promise.resolve([]),
     apagar: () => Promise.resolve(),

@@ -2,7 +2,7 @@
 // mensagem pronta do servidor. Nunca falhar calado: se nem o estado chega, isso também aparece.
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
-import { mensagemDe } from '../consultas';
+import { reler } from '../comando';
 import { useEstado } from '../leituras';
 
 export function Avisos() {
@@ -10,7 +10,7 @@ export function Avisos() {
   if (estado.isError && !estado.data) {
     return (
       <ul className="avisos" aria-label="Avisos">
-        <li>{mensagemDe(estado.error)}</li>
+        <li>Os avisos não carregaram.</li>
       </ul>
     );
   }
@@ -36,9 +36,7 @@ export function useFimDaBusca(): void {
   const antes = useRef(resultado);
   useEffect(() => {
     if (antes.current === 'rodando' && resultado !== 'rodando') {
-      for (const raiz of ['banco', 'revisao', 'mes', 'lancamentos']) {
-        void cliente.invalidateQueries({ queryKey: [raiz] });
-      }
+      reler(cliente, ['banco', 'revisao', 'mes', 'lancamentos']);
     }
     antes.current = resultado;
   }, [resultado, cliente]);

@@ -1,38 +1,53 @@
-// Mais: o banco, os cadastros de cartões e parcelados e a revisão do dia (RF14, RF16, RF27, RF44, RF45, RF65). Cada um abre uma
-// tela de dentro, com "Mais" para voltar; o "voltar" do celular também volta.
+// Ajustes (a antiga "Mais"): o banco, os cadastros, o dia a dia e a folga, a revisão do dia e a conta (RF01, RF07,
+// RF14, RF16, RF27, RF44, RF45, RF63, RF65, RNF13). Cada um abre uma tela de dentro, com "Voltar"; o "voltar" do celular também volta.
 import { ErroDaApi } from '../api';
+import { Conta } from '../componentes/Conta';
 import { useCamada } from '../componentes/Folha';
 import { ICONE, Icone } from '../componentes/Icone';
 import { SemConexao } from '../componentes/SemConexao';
 import { mensagemDe } from '../consultas';
 import { quando } from '../formatar';
-import { useBanco, useCartoes, useComprasParceladas } from '../leituras';
+import {
+  useBanco,
+  useCartoes,
+  useComprasParceladas,
+  useContasFixas,
+  useDividas,
+  useEntradas,
+} from '../leituras';
 import { AjustesDaRevisao } from './AjustesDaRevisao';
+import { AjustesDaSobra } from './AjustesDaSobra';
 import { Banco } from './Banco';
 import { Cartoes, Parcelados } from './Cartoes';
+import { Dividas } from './Dividas';
+import { EntradasEContas } from './EntradasEContas';
 
-type Dentro = 'banco' | 'cartoes' | 'parcelados';
+type Dentro = 'banco' | 'entradas-e-contas' | 'cartoes' | 'parcelados' | 'dividas';
 
 export function Mais() {
   const dentro = useCamada<Dentro>();
 
   if (dentro.aberta === 'banco') return <Banco aoVoltar={dentro.fechar} />;
+  if (dentro.aberta === 'entradas-e-contas') return <EntradasEContas aoVoltar={dentro.fechar} />;
   if (dentro.aberta === 'cartoes') return <Cartoes aoVoltar={dentro.fechar} />;
   if (dentro.aberta === 'parcelados') return <Parcelados aoVoltar={dentro.fechar} />;
+  if (dentro.aberta === 'dividas') return <Dividas aoVoltar={dentro.fechar} />;
 
   return (
     <main className="app">
       <SemConexao />
       <div className="cab">
         <div>
-          <h1>Mais</h1>
-          <p className="sub">Banco, cadastros e revisão</p>
+          <h1>Ajustes</h1>
+          <p className="sub">Banco, cadastros, revisão e conta</p>
         </div>
       </div>
       <ResumoDoBanco aoAbrir={() => dentro.abrir('banco')} />
       <h2>Cadastros</h2>
       <Cadastros aoAbrir={dentro.abrir} />
+      <AjustesDaSobra />
       <AjustesDaRevisao />
+      <Conta />
     </main>
   );
 }
@@ -72,10 +87,19 @@ function ResumoDoBanco({ aoAbrir }: { aoAbrir: () => void }) {
 }
 
 function Cadastros({ aoAbrir }: { aoAbrir: (d: Dentro) => void }) {
+  const entradas = useEntradas();
+  const contas = useContasFixas();
   const cartoes = useCartoes();
   const compras = useComprasParceladas();
+  const dividas = useDividas();
   return (
     <div className="card menu">
+      <LinhaDoMenu
+        rotulo="Entradas e contas fixas"
+        icone={ICONE.entra}
+        quantos={entradas.data && contas.data && entradas.data.length + contas.data.length}
+        aoTocar={() => aoAbrir('entradas-e-contas')}
+      />
       <LinhaDoMenu
         rotulo="Cartões"
         icone={ICONE.cartao}
@@ -87,6 +111,12 @@ function Cadastros({ aoAbrir }: { aoAbrir: (d: Dentro) => void }) {
         icone={ICONE.camadas}
         quantos={compras.data?.length}
         aoTocar={() => aoAbrir('parcelados')}
+      />
+      <LinhaDoMenu
+        rotulo="Dívidas"
+        icone={ICONE.pessoa}
+        quantos={dividas.data?.length}
+        aoTocar={() => aoAbrir('dividas')}
       />
     </div>
   );

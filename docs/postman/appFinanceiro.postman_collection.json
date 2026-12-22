@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "appFinanceiro · API V01",
-    "description": "Gerada de docs/api.md. Rode primeiro 'POST /sessao' (o cookie fica no Postman). Só dados de mentira.",
+    "description": "Gerada de docs/api.md. O login é só com o Google, no navegador: entre no app e copie o cookie `sessao` (F12 › Application › Cookies) para os cookies do Postman, no domínio do baseUrl. Só dados de mentira.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -26,52 +26,6 @@
     {
       "name": "Bloco 2 · Login e sessão",
       "item": [
-        {
-          "name": "POST /sessao",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/sessao",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "sessao"
-              ]
-            },
-            "description": "Entrar. Corpo: { senha, aparelho? } → 204 e o cookie `sessao` (HttpOnly, Secure, SameSite=Strict, 90 dias). Erros: 401 NAO_AUTENTICADO (senha errada), 429 BLOQUEADO (5 senhas erradas seguidas: 15 minutos), 400 VALIDACAO. A senha vem da variável secreta `senha` do ambiente local.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"senha\": \"{{senha}}\",\n  \"aparelho\": \"Postman\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Entrou (204)', () => pm.response.to.have.status(204));",
-                  "pm.test('Cookie da sessão gravado', () => pm.expect(pm.cookies.has('sessao')).to.be.true);",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
-                ]
-              }
-            }
-          ]
-        },
         {
           "name": "GET /sessao/google",
           "protocolProfileBehavior": {
@@ -202,7 +156,7 @@
                 "sessao"
               ]
             },
-            "description": "Sair (Mais). Fecha só esta sessão e apaga o cookie. → 204. Login e senha não usam Chave-Comando nem a camada de comandos (estado de segurança do sistema)."
+            "description": "Sair (Ajustes › Conta). Fecha só esta sessão e apaga o cookie. → 204. Login e sessão não usam Chave-Comando nem a camada de comandos (estado de segurança do sistema)."
           },
           "event": [
             {
@@ -233,7 +187,7 @@
                 "sessoes"
               ]
             },
-            "description": "Sair de todos os aparelhos: fecha todas as sessões, inclusive esta, e as assinaturas de notificação delas. → 204. Sem Chave-Comando e sem Desfazer. Depois do DELETE /sessao, entre de novo antes de rodar."
+            "description": "Sair de todos os aparelhos: fecha todas as sessões, inclusive esta, e as assinaturas de notificação delas. → 204. Sem Chave-Comando e sem Desfazer. Depois do DELETE /sessao, entre de novo no navegador e copie o cookie antes de rodar."
           },
           "event": [
             {
@@ -242,51 +196,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Saiu (204)', () => pm.response.to.have.status(204));",
-                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "PUT /senha",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/senha",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "senha"
-              ]
-            },
-            "description": "Trocar senha (Mais). Corpo: { senha_atual, senha_nova } (pelo menos 12 caracteres) → 204; fecha as outras sessões. Erros: 401 NAO_AUTENTICADO (senha atual errada, conta no bloqueio), 429 BLOQUEADO, 400 VALIDACAO. Depois de trocar, atualize a variável `senha` do ambiente.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"senha_atual\": \"{{senha}}\",\n  \"senha_nova\": \"{{senha_nova}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Senha trocada (204)', () => pm.response.to.have.status(204));",
                   "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
               }
@@ -4463,10 +4372,10 @@
                 "restaurar"
               ]
             },
-            "description": "Restaurar uma cópia",
+            "description": "Restaurar uma cópia. Ainda não existe no servidor (fica para janeiro): na V01, é pelo guia do infra/LEIA-ME.md.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"arquivo\": \"backup-2026-12-12.db.enc\",\n  \"senha\": \"{{senha}}\"\n}",
+              "raw": "{\n  \"arquivo\": \"backup-2026-12-12.db.enc\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

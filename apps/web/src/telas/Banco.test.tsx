@@ -24,7 +24,7 @@ async function abrirBanco(rotas: Record<string, Rota>) {
     ...rotas,
   });
   render(<App />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Mais' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Ajustes' }));
   fireEvent.click(await screen.findByRole('button', { name: /Banco|Nubank/ }));
   return api;
 }

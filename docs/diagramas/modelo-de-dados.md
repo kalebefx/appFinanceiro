@@ -49,7 +49,7 @@ Para o bloco 5: o lançamento terá várias ligações opcionais (`entrada_id`, 
 
 Mesma ideia das parcelas: o desejo guarda o mês e as parcelas, e a função da sobra monta os meses na hora. O Guardado continua calculado; só o valor inicial e as reservas são gravados.
 
-1. **`desejo`** (RF22–RF25): `descricao`, `numero_parcelas` (1 = à vista), `valor_parcela_centavos`, `primeira_parcela_centavos`, `mes` (o mês escolhido; no parcelado, o da 1ª parcela), `situacao` (planejado, comprado ou desistiu), `situacao_em`, `excluido_em`.
+1. **`desejo`** (RF22–RF25): `descricao`, `numero_parcelas` (1 = à vista), `valor_parcela_centavos`, `primeira_parcela_centavos`, `mes` (o mês escolhido; no parcelado, o da 1ª parcela), `situacao` (planejado, comprado ou desistiu), `situacao_em`, `excluido_em`, `mensagem_id` e `mensagem_posicao` (o cartão do chat que guardou o desejo, quando houver).
    *Por quê:* "Mudar de mês" troca uma coluna só, e o parcelado ocupa os meses seguintes sem uma linha por mês (RN15). Comprado à vista, vira lançamento com `desejo_id`; parcelado, vira `compra_parcelada` com `desejo_id` (bloco 3). Assim ele não entra de novo no dia a dia (RN04). Desistir só muda a situação, sem bronca.
 2. **`categoria`** (RF10, RNF12): `nome`, `tipo` (gasto ou entrada), `codigo` (só nas 8 de começo, ex.: `alimentacao`), `ordem`, `excluido_em`.
    *Por quê:* o `codigo` fixo é o que o código usa para traduzir a categoria da Pluggy (seção 5.4), mesmo que a pessoa renomeie "Alimentação" para "Comida". O `tipo` separa a lista de gasto da de entrada (o RF10 fala em "tipo" sem dizer qual; ver "Pontos decididos").
@@ -81,7 +81,7 @@ O banco entra em duas camadas (seção 5.7): o bruto guarda o que a Pluggy mando
    *Por quê:* a regra pelo CPF/CNPJ vem antes da regra pela descrição ("JOAO S.") (seção 5.7), e, por ser aplicada pelo código, continua valendo com a IA pausada. O uso é por dia porque o limite grátis do Groq é diário; o mês, em Mais, é a soma.
 3. **`operacao`** (RNF05, RN28): `chave_comando` (única), `comando`, `quem` (pessoa, IA ou busca), `descricao`, `resposta_json`, `mensagem_id`, `desfaz_operacao_id`. **`operacao_item`**: `operacao_id`, `tabela`, `registro_id`, `versao`, `antes_json`, `depois_json`.
    *Por quê:* a chave única faz o mesmo comando valer uma vez. O `resposta_json` (entrou em 13/12/2026, na S01) guarda a resposta da primeira chamada: quando a mesma `Chave-Comando` chega de novo, o servidor devolve essa resposta sem rodar nada (`docs/api.md`, bloco 1, item 4). Cada registro mudado ganha uma versão; Desfazer só passa se aquele item ainda é a última versão do registro, sem contar mudanças posteriores que já foram desfeitas (uma mudança e o seu desfazer se anulam; esclarecido em 13/12/2026, na Tarefa 5 da S01, para valer o caso difícil da RN28: desfeita a mais recente, a original volta a poder ser desfeita), e um comando com vários itens (juntar repetidos) volta inteiro (RN28). Apagar um cadastro com filhos em cascata (as exceções de uma entrada, os status de uma conta fixa) anota cada filho como item da mesma operação, para o Desfazer devolver tudo. Desfazer a criação de algo que outro registro já usa (um gasto na categoria nova) avisa que está em uso, sem apagar (revisão de 13/12/2026). Depois de desfazer o desfazer, desfazer a mudança original de novo desfaz o último desfazer da cadeia, porque cada operação só pode ser desfeita uma vez (`desfaz_operacao_id` é único). É daqui que a revisão lista "o que a IA fez", com Desfazer.
-4. **`configuracao`**, uma linha só (RNF13, RF66): `senha_hash`, `tentativas_erradas`, `bloqueado_ate`, `horario_notificacao` (padrão `08:00`), `tema`. **`sessao`**: `token_hash`, `aparelho`, `ultimo_uso_em`, `expira_em`, `push_assinatura_json`. **`execucao`** (RF39, RF44, RNF11): `rotina` (busca, revisão, notificação, backup ou restauração; a restauração é o teste semanal da cópia, RF39, que entrou na S03), `gatilho` (agenda ou pessoa), `inicio_em`, `fim_em`, `resultado` (rodando, ok, sem novidade ou falhou), `erro`, `novos`.
+4. **`configuracao`**, uma linha só (RF66): `horario_notificacao` (padrão `08:00`), `tema` e, sem uso desde 22/12/2026, `senha_hash`, `tentativas_erradas` e `bloqueado_ate`. **`sessao`**: `token_hash`, `aparelho`, `ultimo_uso_em`, `expira_em`, `push_assinatura_json`. **`execucao`** (RF39, RF44, RNF11): `rotina` (busca, revisão, notificação, backup ou restauração; a restauração é o teste semanal da cópia, RF39, que entrou na S03), `gatilho` (agenda ou pessoa), `inicio_em`, `fim_em`, `resultado` (rodando, ok, sem novidade ou falhou), `erro`, `novos`.
    *Por quê:* celular e PC são duas sessões, e cada aparelho tem a própria assinatura de notificação. A `execucao` é o que deixa o app dizer ao abrir "a busca de hoje não rodou", mostrar a última cópia de segurança e impedir duas buscas ao mesmo tempo (só uma "rodando" por rotina).
 
 ## Todas as tabelas
@@ -101,6 +101,7 @@ Combinados técnicos, além dos do bloco 1:
 - **S01** (`0000`, `0001`): blocos 2, 4 (`categoria` e `ajuste_sobra`) e 6 (`operacao`, `operacao_item`, `configuracao`, `sessao`, `aparelho_conhecido`, `execucao`), e a `lancamento` com as ligações `entrada_id` e `conta_fixa_id`.
 - **S02** (`0002_banco_e_cartao`): `cartao` e `compra_parcelada` (bloco 3, sem o `desejo_id`), o bloco 5 inteiro e `pergunta`, `regra_aprendida` e `uso_ia` (bloco 6). A `lancamento` ganha `lancamento_bruto_id`, `conta_banco_id`, `compra_parcelada_id`, `numero_parcela`, `fatura_cartao_id` e `fatura_mes`, a chave estrangeira do `cartao_id` e as travas delas.
 - **S03** (`0003_chat_e_desejos`, 18/12/2026): `divida` (bloco 3), `desejo` (bloco 4) e `mensagem` (bloco 6, com a `chave`). A `lancamento` ganha `divida_id` e `desejo_id`, que entram na trava de uma ligação, na de sentido (`sai`) e na de `ligacao_definida_por`; o `numero_parcela` passa a valer para `compra_parcelada_id` ou `divida_id`. A `compra_parcelada` ganha `desejo_id` (único), a `operacao.mensagem_id` ganha a chave estrangeira e a `execucao` aceita a rotina `restauracao`. A `lancamento`, a `operacao` e a `execucao` são reconstruídas; a `compra_parcelada` só ganha a coluna e um índice único.
+- **S03** (`0004_desejo_do_cartao`, 22/12/2026): o `desejo` ganha `mensagem_id` e `mensagem_posicao`, com o índice único do cartão. São duas colunas novas e vazias, sem reconstruir tabela.
 - **Depois da V01:** `valor_a_receber`, `conta_futura`, `reserva_guardado` e `guardado_inicial` (o Guardado ficou para janeiro, decisão 1 do plano da S03), com as ligações `valor_a_receber_id` e `conta_futura_id` no `lancamento` e a sua parte nas travas. Até lá, a trava de uma ligação soma só as ligações que existem, e o `numero_parcela` vale para a `compra_parcelada` e a `divida`.
 
 ### Bloco 2 · Entradas e contas fixas
@@ -241,6 +242,10 @@ Não existe coluna de número do cartão.
 | situacao | TEXT | sim | | IN ('planejado','comprado','desistiu'), padrão 'planejado' |
 | situacao_em | TEXT | não | | |
 | excluido_em | TEXT | não | | |
+| mensagem_id | INTEGER | não | `mensagem` · RESTRICT | a resposta da IA com o cartão "cabe?" que guardou o desejo |
+| mensagem_posicao | INTEGER | não | | a posição do cartão nos eventos dela, a partir de 0 |
+
+UNIQUE `(mensagem_id, mensagem_posicao) WHERE excluido_em IS NULL AND situacao <> 'desistiu'`: um cartão guarda um desejo só, e o Desfazer não traz um segundo de volta (22/12/2026).
 
 CHECK `(situacao = 'planejado') = (situacao_em IS NULL)`. CHECK `numero_parcelas > 1 OR primeira_parcela_centavos = valor_parcela_centavos` (à vista tem um valor só). Total = primeira + (n − 1) × parcela, como na `compra_parcelada`.
 
@@ -468,9 +473,9 @@ CHECK `antes_json IS NOT NULL OR depois_json IS NOT NULL`. UNIQUE (tabela, regis
 | Coluna | Tipo | Obrigatória | Ligação · ao excluir | Observação |
 | --- | --- | --- | --- | --- |
 | id | INTEGER | sim | | CHECK (id = 1): uma linha só |
-| senha_hash | TEXT | não | | algoritmo decidido na etapa 12. Vazia até a pessoa definir a senha pelo terminal; sem ela, não há login (13/12/2026: a linha nasce na migração, antes de existir senha) |
-| tentativas_erradas | INTEGER | sim | | >= 0, padrão 0 |
-| bloqueado_ate | TEXT | não | | |
+| senha_hash | TEXT | não | | sem uso desde 22/12/2026 (login só com Google). A coluna fica: migração só acrescenta |
+| tentativas_erradas | INTEGER | sim | | >= 0, padrão 0; sem uso desde 22/12/2026 |
+| bloqueado_ate | TEXT | não | | sem uso desde 22/12/2026 |
 | horario_notificacao | TEXT | sim | | padrão '08:00'; CHECK GLOB '[0-2][0-9]:[0-5][0-9]' |
 | tema | TEXT | sim | | IN ('claro','escuro','sistema'), padrão 'sistema' |
 
@@ -479,14 +484,14 @@ CHECK `antes_json IS NOT NULL OR depois_json IS NOT NULL`. UNIQUE (tabela, regis
 | Coluna | Tipo | Obrigatória | Ligação · ao excluir | Observação |
 | --- | --- | --- | --- | --- |
 | token_hash | TEXT | sim | | UNIQUE |
-| aparelho | TEXT | não | | |
+| aparelho | TEXT | não | | vazio na sessão aberta pelo Google |
 | ultimo_uso_em | TEXT | sim | | |
 | expira_em | TEXT | sim | | |
 | push_assinatura_json | TEXT | não | | assinatura Web Push daquele aparelho |
 
-"Sair" e "trocar senha" apagam de vez.
+"Sair" e "Sair de todos os aparelhos" apagam de vez.
 
-**`aparelho_conhecido`** (entrou em 14/12/2026, migração `0001`, no QA da S01)
+**`aparelho_conhecido`** (sem uso desde 22/12/2026, com o login só com Google; entrou em 14/12/2026, migração `0001`, no QA da S01)
 
 | Coluna | Tipo | Obrigatória | Ligação · ao excluir | Observação |
 | --- | --- | --- | --- | --- |
@@ -495,7 +500,7 @@ CHECK `antes_json IS NOT NULL OR depois_json IS NOT NULL`. UNIQUE (tabela, regis
 | bloqueado_ate | TEXT | não | | |
 | ultimo_uso_em | TEXT | sim | | |
 
-Aparelho onde a senha já foi acertada, com a contagem própria de senhas erradas (RNF13, `docs/api.md`, bloco 2). Sem o cookie, a tentativa conta em `configuracao`. *Por quê:* quem erra senha de fora fecha só o login de aparelho novo, nunca o do celular do dono. É estado de segurança, como `sessao`: não passa pela camada de comandos.
+Histórico: guardava a contagem de senhas erradas de cada aparelho. A tabela fica no banco porque migração neste projeto só acrescenta.
 
 **`execucao`**
 
@@ -517,7 +522,7 @@ Todos os requisitos Essenciais e Importantes. "Cálculo" quer dizer que o númer
 
 | Requisito | Prioridade | Onde fica |
 | --- | --- | --- |
-| RNF13 login | Essencial | `configuracao`, `sessao`, `aparelho_conhecido` |
+| RNF13 login | Essencial | `sessao` |
 | RF01 entradas | Essencial | `entrada` |
 | RF02 janela | Essencial | `entrada.dia_inicio`, `entrada.dia_fim` |
 | RF03 confirmar entrada | Essencial | `lancamento` (origem tela, `entrada_id`) |

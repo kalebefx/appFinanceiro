@@ -4,7 +4,7 @@ Etapa 10 do `docs/engenharia.md`. Começou em 12/12/2026. Servidor: Node + Hono,
 
 Todos os blocos foram aprovados por Kalebe em 12/12/2026: o bloco 1 sozinho, e os blocos 2 a 8, escritos de uma vez a pedido dele, com a aprovação da etapa.
 
-**Como ler as tabelas:** "Muda dado" = leva o cabeçalho `Chave-Comando` e devolve `operacao_id` (bloco 1, item 4). Toda rota, menos o login (com a senha ou com o Google) e o `GET /api/v1/saude`, exige sessão; sem ela, `401 NAO_AUTENTICADO`. Todo corpo é validado com Zod; dado errado dá `400 VALIDACAO`. Esses dois erros não se repetem nas tabelas.
+**Como ler as tabelas:** "Muda dado" = leva o cabeçalho `Chave-Comando` e devolve `operacao_id` (bloco 1, item 4). Toda rota, menos as duas do login com o Google e o `GET /api/v1/saude`, exige sessão; sem ela, `401 NAO_AUTENTICADO`. Todo corpo é validado com Zod; dado errado dá `400 VALIDACAO`. Esses dois erros não se repetem nas tabelas.
 
 ## Bloco 1 · Combinados para toda a API (aprovado em 12/12/2026)
 
@@ -13,12 +13,12 @@ Todos os blocos foram aprovados por Kalebe em 12/12/2026: o bloco 1 sozinho, e o
    **Valor sem teto de produto** (decidido em 14/12/2026, no lugar do teto de R$ 10 milhões do QA da S01): um valor vai até o limite técnico de R$ 90 bilhões (`9000000000000` centavos); acima disso, `VALIDACAO` "use no máximo R$ 90 bilhões". Se mesmo assim a soma de um mês passar do inteiro exato do JavaScript, o `packages/core` dá erro em vez de um número errado.
    *Por quê:* o produto não limita quanto a pessoa ganha ou gasta. O limite técnico é o ponto em que a conta do mês continua exata: só passaria do inteiro seguro com mais de mil itens desse tamanho no mesmo mês.
    **Outros tetos** (do QA da S01, 13/12/2026; aprovados pela dupla em 15/12/2026): a folga até 100% (`10000`) e o corpo de um pedido até 100 KB; acima disso, `VALIDACAO` ("O pedido é grande demais."). As mensagens padrão do Zod saem em português.
-   *Por quê:* sem teto no corpo, qualquer um, até sem sessão (no login), fazia o servidor guardar centenas de MB na memória.
+   *Por quê:* sem teto no corpo, qualquer um, até sem sessão, fazia o servidor guardar centenas de MB na memória.
    **Datas e textos** (decidido em 14/12/2026): a data de um lançamento ou de uma baixa, e o mês de uma baixa, vão até 10 anos antes ou depois de hoje, o mesmo alcance do `GET /meses`; fora disso, `VALIDACAO` "use uma data até 10 anos antes ou depois de hoje". Texto da pessoa (descrição, nome, nome do aparelho) não aceita caractere de controle (`\u0000`, quebra de linha, tab): `VALIDACAO` "tire os caracteres invisíveis".
    *Por quê:* `0000-01-01` e `9999-12-31` eram aceitas e caíam fora de qualquer mês que a tela mostra; caractere de controle é invisível na tela e só serve para sujar o banco.
-2. **Login:** a senha vira um cookie de sessão que o JavaScript da página não lê (`HttpOnly`, `Secure`, `SameSite=Strict`). O servidor guarda só o hash do token, na tabela `sessao`. Depois de 5 senhas erradas seguidas, o login fica bloqueado por 15 minutos, contando por aparelho (bloco 2, 14/12/2026).
-   *Por quê:* um bug na página não consegue roubar o cookie, e o bloqueio impede alguém de testar senha atrás de senha no servidor, que fica aberto na internet (RNF13).
-3. **Um formato só de erro:** `{ "erro": { "codigo": "VALIDACAO", "mensagem": "O valor precisa ser maior que zero.", "campos": { "valor_centavos": "maior que zero" } } }`. Códigos fixos: `NAO_AUTENTICADO` 401, `VALIDACAO` 400, `NAO_ENCONTRADO` 404, `CONFLITO` 409 (Desfazer que não dá mais, item já excluído), `BLOQUEADO` 429, `BANCO_FORA` 502, `ERRO_INTERNO` 500. A `mensagem` já vem escrita para a pessoa.
+2. **Login:** a volta do Google vira um cookie de sessão que o JavaScript da página não lê (`HttpOnly`, `Secure`, `SameSite=Strict`). O servidor guarda só o hash do token, na tabela `sessao`. Sem senha desde 22/12/2026 (bloco 2).
+   *Por quê:* um bug na página não consegue roubar o cookie, e quem lê o banco não consegue usar a sessão (RNF13).
+3. **Um formato só de erro:** `{ "erro": { "codigo": "VALIDACAO", "mensagem": "O valor precisa ser maior que zero.", "campos": { "valor_centavos": "maior que zero" } } }`. Códigos fixos: `NAO_AUTENTICADO` 401, `ORIGEM_RECUSADA` 403 (pedido que muda dado com a `Origin` de outro site; 22/12/2026), `VALIDACAO` 400, `NAO_ENCONTRADO` 404, `CONFLITO` 409 (Desfazer que não dá mais, item já excluído), `BANCO_FORA` 502, `ERRO_INTERNO` 500. (O `BLOQUEADO` 429 era do bloqueio da senha e saiu com ela, em 22/12/2026.) A `mensagem` já vem escrita para a pessoa.
    *Por quê:* tela, chat e ferramentas da IA tratam o erro do mesmo jeito, e nada falha calado; a IA lê o `codigo` e explica, sem inventar.
 4. **Chave do comando e Desfazer:** toda chamada que muda dado leva o cabeçalho `Chave-Comando` com um código único criado pelo app. A mesma chave duas vezes devolve a resposta da primeira e não repete nada. A chave vale para um pedido só: usada num comando diferente (um Desfazer com a chave de um lançamento, QA da S01, 13/12/2026), em outro item do caminho (`PATCH /lancamentos/8` com a chave do `/7`) ou com outro corpo (14/12/2026), dá `CONFLITO` "Essa chave já foi usada em outro pedido. Tente de novo." O corpo é comparado com as chaves em ordem, então a mesma coisa escrita em outra ordem é o mesmo pedido. A chave tem até 128 caracteres; mais que isso dá `VALIDACAO`. Toda resposta de mudança traz `operacao_id`, que é o que o Desfazer usa.
    *Por quê:* dois toques, internet ruim ou a IA repetindo a chamada não lançam o gasto em dobro (RN28). A chave fica em `operacao.chave_comando`, que não aceita repetido; a impressão do pedido (SHA-256 do comando, do item e do corpo) fica em `operacao.pedido_hash`. Devolver a resposta antiga para um pedido diferente fingiria que ele deu certo.
@@ -39,35 +39,32 @@ Todos os blocos foram aprovados por Kalebe em 12/12/2026: o bloco 1 sozinho, e o
 - **São páginas, não chamadas da tela** (22/12/2026, na implementação): a tela abre `/api/v1/sessao/google` com um link comum, nunca com `fetch`. Por isso a resposta é sempre um `302`, também no erro, e não o JSON de erro do bloco 1. O destino é sempre `/`, sem parâmetro que o mude. As duas respondem `Cache-Control: no-store`. A tela explica cada `entrar`: `recusado` (a conta não é a do dono), `cancelado` (a pessoa desistiu), `falhou` (tentar de novo: o Google não respondeu, passou de 10 minutos ou a volta não confere) e `desligado` (faltam as chaves).
 - **As chaves são opcionais e vêm juntas**, como as da Pluggy: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_EMAIL_DONO` e `URL_DO_APP`. O endereço de retorno sai sempre de `URL_DO_APP`, nunca do cabeçalho `Host`. Passo a passo em `infra/LEIA-ME.md`, passo 9.
 - **O que protege a volta:** `state`, `nonce` e PKCE (S256), novos a cada entrada. O `state` é conferido antes de tudo; depois, no ID token, `iss`, `aud`, `exp`, `nonce`, `email_verified` (`true`, ou o texto `"true"` do exemplo do Google) e o e-mail. A assinatura do ID token não é conferida, porque ele vem direto do Google, por HTTPS e com a chave secreta, caso em que a documentação do Google diz que se pode confiar nele. Se o Google não responder em 10 segundos, volta com `falhou`.
+- **Freio na volta (22/12/2026, QA da S03):** no máximo 10 por minuto por endereço e 60 ao todo, contando só as que têm o `state` certo e chamariam o Google. Acima disso, `falhou`; no minuto seguinte, volta a funcionar. A ida não tem freio: não chama ninguém nem guarda nada.
 - **O cookie temporário** é um por entrada (`google_<state>`), `HttpOnly`, `Secure`, `SameSite=Lax`, só para o caminho `/api/v1/sessao/google`, e é apagado na volta. O da sessão continua `SameSite=Strict`.
   *Por quê:* a volta do Google é uma navegação que vem de outro site, e um cookie `Strict` não chegaria nela. Um por entrada deixa duas abas entrarem ao mesmo tempo. Depois do login, a tela lê a sessão com um pedido do próprio site, que já leva o cookie `Strict`.
 - **A sessão aberta pelo Google fica sem nome de aparelho** (`aparelho` = `null`): o login começa por um link, sem corpo. Nenhuma tela usa esse nome hoje.
-- **Transição:** a senha (`POST /sessao`, `PUT /senha`, bloqueio e `pnpm senha`) sai do código junto com a troca da tela Entrar, que fica para o fim da S03. As regras de senha abaixo valem até lá.
+- **A senha saiu do código em 22/12/2026,** junto com a troca da tela Entrar: `POST /sessao`, `PUT /senha`, o bloqueio por tentativas, o cookie `aparelho` e o comando `pnpm senha`. As colunas `senha_hash`, `tentativas_erradas` e `bloqueado_ate` da `configuracao` e a tabela `aparelho_conhecido` continuam no banco, sem uso.
+  *Por quê:* migração neste projeto só acrescenta, para a versão anterior abrir o mesmo banco se for preciso voltar.
+
+**A sessão:**
 
 | Rota | Para quê | Corpo → resposta | Erros | Atende |
 | --- | --- | --- | --- | --- |
-| `POST /api/v1/sessao` | Entrar | `{ senha, aparelho }` → `204` + cookie | `NAO_AUTENTICADO` (senha errada), `BLOQUEADO` | RNF13 |
 | `GET /api/v1/sessao` | O app saber se está logado | → `{ aparelho, expira_em }` | — | RNF13 |
-| `DELETE /api/v1/sessao` | Sair (Mais) | → `204` | — | RNF13 |
-| `DELETE /api/v1/sessoes` | Sair de todos os aparelhos, inclusive deste (22/12/2026) | → `204` | — | RNF13 |
-| `PUT /api/v1/senha` | Trocar senha (Mais) | `{ senha_atual, senha_nova }` → `204`; fecha as outras sessões | `NAO_AUTENTICADO` (senha atual errada) | RNF13 |
+| `DELETE /api/v1/sessao` | Sair (Ajustes › Conta) | → `204` | — | RNF13 |
+| `DELETE /api/v1/sessoes` | Sair de todos os aparelhos, inclusive deste (Ajustes › Conta, com confirmação; 22/12/2026) | → `204` | — | RNF13 |
 | `GET /api/v1/sessao/push` | A chave pública para o app assinar a notificação (S02, Tarefa 11, 16/12/2026) | → `{ chave_publica }`, `null` sem as chaves VAPID | — | RF27, RF46 |
 | `PUT /api/v1/sessao/push` | Guardar a assinatura de notificação deste aparelho | `{ assinatura }` → `204` | `VALIDACAO` | RF27, RF46 |
 
 - **A assinatura de notificação (S02, Tarefa 11, 16/12/2026)** é a do navegador (`PushSubscription.toJSON()`: `endpoint` HTTPS e `keys.p256dh`, `keys.auth`) e fica na sessão do aparelho (`sessao.push_assinatura_json`), gravada direto, como a sessão. Sair apaga a sessão e, com ela, a assinatura. Quando o serviço de push responde que ela não vale mais (404 ou 410), o servidor apaga a assinatura daquela sessão. O `endpoint` aceita qualquer endereço HTTPS: só quem tem sessão grava, e o conteúdo vai criptografado; limitar aos serviços conhecidos (Google, Apple, Mozilla) fica para depois, se precisar.
 - **"Sair de todos os aparelhos" (22/12/2026)** fecha todas as sessões, inclusive a de quem pediu, e apaga as assinaturas de notificação que ficam nelas. Cada aparelho precisa entrar de novo. Como o `DELETE /sessao`, não leva `Chave-Comando` nem tem Desfazer.
-  *Por quê:* só a troca de senha derrubava as outras sessões, e a senha vai sair. É o que a pessoa usa quando perde o celular.
-- **A primeira senha é criada na instalação**, por um comando no servidor, e não por uma rota da API.
-  *Por quê:* entre subir o servidor e abrir o app pela primeira vez, qualquer pessoa na internet poderia criar a senha antes do dono.
-- **A sessão dura 90 dias** e é renovada a cada uso; ao trocar a senha, as outras sessões caem.
-  *Por quê:* o RNF13 pede sessão que fica aberta no celular; trocar a senha é o que a pessoa faz quando acha que alguém entrou.
-- **Login, sessão e senha não passam pela camada de comandos nem levam `Chave-Comando`** (decidido em 13/12/2026, na Tarefa 6 da S01). Eles gravam direto nas tabelas `sessao` e `configuracao` (`senha_hash`, `tentativas_erradas`, `bloqueado_ate`), como `operacao` e `execucao`.
-  *Por quê:* são estado de segurança do sistema, não dado da pessoa. Pelo registro de operações, o hash da senha ficaria no histórico e uma troca de senha poderia ser desfeita; e cada senha errada viraria uma "operação".
-- **Como o bloqueio conta** (decidido em 13/12/2026, na Tarefa 6 da S01): cada tentativa é contada antes de a senha ser conferida, e a 5ª errada seguida já responde `BLOQUEADO`. Enquanto bloqueado, até a senha certa recebe `BLOQUEADO`, dizendo em quantos minutos tenta de novo. Um acerto zera a contagem. A troca de senha (`PUT /api/v1/senha`) conta no mesmo bloqueio.
-  *Por quê:* contar antes de conferir impede que várias tentativas ao mesmo tempo passem juntas do limite; e a troca de senha não pode virar um jeito de testar senhas com uma sessão esquecida aberta.
-- **O bloqueio conta por aparelho** (decidido em 14/12/2026, no QA da S01). Na primeira vez que a senha certa entra num aparelho, a resposta traz também o cookie `aparelho` (400 dias, `HttpOnly`, `Secure`, `SameSite=Strict`), e o servidor guarda só o hash dele, em `aparelho_conhecido`. Com esse cookie, as senhas erradas contam só para aquele aparelho; sem ele (aparelho novo ou cookie que não existe mais), contam na contagem geral, em `configuracao`. Trocar a senha zera todas as contagens.
-  *Por quê:* antes, qualquer pessoa na internet fechava o login do dono por 15 minutos errando 5 senhas. Agora ela fecha só o login de aparelho novo; o celular onde o dono já entrou continua entrando, e cada aparelho segue com o limite de 5 senhas.
-- **Sem sessão, toda rota de `/api/v1/` responde `401 NAO_AUTENTICADO`**, menos `POST /api/v1/sessao`, `GET /api/v1/sessao/google`, `GET /api/v1/sessao/google/retorno` e `GET /api/v1/saude`. É assim que o app sabe que precisa pedir a senha (`GET /api/v1/sessao`). Cada uso renova também o cookie, não só o banco.
+  *Por quê:* é o que a pessoa usa quando perde o celular, e, sem senha, não há outra forma de derrubar as outras sessões.
+- **Sair apaga também o que o aparelho guardou** (meses, lançamentos, conversa) para abrir sem internet.
+- **A sessão dura 90 dias** e é renovada a cada uso, no banco e no cookie.
+  *Por quê:* o RNF13 pede sessão que fica aberta no celular.
+- **Login e sessão não passam pela camada de comandos nem levam `Chave-Comando`** (decidido em 13/12/2026, na Tarefa 6 da S01). Gravam direto na tabela `sessao`, como `operacao` e `execucao`.
+  *Por quê:* são estado de segurança do sistema, não dado da pessoa. Pelo registro de operações, um "Sair" poderia ser desfeito.
+- **Sem sessão, toda rota de `/api/v1/` responde `401 NAO_AUTENTICADO`**, menos `GET /api/v1/sessao/google`, `GET /api/v1/sessao/google/retorno` e `GET /api/v1/saude`. É assim que o app sabe que precisa mostrar a tela Entrar (`GET /api/v1/sessao`).
 
 ## Bloco 3 · Meses, "cabe?" e Guardado (aprovado em 12/12/2026)
 
@@ -79,7 +76,7 @@ Tudo aqui é resultado da mesma função pura de `packages/core` (seção 5.7 do
 | `GET /api/v1/meses/{mes}` | O mês em detalhe: cada linha prevista ou real | → `{ ...resumo, linhas: [{ tipo, descricao, previsto_centavos, real_centavos, estado, ligado_a }] }`, com `tipo` = `entrada`, `conta_fixa`, `parcela`, `fatura_sem_registro` ou `dia_a_dia` e `estado` = `previsto`, `real`, `atrasado`, `a_receber`, `incerto` ou `a_conferir` (conta fixa do mês atual que passou do vencimento sem pagamento vem `atrasado`, 14/12/2026; `parcela`, `fatura_sem_registro` e `a_conferir` desde a S02, 15/12/2026) | `NAO_ENCONTRADO` | RF05, RF06, RF17, RN03, RN05, RN07 |
 | `POST /api/v1/cabe` | Responder "cabe?" sem gravar | `{ numero_parcelas, valor_parcela_centavos, primeira_parcela_centavos?, mes?, cartao_id?, desejo_id? }` → `{ resposta, mes_que_aperta, primeiro_mes_que_cabe, guardado_necessario_centavos, meses: [{ mes, livre_antes_centavos, livre_depois_centavos, situacao }] }`, com `resposta` = `cabe`, `apertado`, `cabe_com_guardado` ou `nao_cabe` | — | RF22, RF23, RF29, RN13–RN16 |
 | `GET /api/v1/guardado` | Quanto há guardado | → `{ valor_centavos, inicial_centavos, mes_inicio, reservas: [...], diferenca_saldo_centavos }` | — | RN17 |
-| `PUT /api/v1/guardado-inicial` | Definir o valor inicial (Seu começo, Mais) | `{ valor_centavos, mes_inicio }` → muda dado | — | RF64, RN17 |
+| `PUT /api/v1/guardado-inicial` | Definir o valor inicial (Seu começo, Ajustes) | `{ valor_centavos, mes_inicio }` → muda dado | — | RF64, RN17 |
 | `POST /api/v1/reservas` | Cobrir um mês ou um desejo com o Guardado | `{ mes, valor_centavos, desejo_id? }` → muda dado | `CONFLITO` (Guardado não cobre) | RF47, RN16, RN18 |
 | `DELETE /api/v1/reservas/{id}` | Tirar a reserva | → muda dado | `NAO_ENCONTRADO` | RN18 |
 | `GET /api/v1/ajustes` | Dia a dia e folga em vigor | → `{ desde_mes, dia_a_dia_centavos, folga_pct_centesimos, folga_minima_centavos, sugestao_dia_a_dia_centavos }` | — | RF63, RN13 |
@@ -160,8 +157,8 @@ Rotas próprias:
 
 | Rota | Para quê | Corpo → resposta | Erros | Atende |
 | --- | --- | --- | --- | --- |
-| `POST /api/v1/contas-fixas/{id}/pausar` | Pausar | `{ desde_mes }` → muda dado | `CONFLITO` (já pausada) | RF68, RN24 |
-| `POST /api/v1/contas-fixas/{id}/reativar` | Reativar | `{ desde_mes }` → muda dado | `CONFLITO` (já ativa) | RF68, RN24 |
+| `POST /api/v1/contas-fixas/{id}/pausar` **(ainda não existe: janeiro, RF68)** | Pausar | `{ desde_mes }` → muda dado | `CONFLITO` (já pausada) | RF68, RN24 |
+| `POST /api/v1/contas-fixas/{id}/reativar` **(ainda não existe: janeiro, RF68)** | Reativar | `{ desde_mes }` → muda dado | `CONFLITO` (já ativa) | RF68, RN24 |
 | `POST /api/v1/entradas/{id}/excecoes` | "Não vai vir" ou "data nova" neste mês | `{ mes, tipo, data_nova? }` → muda dado | `NAO_ENCONTRADO` | RF06, RN05 |
 | `DELETE /api/v1/entradas/{id}/excecoes/{excecao_id}` | Tirar a exceção | → muda dado | `NAO_ENCONTRADO` | RN05 |
 | `GET /api/v1/cartoes/{id}/faturas?mes=` | A fatura prevista do cartão no mês | → `{ mes, vencimento, compras: [...], parcelas: [...], total_centavos, pago_centavos, sem_registro_centavos }` | `NAO_ENCONTRADO` | RF17, RN08, RN10 |
@@ -177,16 +174,24 @@ Rotas próprias:
   - A entrada vem com `excecoes: [{ id, mes, tipo, data_nova }]`. Uma exceção nova para o mesmo mês troca a anterior (vale a última, como no status da conta fixa); a `data_nova` não pode ser antes do mês. O `POST .../excecoes` responde `201 { operacao_id, item }`.
   - Conta fixa nova nasce com uma linha `ativa` em `conta_fixa_status`, desde o mês de hoje, no mesmo comando (o Desfazer leva as duas).
   - Categoria: o `codigo` não entra pela API (é só das 8 de começo); a `ordem` é opcional e, sem ela, a nova vai para o fim; o `tipo` não muda depois de criada; nome repetido entre as não excluídas dá `VALIDACAO` no `nome`. Excluir uma das 8 de começo só marca `excluido_em`, mesmo sem lançamento, para não perder o `codigo`. Desfazer uma exclusão quando outra categoria ativa já tem o mesmo nome dá `409 CONFLITO`.
+  - **Editar ou excluir o que já foi pago ou recebido (22/12/2026, QA de uso da S03):** o lançamento de verdade não muda, e a conta do mês não dobra nem some.
+    - Entrada e conta fixa: o valor e o dia novos valem para os meses sem pagamento. A entrada de um mês só que já caiu não muda de `mes`: `VALIDACAO` no `mes`, "Esse dinheiro já caiu. Se vem outro, cadastre uma entrada nova: o que caiu continua anotado.". Mandar o mesmo `mes` pode.
+    - Excluir uma entrada ou conta fixa citada por uma pergunta da revisão só marca `excluido_em`. A pergunta ainda aberta sai no mesmo comando (o Desfazer a devolve), e o lançamento dela fica no dia a dia. A categoria usada por uma compra parcelada ou por uma regra aprendida também só é marcada.
+    *Por quê:* mudar o mês do bico de R$ 500 que já caiu deixava o real em dezembro e a previsão em janeiro: R$ 1.000. E a exclusão com pergunta ou regra ligada dava `ERRO_INTERNO`.
   *Por quê:* um formato só para a tela e a IA, e as travas do banco aparecem como erro no campo certo, nunca como erro interno.
 - **Cartões e compras parceladas (S02, 15/12/2026, Tarefa 4):**
   - `cartoes`: `{ apelido, dia_fechamento, dia_vencimento, limite_centavos?, conta_banco_id? }`. Qualquer campo com "numero" ou "number" no nome dá `VALIDACAO` "o número do cartão nunca é guardado: use só o apelido", no `POST` e no `PATCH`. O `conta_banco_id` tem de existir e ter um cartão só. Mudar o `dia_fechamento` ou o `dia_vencimento` leva os gastos à mão daquele cartão, sem ligação, para o mês da fatura nova (RN08), na mesma operação: o Desfazer volta tudo junto. A compra parcelada guarda só o `primeiro_mes`, então não muda sozinha: para mudá-la, mande a `data_compra` de novo. Excluir um cartão com gasto, compra parcelada ou pagamento de fatura ligado só marca `excluido_em`: os gastos continuam contando, mas não entra gasto novo nele (`VALIDACAO` "esse cartão não existe"). Desfazer o cadastro de um cartão que já tem gasto dá `409 CONFLITO` "Isso já está em uso. Desfaça antes o que usa este item.".
   - `compras-parceladas`, o corpo: `{ descricao, numero_parcelas (2 a 72), total_centavos | valor_parcela_centavos, cartao_id?, data_compra?, primeiro_mes?, categoria_id? }`. Com `cartao_id`, a `data_compra` é obrigatória e o `primeiro_mes` sai da fatura dela (`mesDaFatura`, RN08); mandar `primeiro_mes` junto dá `VALIDACAO`. Sem cartão (carnê, boleto), o `primeiro_mes` é obrigatório e a `data_compra` dá `VALIDACAO`. Com `total_centavos`, as parcelas saem de `dividirParcelas` (os centavos que sobram na 1ª; o total precisa dar ao menos 1 centavo por parcela); com `valor_parcela_centavos`, todas são iguais; os dois juntos, ou nenhum, dão `VALIDACAO`. A `data_compra` e o `total_centavos` não são gravados: viram `primeiro_mes`, `primeira_parcela_centavos` e `valor_parcela_centavos`. A `categoria_id` é de gasto.
   - A compra volta com `parcelas: [{ numero, mes, valor_centavos }]` (`parcelasDe`), no `POST`, no `PATCH`, no `GET` e na lista.
   - `PATCH /compras-parceladas/{id}`: mudar o `numero_parcelas` pede o `total_centavos` ou o `valor_parcela_centavos` junto (senão o total fica ambíguo); ficar com menos parcelas que uma parcela já paga dá `409 CONFLITO`; trocar de cartão pede a `data_compra`; tirar o cartão (`cartao_id: null`) mantém o `primeiro_mes`, ou usa o que vier.
+  - **Com parcela já paga (22/12/2026, QA de uso da S03; vale também para as `dividas`):** mudar o total, a parcela, o número de parcelas de um jeito que mude o valor delas, ou o mês da 1ª, dá `VALIDACAO` no campo que veio diferente (`total_centavos`, `valor_parcela_centavos`, `numero_parcelas`, `primeiro_mes`, ou `data_compra` na compra com cartão). A frase vai na `mensagem` e no campo: "Já tem parcela paga. Para mudar isso, exclua esta dívida e cadastre só o que falta: o que foi pago continua anotado." (na compra, "esta compra"). O valor igual ao de agora não é mudança, então o formulário pode mandar todos os campos. O nome, a pessoa e a categoria seguem editáveis, e uma parcela a mais do mesmo valor pode. "Paga" é a parcela com lançamento ligado; no cartão, quem liga é a busca no banco.
+    *Por quê:* dívida de R$ 300 em 3x com R$ 100 pagos, editada para R$ 600, ficava com R$ 100 pagos e R$ 400 a pagar: R$ 100 sumiam.
   *Por quê:* o corpo fala como a pessoa ("R$ 100 em 3x, comprado dia 10") e toda conta sai do core; nenhum campo é ignorado calado.
 - **Dívidas e desejos (S03, 18/12/2026, Tarefa 5):**
   - `dividas`, o corpo: `{ pessoa, descricao, motivo?, numero_parcelas (1 a 72), total_centavos | valor_parcela_centavos, primeiro_mes }`. Com o total, as parcelas saem de `dividirParcelas` (R$ 100 em 3x = 3334, 3333 e 3333; RN11); só com a parcela, o total gravado é parcela × número; os dois juntos só valem quando fecham (a parcela é a do `dividirParcelas`), senão `VALIDACAO` no `valor_parcela_centavos`. O `juros_mes_centesimos` dá `VALIDACAO` até o RF19 entrar. A dívida volta com `parcelas: [{ numero, mes, valor_centavos, paga, lancamento_id }]`: `lancamento_id` é o lançamento que pagou a parcela, `null` na que está em aberto (22/12/2026). No `PATCH`, mudar o `numero_parcelas` pede o total ou a parcela junto, e ficar com menos parcelas que uma já paga dá `409 CONFLITO`. Excluir com parcela paga só marca `excluido_em`.
   - `desejos`, o corpo: `{ descricao, mes, numero_parcelas? (1 a 72; sem ele, à vista), total_centavos | valor_parcela_centavos }`, com as mesmas regras dos valores; `primeira_parcela_centavos` não vai (sai da divisão). O `mes` é do mês de hoje em diante (`VALIDACAO` no `mes`; decisão 3 do plano da S03). A lista vem por `mes` e `id`, com todas as situações. Editar um desejo comprado ou desistido dá `409 CONFLITO`. Excluir o desejo com lançamento ou compra parcelada ligada só marca `excluido_em`.
+  - **Guardar pelo cartão do chat (22/12/2026, QA de uso da S03):** o `POST /desejos` aceita `cartao?: { mensagem_id, posicao }`: a mensagem da IA (o id do evento `fim`, o mesmo do histórico) e a posição do cartão nos `eventos` dela, começando em 0. A posição conta como no histórico: textos seguidos são um evento só. Se ali não há um cartão `cabe`, `VALIDACAO` no `cartao`. Se esse cartão já tem um desejo valendo (planejado ou comprado), `409 CONFLITO` "Esse desejo já foi guardado.", com qualquer Chave-Comando e mesmo com outro mês. Desfeito, excluído ou desistido, dá para guardar de novo. O `cartao` só vale no `POST`. O desejo volta com `mensagem_id` e `mensagem_posicao` (vazios quando veio do formulário).
+    *Por quê:* a Chave-Comando só protege o mesmo toque. Reabrir a conversa e tocar de novo criava um segundo desejo, que pesava outra vez na sobra.
   - `GET /desejos` e `GET /desejos/{id}` (22/12/2026) trazem, além das colunas, `cabe` e `mes_passou`, para o selo da lista:
     - `cabe: { resposta, mes_que_aperta, motivo }` diz se o desejo cabe no mês dele, em todas as parcelas, com os outros desejos na conta e sem contar ele mesmo duas vezes (`resposta` = `cabe`, `apertado` ou `nao_cabe`, RN13 e RN15). É a mesma resposta do `onde-cabe` naquele mês. Dois desejos que só não cabem juntos vêm os dois com `nao_cabe`.
     - `mes_passou` é `true` no planejado de um mês que já passou, que está fora da conta e pede outro mês. Nele, no comprado e no desistido, `cabe` é `null`.
@@ -269,11 +274,20 @@ Rotas próprias:
   - **O `fim` só sai com a resposta guardada.** Fluxo que acaba sem `fim` (a rede caiu, o servidor parou ou não conseguiu guardar): a tela manda de novo com a mesma chave.
   - **A mesma chave (RN28):** com a resposta guardada, devolve os mesmos eventos (o texto num pedaço só), sem chamar a IA nem gastar o freio, também quando a resposta foi `ia_pausada`; enquanto a primeira ainda está sendo feita, `409 CONFLITO` "Ainda estou respondendo essa mensagem. Espere um pouco."; com outro texto, `409 CONFLITO`. Se o servidor parou no meio, a mesma chave refaz a resposta, e "ontem" continua contando do dia em que a mensagem foi mandada. **Se a primeira tentativa já tinha mudado algum dado, a IA não é chamada de novo:** ela poderia escolher outra ação e lançar em dobro. Vêm os eventos `operacao` do que ficou feito (menos o já desfeito) e o texto "Parei no meio desta resposta. Se faltou alguma coisa, mande de novo só o que faltou." O celular que desconecta não para a resposta: ela termina e fica no histórico.
   - **Histórico:** a mensagem da IA traz os `eventos` (sem o `fim`), para a tela desenhar igual ao fluxo. A da pessoa traz a `chave` e a `resposta_id`; `resposta_id` vazio quer dizer que ela ainda não foi respondida, e mandar de novo com aquela `chave` refaz. O `antes` é o `proximo_cursor` da página anterior; errado, `400 VALIDACAO`.
+  - **O histórico conta o estado de agora (22/12/2026, QA de uso da S03).** No `GET /mensagens` e na resposta repetida da mesma chave, três eventos ganham um campo. Ele fica no evento, ao lado do `tipo`, e falta quando não se aplica:
+    - `cartao` do tipo `cabe`: `guardado: { operacao_id, mes }`, quando há um desejo valendo guardado por ele. A `operacao_id` é a do Desfazer, e o `mes` é o mês atual do desejo.
+    - `operacao`: `desfeita: true`, quando ela foi desfeita (desfazer o desfazer tira a marca) ou quando o lançamento dela foi apagado ou tirado da conta pela pessoa.
+    - `pergunta` com `apagar_lancamento_id`: `apagado: true`, quando aquele lançamento já saiu. O banco reaproveita o id de um lançamento apagado: com a marca, a tela não pode oferecer "Apagar", porque o id pode ser de outro gasto.
+    Nada disso é gravado: sai da leitura, com o mesmo número de consultas para uma mensagem ou para a página cheia. No fluxo ao vivo, os campos não vêm.
   - **IA pausada:** sem a chave da Groq, na 11ª mensagem em 60 segundos (só contam as que passaram), no limite do dia, na 6ª chamada de ferramenta, com erro ou 429 do modelo, ou depois de 30 segundos. A mensagem é "A IA está em pausa. Você pode anotar pelo formulário.", e o que já apareceu antes dela fica. Não há nova tentativa sozinha. Cada chamada ao modelo conta 1 na `uso_ia` antes de sair, mesmo a que falha.
   - **O que vai para o modelo:** as instruções fixas, o resumo dos dados (os 12 meses, contas fixas ativas, cartões, categorias, dívidas, desejos e entradas com o `id`, os 10 últimos gastos e as 20 últimas categorias que a pessoa trocou em gasto do chat, para a IA lembrar (RF56); até 30 itens por lista) e até 10 mensagens dos últimos 3 dias, cada uma cortada em 300 letras. Tudo o que é texto vai embalado, e o CPF ou CNPJ que a pessoa escrever na conversa também vai mascarado.
   - **Dado recusado por uma ferramenta** volta para o modelo uma vez, com o campo, para ele corrigir ou perguntar. Na segunda, ou quando a resposta vem vazia, o código diz "Não entendi. Quer anotar pelo formulário?" (RF62). Se no mesmo passo uma ferramenta deu certo e outra foi recusada, a resposta acaba ali, com "Uma parte do que você pediu não deu certo. Mande de novo só o que faltou.": chamar a IA outra vez poderia repetir a parte feita. Um erro nosso vira o evento `erro`, com o código curto que está no log.
-  - **O texto livre da IA passa por uma barreira** (`apps/server/src/chat/barreira.ts`): com valor em dinheiro, ou dizendo que fez algo que não fez, a frase inteira é descartada e não chega nem ao fluxo nem ao histórico. Sai no lugar um texto do código, ou só o cartão, se ele já responde (`docs/agente.md`, item 5).
+  - **O texto livre da IA passa por uma barreira** (`apps/server/src/chat/barreira.ts`): com um número que não seja data, parcela, contagem ou nome, dizendo se uma compra cabe, ou dizendo que fez algo que não fez, a frase inteira é descartada e não chega nem ao fluxo nem ao histórico. Sai no lugar um texto do código, ou só o cartão, se ele já responde (`docs/agente.md`, item 5).
+  - **O valor tem de ter sido escrito pela pessoa (22/12/2026, QA da S03):** em `lancar`, `corrigir_lancamento`, `cadastrar` e `dar_baixa`, o valor que não está nas mensagens dela não é gravado. Vem o evento `pergunta` de sempre, com o texto e o valor do código e duas opções: a que repete o pedido com o valor ("Anotar R$ 30 em Mercado") e "Não". A tela não muda: a opção tocada é a próxima mensagem. Com vários itens, um valor não dito segura todos (`docs/agente.md`, item 3).
+  - **No máximo 5 mudanças por mensagem,** somando as chamadas. A chamada que passaria disso não grava nada e vira o evento `texto` "Eu mudo até 5 coisas por mensagem. Ficou de fora: Lanche. Mande em outra mensagem.".
+  - **Número de cartão na mensagem** é trocado por `****` antes de gravar: é assim que ele volta no histórico.
   - **O texto escrito junto da ferramenta** é anterior ao resultado. No passo da `cabe`, da `somar` ou da `ver_meses`, ou num passo com ferramenta recusada, ele não sai: a IA poderia dizer "Cabe" num cartão que diz "não cabe".
+  - **Sem saber o que entra (22/12/2026, QA de uso da S03):** sem nenhuma entrada certa cadastrada, a `cabe` não mostra cartão; a `ver_meses` também não, se todos os meses dão zero. Vem o evento `texto` "Para responder, preciso saber o que entra. Cadastre o salário e as contas fixas em Novo, ou me conte aqui: "recebo 3000 de salário todo dia 5".". A rota `POST /cabe` não muda.
   - **Resposta cortada** (a IA bateu no tamanho máximo, no filtro dela ou parou sem dizer por quê): a frase pela metade não sai, nenhuma ferramenta daquele passo roda, e vem o texto "Minha resposta parou no meio, e nada foi anotado nem mudado. Mande de novo."
   - **A `mensagem` não passa pela camada de comandos:** é o registro da conversa, como a `execucao` e a `uso_ia`, sem Desfazer. O que a IA muda nos dados passa pelos comandos, dentro das ferramentas.
   *Por quê:* no celular sem sinal, a resposta pela metade não pode virar gasto em dobro nem pergunta sem resposta; e quem lê o histórico vê o mesmo cartão, com o mesmo número.
@@ -282,7 +296,7 @@ Rotas próprias:
 
 | Ferramenta | Para quê | Parâmetros | Usa por baixo | Como age |
 | --- | --- | --- | --- | --- |
-| `lancar` | "Gastei 40 no lanche", "comprei um fone de 300 em 3x no Nubank", "recebi 500 do freela" | `itens` (1 a 5), cada um com `sentido`, `descricao`, `valor_centavos` ou `valor_parcela_centavos`, `data?`, `categoria_id?`, `forma_pagamento?`, `cartao_id?`, `numero_parcelas?` | `POST /lancamentos` ou `POST /compras-parceladas` | Sozinha, com Desfazer e "Trocar categoria". Uma operação por item; se um é recusado, nenhum da chamada fica. Com mais de 5, a IA faz outra chamada na mesma resposta. Sem a forma de pagamento, `outro`. Se falta o cartão: com um só cadastrado, vai nele; com vários, pergunta; sem nenhum, explica onde cadastrar. Parcelado fora do cartão não é anotado: o código sugere guardar como dívida |
+| `lancar` | "Gastei 40 no lanche", "comprei um fone de 300 em 3x no Nubank", "recebi 500 do freela" | `itens` (1 a 5), cada um com `sentido`, `descricao`, `valor_centavos` ou `valor_parcela_centavos`, `data?`, `categoria_id?`, `forma_pagamento?`, `cartao_id?`, `numero_parcelas?` | `POST /lancamentos` ou `POST /compras-parceladas` | Sozinha, com Desfazer e "Trocar categoria". Uma operação por item; se um é recusado, nenhum da chamada fica. Com mais de 5, só 5 são anotados, e o app diz o que ficou de fora (22/12/2026). Sem a forma de pagamento, `outro`. Se falta o cartão: com um só cadastrado, vai nele; com vários, pergunta; sem nenhum, explica onde cadastrar. Parcelado fora do cartão não é anotado: o código sugere guardar como dívida |
 | `corrigir_lancamento` | "Aquele mercado foi 62, não 26" | `lancamento_id`, `valor_centavos?`, `data?`, `descricao?`, `categoria_id?`, `forma_pagamento?`, `cartao_id?` | `PATCH /lancamentos/{id}` | Sozinha, com Desfazer. O que está fora da conta dá `CONFLITO` |
 | `apagar_lancamento` | "Apaga o lanche de ontem" | `lancamento_id` | `DELETE /lancamentos/{id}` | Nunca sozinha: só mostra o evento `pergunta` [Apagar] [Manter] com `apagar_lancamento_id`. Quem apaga é o toque da pessoa, pela rota (RNF05) |
 | `buscar_lancamentos` | "Quanto gastei de Uber em novembro?" | `mes?`, `de?`, `ate?`, `categoria_id?`, `texto?` | `GET /lancamentos` | Só lê: um cartão com até 20 e `ha_mais`. É a única que devolve os dados ao modelo e deixa a resposta continuar, porque dela sai o `id` para corrigir ou apagar |
@@ -303,18 +317,18 @@ Todas prontas em 22/12/2026. As 12 frases de `apps/server/test/frases-do-chat.md
 | --- | --- | --- | --- | --- |
 | `POST /api/v1/operacoes/{id}/desfazer` | Desfazer | → muda dado (a operação do desfazer) | `NAO_ENCONTRADO`, `CONFLITO` (algo mudou depois; ou a operação `trazer_do_banco`, que não se desfaz: "O que veio do banco não some. Para tirar da conta, exclua o lançamento.", 15/12/2026) | RNF05, RN28 |
 | `GET /api/v1/operacoes?quem=&dia=&cursor=` | O que foi feito, e por quem | → `{ itens: [...], proximo_cursor }` | — | RF27, RN28 |
-| `GET /api/v1/configuracao` | Horário da revisão e tema (Mais) | → `{ horario_notificacao, tema }` | — | RF66 |
+| `GET /api/v1/configuracao` | Horário da revisão e tema (Ajustes) | → `{ horario_notificacao, tema }` | — | RF66 |
 | `PATCH /api/v1/configuracao` | Mudar horário ou tema | `{ horario_notificacao?, tema? }` → muda dado | `VALIDACAO` | RF66 |
-| `GET /api/v1/uso-ia?mes=` | Uso da IA no mês (Mais) | → `{ pedidos, tokens_entrada, tokens_saida, por_dia: [...] }` | — | RNF04 |
+| `GET /api/v1/uso-ia?mes=` | Uso da IA no mês (Ajustes) | → `{ pedidos, tokens_entrada, tokens_saida, por_dia: [...] }` | — | RNF04 |
 | `GET /api/v1/saude` | O UptimeRobot saber se o servidor e o banco estão de pé (sem login; incluída em 13/12/2026, etapa 12) | → `200 { ok: true }`; `503 { ok: false }` se o banco não responder | — | RNF11 |
 | `GET /api/v1/backups` | Última cópia de segurança e as disponíveis | → `[{ arquivo, criado_em, tamanho }]` | — | RF39 |
-| `POST /api/v1/backups/restaurar` | Restaurar uma cópia | `{ arquivo, senha }` → `202 { execucao_id }` | `NAO_AUTENTICADO` (senha errada), `NAO_ENCONTRADO` | RF39 |
+| `POST /api/v1/backups/restaurar` | Restaurar uma cópia | `{ arquivo }` → `202 { execucao_id }` | `NAO_ENCONTRADO` | RF39 |
 
-- **Configuração (S02, Tarefa 11, 16/12/2026):** o `PATCH /configuracao` passa pela camada de comandos (`mudar_configuracao`, com `Chave-Comando` e Desfazer) e responde `{ operacao_id, item: { horario_notificacao, tema } }`. O horário é `HH:MM` (00:00 a 23:59); vem pelo menos um dos dois; outro campo dá `VALIDACAO`. A `configuracao` divide a linha com a senha: o registro de operações guarda dela só `horario_notificacao` e `tema`, e o Desfazer volta só eles.
+- **Configuração (S02, Tarefa 11, 16/12/2026):** o `PATCH /configuracao` passa pela camada de comandos (`mudar_configuracao`, com `Chave-Comando` e Desfazer) e responde `{ operacao_id, item: { horario_notificacao, tema } }`. O horário é `HH:MM` (00:00 a 23:59); vem pelo menos um dos dois; outro campo dá `VALIDACAO`. A `configuracao` ainda tem as colunas da senha antiga na mesma linha: o registro de operações guarda dela só `horario_notificacao` e `tema`, e o Desfazer volta só eles.
 
 - **Uso da IA (18/12/2026, Tarefa 7 da S03):** `GET /uso-ia?mes=` (padrão: o mês de hoje) devolve `{ pedidos, tokens_entrada, tokens_saida, por_dia: [{ dia, pedidos, tokens_entrada, tokens_saida }] }`, os dias em ordem e só os que tiveram uso, somando os modelos. Mês fora do formato: `400 VALIDACAO` no `mes`.
 
-- **Restaurar pede a senha de novo.** E antes de restaurar, o servidor faz uma cópia do estado atual.
+- **Restaurar pelo app fica para janeiro** (na V01 é pelo guia do `infra/LEIA-ME.md`). O desenho pedia a senha de novo; com ela fora desde 22/12/2026, falta decidir como confirmar que é o dono (proposta: entrar com o Google de novo). Antes de restaurar, o servidor faz uma cópia do estado atual.
   *Por quê:* restaurar troca todos os dados; uma sessão esquecida aberta não pode fazer isso, e uma restauração errada precisa ter volta.
 - **Exportar planilha (RF40) e apagar todos os dados (RF61) ficam fora da V01**, como nos requisitos ("Depois da v1").
 
@@ -324,7 +338,7 @@ Todas prontas em 22/12/2026. As 12 frases de `apps/server/test/frases-do-chat.md
 
 | Tela ou ação | Rota ou ferramenta |
 | --- | --- |
-| Entrar, sair, trocar senha | `POST`, `DELETE /sessao`; `PUT /senha` |
+| Entrar com Google, sair, sair de todos | `GET /sessao/google` (link); `DELETE /sessao`; `DELETE /sessoes` |
 | Seu ano: os 12 meses | `GET /meses` |
 | Seu ano: abrir um mês | `GET /meses/{mes}` |
 | Seu ano: adicionar desejo, "Mudar de mês", comprar, desistir | `POST`, `PATCH /desejos`; `GET /desejos/{id}/onde-cabe`; `/comprar`; `/desistir` |
@@ -334,11 +348,11 @@ Todas prontas em 22/12/2026. As 12 frases de `apps/server/test/frases-do-chat.md
 | Chat: a IA não entendeu, oferece o formulário | `POST /lancamentos` (formulário) |
 | Revisão do dia: notificação, lista, botões, "Está tudo certo" | `PUT /sessao/push`; `GET /revisao`; `POST /perguntas/{id}/responder`; `POST /revisao/tudo-certo` |
 | Lançamentos: lista por mês, filtros, conferir, corrigir, tirar | `GET /lancamentos`; `/conferir`; `PATCH`; `DELETE` |
-| Mais: banco (status, atualizar agora, renovar, ligar e desligar) | `GET /banco`; `POST /banco/atualizar`; `/renovar`; `POST`, `DELETE /banco/conexoes` |
-| Mais: cadastros (entradas, fixas com pausar, cartões, parcelados, contas futuras, dívidas, a receber, categorias) | padrão de cadastro + `/pausar`, `/reativar`, `/excecoes`, `/faturas`, `POST /baixas` |
-| Mais: dia a dia e folga | `GET`, `PUT /ajustes` |
-| Mais: Guardado | `GET /guardado`; `PUT /guardado-inicial`; `POST`, `DELETE /reservas` |
-| Mais: tema, horário, uso da IA, backup e restaurar | `/configuracao`; `/uso-ia`; `/backups` |
+| Ajustes: banco (status, atualizar agora, renovar, ligar e desligar) | `GET /banco`; `POST /banco/atualizar`; `/renovar`; `POST`, `DELETE /banco/conexoes` |
+| Ajustes: cadastros (entradas, fixas com pausar, cartões, parcelados, contas futuras, dívidas, a receber, categorias) | padrão de cadastro + `/pausar`, `/reativar`, `/excecoes`, `/faturas`, `POST /baixas` |
+| Ajustes: dia a dia e folga | `GET`, `PUT /ajustes` |
+| Ajustes: Guardado | `GET /guardado`; `PUT /guardado-inicial`; `POST`, `DELETE /reservas` |
+| Ajustes: tema, horário, uso da IA, backup e restaurar | `/configuracao`; `/uso-ia`; `/backups` |
 | Seu começo | `GET /comeco/sugestoes`; `POST /comeco/confirmar` |
 | Ao abrir o app: avisos | `GET /estado` |
 | IA: lançar, corrigir, apagar com confirmação, consultar, somar, simular, cadastrar, dar baixa, perguntar | as 10 ferramentas do bloco 7 |
@@ -349,7 +363,7 @@ Nenhuma tela do protótipo nem ação da IA ficou sem rota ou ferramenta. RNF01 
 
 Aprovados com a etapa 10. O item 3 continua como tarefa: conferir o endereço quando houver acesso ao Meu Pluggy.
 
-1. **Primeira senha na instalação**, por comando no servidor, e não pelo app (bloco 2).
+1. ~~Primeira senha na instalação, por comando no servidor, e não pelo app.~~ Histórico: sem senha desde 22/12/2026 (bloco 2).
 2. **Sessão de 90 dias**, renovada a cada uso (bloco 2).
 3. **Endereço de renovação da autorização no Meu Pluggy (RF59):** a rota existe, mas o endereço certo ainda precisa ser conferido com a conta do Meu Pluggy (pendência do design, seção 5.6).
 4. **Chat em fluxo (SSE)** e "IA pausada" como aviso dentro do chat, sem código de erro novo (bloco 7).

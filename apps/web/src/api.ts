@@ -8,8 +8,8 @@ export type CodigoDoErro =
   | 'VALIDACAO'
   | 'NAO_ENCONTRADO'
   | 'CONFLITO'
-  | 'BLOQUEADO'
   | 'BANCO_FORA'
+  | 'ORIGEM_RECUSADA'
   | 'ERRO_INTERNO'
   | 'SEM_CONEXAO';
 
@@ -28,6 +28,15 @@ export class ErroDaApi extends Error {
 }
 
 export const MENSAGEM_SEM_CONEXAO = 'Sem conexão. Tente de novo quando a internet voltar.';
+
+const MENSAGEM_DEMOROU = 'O servidor demorou para responder. Tente de novo.';
+/** Sem limite, um servidor que não responde deixaria o botão preso, sem dizer nada. */
+const LIMITE_MS = 20_000;
+
+/** Pode ter gravado sem a resposta chegar: tentar de novo tem de levar a MESMA chave (RN28). */
+export function podeTerGravado(erro: unknown): boolean {
+  return erro instanceof ErroDaApi && ['SEM_CONEXAO', 'ERRO_INTERNO', 'BANCO_FORA'].includes(erro.codigo);
+}
 
 // Mudança de dado com a rede caindo no meio: tenta de novo com a MESMA chave, para o servidor não gravar em dobro (RN28).
 const ESPERAS_ENTRE_TENTATIVAS_MS = [300, 1000];
@@ -55,10 +64,19 @@ export async function pedir<T>(
   const init: RequestInit = { method: metodo, headers: cabecalhos, credentials: 'same-origin' };
   if (corpo !== undefined) init.body = JSON.stringify(corpo);
 
-  const resposta = await buscar(caminho, init, mudaDado ? ESPERAS_ENTRE_TENTATIVAS_MS : []);
-  if (!resposta.ok) throw await lerErro(resposta);
-  if (resposta.status === 204) return undefined as T;
-  return (await resposta.json()) as T;
+  const limite = new AbortController();
+  const relogio = setTimeout(() => limite.abort(), LIMITE_MS);
+  try {
+    init.signal = limite.signal;
+    const resposta = await buscar(caminho, init, mudaDado ? ESPERAS_ENTRE_TENTATIVAS_MS : []);
+    if (!resposta.ok) throw await lerErro(resposta);
+    if (resposta.status === 204) return undefined as T;
+    return (await resposta.json()) as T;
+  } catch (erro) {
+    throw limite.signal.aborted ? new ErroDaApi('SEM_CONEXAO', MENSAGEM_DEMOROU) : erro;
+  } finally {
+    clearTimeout(relogio);
+  }
 }
 
 async function buscar(caminho: string, init: RequestInit, esperas: number[]): Promise<Response> {
@@ -67,7 +85,8 @@ async function buscar(caminho: string, init: RequestInit, esperas: number[]): Pr
       return await fetch(caminho, init);
     } catch {
       const espera = esperas[tentativa];
-      if (espera === undefined) throw new ErroDaApi('SEM_CONEXAO', MENSAGEM_SEM_CONEXAO);
+      if (espera === undefined || init.signal?.aborted)
+        throw new ErroDaApi('SEM_CONEXAO', MENSAGEM_SEM_CONEXAO);
       await new Promise((pronto) => setTimeout(pronto, espera));
     }
   }

@@ -278,8 +278,18 @@ export const desejo = sqliteTable(
     situacao: text('situacao', { enum: SITUACOES_DESEJO }).notNull().default('planejado'),
     situacao_em: text('situacao_em'),
     excluido_em: text('excluido_em'),
+    // O cartão "cabe?" do chat que guardou este desejo (RF29): a mensagem da IA e a posição do evento nela. Os dois
+    // juntos, ou nenhum.
+    mensagem_id: integer('mensagem_id').references((): AnySQLiteColumn => mensagem.id, {
+      onDelete: 'restrict',
+    }),
+    mensagem_posicao: integer('mensagem_posicao'),
   },
   (t) => [
+    // Um cartão guarda um desejo só. Vale também para o Desfazer, que não traz de volta um segundo.
+    uniqueIndex('desejo_um_por_cartao')
+      .on(t.mensagem_id, t.mensagem_posicao)
+      .where(sql`excluido_em IS NULL AND situacao <> 'desistiu'`),
     check('desejo_numero_parcelas', sql`${t.numero_parcelas} >= 1`),
     check('desejo_valor_parcela', sql`${t.valor_parcela_centavos} > 0`),
     check('desejo_primeira_parcela', sql`${t.primeira_parcela_centavos} > 0`),
@@ -668,7 +678,8 @@ export const configuracao = sqliteTable(
   {
     id: id(),
     criado_em: criadoEm(),
-    // Vazia até a pessoa definir a senha pelo terminal (pnpm senha). Sem senha, não há login.
+    // Sem uso desde 22/12/2026, quando o login passou a ser só com Google. As três colunas da senha ficam no banco
+    // porque migração neste projeto só acrescenta (a versão anterior precisa abrir o mesmo arquivo). Ninguém lê.
     senha_hash: text('senha_hash'),
     tentativas_erradas: integer('tentativas_erradas').notNull().default(0),
     bloqueado_ate: text('bloqueado_ate'),
@@ -693,8 +704,8 @@ export const sessao = sqliteTable('sessao', {
   push_assinatura_json: text('push_assinatura_json'),
 });
 
-// Aparelho onde a senha já foi acertada (RNF13). Tem a própria contagem de senhas erradas: quem erra
-// senha de fora fecha só o login de aparelho novo, e o dono continua entrando pelo aparelho dele.
+// Sem uso desde 22/12/2026 (login só com Google): era a contagem de senhas erradas de cada aparelho. Fica no banco
+// pelo mesmo motivo das colunas da senha na `configuracao`.
 export const aparelho_conhecido = sqliteTable(
   'aparelho_conhecido',
   {

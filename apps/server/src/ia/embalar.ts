@@ -2,6 +2,8 @@
 // na revisão do dia ou no chat, ele vai embalado. Sem quebra de linha, com o CPF e o CNPJ mascarados, cortado,
 // e dentro de um JSON que não consegue fechar o bloco de dados antes da hora.
 
+import { mascararCartao, semInvisivel } from '../texto';
+
 /** Texto do banco vai cortado em 80 caracteres (seguranca-e-operacao, bloco 5, item 1). */
 const TAMANHO_DO_TEXTO = 80;
 
@@ -20,9 +22,6 @@ const noTexto = (grupos: number[]) =>
   new RegExp(`(?<!\\d)${grupos.map((n) => `\\d{${n}}`).join(ENTRE)}(?!\\d)`, 'g');
 const CNPJ_NO_TEXTO = noTexto([2, 3, 3, 4, 2]);
 const CPF_NO_TEXTO = noTexto([3, 3, 3, 2]);
-// Quebras de linha e outros caracteres de controle, que poderiam fingir o fim do bloco de dados.
-// eslint-disable-next-line no-control-regex
-const CONTROLE = /[\x00-\x1f\x7f\u2028\u2029]+/g;
 
 /** O dígito verificador, igual nos dois documentos: a soma com pesos de 2 para cima, da direita para a esquerda. */
 function digitosConferem(d: string): boolean {
@@ -47,14 +46,14 @@ function mascararAchado(achado: string): string {
   return pareceValor ? achado : mascararDocumento(d);
 }
 
-/** O texto com todo CPF e CNPJ mascarado, sem mudar o resto (o que a pessoa escreve no chat). */
+/** O texto com todo CPF, CNPJ e número de cartão mascarado, sem mudar o resto (o que a pessoa escreve no chat). */
 export function mascararNoTexto(texto: string): string {
-  return texto.replace(CNPJ_NO_TEXTO, mascararAchado).replace(CPF_NO_TEXTO, mascararAchado);
+  return mascararCartao(texto).replace(CNPJ_NO_TEXTO, mascararAchado).replace(CPF_NO_TEXTO, mascararAchado);
 }
 
 /** O texto do banco como vai para a IA: sem quebra de linha, com o CPF e o CNPJ mascarados, até 80 caracteres. */
 export function embalar(texto: string): string {
-  return mascararNoTexto(texto.replace(CONTROLE, ' ')).replace(/\s+/g, ' ').trim().slice(0, TAMANHO_DO_TEXTO);
+  return mascararNoTexto(semInvisivel(texto)).replace(/\s+/g, ' ').trim().slice(0, TAMANHO_DO_TEXTO);
 }
 
 /**

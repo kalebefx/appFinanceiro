@@ -1,18 +1,22 @@
 // A barreira do texto livre da IA (decisão de 22/12/2026; docs/agente.md, item 5): a instrução pede, e o código
 // garante. O texto só sai inteiro, depois de passar por aqui, então um valor partido entre dois pedaços do fluxo
-// também é visto. Barra duas coisas: valor em dinheiro (o número oficial é o do cartão) e dizer que fez o que não fez.
+// também é visto. Barra três coisas: valor em dinheiro (o número oficial é o do cartão), dizer se uma compra cabe
+// (quem responde é o cartão) e dizer que fez o que não fez.
 //
-// Na dúvida entre barrar e deixar passar, um número que pode ser dinheiro é barrado; data, parcelas, contagem e
-// nome com número passam. Quem chama troca o texto barrado por uma frase do código.
+// No valor, a regra é ao contrário: todo número é dinheiro até prova em contrário. Só passam data, parcela, contagem
+// de coisas e nome com número. Uma lista de frases proibidas sempre deixa uma de fora ("restam 85", "reserve 75").
+// Quem chama troca o texto barrado por uma frase do código.
 
 /** Sem acento, sem negrito e sem caractere invisível, para "R$ **30**" e "r\u200b$ 30" não escaparem. */
 function simplificar(texto: string): string {
   return (
     texto
       .normalize('NFKC')
+      // Algarismo de outro alfabeto ("٩٠"): tanto faz qual é, é um número.
+      .replace(/(?!\d)\p{Nd}/gu, '0')
       .replace(/[\p{Cf}*_`~]/gu, '')
-      // "é 90" e "dá 90" falam de valor; "15 e 16" e "da 10", não. Sem o acento, seriam iguais.
-      .replace(/(?<!\p{L})(é|dá)(?!\p{L})/giu, '$1h')
+      // "Dá para comprar" é um sim; "da para...", não. Sem o acento, seriam iguais.
+      .replace(/(?<!\p{L})(dá)(?!\p{L})/giu, '$1h')
       .normalize('NFD')
       .replace(/\p{M}/gu, '')
       .replace(/\s+/g, ' ')
@@ -36,67 +40,82 @@ const MESES = '(?:janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro
 const re = (fonte: string, flags = 'i') => new RegExp(fonte, flags);
 
 /** Vale em qualquer lugar do texto. */
-const COM_MOEDA = [
-  /\$/,
-  /\b(?:BRL|USD|EUR)\b/,
-  re(`\\b(?:${NUMERO}|${POR_EXTENSO}) (?:de )?${MOEDA}\\b`),
-  // "3x de 90"
-  re(`\\b\\d+ ?(?:x|vezes|parcelas|prestacoes) de (?:${NUMERO}|${DEZENAS}|${CENTENAS})\\b`),
-];
+const COM_MOEDA = [/\$/, /\b(?:BRL|USD|EUR)\b/, re(`\\b(?:${NUMERO}|${POR_EXTENSO}) (?:de )?${MOEDA}\\b`)];
 
-/** O que tem número e não é dinheiro: sai do texto antes das regras de baixo. */
+/** Uma quantidade, em algarismo ou por extenso ("trinta e cinco"). Sem casas nem ponto de milhar. */
+const QUANTIDADE = `(?:\\d{1,3}|${POR_EXTENSO}(?: e ${POR_EXTENSO})*)`;
+const DIA = '(?:3[01]|[12]\\d|0?[1-9])';
+const TEMPO = '(?:dias?|semanas?|mes|meses|anos?|horas?|hs?|min|minutos?)';
+/** O que o app conta: "3 contas", "dois gastos". */
+const COISAS =
+  '(?:contas?|dividas?|desejos?|entradas?|gastos?|compras?|lancamentos?|itens|item|cartao|cartoes|categorias?|perguntas?|opcoes|mensagens|pessoas|coisas|vezes|parcelas?|prestacoes|faturas?|bancos|polegadas)';
+
+/** O que tem número e não é dinheiro: sai do texto, e o número que sobrar é barrado. */
 const SEGUROS = [
+  // Datas.
   /\b\d{4}-\d{2}(?:-\d{2})?\b/g,
-  /\b\d{1,2}\/\d{1,4}(?:\/\d{2,4})?\b/g,
-  re(`\\b\\d{1,2} de ${MESES}(?: de \\d{4})?\\b`, 'gi'),
+  re(`\\b${DIA}\\/\\d{1,2}(?:\\/\\d{2,4})?\\b`, 'g'),
+  re(`\\b${DIA}(?: (?:e|a|ou|ate) ${DIA})? de ${MESES}(?: de \\d{4})?\\b`, 'gi'),
   re(`\\b${MESES} (?:de )?20\\d{2}\\b`, 'gi'),
-  /\bdias? \d{1,2}(?:(?:,| e| a| ou| ate) \d{1,2})*\b/gi,
-  /\b\d+(?:[.,]\d+)? ?(?:%|por cento\b)/gi,
-  /\bcem por cento\b/gi,
-  /\b\d+ ?(?:x|vezes|parcelas?|prestacoes|dias?|semanas?|mes|meses|anos?|horas?|h|min|minutos?)\b/gi,
+  re(`\\bdias? ${DIA}(?:(?:,| e| a| ou| ate)(?: o)?(?: dia)? ${DIA})*\\b`, 'gi'),
+  // O ano. "De 2050 para 2030" pode ser valor: só os anos por perto, depois de uma preposição.
+  /\b(?:em|ano|desde|ate|para|de) 20[23]\d\b/gi,
+  // Parcelas, contagens e tempo.
   /\bparcela \d+(?: de \d+)?\b/gi,
-  // Sigla de modelo: "RTX 4090", "PS 5". Uma palavra comum em maiúscula não conta.
-  /\b(?!TOTAL\b|VALOR\b|SOBRA\b)[A-Z]{2,4}[ -]?\d+\b/g,
+  /\b\d{1,2}[oa] (?=\p{L})/giu,
+  /\b\d{1,3} ?x\b/gi,
+  re(`\\b${QUANTIDADE} ?(?:${COISAS}|${TEMPO})\\b`, 'gi'),
+  re(`\\b${QUANTIDADE} (?:ultim|primeir|proxim)[oa]s?\\b`, 'gi'),
+  re(`\\b(?:ultim|primeir|proxim)[oa]s? ${QUANTIDADE}\\b`, 'gi'),
+  re(`\\b(?:\\d+(?:[.,]\\d+)? ?%|(?:${NUMERO}|${POR_EXTENSO}) por cento\\b)`, 'gi'),
+  /\bmil desculpas\b/gi,
+  // Nomes: "PS5", "S24", "RTX 4090", "iPhone 15 e 16", "TV 4K". Uma palavra comum em maiúscula não é sigla.
+  /\b(?!R\d)[A-Z][A-Za-z]{0,2}\d{1,4}\b/g,
+  /\b(?!(?:TOTAL|VALOR|SOBRA|SALDO|TEM|SAO|DEU|DAH|UNS|MES|ATE|COM|POR|DE|DA|DO|SO|EM|NO|NA|CAI|VAI|FOI|EH|E|A|O)\b)[A-Z]{2,4}[ -]?\d+\b/g,
+  /\biphone \d{1,2}(?:(?:,| e| ou) \d{1,2})*\b/gi,
+  /\b(?:tv|tela|monitor|televisao) [48]K\b/gi,
 ];
 
-// Depois destas palavras, até um número pequeno é dinheiro ("gastou 90"), a não ser que conte coisas ("pagou 3 contas").
-const FALA_DE_DINHEIRO =
-  '(?:gast\\w+|sobr\\w+|cust\\w+|total|valor|livres?|pag\\w+|receb\\w+|dev[eo]\\w*|falt\\w+|econom\\w+|som\\w+|fic\\w+|deu|dah|foi|foram|eh|sao|era|eram)';
-const RECHEIO = '(?: (?:de|e|em|uns|umas|cerca|quase|so|mais|menos|torno|foi|foram|deu|ate|com|por|vai|a))*';
-const FIM_DO_VALOR =
-  '(?=$| ?[.,;:!?)]| (?:n[oa]s?|em|com|d[eoa]s?|a|por|pra|para|e|este|esta|neste|nesta|nesse|nessa|livres?|ate)\\b)';
-
-const SEM_MOEDA = [
-  // Com casas de centavo ou ponto de milhar: 19,90 e 1.200.
-  /\b\d+[.,]\d{2}\b/,
-  /\b\d{1,3}(?:\.\d{3})+\b/,
-  // De 100 para cima, menos um ano.
-  /\b(?!20[2-9]\d\b)\d{3,}\b/,
-  re(`\\b${CENTENAS}\\b(?! (?:desculpas|coisas|vezes)\\b)`),
-  re(`\\b${FALA_DE_DINHEIRO}${RECHEIO} (?:${NUMERO}|${DEZENAS})${FIM_DO_VALOR}`),
-  re(`\\bde (?:${NUMERO}|${DEZENAS}) (?:para|pra|a|ate) (?:${NUMERO}|${DEZENAS})\\b`),
-  // Só o número.
-  re(`^\\W*(?:${NUMERO}|${DEZENAS})\\W*$`),
-];
+/** Depois de tirar os seguros: qualquer algarismo, e qualquer número por extenso de dez para cima. */
+const SOBROU_NUMERO = re(`\\d|\\b(?:${CENTENAS}|${DEZENAS})\\b`);
 
 export function temValor(texto: string): boolean {
   const simples = simplificar(texto);
   if (COM_MOEDA.some((r) => r.test(simples))) return true;
-  const semSeguros = SEGUROS.reduce((t, r) => t.replace(r, '§'), simples);
-  return SEM_MOEDA.some((r) => r.test(semSeguros));
+  return SOBROU_NUMERO.test(SEGUROS.reduce((t, r) => t.replace(r, '§'), simples));
+}
+
+// ---- Dizer se cabe ----
+
+const COMPRAR = '(?:comprar|gastar|levar|pegar|parcelar|pagar|assumir|encaixar)';
+/** "Se cabe", "o que cabe" e "não cabe a mim" não respondem nada. */
+const SEM_RESPOSTA =
+  /\b(?:se|o que|quanto|quando|onde) (?:[\p{L}\d]+ ){0,4}?(?:cab|pod|consegu|dah)\p{L}*|\bcabe a mim\b/giu;
+const VEREDITO = [
+  /\b(?:cabe|cabem|caber|cabera|caberao|caberia|caberiam)\b/i,
+  re(`\\b(?:pode|podem|consegue|dah (?:pra|para)) (?:\\w+ )?${COMPRAR}\\b`),
+];
+
+/** Uma pergunta ("Cabe em qual mês?") passa: só a afirmação responde pelo cartão. */
+function dizSeCabe(texto: string): boolean {
+  const frases = simplificar(texto).match(/[^.!?;]+[.!?;]*/g) ?? [];
+  return frases.some((frase) => {
+    const semPergunta = frase.endsWith('?') ? '' : frase.replace(SEM_RESPOSTA, '§');
+    return VEREDITO.some((r) => r.test(semPergunta));
+  });
 }
 
 // ---- Dizer que fez ----
 
 const FEZ =
-  'anotei|lancei|registrei|cadastrei|adicionei|inclui|salvei|guardei|gravei|marquei|corrigi|mudei|alterei|atualizei|troquei|dei baixa|criei|coloquei';
+  'anotei|lancei|registrei|cadastrei|adicionei|inclui|salvei|guardei|gravei|marquei|corrigi|mudei|alterei|atualizei|troquei|dei baixa|criei|coloquei|botei|acrescentei|ajustei|arrumei|movi|classifiquei|acabei de';
 const FEITO =
-  'anotad[oa]s?|lancad[oa]s?|registrad[oa]s?|cadastrad[oa]s?|adicionad[oa]s?|salv[oa]s?|gravad[oa]s?|corrigid[oa]s?|alterad[oa]s?|atualizad[oa]s?|criad[oa]s?|marcad[oa]s?';
-const NUNCA_FAZ = 'apaguei|exclui|removi|tirei|paguei|transferi';
-const NUNCA_FEITO = 'apagad[oa]s?|excluid[oa]s?|removid[oa]s?|transferid[oa]s?';
+  'anotad[oa]s?|lancad[oa]s?|registrad[oa]s?|cadastrad[oa]s?|adicionad[oa]s?|salv[oa]s?|gravad[oa]s?|corrigid[oa]s?|alterad[oa]s?|atualizad[oa]s?|criad[oa]s?|marcad[oa]s?|incluid[oa]s?|acrescentad[oa]s?|guardad[oa]s?|concluid[oa]s?|feit[oa]s?';
+const NUNCA_FAZ = 'apaguei|exclui|removi|tirei|eliminei|deletei|cancelei|paguei|transferi';
+const NUNCA_FEITO = 'apagad[oa]s?|excluid[oa]s?|removid[oa]s?|eliminad[oa]s?|deletad[oa]s?|transferid[oa]s?';
 const FAZER =
   'anotar|lancar|registrar|cadastrar|adicionar|salvar|corrigir|mudar|alterar|atualizar|marcar|dar baixa';
-const SER = '(?:foi|foram|esta|estao|ficou|ficaram|ja)';
+const SER = '(?:foi|foram|esta|estao|ta|tao|ficou|ficaram|ja)';
 // "Não anotei", "ainda não foi anotado", "nada foi registrado".
 const SEM_NEGACAO = '(?<!\\b(?:nao|nem|nunca|nada) (?:foi |foram |esta |o |a |te )?)';
 const COMECO = '(?:^|[.!?:;] ?|\\b(?:pronto|ok|certo|sim),? )';
@@ -104,7 +123,13 @@ const COMECO = '(?:^|[.!?:;] ?|\\b(?:pronto|ok|certo|sim),? )';
 const DIZ_QUE_FEZ = [
   re(`${SEM_NEGACAO}\\b(?:${FEZ})\\b`),
   re(`${SEM_NEGACAO}\\b${SER} (?:ja )?(?:${FEITO})\\b`),
-  re(`${COMECO}(?:pronto|prontinho|feito|${FEITO})\\b`),
+  re(`${COMECO}(?:pronto|prontinho|${FEITO})\\b`),
+  // "Registro feito", "seu gasto entrou", "já está na sua lista".
+  re(`\\b(?:registro|anotacao|lancamento|cadastro|baixa|correcao) (?:${FEITO})\\b`),
+  /\b(?:gasto|compra|desejo|lancamento|divida) entrou\b/i,
+  re(
+    `${SEM_NEGACAO}\\b${SER} (?:ja )?(?:em|n[oa]s?) (?:su?as? |seus? )?(?:lista|conta|gastos|desejos|lancamentos)\\b`,
+  ),
   re(`\\b(?:vou|irei) (?:ja )?(?:${FAZER})\\b`),
   // Imitar a anotação que o código põe no histórico da conversa.
   /\[ ?o app\b/i,
@@ -122,8 +147,11 @@ export function dizQueFez(texto: string, fez: boolean): boolean {
   return diz(DIZ_O_QUE_NUNCA_FAZ) || (!fez && diz(DIZ_QUE_FEZ));
 }
 
+export type MotivoDaBarreira = 'valor' | 'cabe' | 'acao';
+
 /** Por que o texto não pode sair, ou `null` quando pode. */
-export function barrar(texto: string, fez: boolean): 'valor' | 'acao' | null {
+export function barrar(texto: string, fez: boolean): MotivoDaBarreira | null {
   if (temValor(texto)) return 'valor';
-  return dizQueFez(texto, fez) ? 'acao' : null;
+  if (dizQueFez(texto, fez)) return 'acao';
+  return dizSeCabe(texto) ? 'cabe' : null;
 }

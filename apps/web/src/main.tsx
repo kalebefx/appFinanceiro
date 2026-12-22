@@ -1,5 +1,7 @@
 import '@fontsource-variable/figtree';
 import './tema.css';
+import './ano.css';
+import './chat.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';

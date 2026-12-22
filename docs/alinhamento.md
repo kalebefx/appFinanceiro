@@ -449,6 +449,22 @@ O amigo aprovou as 8 decisões do plano da S03 (`docs/superpowers/plans/2026-12-
 
 ## Decisões de Kalebe na S03 (22/12/2026)
 
-- **O login é com Google (Gmail), sem senha.** O servidor aceita só o e-mail do dono. Muda o login dos dois: **falta avisar o amigo.** Detalhes em `docs/api.md`, bloco 2.
+- **O login é com Google (Gmail), sem senha.** O servidor aceita só o e-mail do dono. Muda o login dos dois: **falta avisar o amigo.** Detalhes em `docs/api.md`, bloco 2. A senha saiu do código no mesmo dia; as decisões de 12/12 e 14/12 sobre senha e bloqueio, acima, ficam só como histórico.
 - **O front fica o mais para o fim possível.** O backend da S03 vem primeiro; as telas (tarefas 6, 9 e a troca da Entrar) vêm depois.
 - **O visual do app é a versão 4.2** do protótipo (`prototipo/marca/versoes/v42-painel.html`). A paleta, o logo e o nome continuam abertos.
+
+Decisões tomadas para seguir com as telas (22/12/2026), fáceis de trocar. **Falta o "sim" da dupla:**
+
+- **O desejo tem três selos:** "cabe", "apertado" e "não cabe". O "apertado" avisa sem proibir, igual ao cartão do "cabe?".
+- **Um desejo que não cabe pode ser guardado.** O app diz que não cabe; quem decide é a pessoa.
+- **Carnê e boleto parcelados** entram como dívida na V01. A compra parcelada sem cartão fica para janeiro.
+- **O selo "venceu"** deixou de ser âmbar (era assim desde 14/12): âmbar é só o mês apertado.
+- **"De onde vem" e "Outro mês", no Chat,** abrem a conta do mês numa folha, sem tirar a pessoa da conversa.
+
+Decisões tomadas ao consertar o QA (22/12/2026), também fáceis de trocar. **Falta o "sim" da dupla:**
+
+- **O chat só grava um valor que a pessoa escreveu.** Se a IA trouxer outro, ele vira pergunta com o valor à vista. No máximo 5 mudanças por mensagem.
+- **O chat abre na última mensagem.** Se há algo para conferir ou um aviso, ao abrir o app isso vem antes.
+- **Dívida ou compra com parcela paga não muda de valor nem de mês.** O caminho é excluir e cadastrar o que falta; o que foi pago continua anotado. Mudar o nome ou acrescentar parcela pode.
+- **"Cabe?" sem salário cadastrado** pede o cadastro, em vez de responder "não cabe".
+- **Salário e contas fixas se corrigem em dois lugares:** tocando na linha do Seu ano e em Ajustes. Dia a dia e folga, só em Ajustes.

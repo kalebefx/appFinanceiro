@@ -38,6 +38,7 @@ function driveFalso() {
   const doDrive = (caminho: string) => caminho.startsWith(DESTINO);
   const baixados: string[] = [];
   const rclone: Rclone = {
+    tipoDoRemoto: () => Promise.resolve('crypt'),
     async copiar(origem, destino) {
       if (doDrive(origem)) {
         const bytes = arquivos.get(origem);

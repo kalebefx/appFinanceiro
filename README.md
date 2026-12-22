@@ -43,7 +43,7 @@ Precisa de Node 24.22.1 ou mais novo (o `pluggy-sdk` pede; o `.npmrc` tem `engin
    RCLONE_CONFIG_BACKUP_PASSWORD=qualquer-coisa
    ```
    Sem rclone, a cópia das 3h falha e o app mostra o aviso, como deve.
-3. Crie a sua senha local (12 caracteres ou mais), no seu terminal: `pnpm --filter @appfinanceiro/server senha`
+3. Para entrar, ponha as quatro chaves do Google no `.env`, com `URL_DO_APP=http://localhost:5173` (passo a passo em `infra/LEIA-ME.md`, passo 9). O app não tem senha própria.
 4. Se quiser a pessoa de mentira (salário, contas, alguns gastos): `pnpm --filter @appfinanceiro/server seed` (só roda num banco vazio).
 5. `pnpm dev` e abra http://localhost:5173. No navegador, o modo celular (F12) mostra o app no tamanho certo.
 
@@ -63,7 +63,7 @@ Antes de abrir um PR, os mesmos passos do CI: `pnpm typecheck`, `pnpm lint`, `pn
 - Etapa 7 (design doc) aprovada: `docs/superpowers/specs/2026-12-12-v01-design.md`. Etapa 8 (regras de negócio) fechada: RN01 a RN28 em `docs/regras-de-negocio.md`. Etapas 9 (modelo de dados), 10 (API, `docs/api.md` e `docs/postman/`) e 11 (diagramas em draw.io, `docs/diagramas/`) fechadas. Etapa 12 (segurança, dados e operação) fechada: `docs/seguranca-e-operacao.md`. Etapa 13 (processo, `docs/processo.md`) aprovada por Kalebe, falta o "ok" do amigo. Etapa 14 (cronograma, `docs/cronograma.md`) aprovada por Kalebe, falta o "ok" do amigo: **V01 até 31/12/2026**, só com o Essencial. Etapa 15 (CLAUDE.md, skill do projeto e `docs/documentacao-inicial.md`) fechada. Etapa 16 (plano de implementação) fechada: plano da S01 em `docs/superpowers/plans/`. **Engenharia concluída.**
 - **S01 (14/12 → 20/12):** as 11 tarefas de código já estão na `main`. Já dá para entrar, cadastrar salário e contas, lançar um gasto, desfazer e ver a sobra do mês. O QA já tentou quebrar o app e as falhas achadas foram consertadas (#21); os 10 pontos que ele deixou foram decididos e consertados (#24). Detalhe no "Andamento" de `docs/cronograma.md`.
 - **S02 (21/12 → 27/12, o banco entra):** plano em `docs/superpowers/plans/2026-12-14-s02-o-banco-entra.md`, aprovado por Kalebe em 15/12/2026; falta o "sim" do amigo. **Para continuar: `docs/continuar-s02.md`.** **Código pronto em 16/12/2026:** tarefas 1 a 12, QA e revisão independente na `main`; falta ligar o banco de verdade (Tarefas 0 e 13).
-- **S03 (28/12 → 31/12, chat e Seu ano):** plano em `docs/superpowers/plans/2026-12-16-s03-chat-e-seu-ano.md`, aprovado pelos dois. **Em 22/12/2026:** chat e login com Google no servidor; faltam as telas, o ponta a ponta e a entrega.
+- **S03 (28/12 → 31/12, chat e Seu ano):** plano em `docs/superpowers/plans/2026-12-16-s03-chat-e-seu-ano.md`, aprovado pelos dois. **Código pronto em 22/12/2026** ([PR 56](https://github.com/kalebefx/appFinanceiro/pull/56)): login só com Google, Chat, Seu ano, desejos e dívidas, com testes de ponta a ponta e o QA final feito e consertado. Falta a entrega: servidores no ar, banco de verdade e uso no celular.
 - Em paralelo: identidade da marca (nome, logo, cores), a partir de `docs/referencias/brief-marca.md`.
 - O passo a passo e o jeito de trabalhar estão em "Onde paramos e como continuar", no fim de `docs/engenharia.md`.
 - O código segue o plano da sprint e a skill `.claude/skills/appfinanceiro-dev/`.

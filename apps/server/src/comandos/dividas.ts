@@ -18,6 +18,7 @@ import {
 } from './cadastro';
 import { MAXIMO_DE_PARCELAS } from './compras-parceladas';
 import type { Linha } from './executar';
+import { conferirParcelaPaga, mudaValores } from './parcela-paga';
 
 const PARCELAS = `use de 1 a ${MAXIMO_DE_PARCELAS} parcelas`;
 
@@ -126,12 +127,7 @@ function montarDivida(c: Edicao<CorpoDivida>, atual: Linha | null, tx: Banco, ho
   }
 
   const n = numero_parcelas ?? (atual?.['numero_parcelas'] as number);
-  const mudouValores =
-    atual === null ||
-    numero_parcelas !== undefined ||
-    total_centavos !== undefined ||
-    valor_parcela_centavos !== undefined;
-  if (mudouValores) {
+  if (atual === null || mudaValores(atual, c)) {
     // Mudar só o número de parcelas deixaria o total ambíguo: a pessoa diz qual vale.
     const valores = valoresDasParcelas({ total_centavos, valor_parcela_centavos }, n, erros);
     if (valores) Object.assign(colunas, valores, { numero_parcelas: n });
@@ -139,14 +135,16 @@ function montarDivida(c: Edicao<CorpoDivida>, atual: Linha | null, tx: Banco, ho
   if (Object.keys(erros).length > 0) throw new ErroApi('VALIDACAO', INVALIDO, erros);
 
   // Parcela já paga não pode ficar fora da dívida: "Empréstimo (3/2)" não existe.
-  if (atual !== null && numero_parcelas !== undefined) {
-    const maior = Math.max(0, ...parcelasPagas(tx, atual['id'] as number).keys());
+  const pagas = atual === null ? [] : [...parcelasPagas(tx, atual['id'] as number).keys()];
+  if (atual !== null && pagas.length > 0) {
+    const maior = Math.max(...pagas);
     if (n < maior) {
       throw new ErroApi(
         'CONFLITO',
         `A parcela ${maior} já foi paga. Use ${maior} parcelas ou mais, ou desfaça o pagamento antes.`,
       );
     }
+    conferirParcelaPaga('dívida', atual, colunas, c, 'primeiro_mes');
   }
   return colunas;
 }

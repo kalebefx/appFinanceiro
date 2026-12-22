@@ -4,20 +4,13 @@
 // Os testes dividem o mesmo banco e rodam na ordem do arquivo: o primeiro vê a revisão antes do banco ligado.
 import { randomUUID } from 'node:crypto';
 import { hojeEmSaoPaulo } from '@appfinanceiro/core';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { entrar } from './entrar';
 
 /** Os mesmos do servidor do e2e (apps/server/test/e2e/servidor.ts). */
 const ITEM_DO_E2E = 'item-e2e';
 const CPF_DO_LOCADOR = '98765432100';
 const PERGUNTA = 'A transferência de R$ 300 foi para outra conta sua?';
-
-async function entrar(page: Page, caminho = '/'): Promise<void> {
-  const senha = process.env.E2E_SENHA;
-  if (!senha) throw new Error('Falta E2E_SENHA: o e2e/preparar.ts sorteia a senha da rodada.');
-  await page.goto(caminho);
-  await page.getByLabel('Senha').fill(senha);
-  await page.getByRole('button', { name: 'Entrar' }).click();
-}
 
 test.describe.configure({ mode: 'serial' });
 
@@ -30,7 +23,12 @@ test('S02: o app abre na revisão do dia, com a sobra do mês no topo', async ({
   // Sem banco ligado, a busca não trouxe nada: a revisão diz isso em uma linha.
   await expect(page.getByText('Nada para conferir hoje.')).toBeVisible();
 
-  await page.getByRole('button', { name: /ver o ano/ }).click();
+  await page.getByRole('button', { name: 'De onde vem ›' }).click();
+  // A conta do mês abre por cima da conversa, e dela se chega ao Seu ano.
+  await page
+    .getByRole('dialog', { name: 'A conta do mês' })
+    .getByRole('button', { name: 'Abrir no Seu ano' })
+    .click();
   await expect(barra.getByRole('button', { name: 'Seu ano' })).toHaveAttribute('aria-current', 'page');
 });
 
@@ -71,7 +69,7 @@ test('S02: ligar o banco, Atualizar agora, responder a revisão e desfazer', asy
   const pergunta = page.getByRole('group', { name: PERGUNTA });
   await expect(pergunta).toBeVisible();
 
-  const sobra = page.getByRole('button', { name: /ver o ano/ });
+  const sobra = page.getByRole('button', { name: /^(sobram|faltam) / });
   await expect(sobra).toContainText(/R\$/);
   const antes = (await sobra.textContent()) ?? '';
 

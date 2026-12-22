@@ -1,6 +1,6 @@
 // O fluxo do chat (RF26; docs/api.md, bloco 7): manda a mensagem e lê a resposta em SSE, evento por evento.
 // O `EventSource` do navegador só faz GET e não leva a Chave-Comando, por isso a leitura é daqui.
-import type { Centavos, ResumoMes } from '@appfinanceiro/core';
+import type { Centavos, Mes, ResumoMes } from '@appfinanceiro/core';
 import { ErroDaApi, MENSAGEM_SEM_CONEXAO, lerErro } from './api';
 import type { PedidoCabe, RespostaCabeApi } from './cabe';
 import type { Lancamento } from './leituras';
@@ -18,12 +18,25 @@ export type CartaoDoChat =
   | { tipo: 'lancamentos'; itens: Lancamento[]; ha_mais: boolean }
   | { tipo: 'somas'; agrupar: 'categoria' | 'mes'; grupos: { rotulo: string; total_centavos: Centavos }[] };
 
+/** O desejo que um cartão "cabe" já virou, e o mês em que ele está. */
+export interface DesejoGuardado {
+  operacao_id: number;
+  mes: Mes;
+}
+
 /** O contrato com o servidor (plano da S03, Tarefa 8). O `data` de cada evento SSE é um destes, em JSON. */
 export type EventoDoChat =
   | { tipo: 'texto'; texto: string }
-  | { tipo: 'cartao'; cartao: CartaoDoChat }
-  | { tipo: 'pergunta'; texto: string; opcoes: string[]; apagar_lancamento_id?: number }
-  | { tipo: 'operacao'; operacao_id: number; descricao: string; lancamento_id?: number }
+  /** `guardado`, `apagado` e `desfeita` só vêm no histórico: como a resposta está agora. */
+  | { tipo: 'cartao'; cartao: CartaoDoChat; guardado?: DesejoGuardado }
+  | {
+      tipo: 'pergunta';
+      texto: string;
+      opcoes: string[];
+      apagar_lancamento_id?: number;
+      apagado?: boolean;
+    }
+  | { tipo: 'operacao'; operacao_id: number; descricao: string; lancamento_id?: number; desfeita?: boolean }
   | { tipo: 'ia_pausada'; mensagem: string }
   | { tipo: 'erro'; mensagem: string }
   | { tipo: 'fim'; mensagem_id: number };

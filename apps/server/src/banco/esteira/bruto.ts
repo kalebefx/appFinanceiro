@@ -1,7 +1,8 @@
 // Passo 1 da esteira (design, seção 5.7; modelo de dados, bloco 5): o bruto, o que a Pluggy mandou, como veio.
 // O bruto e o saldo da conta são fatos da Pluggy, não a nossa leitura: a busca grava os dois direto, como grava
 // a `execucao`, e nunca apaga o bruto. A nossa leitura (o `lancamento` e as perguntas) passa pelos comandos.
-import type { Data } from '@appfinanceiro/core';
+import { dataLocal, hojeEmSaoPaulo, type Data } from '@appfinanceiro/core';
+import { foraDoAlcance, MAXIMO_CENTAVOS } from '../../comandos/cadastro';
 import type { LancamentoPluggy } from '../cliente';
 import { paraBruto } from '../converter';
 import type { Banco } from '../../db/abrir';
@@ -23,6 +24,26 @@ export interface Gravados {
   confirmados: number[];
   /** Todo bruto desta conta que veio nesta busca, novo ou não. */
   vistos: Set<number>;
+  /** Os que vieram sem id, data ou valor que se possa ler: ficam de fora, e a pessoa é avisada. */
+  pulados: LancamentoPluggy[];
+}
+
+/** O dia do lançamento, ou `null` se a data não existe ou está a mais de 10 anos de hoje. */
+export function diaLegivel(l: LancamentoPluggy): Data | null {
+  return Number.isNaN(Date.parse(l.data_hora)) ? null : dataLocal(l.data_hora);
+}
+
+/** Um valor ou uma data impossível estouraria a transação da busca, e os lançamentos bons se perderiam junto. */
+function daParaLer(l: LancamentoPluggy, hoje: Data): boolean {
+  const dia = diaLegivel(l);
+  return (
+    typeof l.id === 'string' &&
+    l.id !== '' &&
+    dia !== null &&
+    !foraDoAlcance(dia, hoje) &&
+    Number.isInteger(l.valor_centavos) &&
+    Math.abs(l.valor_centavos) <= MAXIMO_CENTAVOS
+  );
 }
 
 /**
@@ -39,6 +60,8 @@ export function gravarBrutos(
   const novos: number[] = [];
   const confirmados: number[] = [];
   const vistos = new Set<number>();
+  const pulados: LancamentoPluggy[] = [];
+  const hoje = hojeEmSaoPaulo(new Date(agora));
   const existente = db.$client.prepare(
     'SELECT id, pendente FROM lancamento_bruto WHERE transacao_id_pluggy = ?',
   );
@@ -55,6 +78,13 @@ export function gravarBrutos(
   );
 
   for (const l of lancamentos) {
+    if (!daParaLer(l, hoje)) {
+      pulados.push(l);
+      // Se ele já estava gravado, continua valendo o que foi gravado: não é um lançamento que sumiu do banco.
+      const ja = existente.get(String(l.id)) as { id: number } | undefined;
+      if (ja) vistos.add(ja.id);
+      continue;
+    }
     // O `paraBruto` tira o número do cartão e o da conta: nada daqui grava o objeto da Pluggy sem passar por ele.
     const { data, colunas } = paraBruto(l);
     if (data < conta.data_inicio) continue;
@@ -77,7 +107,7 @@ export function gravarBrutos(
     novos.push(id);
     vistos.add(id);
   }
-  return { novos, confirmados, vistos };
+  return { novos, confirmados, vistos, pulados };
 }
 
 /** O saldo que a Pluggy informa, para a conferência diária e o aviso do Guardado (RN17). */

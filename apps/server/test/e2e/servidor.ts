@@ -1,13 +1,14 @@
-// O servidor do teste de ponta a ponta (apps/web/e2e/s02.spec.ts): o mesmo do src/index.ts, com o Meu Pluggy
-// de mentira no lugar do real. Nenhuma chamada sai do computador e nenhum dado é real.
+// O servidor do teste de ponta a ponta (apps/web/e2e): o mesmo do src/index.ts, com o Meu Pluggy e a IA do chat
+// de mentira no lugar dos reais. Nenhuma chamada sai do computador e nenhum dado é real.
 //
 // Só para teste, com três travas: fica em test/ (fora do build que vai para o servidor), só sobe com
 // E2E_PLUGGY_FALSO=1 e só aceita um banco dentro da pasta temporária do sistema. Não lê o .env: sem a chave
-// da IA (a revisão sai com "IA pausada", sempre igual) e sem notificação.
+// da Groq (a revisão sai com "IA pausada", sempre igual) e sem notificação.
 import { hojeEmSaoPaulo } from '@appfinanceiro/core';
 import { lerEnv } from '../../src/env';
 import { iniciarServidor } from '../../src/iniciar';
 import { contaFalsa, criarPluggyFalso, itemFalso, transacaoFalsa } from '../pluggy-falso';
+import { iaDoE2e } from './modelo-falso';
 import { exigirPastaTemporaria } from './preparar-banco';
 
 /** O id que o e2e cola em "Ligar um banco". */
@@ -63,9 +64,9 @@ if (import.meta.main) {
     exigirPastaTemporaria(env.CAMINHO_BANCO);
     iniciarServidor(
       { ...env, pluggy: null, google: null, ia: null, vapid: null },
-      { pluggy: pluggyDoE2e(new Date()) },
+      { pluggy: pluggyDoE2e(new Date()), iaDoChat: iaDoE2e() },
     );
-    console.log('Servidor do e2e com o Meu Pluggy de mentira.');
+    console.log('Servidor do e2e com o Meu Pluggy e a IA de mentira.');
   } catch (erro) {
     console.error(erro instanceof Error ? erro.message : erro);
     process.exit(1);

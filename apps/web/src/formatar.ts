@@ -14,6 +14,12 @@ export function reaisSemSinal(c: Centavos): string {
   return formatarReais(Math.abs(c));
 }
 
+/** Um valor na coluna das saídas. Estorno maior que o gasto deixa o dia a dia negativo: aí ele soma. */
+export function saida(c: Centavos): string {
+  if (c === 0) return formatarReais(0);
+  return `${c > 0 ? '−' : '+'} ${reaisSemSinal(c)}`;
+}
+
 /** "2026-12-15" → "15 de dezembro". */
 export function diaEMes(data: Data): string {
   return new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
@@ -67,4 +73,15 @@ export function diaDoCarimbo(carimbo: string): string {
     year: 'numeric',
     timeZone: 'America/Sao_Paulo',
   }).format(new Date(carimbo));
+}
+
+/** O mês no meio da frase: "março", ou "março de 2027" quando não é o ano de hoje. */
+export function mesNaFrase(mes: Mes, hoje: Data): string {
+  return mes.slice(0, 4) === hoje.slice(0, 4) ? nomeDoMes(mes).toLowerCase() : mesPorExtenso(mes);
+}
+
+/** O mês como título ou no começo da linha: "Março", ou "Março de 2027" quando não é o ano de hoje. */
+export function mesComoTitulo(mes: Mes, hoje: Data): string {
+  const nome = mesNaFrase(mes, hoje);
+  return nome.charAt(0).toUpperCase() + nome.slice(1);
 }

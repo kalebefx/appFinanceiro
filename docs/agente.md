@@ -24,6 +24,10 @@ A pessoa decide. Exemplos:
 - Inventar um número; se não souber, diz que não sabe.
 - Indicar investimento específico.
 - Dar sermão ou fazer a pessoa se sentir mal por um gasto.
+- Gravar um valor que a pessoa não escreveu.
+
+**O código garante o último (22/12/2026, QA da S03).** Ao anotar, corrigir, cadastrar ou dar baixa, o valor tem de estar no que a pessoa escreveu, nesta mensagem ou nas recentes: "30", "30,50", "2 mil", "cento e vinte". "3x de 50" vale a parcela e o total, e o número de parcelas também precisa ter sido dito. Se não bate, nada é gravado e o código pergunta, com o valor escrito por ele: "Anotar Mercado de R$ 30?" [Anotar R$ 30 em Mercado] [Não]. A opção tocada vira a próxima mensagem da pessoa, já com o valor, e aí é anotado. O valor que já está no app (a conta prevista, o lançamento sem mudança) não precisa ser dito. O nome novo de um lançamento também precisa ter uma palavra da pessoa. E são no máximo 5 mudanças por mensagem; o app diz o que ficou de fora.
+*Por quê:* "gastei 30" sem confirmação só é seguro se o que entra é mesmo 30.
 
 ## 4. Quando ela pergunta e como aprende (aprovado em 12/12/2026)
 - Só pergunta quando não dá para saber (ex.: Pix para "João S.").
@@ -38,9 +42,12 @@ A pessoa decide. Exemplos:
 - Exemplo: "Cabe. A sobra de janeiro vai de R$ 420 para R$ 320."
 - O número oficial aparece num cartão montado pela tela com o resultado da ferramenta; o texto da IA fica em volta, sem repetir o número (design da V01, seção 5.7; 12/12/2026).
 - **O servidor garante isso, não só a instrução (decidido em 22/12/2026, Tarefa 8 da S03):**
-  - Texto livre da IA com valor em dinheiro é descartado inteiro: com R$, por extenso ("trezentos reais") ou partido entre dois pedaços. Também o que diz "anotei" ou "apaguei" sem a ferramenta ter feito. Data, número de parcelas e nome com número ("dia 10", "em 3x", "PS5") passam.
+  - Texto livre da IA com valor em dinheiro é descartado inteiro. A regra é ao contrário desde 22/12/2026 (QA da S03): todo número é valor até prova em contrário, com ou sem R$ ("restam 85", "trinta e cinco"). Só passam data, parcela, contagem e nome com número ("dia 10", "em 3x", "2 desejos", "PS5").
+  - Também não sai o que diz "anotei", "já está na conta" ou "apaguei" sem a ferramenta ter feito, nem "cabe", "não cabe" ou "pode comprar": se cabe, quem responde é o cartão. Perguntar ("Cabe em qual mês?") pode.
   - Para conferir antes de mostrar, o texto sai inteiro, não letra a letra. As respostas têm uma ou duas frases.
   - A pessoa nunca fica sem resposta. Se já há um cartão que responde, ele fica sozinho. Sem cartão, o código pergunta o que ela quer ver ou avisa que nada foi anotado nesta mensagem.
+  - Sem nenhuma entrada certa cadastrada, "cabe?" não vira cartão, nem "quanto sobra" quando a conta dá zero: o código pede o cadastro e ensina a frase que cadastra o salário pelo chat, "recebo 3000 de salário todo dia 5" (22/12/2026, QA de uso da S03). Um "não cabe" ali pareceria resposta, e é só falta de cadastro.
+  - A conversa reaberta mostra o estado de agora: o desejo que já foi guardado, a mudança que já foi desfeita e o lançamento que já foi apagado (22/12/2026, QA de uso da S03).
   - O exemplo acima ("vai de R$ 420 para R$ 320") hoje é o cartão da tela, não o texto da IA.
   *Por quê:* a pessoa decide dinheiro com o que lê ali, e um número inventado no meio da conversa parece oficial.
 

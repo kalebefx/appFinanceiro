@@ -1,5 +1,5 @@
 // Playwright: os fluxos da S01 com o servidor real, no tamanho de celular, num banco novo em pasta temporária.
-// O e2e/preparar.ts sorteia a senha da rodada e grava nesse banco antes dos testes.
+// O e2e/preparar.ts cria esse banco antes dos testes, com a sessão da rodada (os specs entram pelo e2e/entrar.ts).
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
@@ -22,6 +22,8 @@ export default defineConfig({
     ...devices['Pixel 7'],
     baseURL: `http://localhost:${portaTela}`,
     trace: 'retain-on-failure',
+    // Sem o navegador do Playwright no PC: E2E_NAVEGADOR=chrome (ou msedge) usa o que já está instalado.
+    ...(process.env['E2E_NAVEGADOR'] ? { channel: process.env['E2E_NAVEGADOR'] } : {}),
   },
   // Sobe a tela e o servidor (sempre novos, para não usar por engano um `pnpm dev` aberto com o banco do PC).
   // O servidor é o do teste (apps/server/test/e2e/servidor.ts): o mesmo app, com o Meu Pluggy de mentira,

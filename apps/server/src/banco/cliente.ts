@@ -112,6 +112,11 @@ function emIso(data: Date | string | null | undefined): string | null {
   return data instanceof Date ? data.toISOString() : new Date(data).toISOString();
 }
 
+/** A data da transação, ou vazio se ela não existe: quem grava pula só essa transação e avisa (`bruto.ts`). */
+function emIsoOuVazio(data: Date | string | null | undefined): string {
+  return Number.isNaN(new Date(data ?? '').getTime()) ? '' : (emIso(data) ?? '');
+}
+
 function emCentavos(valor: number): number {
   return Math.round(valor * 100);
 }
@@ -156,7 +161,7 @@ function paraConta(conta: Account): ContaPluggy {
   };
 }
 
-function paraLancamento(t: Transaction): LancamentoPluggy {
+export function paraLancamento(t: Transaction): LancamentoPluggy {
   const sai = t.type === 'DEBIT';
   // O sentido vem do `type`; o sinal do `amount` muda entre conta e cartão na Pluggy.
   const valor = emCentavos(Math.abs(t.amount));
@@ -169,9 +174,9 @@ function paraLancamento(t: Transaction): LancamentoPluggy {
   return {
     id: t.id,
     conta_id: t.accountId,
-    data_hora: emIso(t.date) ?? '',
+    data_hora: emIsoOuVazio(t.date),
     valor_centavos: sai ? -valor : valor,
-    descricao: t.description,
+    descricao: t.description ?? '',
     documento_contraparte: soDigitosOuNulo(
       contraparte?.documentNumber?.value ?? (sai ? t.merchant?.cnpj : undefined),
     ),
