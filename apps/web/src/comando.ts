@@ -4,7 +4,7 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 import { ErroDaApi, novaChave, pedir, type Metodo } from './api';
 import { useConectado } from './componentes/SemConexao';
-import { mensagemDe } from './consultas';
+import { conferirSessao, mensagemDe, semSessao } from './consultas';
 
 /** A resposta de toda mudança de dado (docs/api.md): a operação, para o Desfazer, e o item como ficou. */
 export interface RespostaDeMudanca<T = unknown> {
@@ -90,6 +90,7 @@ export function useComando(invalida: readonly Leitura[]) {
       return resposta;
     } catch (e) {
       if (!(e instanceof ErroDaApi && e.codigo === 'SEM_CONEXAO')) chave.current = null;
+      if (semSessao(e)) conferirSessao(cliente);
       setErro({ mensagem: mensagemDe(e), campos: e instanceof ErroDaApi ? e.campos : {} });
       return null;
     } finally {

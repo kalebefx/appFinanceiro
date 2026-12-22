@@ -38,10 +38,27 @@ test('RNF13 "Sair" fecha esta sessão, volta ao Entrar e apaga o que estava guar
 
   expect(await screen.findByRole('link', { name: 'Entrar com Google' })).toBeTruthy();
   expect(api.chamadas.filter((c) => c.metodo === 'DELETE').map((c) => c.caminho)).toEqual(['/api/v1/sessao']);
-  await waitFor(
-    () => expect(localStorage.getItem('appfinanceiro-consultas')).not.toContain('"configuracao"'),
-    { timeout: 3000 },
-  );
+  // Na hora, sem esperar: quem sai e fecha a aba não deixa os dados.
+  expect(localStorage.getItem('appfinanceiro-consultas') ?? '').not.toContain('"configuracao"');
+});
+
+test('RNF13 sessão fechada de outro aparelho apaga daqui o que estava guardado', async () => {
+  let sairDeLonge = () => {};
+  await abrirAjustes((sair) => {
+    sairDeLonge = sair;
+    return { 'GET /api/v1/dividas': SEM_SESSAO };
+  });
+  await waitFor(() => expect(localStorage.getItem('appfinanceiro-consultas')).toContain('"configuracao"'), {
+    timeout: 3000,
+  });
+
+  sairDeLonge();
+  // Voltar para o app relê as consultas: a sessão responde que acabou.
+  fireEvent(window, new Event('visibilitychange'));
+  fireEvent(document, new Event('visibilitychange'));
+
+  expect(await screen.findByRole('link', { name: 'Entrar com Google' })).toBeTruthy();
+  expect(localStorage.getItem('appfinanceiro-consultas') ?? '').not.toContain('"configuracao"');
 });
 
 test('RNF13 "Sair de todos os aparelhos" pede confirmação antes de fechar as sessões', async () => {

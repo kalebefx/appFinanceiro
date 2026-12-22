@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { novaChave } from './api';
 import { useAtualizarDepoisDoChat } from './comando';
-import { mensagemDe } from './consultas';
+import { conferirSessao, mensagemDe, semSessao } from './consultas';
 import { mandarMensagem, type EventoDoChat } from './fluxo';
 import { useMensagens, type Mensagem } from './leituras';
 
@@ -93,6 +93,7 @@ export function useConversa() {
       mudar(() => ({ estado: 'pronta' }));
     } catch (e) {
       if (controle.signal.aborted) return;
+      if (semSessao(e)) conferirSessao(cliente);
       // O evento `erro` já está na conversa: a mesma frase não aparece duas vezes.
       mudar(() => ({ estado: 'falhou', erro: ultimo === 'erro' ? null : mensagemDe(e) }));
       // A resposta pode ter ficado pronta no servidor, com algo anotado, sem chegar aqui.

@@ -3,7 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ErroDaApi, pedir } from '../api';
-import { mensagemDe } from '../consultas';
+import { apagarDoAparelho, mensagemDe } from '../consultas';
 import { Folha, useCamada } from './Folha';
 import { ICONE, Icone } from './Icone';
 import { useConectado } from './SemConexao';
@@ -29,10 +29,10 @@ function useSair() {
         return;
       }
     }
-    // A sessão é perguntada de novo e o App mostra o Entrar. O que estava guardado neste aparelho (gastos, meses,
-    // conversa) sai junto, também do localStorage.
+    // O guardado sai antes de perguntar a sessão de novo: com a rede caindo aqui, os dados já foram.
+    apagarDoAparelho(cliente);
     await cliente.resetQueries({ queryKey: ['sessao'] });
-    cliente.removeQueries({ predicate: (q) => q.queryKey[0] !== 'sessao' });
+    apagarDoAparelho(cliente);
   }
 
   return { sair, saindo, erro };
