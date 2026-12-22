@@ -21,7 +21,7 @@ Leia antes de abrir o Claude Code em outro computador. Mostra onde a V01 está e
 
 As telas (Tarefas 6 e 9) e o ponta a ponta (Tarefa 11) estão prontos no [PR 56](https://github.com/kalebefx/appFinanceiro/pull/56), branch `feat/s03-telas`, ainda fora da `main`. Falta:
 
-1. **QA final**, em duas partes: segurança, e uso (contas, telas, acessibilidade). Começou em 22/12/2026 e parou no meio, sem relatório.
+1. **QA final**, em duas partes: segurança, e uso (contas, telas, acessibilidade). A de segurança terminou em 22/12/2026, sem nada grave: ninguém entrou sem login e não há chave no repositório. A de uso está em andamento.
 2. Consertar o que o QA achar, cada falha com teste.
 3. Atualizar os documentos (`engenharia.md`, `README.md`, `cronograma.md`, `marca.md`, `alinhamento.md`) e os cards da S03 no Trello.
 4. Juntar o PR 56 na `main` com o CI verde e apagar as branches da S03 já juntadas.
@@ -33,6 +33,7 @@ As telas (Tarefas 6 e 9) e o ponta a ponta (Tarefa 11) estão prontos no [PR 56]
 | Criar o acesso no Google Cloud para o login | Cada um | `infra/LEIA-ME.md`, passo 9 |
 | Chave da Groq, com "Zero Data Retention", e anotar os limites (Tarefa 0 da S03) | Cada um | plano da S03, Tarefa 0 |
 | Máquina na Oracle, DuckDNS e backup no Drive | Cada um | `infra/LEIA-ME.md` |
+| Os quatro *Secrets* da publicação no GitHub, inclusive o `SSH_IDENTIDADE` (novo em 22/12/2026) | Cada um | `infra/LEIA-ME.md`, passo 5 |
 | Ligar o banco de verdade e conferir os pontos "a confirmar" | Kalebe | `docs/continuar-s02.md` |
 | Conferir se a Pluggy continua depois do trial, **em 27/12** | Kalebe | `docs/continuar-s02.md` |
 | Testar com um cartão de crédito com uso | Quem tiver | `docs/continuar-s02.md` |
