@@ -4014,7 +4014,7 @@
                 "mensagens"
               ]
             },
-            "description": "Mandar uma mensagem para a IA. `{ texto }`, de 1 a 2.000 letras, com a Chave-Comando. → 200 em fluxo (SSE): `event: {tipo}` e `data: {JSON}`, com os eventos texto, cartao, pergunta, operacao, ia_pausada, erro e, por último, fim { mensagem_id }. Sem a GROQ_API_KEY, vem ia_pausada e fim. A mesma chave devolve os mesmos eventos sem chamar a IA. Erros, em JSON: 400 VALIDACAO (texto, Chave-Comando), 409 CONFLITO (a mesma chave ainda sendo respondida, ou usada com outro texto). Pede sessão.",
+            "description": "Mandar uma mensagem para a IA. `{ texto }`, de 1 a 2.000 letras, com a Chave-Comando. → 200 em fluxo (SSE): `event: {tipo}` e `data: {JSON}`, com os eventos texto, cartao, pergunta, operacao, ia_pausada, erro e, por último, fim { mensagem_id }. Sem a GROQ_API_KEY, vem ia_pausada e fim. A mesma chave devolve os mesmos eventos sem chamar a IA. O que a IA anota ou muda vem no evento operacao { operacao_id, descricao, lancamento_id? }: desfaça com POST /operacoes/{id}/desfazer. Apagar vem como pergunta com apagar_lancamento_id: quem apaga é o DELETE /lancamentos/{id}. Experimente também: gastei 30 no mercado; quanto sobra em março?; apaga o mercado. Erros, em JSON: 400 VALIDACAO (texto, Chave-Comando), 409 CONFLITO (a mesma chave ainda sendo respondida, ou usada com outro texto). Pede sessão.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"texto\": \"cabe um tênis de 300 em janeiro?\"\n}",

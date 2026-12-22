@@ -1,15 +1,30 @@
-// As ferramentas da IA (docs/api.md, bloco 7): a única forma de ela agir. Cada uma chama o mesmo comando ou a mesma
+// As ferramentas da IA (docs/api.md, bloco 7): a única forma de ela agir. Aqui ficam a lista e as que só leem ou
+// perguntam; as que mudam dado estão em `acoes.ts`. Cada uma chama o mesmo comando ou a mesma
 // consulta da rota, com o mesmo esquema Zod, e mostra o resultado num evento montado pelo código. A lista é fechada:
 // nenhuma apaga, paga, move dinheiro nem lê configuração (docs/seguranca-e-operacao.md, bloco 5, item 2).
 import type { Data } from '@appfinanceiro/core';
 import { tool, type ToolSet } from 'ai';
 import { z } from 'zod';
-import { centavos, mes, texto } from '../comandos/cadastro';
+import { centavos, data, mes, texto, umDe } from '../comandos/cadastro';
 import { INVALIDO, parcelas, valoresDasParcelas } from '../comandos/dividas';
 import { idDe } from '../comandos/lancamentos';
+import { buscarLancamentos, somarLancamentos } from '../consultas/lancamentos';
+import { mesesDoPeriodo } from '../consultas/meses';
 import type { Banco } from '../db/abrir';
 import { ErroApi } from '../erros';
+import { embalar, jsonDeDados } from '../ia/embalar';
 import { responderCabe, type PedidoCabe } from '../sobra/cabe';
+import {
+  criarAcoes,
+  ferramentaApagar,
+  ferramentaCadastrar,
+  ferramentaCorrigir,
+  ferramentaDarBaixa,
+  ferramentaLancar,
+  semNulos,
+} from './acoes';
+import { barrar } from './barreira';
+import { esquemaEnxuto } from './esquema';
 import type { Emitir } from './eventos';
 
 export interface ContextoDasFerramentas {
@@ -20,11 +35,24 @@ export interface ContextoDasFerramentas {
   emitir: Emitir;
 }
 
-/** As que já respondem com cartão, pergunta ou operação: depois delas, o modelo não é chamado de novo. */
-export const ENCERRAM: ReadonlySet<string> = new Set(['cabe']);
+/**
+ * As que já respondem com cartão, pergunta ou operação: depois delas, o modelo não é chamado de novo. Só a busca
+ * fica de fora, porque dela sai o `id` para corrigir ou apagar.
+ */
+export const ENCERRAM: ReadonlySet<string> = new Set([
+  'lancar',
+  'corrigir_lancamento',
+  'apagar_lancamento',
+  'somar',
+  'ver_meses',
+  'cabe',
+  'cadastrar',
+  'dar_baixa',
+  'perguntar',
+]);
 
 // O modelo manda `null` no que a pessoa não disse: vale o mesmo que não mandar.
-const entradaCabe = z.object({
+const entradaCabe = z.strictObject({
   descricao: texto.describe('O que a pessoa quer comprar, em poucas palavras. Ex.: "Tênis".'),
   numero_parcelas: parcelas.nullish().describe('Em quantas vezes. À vista: 1.'),
   total_centavos: centavos
@@ -68,12 +96,150 @@ function ferramentaCabe({ db, hoje, emitir }: ContextoDasFerramentas) {
         ...(e.desejo_id ? { desejo_id: e.desejo_id } : {}),
       };
       const resultado = responderCabe(db, pedido, hoje);
-      await emitir({ tipo: 'cartao', cartao: { tipo: 'cabe', descricao: e.descricao, pedido, resultado } });
+      await emitir({
+        tipo: 'cartao',
+        cartao: {
+          tipo: 'cabe',
+          descricao: e.descricao,
+          pedido,
+          total_centavos: valores.total_centavos,
+          resultado,
+        },
+      });
       return { resposta: resultado.resposta };
     },
   });
 }
 
+const MAXIMO_DA_BUSCA = 20;
+
+/** Mostra o cartão à pessoa e devolve os mesmos itens ao modelo, embalados, com o `id` de cada um. */
+function ferramentaBuscar({ db, emitir }: ContextoDasFerramentas) {
+  return tool({
+    description:
+      'Procura lançamentos e mostra num cartão. Use também para achar o id antes de corrigir ou apagar algo que não está no resumo.',
+    inputSchema: z.strictObject({
+      texto: z
+        .string({ error: 'escreva o que buscar' })
+        .trim()
+        .max(100, 'use no máximo 100 letras')
+        .nullish()
+        .describe('Um pedaço da descrição. Ex.: "uber".'),
+      mes: mes.nullish().describe('Um mês inteiro, AAAA-MM.'),
+      de: data.nullish(),
+      ate: data.nullish(),
+      categoria_id: idDe('a categoria').nullish(),
+    }),
+    execute: async (entrada) => {
+      const { texto: busca, ...filtro } = semNulos(entrada);
+      conferirPeriodo(filtro);
+      const { itens, proximo_cursor } = buscarLancamentos(db, { ...filtro, busca, limite: MAXIMO_DA_BUSCA });
+      const ha_mais = proximo_cursor !== null;
+      if (itens.length > 0) {
+        await emitir({ tipo: 'cartao', cartao: { tipo: 'lancamentos', itens, ha_mais } });
+      }
+      const paraOModelo = itens.map((l) => ({
+        id: l['id'],
+        data: l['data'],
+        sentido: l['sentido'],
+        descricao: embalar(String(l['descricao'])),
+        valor_centavos: l['valor_centavos'],
+        ...(l['estado'] === 'interpretado' ? {} : { fora_da_conta: true }),
+      }));
+      return `<dados>${jsonDeDados({ itens: paraOModelo, ha_mais })}</dados>`;
+    },
+  });
+}
+
+/** O fim antes do começo não acha nada: é engano do modelo, e ele corrige. */
+function conferirPeriodo(p: { de?: string | undefined; ate?: string | undefined }): void {
+  if (p.de !== undefined && p.ate !== undefined && p.ate < p.de) {
+    throw new ErroApi('VALIDACAO', INVALIDO, { ate: 'use uma data depois do começo' });
+  }
+}
+
+function ferramentaSomar({ db, emitir }: ContextoDasFerramentas) {
+  return tool({
+    description: 'Mostra num cartão quanto a pessoa gastou num período, por categoria ou por mês.',
+    inputSchema: z.strictObject({
+      de: data.describe('AAAA-MM-DD.'),
+      ate: data.describe('AAAA-MM-DD.'),
+      agrupar: umDe(['categoria', 'mes']),
+    }),
+    execute: async (periodo) => {
+      conferirPeriodo(periodo);
+      const grupos = somarLancamentos(db, periodo).map(({ rotulo, total_centavos }) => ({
+        rotulo,
+        total_centavos,
+      }));
+      await emitir(
+        grupos.length === 0
+          ? { tipo: 'texto', texto: 'Não achei gastos nesse período.' }
+          : { tipo: 'cartao', cartao: { tipo: 'somas', agrupar: periodo.agrupar, grupos } },
+      );
+      return { mostrado: true };
+    },
+  });
+}
+
+function ferramentaVerMeses({ db, hoje, emitir }: ContextoDasFerramentas) {
+  return tool({
+    description:
+      'Mostra num cartão quanto sobra em cada mês. Use sempre que a pessoa perguntar da sobra ou de como fica um mês.',
+    inputSchema: z.strictObject({
+      de: mes.nullish().describe('O primeiro mês, AAAA-MM. Sem ele, o de hoje.'),
+      ate: mes.nullish().describe('O último mês. Para um mês só, igual ao "de". Sem ele, 12 meses.'),
+    }),
+    execute: async (periodo) => {
+      const meses = mesesDoPeriodo(db, hoje, semNulos(periodo));
+      await emitir({ tipo: 'cartao', cartao: { tipo: 'meses', meses } });
+      return { mostrado: true };
+    },
+  });
+}
+
+/** O texto da pergunta e as opções são da IA: passam pela mesma barreira do texto livre. */
+const semValor = (t: string) => barrar(t, false) === null;
+const SEM_VALOR = 'sem valor em dinheiro e sem dizer que fez algo';
+
+/** Não grava nada: a opção tocada vira a próxima mensagem da pessoa (decisão 2 do plano da S03). */
+function ferramentaPerguntar({ emitir }: ContextoDasFerramentas) {
+  return tool({
+    description:
+      'Faz uma pergunta curta, com opções de toque. Só quando falta algo que a pessoa não disse e não dá para saber.',
+    inputSchema: z.strictObject({
+      texto: texto.refine(semValor, SEM_VALOR),
+      opcoes: z
+        .array(texto.max(40, 'use no máximo 40 letras').refine(semValor, SEM_VALOR))
+        .min(2)
+        .max(5)
+        .describe('De 2 a 5 respostas prontas.'),
+    }),
+    execute: async (pergunta) => {
+      await emitir({ tipo: 'pergunta', ...pergunta });
+      return { mostrado: true };
+    },
+  });
+}
+
 export function criarFerramentas(ctx: ContextoDasFerramentas): ToolSet {
-  return { cabe: ferramentaCabe(ctx) };
+  const acoes = criarAcoes(ctx);
+  const ferramentas: ToolSet = {
+    lancar: ferramentaLancar(acoes),
+    corrigir_lancamento: ferramentaCorrigir(acoes),
+    apagar_lancamento: ferramentaApagar(ctx),
+    buscar_lancamentos: ferramentaBuscar(ctx),
+    somar: ferramentaSomar(ctx),
+    ver_meses: ferramentaVerMeses(ctx),
+    cabe: ferramentaCabe(ctx),
+    cadastrar: ferramentaCadastrar(acoes),
+    dar_baixa: ferramentaDarBaixa(acoes),
+    perguntar: ferramentaPerguntar(ctx),
+  };
+  return Object.fromEntries(
+    Object.entries(ferramentas).map(([nome, f]) => [
+      nome,
+      { ...f, inputSchema: esquemaEnxuto(f.inputSchema as z.ZodType) },
+    ]),
+  );
 }

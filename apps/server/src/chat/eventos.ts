@@ -14,7 +14,14 @@ export type EventoDoChat =
   | { tipo: 'fim'; mensagem_id: number };
 
 export type CartaoDoChat =
-  | { tipo: 'cabe'; descricao: string; pedido: PedidoCabe; resultado: RespostaCabeApi }
+  | {
+      tipo: 'cabe';
+      descricao: string;
+      pedido: PedidoCabe;
+      /** O preço inteiro, com todas as parcelas: o "Guardar como desejo" manda este número, sem a tela somar. */
+      total_centavos: Centavos;
+      resultado: RespostaCabeApi;
+    }
   | { tipo: 'meses'; meses: ResumoMes[] }
   | { tipo: 'lancamentos'; itens: LancamentoDaApi[]; ha_mais: boolean }
   | {

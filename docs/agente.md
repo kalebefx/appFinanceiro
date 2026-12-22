@@ -37,6 +37,12 @@ A pessoa decide. Exemplos:
 - Trata a pessoa por "você", em português do dia a dia.
 - Exemplo: "Cabe. A sobra de janeiro vai de R$ 420 para R$ 320."
 - O número oficial aparece num cartão montado pela tela com o resultado da ferramenta; o texto da IA fica em volta, sem repetir o número (design da V01, seção 5.7; 12/12/2026).
+- **O servidor garante isso, não só a instrução (decidido em 22/12/2026, Tarefa 8 da S03):**
+  - Texto livre da IA com valor em dinheiro é descartado inteiro: com R$, por extenso ("trezentos reais") ou partido entre dois pedaços. Também o que diz "anotei" ou "apaguei" sem a ferramenta ter feito. Data, número de parcelas e nome com número ("dia 10", "em 3x", "PS5") passam.
+  - Para conferir antes de mostrar, o texto sai inteiro, não letra a letra. As respostas têm uma ou duas frases.
+  - A pessoa nunca fica sem resposta. Se já há um cartão que responde, ele fica sozinho. Sem cartão, o código pergunta o que ela quer ver ou avisa que nada foi anotado nesta mensagem.
+  - O exemplo acima ("vai de R$ 420 para R$ 320") hoje é o cartão da tela, não o texto da IA.
+  *Por quê:* a pessoa decide dinheiro com o que lê ali, e um número inventado no meio da conversa parece oficial.
 
 ## 6. Assunto fora de finanças (aprovado em 12/12/2026)
 Responde curto que só cuida das finanças e volta ao assunto. Mantém o foco e o custo baixo.
@@ -65,6 +71,7 @@ Resumo de hoje
 - Sempre vê os dados da pessoa (gastos, contas, desejos e o que aprendeu).
 - Da conversa, lembra só os últimos dias; conversas antigas não são reenviadas. No chat: até 10 mensagens dos últimos 3 dias (22/12/2026, Tarefa 8 da S03).
 - O que importa numa conversa vira dado guardado (ex.: "João S." = lanchonete).
+- A categoria que a pessoa troca num gasto do chat vai no resumo das próximas mensagens, as 20 mais novas (RF56; 22/12/2026). Não vira regra do banco.
 
 ## 9. Modelo de IA (aprovado em 12/12/2026)
 - Começa com um modelo **grátis**; troca depois conforme a qualidade.

@@ -7,6 +7,9 @@ import { embalar, jsonDeDados } from '../ia/embalar';
 import { carregarDadosSobra } from '../sobra/carregar';
 
 const ULTIMOS_GASTOS = 10;
+/** RF56: quantas categorias trocadas pela pessoa a IA lembra. */
+const CORRECOES = 20;
+const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 /** O pedido inteiro mira 3 mil tokens: uma lista maior que isto vai cortada, e o resumo diz qual foi. */
 const MAXIMO_POR_LISTA = 30;
 const TEXTOS = ['nome', 'apelido', 'pessoa', 'descricao', 'categoria'] as const;
@@ -28,6 +31,12 @@ export function montarResumo(db: Banco, hoje: Data): string {
   const mes = mesDe(hoje);
 
   const listas: Record<string, Item[]> = {
+    // As que podem receber baixa: as de todo mês e as de um mês só, desde o mês passado (o dinheiro que atrasou).
+    entradas: ler(
+      `SELECT id, nome, valor_centavos, mes FROM entrada
+        WHERE excluido_em IS NULL AND (recorrente = 1 OR mes >= ?) ORDER BY id`,
+      somarMeses(mes, -1),
+    ),
     contas_fixas: dados.contas_fixas
       .filter((f) => fixaAtiva(f, mes))
       .map(({ id, nome, valor_centavos, dia_vencimento }) => ({ id, nome, valor_centavos, dia_vencimento })),
@@ -50,11 +59,20 @@ export function montarResumo(db: Banco, hoje: Data): string {
       hoje,
       ULTIMOS_GASTOS,
     ),
+    // RF56: no gasto do chat, a categoria nasce da IA; se hoje é da pessoa, ela trocou. Vale para os próximos.
+    categorias_corrigidas: ler(
+      `SELECT l.descricao, l.categoria_id, c.nome AS categoria
+         FROM lancamento l JOIN categoria c ON c.id = l.categoria_id AND c.excluido_em IS NULL
+        WHERE l.origem = 'chat' AND l.categoria_definida_por = 'pessoa'
+        ORDER BY l.id DESC LIMIT ?`,
+      CORRECOES,
+    ),
   };
   const cortadas = Object.keys(listas).filter((nome) => (listas[nome]?.length ?? 0) > MAXIMO_POR_LISTA);
 
   const resumo = {
     hoje,
+    dia_da_semana: DIAS[new Date(`${hoje}T00:00:00Z`).getUTCDay()],
     meses: calcularMeses(dados, mes, somarMeses(mes, 11)).map((m) => ({
       mes: m.mes,
       livre_centavos: m.livre_centavos,
