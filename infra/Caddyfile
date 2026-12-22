@@ -10,11 +10,19 @@
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "no-referrer"
+		# Só carrega o que é do próprio app, e nenhum outro site pode abrir o app dentro de uma moldura.
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		Permissions-Policy "camera=(), geolocation=(), microphone=(), payment=()"
 		-Server
 	}
 
 	# A API vai para o servidor Node.
 	handle /api/* {
+		# Resposta com dado da pessoa: nem o navegador nem o caminho guardam cópia.
+		header {
+			Cache-Control "no-store"
+			defer
+		}
 		reverse_proxy localhost:{$PORTA}
 	}
 

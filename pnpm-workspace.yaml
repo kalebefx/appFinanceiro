@@ -10,3 +10,6 @@ onlyBuiltDependencies:
 # rodar o faz recompilar com node-gyp, o que exige o Visual Studio no Windows e quebra o pnpm install.
 ignoredBuiltDependencies:
   - better-sqlite3
+
+# Versão publicada há menos de 3 dias (em minutos) não entra: pacote invadido costuma ser tirado do ar antes disso.
+minimumReleaseAge: 4320

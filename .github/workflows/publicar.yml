@@ -2,7 +2,10 @@ name: Publicar
 
 # Merge na main, depois do CI verde: publica no servidor de Kalebe.
 # Tag da Review (v0.N.0): publica no servidor do amigo, só quando a variável PUBLICAR_NO_AMIGO for "true".
-# Sem os Secrets do servidor, o job termina sem falhar e diz o que falta (passo a passo em infra/LEIA-ME.md).
+# Sem os Secrets do servidor, termina sem falhar e diz o que falta (passo a passo em infra/LEIA-ME.md).
+#
+# Três jobs, cada um numa máquina: o que instala pacotes de terceiros nunca vê a chave do servidor, e o que tem a
+# chave não roda código de terceiros.
 on:
   workflow_run:
     workflows: [CI]
@@ -19,87 +22,105 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publicar:
+  destino:
     if: >-
       (github.event_name == 'workflow_run' &&
        github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push') ||
       (github.event_name == 'push' && vars.PUBLICAR_NO_AMIGO == 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 2
+    outputs:
+      publicar: ${{ steps.conferir.outputs.publicar }}
     steps:
-      - name: Escolher o servidor
-        id: destino
+      - name: Conferir se o servidor existe
+        id: conferir
         env:
-          EVENTO: ${{ github.event_name }}
-          KALEBE_CHAVE: ${{ secrets.SSH_CHAVE_DEPLOY }}
-          KALEBE_HOST: ${{ secrets.SSH_HOST }}
-          KALEBE_USUARIO: ${{ secrets.SSH_USUARIO }}
-          AMIGO_CHAVE: ${{ secrets.SSH_CHAVE_DEPLOY_AMIGO }}
-          AMIGO_HOST: ${{ secrets.SSH_HOST_AMIGO }}
-          AMIGO_USUARIO: ${{ secrets.SSH_USUARIO_AMIGO }}
+          DO_AMIGO: ${{ github.event_name == 'push' }}
+          TEM_KALEBE: ${{ secrets.SSH_CHAVE_DEPLOY != '' && secrets.SSH_HOST != '' && secrets.SSH_USUARIO != '' && secrets.SSH_IDENTIDADE != '' }}
+          TEM_AMIGO: ${{ secrets.SSH_CHAVE_DEPLOY_AMIGO != '' && secrets.SSH_HOST_AMIGO != '' && secrets.SSH_USUARIO_AMIGO != '' && secrets.SSH_IDENTIDADE_AMIGO != '' }}
         run: |
-          if [ "$EVENTO" = "push" ]; then
-            servidor="do amigo"; sufixo="_AMIGO"
-            chave="$AMIGO_CHAVE"; host="$AMIGO_HOST"; usuario="$AMIGO_USUARIO"
+          if [ "$DO_AMIGO" = "true" ]; then
+            servidor="do amigo"; s="_AMIGO"; tem="$TEM_AMIGO"
           else
-            servidor="de Kalebe"; sufixo=""
-            chave="$KALEBE_CHAVE"; host="$KALEBE_HOST"; usuario="$KALEBE_USUARIO"
+            servidor="de Kalebe"; s=""; tem="$TEM_KALEBE"
           fi
-          if [ -z "$chave" ] || [ -z "$host" ] || [ -z "$usuario" ]; then
-            echo "::notice title=Publicação pulada::Faltam os Secrets SSH_CHAVE_DEPLOY${sufixo}, SSH_HOST${sufixo} e SSH_USUARIO${sufixo} do servidor ${servidor}. Nada foi publicado. Passo a passo em infra/LEIA-ME.md."
-            echo "pular=true" >> "$GITHUB_OUTPUT"
-            exit 0
+          echo "publicar=$tem" >> "$GITHUB_OUTPUT"
+          if [ "$tem" != "true" ]; then
+            echo "::notice title=Publicação pulada::Faltam os Secrets SSH_CHAVE_DEPLOY${s}, SSH_HOST${s}, SSH_USUARIO${s} e SSH_IDENTIDADE${s} do servidor ${servidor}. Nada foi publicado. Passo a passo em infra/LEIA-ME.md."
           fi
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "$chave" > ~/.ssh/deploy
-          chmod 600 ~/.ssh/deploy
-          ssh-keyscan -H "$host" >> ~/.ssh/known_hosts 2>/dev/null
-          {
-            echo "SSH_HOST=$host"
-            echo "SSH_USUARIO=$usuario"
-          } >> "$GITHUB_ENV"
-          echo "pular=false" >> "$GITHUB_OUTPUT"
-          echo "Publicando no servidor ${servidor}."
 
-      - uses: actions/checkout@v4
-        if: steps.destino.outputs.pular == 'false'
+  montar:
+    needs: destino
+    if: needs.destino.outputs.publicar == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      versao: ${{ steps.empacotar.outputs.versao }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-      - uses: pnpm/action-setup@v4
-        if: steps.destino.outputs.pular == 'false'
-      - uses: actions/setup-node@v4
-        if: steps.destino.outputs.pular == 'false'
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - name: Build
-        if: steps.destino.outputs.pular == 'false'
         run: |
           pnpm install --frozen-lockfile
           pnpm build
-
       - name: Empacotar
-        if: steps.destino.outputs.pular == 'false'
+        id: empacotar
         run: |
           versao="$(git rev-parse --short=12 HEAD)"
-          echo "VERSAO=$versao" >> "$GITHUB_ENV"
+          echo "versao=$versao" >> "$GITHUB_OUTPUT"
           tar -czf "appfinanceiro-$versao.tar.gz" \
             package.json pnpm-lock.yaml pnpm-workspace.yaml \
             apps/server/package.json apps/server/dist apps/server/drizzle \
             apps/web/package.json apps/web/dist \
             packages/core/package.json packages/core/src
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pacote
+          path: appfinanceiro-*.tar.gz
+          if-no-files-found: error
+          retention-days: 1
 
+  enviar:
+    needs: montar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # O script que roda no servidor vem do repositório, não do pacote montado.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: pacote
       - name: Enviar e publicar
-        if: steps.destino.outputs.pular == 'false'
+        env:
+          VERSAO: ${{ needs.montar.outputs.versao }}
+          CHAVE: ${{ github.event_name == 'push' && secrets.SSH_CHAVE_DEPLOY_AMIGO || secrets.SSH_CHAVE_DEPLOY }}
+          SERVIDOR: ${{ github.event_name == 'push' && secrets.SSH_HOST_AMIGO || secrets.SSH_HOST }}
+          USUARIO: ${{ github.event_name == 'push' && secrets.SSH_USUARIO_AMIGO || secrets.SSH_USUARIO }}
+          IDENTIDADE: ${{ github.event_name == 'push' && secrets.SSH_IDENTIDADE_AMIGO || secrets.SSH_IDENTIDADE }}
         run: |
+          # A versão vem do job que rodou código de terceiros: só passa se tiver cara de commit.
+          if ! [[ "$VERSAO" =~ ^[0-9a-f]{12}$ ]]; then
+            echo "::error::Versão inesperada no pacote. Nada foi publicado."
+            exit 1
+          fi
+          trap 'rm -f ~/.ssh/deploy' EXIT
+          install -d -m 700 ~/.ssh
+          (umask 077; printf '%s\n' "$CHAVE" > ~/.ssh/deploy)
+          printf '%s\n' "$IDENTIDADE" > ~/.ssh/known_hosts
           ssh_opcoes=(-i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes)
-          destino="$SSH_USUARIO@$SSH_HOST"
+          destino="$USUARIO@$SERVIDOR"
           ssh "${ssh_opcoes[@]}" "$destino" 'mkdir -p ~/recebidos'
           scp "${ssh_opcoes[@]}" "appfinanceiro-$VERSAO.tar.gz" infra/publicar-no-servidor.sh "$destino:recebidos/"
           ssh "${ssh_opcoes[@]}" "$destino" \
             "bash ~/recebidos/publicar-no-servidor.sh '$VERSAO' ~/recebidos/appfinanceiro-$VERSAO.tar.gz"
-
-      - name: Apagar a chave
-        if: always() && steps.destino.outputs.pular == 'false'
-        run: rm -f ~/.ssh/deploy
