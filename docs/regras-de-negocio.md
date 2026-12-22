@@ -205,6 +205,7 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Exemplo:** a pessoa muda "JOAO S." de Transferência para Lanche. Na busca seguinte, a Pluggy diz "Transferência" e a IA diz "Outros": continua Lanche.
 - **Casos difíceis:** a pessoa ensina "JOAO S. = Lanche" (regra aprendida), mas num dia muda um lançamento só para Presente. Aquele lançamento fica Presente; os próximos seguem a regra.
 - **Como a busca aplica (16/12/2026, Tarefa 8 da S02):** a categoria da Pluggy entra traduzida para as 8 de começo, só no gasto, com `categoria_definida_por = pluggy`; a que não tem tradução fica para a IA. A regra aprendida troca a da Pluggy e só vale se a categoria é do tipo do lançamento (gasto ou entrada). Corrigir a categoria de um lançamento do banco cria a regra se ela ainda não existe; se já existe, a correção vale só para aquele lançamento (o caso do Presente). Os passos da busca só olham os lançamentos novos e confirmados, sem ligação, depois do cartão, da transferência e da parcela; nenhum escreve num campo que a pessoa definiu.
+- **No chat (22/12/2026, Tarefa 8 da S03):** no gasto anotado pela conversa, a categoria é da IA (`ia`), a mais fraca. Quando o banco traz o mesmo gasto (RN21), a categoria da Pluggy ou da regra aprendida vence; se a pessoa trocou a categoria, vence a dela.
 
 ### RN27 · Datas no dia local (aprovada em 12/12/2026)
 - **Regra:** data com horário (UTC) é convertida para o horário de São Paulo antes de achar o mês. Data sem horário (meia-noite UTC) fica como veio.
