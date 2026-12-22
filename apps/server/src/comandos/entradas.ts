@@ -7,7 +7,9 @@ import {
   centavos,
   data,
   dia,
+  excluirComPerguntas,
   itemAtivo,
+  lerItem,
   mes,
   simNao,
   soDigitos,
@@ -68,6 +70,22 @@ function excecoesDe(tx: Banco, entradaId: number): Excecao[] {
     .all(entradaId) as Excecao[];
 }
 
+const JA_CAIU =
+  'Esse dinheiro já caiu. Se vem outro, cadastre uma entrada nova: o que caiu continua anotado.';
+
+/**
+ * A entrada de um mês só que já caiu não muda de mês (RN03): o dinheiro de verdade fica no mês em que caiu, e a
+ * previsão apareceria de novo no mês novo. O bico de R$ 500 contaria R$ 1.000.
+ */
+function conferirMesDoQueJaCaiu(linha: Linha, tx: Banco, id: number | null): void {
+  const antes = id === null ? undefined : lerItem(tx, 'entrada', id);
+  if (antes?.['recorrente'] !== 0 || linha['recorrente'] !== 0 || linha['mes'] === antes['mes']) return;
+  const caiu = tx.$client
+    .prepare("SELECT 1 FROM lancamento WHERE entrada_id = ? AND estado = 'interpretado' LIMIT 1")
+    .get(id);
+  if (caiu) throw new ErroApi('VALIDACAO', JA_CAIU, { mes: JA_CAIU });
+}
+
 export const cadastroEntradas: DefinicaoCadastro<Entrada> = {
   recurso: 'entradas',
   tabela: 'entrada',
@@ -75,7 +93,9 @@ export const cadastroEntradas: DefinicaoCadastro<Entrada> = {
   esquemaCriar: entradaInteira,
   esquemaEditar: campos.partial(),
   colunaNoLancamento: 'entrada_id',
+  ...excluirComPerguntas('entrada_id'),
   ordem: 'id',
+  conferir: conferirMesDoQueJaCaiu,
   // A entrada vem com as exceções do mês, para a tela mostrar "não vem este mês" ou a data nova.
   paraApi: (linha, tx) => ({ ...linha, excecoes: excecoesDe(tx, linha['id'] as number) }),
 };

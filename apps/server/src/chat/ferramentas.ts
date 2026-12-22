@@ -27,7 +27,7 @@ import {
 import { barrar } from './barreira';
 import type { Ditos } from './ditos';
 import { esquemaEnxuto } from './esquema';
-import type { Emitir } from './eventos';
+import type { Emitir, EventoDoChat } from './eventos';
 
 export interface ContextoDasFerramentas {
   db: Banco;
@@ -115,6 +115,20 @@ function comODesejo(db: Banco, id: number, e: Pergunta, hoje: Data): Pergunta {
   };
 }
 
+/**
+ * Sem nenhuma entrada certa, a conta só tem o que sai: "não cabe" ou "sobra R$ 0" pareceria uma resposta, e é falta de
+ * cadastro. O exemplo diz "de salário" porque o cadastro precisa do nome e de saber se o dinheiro é certo.
+ */
+const FALTA_O_QUE_ENTRA: EventoDoChat = {
+  tipo: 'texto',
+  texto:
+    'Para responder, preciso saber o que entra. Cadastre o salário e as contas fixas em Novo, ou me conte aqui: "recebo 3000 de salário todo dia 5".',
+};
+const temEntradaCerta = (db: Banco) =>
+  db.$client
+    .prepare("SELECT 1 FROM entrada WHERE certeza = 'certa' AND excluido_em IS NULL LIMIT 1")
+    .get() !== undefined;
+
 /** RF29: responde "cabe?" com o cartão do packages/core, pela mesma função do POST /cabe. Não grava nada. */
 function ferramentaCabe({ db, hoje, emitir }: ContextoDasFerramentas) {
   return tool({
@@ -122,6 +136,10 @@ function ferramentaCabe({ db, hoje, emitir }: ContextoDasFerramentas) {
       'Diz se uma compra cabe nos meses da pessoa, à vista ou parcelada. Só simula: não grava nada.',
     inputSchema: entradaCabe,
     execute: async (entrada) => {
+      if (!temEntradaCerta(db)) {
+        await emitir(FALTA_O_QUE_ENTRA);
+        return { mostrado: true };
+      }
       const e = entrada.desejo_id
         ? comODesejo(db, entrada.desejo_id, semNulos(entrada), hoje)
         : semNulos(entrada);
@@ -235,7 +253,12 @@ function ferramentaVerMeses({ db, hoje, emitir }: ContextoDasFerramentas) {
     }),
     execute: async (periodo) => {
       const meses = mesesDoPeriodo(db, hoje, semNulos(periodo));
-      await emitir({ tipo: 'cartao', cartao: { tipo: 'meses', meses } });
+      const zerado = meses.every((m) => m.livre_centavos === 0);
+      await emitir(
+        zerado && !temEntradaCerta(db)
+          ? FALTA_O_QUE_ENTRA
+          : { tipo: 'cartao', cartao: { tipo: 'meses', meses } },
+      );
       return { mostrado: true };
     },
   });

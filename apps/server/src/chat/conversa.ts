@@ -19,10 +19,12 @@ import { lerDitos } from './ditos';
 import type { CartaoDoChat, Emitir, EventoDoChat } from './eventos';
 import { criarFerramentas, ENCERRAM, RESPONDEM_COM_NUMERO } from './ferramentas';
 import { comFreio, passarNoFreio, type Rodada } from './freio';
+import { eventosDe, eventosDeAgora, operacoesDesfeitas, respostaDe, type LinhaMensagem } from './historico';
 import { INSTRUCOES, NAO_ENTENDI } from './instrucoes';
 import { montarResumo } from './resumo';
 
 export type { CartaoDoChat, EventoDoChat } from './eventos';
+export { listarMensagens } from './historico';
 
 /** A peça de IA do chat (RNF04). `modelo` é um LanguageModel do AI SDK: o da Groq ou o falso dos testes. */
 export interface IaDoChat {
@@ -77,63 +79,6 @@ export const corpoDaMensagem = z.object({
 });
 
 // ---- O que fica guardado ----
-
-interface LinhaMensagem {
-  id: number;
-  criado_em: string;
-  papel: 'pessoa' | 'ia';
-  texto: string;
-  resultado_json: string | null;
-  chave: string | null;
-}
-
-// O `resultado_json` da mensagem da IA tem os eventos; o da pessoa, o id da resposta (vazio até ela terminar).
-const eventosDe = (m: LinhaMensagem): EventoDoChat[] =>
-  m.papel === 'ia' && m.resultado_json
-    ? (JSON.parse(m.resultado_json) as { eventos: EventoDoChat[] }).eventos
-    : [];
-const respostaDe = (m: LinhaMensagem): number | null =>
-  m.papel === 'pessoa' && m.resultado_json
-    ? (JSON.parse(m.resultado_json) as { resposta_id: number }).resposta_id
-    : null;
-
-export interface MensagemDaApi {
-  id: number;
-  criado_em: string;
-  papel: 'pessoa' | 'ia';
-  texto: string;
-  /** Os eventos da resposta, sem o `fim`. Vazio na mensagem da pessoa. */
-  eventos: EventoDoChat[];
-  /** Só na mensagem da pessoa: com `resposta_id` vazio, mandar de novo com esta chave refaz a resposta. */
-  chave: string | null;
-  resposta_id: number | null;
-}
-
-const POR_PAGINA = 50;
-
-/** O histórico, do mais novo para o mais velho. O cursor é o id da última mensagem da página. */
-export function listarMensagens(
-  db: Banco,
-  antes: number | undefined,
-): { itens: MensagemDaApi[]; proximo_cursor: string | null } {
-  const linhas = db.$client
-    .prepare('SELECT * FROM mensagem WHERE (:antes IS NULL OR id < :antes) ORDER BY id DESC LIMIT :limite')
-    .all({ antes: antes ?? null, limite: POR_PAGINA + 1 }) as LinhaMensagem[];
-  const pagina = linhas.slice(0, POR_PAGINA);
-  const ultima = pagina.at(-1);
-  return {
-    itens: pagina.map((m) => ({
-      id: m.id,
-      criado_em: m.criado_em,
-      papel: m.papel,
-      texto: m.texto,
-      eventos: eventosDe(m),
-      chave: m.chave,
-      resposta_id: respostaDe(m),
-    })),
-    proximo_cursor: linhas.length > POR_PAGINA && ultima ? String(ultima.id) : null,
-  };
-}
 
 /** Grava a resposta e a liga à mensagem da pessoa, juntas: ou as duas ficam, ou nenhuma. */
 function guardarResposta(db: Banco, mensagemId: number, eventos: EventoDoChat[], agora: Date): number {
@@ -224,12 +169,13 @@ export function responderMensagem(
       // Nada a fazer: o evento já está na lista que vai ser guardada.
     }
   };
-  if ('guardada' in vez) return repetir(vez.guardada, entregar);
+  if ('guardada' in vez) return repetir(db, vez.guardada, entregar);
   return responder({ db, ia, limiteDia: cfg.limiteDia, texto: pedido.texto, agora, ...vez }, entregar);
 }
 
-async function repetir(guardada: LinhaMensagem, entregar: Emitir): Promise<void> {
-  for (const evento of eventosDe(guardada)) await entregar(evento);
+/** A resposta guardada, com o estado de agora: a tela que repete o pedido não oferece o que já foi desfeito. */
+async function repetir(db: Banco, guardada: LinhaMensagem, entregar: Emitir): Promise<void> {
+  for (const evento of eventosDeAgora(db, [guardada]).get(guardada.id) ?? []) await entregar(evento);
   await entregar({ tipo: 'fim', mensagem_id: guardada.id });
 }
 
@@ -429,15 +375,12 @@ async function conversar(p: Pedido, eventos: readonly EventoDoChat[], mandar: Em
  */
 async function retomar(db: Banco, mensagemId: number, mandar: Emitir): Promise<boolean> {
   const operacoes = db.$client
-    .prepare(
-      `SELECT o.id, EXISTS (SELECT 1 FROM operacao d WHERE d.desfaz_operacao_id = o.id
-                              AND NOT EXISTS (SELECT 1 FROM operacao dd WHERE dd.desfaz_operacao_id = d.id))
-              AS desfeita
-         FROM operacao o WHERE o.mensagem_id = ? ORDER BY o.id`,
-    )
-    .all(mensagemId) as { id: number; desfeita: 0 | 1 }[];
+    .prepare('SELECT id FROM operacao WHERE mensagem_id = ? ORDER BY id')
+    .pluck()
+    .all(mensagemId) as number[];
   if (operacoes.length === 0) return false;
-  for (const { id, desfeita } of operacoes) if (!desfeita) await mandar(eventoDaOperacao(db, id));
+  const desfeitas = operacoesDesfeitas(db, operacoes);
+  for (const id of operacoes) if (!desfeitas.has(id)) await mandar(eventoDaOperacao(db, id));
   await mandar({ tipo: 'texto', texto: PAROU_NO_MEIO });
   return true;
 }
