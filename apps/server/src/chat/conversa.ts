@@ -14,7 +14,7 @@ import { embalar, jsonDeDados, mascararNoTexto } from '../ia/embalar';
 import { reservarPedido, somarUso } from '../ia/uso';
 import { mascararCartao } from '../texto';
 import { eventoDaOperacao } from './acoes';
-import { barrar } from './barreira';
+import { barrar, type MotivoDaBarreira } from './barreira';
 import type { CartaoDoChat, Emitir, EventoDoChat } from './eventos';
 import { criarFerramentas, ENCERRAM, RESPONDEM_COM_NUMERO } from './ferramentas';
 import { comFreio, passarNoFreio, type Rodada } from './freio';
@@ -44,12 +44,16 @@ const PAUSADA: EventoDoChat = {
 };
 
 /** No lugar do texto da IA que não pode sair (`barreira.ts`), quando o resto da resposta não basta. */
-const NO_LUGAR_DO_BARRADO: Record<'valor' | 'acao', EventoDoChat> = {
+const NO_LUGAR_DO_BARRADO: Record<MotivoDaBarreira, EventoDoChat> = {
   // As opções viram a próxima mensagem da pessoa, e aí a IA chama a ferramenta que mostra o número.
   valor: {
     tipo: 'pergunta',
     texto: 'Valor eu só mostro em cartão, com a conta do app. O que você quer ver?',
     opcoes: ['Quanto sobra em cada mês', 'Meus gastos deste mês por categoria'],
+  },
+  cabe: {
+    tipo: 'texto',
+    texto: 'Se cabe, quem responde é o cartão, com a conta do app. O que você quer comprar, e por quanto?',
   },
   acao: {
     tipo: 'texto',

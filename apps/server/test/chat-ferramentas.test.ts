@@ -1014,9 +1014,20 @@ describe('o texto livre da IA (RNF03, RNF11)', () => {
   });
 
   test('RNF03 data, parcelas e nome com número passam', async () => {
-    const p = await preparar(modeloFalso(fala('O PS5 em 3x', ' cabe a partir do dia 10 de março de 2027.')));
+    const p = await preparar(modeloFalso(fala('O PS5 em 3x', ' começa no dia 10 de março de 2027.')));
     expect(semFim(await p.conversar('e o PS5?'))).toEqual([
-      { tipo: 'texto', texto: 'O PS5 em 3x cabe a partir do dia 10 de março de 2027.' },
+      { tipo: 'texto', texto: 'O PS5 em 3x começa no dia 10 de março de 2027.' },
+    ]);
+  });
+
+  test('RF29 "Cabe sim" sem chamar a ferramenta não sai: o código pede o que falta para o cartão', async () => {
+    const p = await preparar(modeloFalso(fala('Cabe sim, pode comprar.')));
+    expect(semFim(await p.conversar('cabe um tênis?'))).toEqual([
+      {
+        tipo: 'texto',
+        texto:
+          'Se cabe, quem responde é o cartão, com a conta do app. O que você quer comprar, e por quanto?',
+      },
     ]);
   });
 
