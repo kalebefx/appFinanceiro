@@ -218,6 +218,37 @@
           ]
         },
         {
+          "name": "DELETE /sessoes",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessoes"
+              ]
+            },
+            "description": "Sair de todos os aparelhos: fecha todas as sessões, inclusive esta, e as assinaturas de notificação delas. → 204. Sem Chave-Comando e sem Desfazer. Depois do DELETE /sessao, entre de novo antes de rodar."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Saiu (204)', () => pm.response.to.have.status(204));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "PUT /senha",
           "request": {
             "method": "PUT",
@@ -2276,7 +2307,7 @@
                 "dividas"
               ]
             },
-            "description": "Listar (sem os excluídos)"
+            "description": "Listar (sem os excluídos), cada uma com `parcelas: [{ numero, mes, valor_centavos, paga, lancamento_id }]`: o lançamento que pagou a parcela, null na que está em aberto."
           },
           "event": [
             {
@@ -2313,7 +2344,7 @@
                 "1"
               ]
             },
-            "description": "Um item"
+            "description": "Um item, com `parcelas: [{ numero, mes, valor_centavos, paga, lancamento_id }]`: o lançamento que pagou a parcela, null na que está em aberto."
           },
           "event": [
             {
@@ -2353,7 +2384,7 @@
                 "dividas"
               ]
             },
-            "description": "Cadastrar: `{ pessoa, descricao, motivo?, numero_parcelas (1 a 72), total_centavos | valor_parcela_centavos, primeiro_mes }`. Com o total, os centavos que sobram vão na 1ª parcela (RN11, como na RN09); só com a parcela, o total é parcela × número; os dois juntos só se fecham. Os juros (RF19) ainda dão VALIDACAO. → 201 { operacao_id, item } com `parcelas: [{ numero, mes, valor_centavos }]`.",
+            "description": "Cadastrar: `{ pessoa, descricao, motivo?, numero_parcelas (1 a 72), total_centavos | valor_parcela_centavos, primeiro_mes }`. Com o total, os centavos que sobram vão na 1ª parcela (RN11, como na RN09); só com a parcela, o total é parcela × número; os dois juntos só se fecham. Os juros (RF19) ainda dão VALIDACAO. → 201 { operacao_id, item } com `parcelas: [{ numero, mes, valor_centavos, paga, lancamento_id }]`.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"pessoa\": \"Tia Rosa\",\n  \"descricao\": \"Empréstimo\",\n  \"motivo\": \"Conserto do carro\",\n  \"total_centavos\": 100000,\n  \"numero_parcelas\": 4,\n  \"primeiro_mes\": \"2027-01\"\n}",
@@ -2712,7 +2743,7 @@
                 "desejos"
               ]
             },
-            "description": "Listar (sem os excluídos)"
+            "description": "Listar (sem os excluídos), cada um com `cabe: { resposta, mes_que_aperta, motivo }` (se cabe no mês dele: cabe, apertado ou nao_cabe; null no comprado, no desistido e no de mês que passou) e `mes_passou` (planejado num mês que já passou: pede outro mês)."
           },
           "event": [
             {
@@ -2720,6 +2751,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "pm.test('Cada desejo diz se cabe', () => pm.response.json().forEach((d) => pm.expect(d).to.include.keys('cabe', 'mes_passou')));",
                   "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
                   "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
                 ]
@@ -2749,7 +2781,7 @@
                 "1"
               ]
             },
-            "description": "Um item"
+            "description": "Um item, com `cabe: { resposta, mes_que_aperta, motivo }` (se cabe no mês dele: cabe, apertado ou nao_cabe; null no comprado, no desistido e no de mês que passou) e `mes_passou` (planejado num mês que já passou: pede outro mês)."
           },
           "event": [
             {
@@ -3483,7 +3515,7 @@
                 "comprar"
               ]
             },
-            "description": "\"Comprei\" (RF25, RN04): `{ data, forma_pagamento, cartao_id?, valor_centavos? }`. O `valor_centavos` é o total pago de verdade (padrão: o total do desejo). À vista, vira lançamento com `desejo_id` e esse valor, no mês da data (no cartão, o da fatura, RN08); parcelado, só no cartão por enquanto, vira compra parcelada com `desejo_id`, com o total dividido como na RN09 e o 1º mês igual. O desejo fica `comprado`. Tudo numa operação, com um Desfazer. Tirar o gasto depois (DELETE do lançamento ou da compra parcelada) volta o desejo para planejado. → 200 { operacao_id, item, lancamento, compra_parcelada } (um dos dois vem null). Erros: 404 NAO_ENCONTRADO, 409 CONFLITO (já comprado ou desistido), 400 VALIDACAO (\"Parcelado, por enquanto, só no cartão.\").",
+            "description": "\"Comprei\" (RF25, RN04): `{ data, forma_pagamento, cartao_id?, valor_centavos? }`. O `valor_centavos` é o total pago de verdade (padrão: o total do desejo). À vista, vira lançamento com `desejo_id` e esse valor, no mês da data (no cartão, o da fatura, RN08); parcelado, só no cartão por enquanto, vira compra parcelada com `desejo_id`, com o total dividido como na RN09 e o 1º mês igual. O desejo fica `comprado`. Tudo numa operação, com um Desfazer. Tirar o gasto depois (DELETE do lançamento ou da compra parcelada) volta o desejo para planejado. → 200 { operacao_id, item, lancamento, compra_parcelada } (um dos dois vem null; a compra parcelada vem com `parcelas`). Erros: 404 NAO_ENCONTRADO, 409 CONFLITO (já comprado ou desistido), 400 VALIDACAO (\"Parcelado, por enquanto, só no cartão.\").",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"data\": \"2027-03-10\",\n  \"forma_pagamento\": \"pix\",\n  \"valor_centavos\": 28900\n}",
@@ -3783,7 +3815,7 @@
                 "estado"
               ]
             },
-            "description": "O que o app checa ao abrir: { ultima_busca: { inicio_em, resultado, erro } | null, ultima_revisao: { inicio_em, resultado, erro } | null, ultimo_backup: { criado_em, resultado } | null, ultima_restauracao: { inicio_em, resultado, erro } | null, ia: { situacao, pedidos_hoje, limite_dia }, avisos: [{ tipo, mensagem }] }. `ia.situacao` é ok, perto (a partir de 80% do limite do dia, `GROQ_PEDIDOS_DIA`) ou pausada (sem a chave da Groq, ou no limite). Tipos de aviso: banco (busca falhou, 30 horas sem dado novo, banco pediu para entrar de novo; RF44, RNF11), autorizacao (vence em 7 dias ou menos; RF59), revisao (passou do horário e a revisão de hoje não rodou), backup (RF39), restauracao (o último teste semanal da cópia falhou; RF39), configuracao (chave que falta) e ia (perto do limite ou pausada no limite, só com a chave). Pede sessão."
+            "description": "O que o app checa ao abrir: { ultima_busca: { inicio_em, fim_em, resultado, erro } | null, ultima_revisao: { inicio_em, fim_em, resultado, erro } | null, ultimo_backup: { criado_em, resultado } | null, ultima_restauracao: { inicio_em, fim_em, resultado, erro } | null, ia: { situacao, pedidos_hoje, limite_dia }, avisos: [{ tipo, mensagem }] }. `ia.situacao` é ok, perto (a partir de 80% do limite do dia, `GROQ_PEDIDOS_DIA`) ou pausada (sem a chave da Groq, ou no limite). Tipos de aviso: banco (busca falhou, 30 horas sem dado novo, banco pediu para entrar de novo; RF44, RNF11), autorizacao (vence em 7 dias ou menos; RF59), revisao (passou do horário e a revisão de hoje não rodou), backup (RF39), restauracao (o último teste semanal da cópia falhou; RF39), configuracao (chave que falta) e ia (perto do limite ou pausada no limite, só com a chave). Pede sessão."
           },
           "event": [
             {

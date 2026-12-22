@@ -91,6 +91,8 @@ export function avisosDoServidor(db: Banco, agora: Date): Aviso[] {
 
 interface Execucao {
   inicio_em: string;
+  /** `null` enquanto roda. */
+  fim_em: string | null;
   resultado: string;
   erro: string | null;
 }
@@ -99,7 +101,12 @@ interface Execucao {
 function ultimaExecucao(db: Banco, rotina: 'busca' | 'revisao' | 'restauracao'): Execucao | null {
   return (
     db
-      .select({ inicio_em: execucao.inicio_em, resultado: execucao.resultado, erro: execucao.erro })
+      .select({
+        inicio_em: execucao.inicio_em,
+        fim_em: execucao.fim_em,
+        resultado: execucao.resultado,
+        erro: execucao.erro,
+      })
       .from(execucao)
       .where(eq(execucao.rotina, rotina))
       .orderBy(desc(execucao.inicio_em), desc(execucao.id))

@@ -96,6 +96,22 @@ test('RF66 busca quando a Pluggy atualizou depois da última busca', async () =>
   });
 });
 
+test('GET /estado diz quando a última busca terminou, e null enquanto ela roda', async () => {
+  const { app, db, cookie } = await preparar();
+  gravarBusca(db, antes(5), 'ok');
+  expect((await avisos(app, cookie)).corpo['ultima_busca']).toEqual({
+    inicio_em: antes(5),
+    fim_em: antes(5),
+    resultado: 'ok',
+    erro: null,
+  });
+  gravarBusca(db, antes(1), 'rodando');
+  expect((await avisos(app, cookie)).corpo['ultima_busca']).toMatchObject({
+    resultado: 'rodando',
+    fim_em: null,
+  });
+});
+
 test('RF66 não busca de novo se a Pluggy não atualizou', async () => {
   const { db, pluggy } = await preparar();
 
@@ -181,7 +197,11 @@ test('RF44 busca que falhou vira aviso no estado', async () => {
 
   const { corpo, avisos: doBanco } = await avisos(app, cookie, 'banco');
   expect(doBanco).toEqual([{ tipo: 'banco', mensagem: 'O banco não atualiza desde 14/12.' }]);
-  expect(corpo['ultima_busca']).toMatchObject({ resultado: 'falhou', erro: expect.any(String) });
+  expect(corpo['ultima_busca']).toMatchObject({
+    resultado: 'falhou',
+    erro: expect.any(String),
+    fim_em: expect.any(String),
+  });
 });
 
 test('RNF11 30 horas sem atualizar vira aviso, mesmo sem erro', async () => {

@@ -212,3 +212,87 @@ describe('GET /desejos/{id}/onde-cabe (RF24)', () => {
     expect((await p.ler(`/api/v1/desejos/${desejo.id}/onde-cabe`)).status).toBe(409);
   });
 });
+
+describe('GET /desejos: se cada um cabe no mês dele (RF22, RF23)', () => {
+  interface NaLista {
+    id: number;
+    situacao: string;
+    mes_passou: boolean;
+    cabe: { resposta: string; mes_que_aperta: string | null; motivo: string | null } | null;
+  }
+  const lista = async (p: Preparado) => json<NaLista[]>(await p.ler('/api/v1/desejos'));
+
+  test('RF22 cada desejo planejado diz se cabe, com o motivo quando não cabe', async () => {
+    const p = await preparar();
+    // Livre de R$ 800 e folga de R$ 150 em cada mês.
+    const valores = [30000, 70000, 90000];
+    for (const [i, valor] of valores.entries()) {
+      await criar(p, '/api/v1/desejos', {
+        descricao: `Desejo ${i}`,
+        valor_parcela_centavos: valor,
+        mes: `2027-0${2 * i + 1}`,
+      });
+    }
+    const itens = await lista(p);
+    expect(itens.map((d) => d.cabe)).toEqual([
+      { resposta: 'cabe', mes_que_aperta: null, motivo: null },
+      { resposta: 'apertado', mes_que_aperta: '2027-03', motivo: 'fica apertado em março de 2027' },
+      { resposta: 'nao_cabe', mes_que_aperta: '2027-05', motivo: 'Maio de 2027 não aguenta' },
+    ]);
+    expect(itens.map((d) => d.mes_passou)).toEqual([false, false, false]);
+    // O mesmo formato no desejo sozinho, e a mesma resposta do "Mudar de mês".
+    for (const d of itens) {
+      expect(await json(await p.ler(`/api/v1/desejos/${d.id}`))).toEqual(d);
+      const onde = await json<{ mes: string; resposta: string; motivo: string | null }[]>(
+        await p.ler(`/api/v1/desejos/${d.id}/onde-cabe`),
+      );
+      expect(onde).toContainEqual({
+        mes: (d as unknown as { mes: string }).mes,
+        resposta: d.cabe?.resposta,
+        motivo: d.cabe?.motivo,
+      });
+    }
+  });
+
+  test('RF23 desejo parcelado que não cabe diz qual mês aperta', async () => {
+    const p = await preparar();
+    await criar(p, '/api/v1/entradas', {
+      nome: 'Freela',
+      tipo: 'freela',
+      valor_centavos: 50000,
+      certeza: 'certa',
+      recorrente: 0,
+      mes: '2027-01',
+    });
+    await criar(p, '/api/v1/desejos', {
+      descricao: 'Sofá',
+      valor_parcela_centavos: 90000,
+      numero_parcelas: 3,
+      mes: '2027-01',
+    });
+    expect((await lista(p))[0]?.cabe).toMatchObject({ resposta: 'nao_cabe', mes_que_aperta: '2027-02' });
+  });
+
+  test('o desejo de um mês que passou vem marcado e sem resposta; o comprado e o desistido também', async () => {
+    const p = await preparar();
+    const novo = (descricao: string) =>
+      criar(p, '/api/v1/desejos', { descricao, valor_parcela_centavos: 1000, mes: '2027-01' });
+    const passou = await novo('Passou');
+    const comprado = await novo('Comprado');
+    const desistido = await novo('Desistido');
+    await p.mudar('POST', `/api/v1/desejos/${comprado.id}/comprar`, {
+      data: '2026-12-18',
+      forma_pagamento: 'pix',
+    });
+    await p.mudar('POST', `/api/v1/desejos/${desistido.id}/desistir`);
+    // O mês virou sem compra: a rota não deixa criar um desejo assim, então o teste grava direto.
+    p.db.$client.exec("UPDATE desejo SET mes = '2026-11'");
+
+    const itens = await lista(p);
+    expect(itens.map((d) => [d.id, d.situacao, d.mes_passou, d.cabe])).toEqual([
+      [passou.id, 'planejado', true, null],
+      [comprado.id, 'comprado', false, null],
+      [desistido.id, 'desistiu', false, null],
+    ]);
+  });
+});
