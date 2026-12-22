@@ -50,7 +50,9 @@ export function Abas() {
   return (
     <AvisoContexto.Provider value={setAviso}>
       <div className="com-abas">
-        {aba === 'chat' && <Chat aoVerOAno={() => irPara('ano')} aoNovo={abrirNovo} />}
+        {aba === 'chat' && (
+          <Chat aoVerOAno={() => irPara('ano')} aoVerMes={() => irPara('ano')} aoNovo={abrirNovo} />
+        )}
         {aba === 'ano' && <Ano aoNovo={abrirNovo} />}
         {aba === 'lancamentos' && <Lancamentos aoNovo={abrirNovo} />}
         {aba === 'mais' && <Mais />}

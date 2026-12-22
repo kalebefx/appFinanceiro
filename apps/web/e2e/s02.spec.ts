@@ -23,7 +23,7 @@ test('S02: o app abre na revisão do dia, com a sobra do mês no topo', async ({
   // Sem banco ligado, a busca não trouxe nada: a revisão diz isso em uma linha.
   await expect(page.getByText('Nada para conferir hoje.')).toBeVisible();
 
-  await page.getByRole('button', { name: /ver o ano/ }).click();
+  await page.getByRole('button', { name: 'De onde vem ›' }).click();
   await expect(barra.getByRole('button', { name: 'Seu ano' })).toHaveAttribute('aria-current', 'page');
 });
 
@@ -64,7 +64,7 @@ test('S02: ligar o banco, Atualizar agora, responder a revisão e desfazer', asy
   const pergunta = page.getByRole('group', { name: PERGUNTA });
   await expect(pergunta).toBeVisible();
 
-  const sobra = page.getByRole('button', { name: /ver o ano/ });
+  const sobra = page.getByRole('button', { name: /^(sobram|faltam) / });
   await expect(sobra).toContainText(/R\$/);
   const antes = (await sobra.textContent()) ?? '';
 
