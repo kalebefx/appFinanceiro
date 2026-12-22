@@ -467,4 +467,4 @@ Decisões tomadas ao consertar o QA (22/12/2026), também fáceis de trocar. **F
 - **O chat abre na última mensagem.** Se há algo para conferir ou um aviso, ao abrir o app isso vem antes.
 - **Dívida ou compra com parcela paga não muda de valor nem de mês.** O caminho é excluir e cadastrar o que falta; o que foi pago continua anotado. Mudar o nome ou acrescentar parcela pode.
 - **"Cabe?" sem salário cadastrado** pede o cadastro, em vez de responder "não cabe".
-- **Salário, contas fixas, dia a dia e folga se corrigem em dois lugares:** tocando na linha do Seu ano e em Ajustes.
+- **Salário e contas fixas se corrigem em dois lugares:** tocando na linha do Seu ano e em Ajustes. Dia a dia e folga, só em Ajustes.

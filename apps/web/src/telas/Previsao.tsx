@@ -1,5 +1,5 @@
 // A folha de uma entrada ou conta fixa num mês (RF01, RF03, RF06, RF07; docs/api.md, blocos 4 e 5): "Recebi" ou
-// "Paguei", Editar, Excluir e, na entrada, "Não vai vir neste mês". Abre pela linha do Seu ano e por Ajustes.
+// "Paguei", Editar, Excluir e, na entrada, "Não vai vir neste mês" e "Vem em outra data". Abre pela linha do Seu ano e por Ajustes.
 import { formatarReais, hojeEmSaoPaulo, type LinhaMes, type Mes } from '@appfinanceiro/core';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useComando, type RespostaDeMudanca } from '../comando';
@@ -10,7 +10,7 @@ import { Campo, Formulario, lerValor, texto } from '../componentes/Formulario';
 import { Voltar } from '../componentes/Voltar';
 import { mensagemDe } from '../consultas';
 import type { FormaPagamento } from '../desejos-e-dividas';
-import { mesComoTitulo, mesNaFrase, mesPorExtenso } from '../formatar';
+import { diaEMes, mesComoTitulo, mesNaFrase, mesPorExtenso } from '../formatar';
 import { useContasFixas, useEntradas, useMes, type ContaFixa, type Entrada } from '../leituras';
 import { CabDaFolha } from './Cartoes';
 import { noCampo } from './edicao';
@@ -81,7 +81,7 @@ export function detalheDaConta(c: ContaFixa): string {
     .join(' · ');
 }
 
-type Passo = 'ver' | 'baixa' | 'editar' | 'excluir';
+type Passo = 'ver' | 'baixa' | 'data' | 'editar' | 'excluir';
 
 export function FolhaDaPrevisao({
   qual,
@@ -111,7 +111,13 @@ export function FolhaDaPrevisao({
   const avisar = useAvisar();
   const t = TEXTOS[tipo];
   const nome = previsao?.item.nome ?? qual.nome;
-  const titulo = { ver: nome, baixa: nome, editar: `Editar ${nome}`, excluir: `Excluir ${nome}?` };
+  const titulo = {
+    ver: nome,
+    baixa: nome,
+    data: nome,
+    editar: `Editar ${nome}`,
+    excluir: `Excluir ${nome}?`,
+  };
 
   function pronto(textoDoAviso: string, operacaoId: number) {
     aoFechar();
@@ -131,6 +137,9 @@ export function FolhaDaPrevisao({
         <Ver previsao={previsao} mes={mes} aoIrPara={setPasso} aoTerminar={pronto} />
       )}
       {previsao && passo === 'baixa' && <FormBaixa previsao={previsao} mes={mes} aoTerminar={pronto} />}
+      {previsao?.tipo === 'entrada' && passo === 'data' && (
+        <FormDataNova entrada={previsao.item} mes={mes} aoTerminar={pronto} />
+      )}
       {previsao && passo === 'editar' && (
         <>
           <p className="sub">{t.naoMuda}</p>
@@ -185,6 +194,10 @@ function Ver({
     previsao.tipo === 'entrada' && linha?.estado !== 'real'
       ? previsao.item.excecoes.find((e) => e.mes === mes && e.tipo === 'nao_vai_vir')
       : undefined;
+  const novaData =
+    previsao.tipo === 'entrada' && linha?.estado !== 'real'
+      ? previsao.item.excecoes.find((e) => e.mes === mes)?.data_nova
+      : undefined;
   // "Chegou um lançamento parecido" (RN03): marcar aqui contaria o mesmo dinheiro duas vezes.
   const pendente = linha !== undefined && !naoVem && linha.estado !== 'real' && linha.estado !== 'a_conferir';
 
@@ -206,7 +219,11 @@ function Ver({
       {detalhe.data ? (
         <p>
           <b>{mesComoTitulo(mes, hoje)}:</b>{' '}
-          {naoVem ? 'não vem. Está fora da conta do mês.' : situacao(tipo, linha)}
+          {naoVem
+            ? 'não vem. Está fora da conta do mês.'
+            : novaData
+              ? `vem em ${diaEMes(novaData)}.`
+              : situacao(tipo, linha)}
         </p>
       ) : (
         detalhe.isError && <p className="erro">{mensagemDe(detalhe.error)}</p>
@@ -228,6 +245,11 @@ function Ver({
           onClick={() => void marcar()}
         >
           {naoVem ? 'Vai vir neste mês' : 'Não vai vir neste mês'}
+        </button>
+      )}
+      {tipo === 'entrada' && pendente && (
+        <button type="button" className="btn sec" disabled={desligado} onClick={() => aoIrPara('data')}>
+          Vem em outra data
         </button>
       )}
       <button type="button" className="btn link" disabled={desligado} onClick={() => aoIrPara('excluir')}>
@@ -309,6 +331,32 @@ function FormBaixa({
       </div>
       {saida && <CampoForma comando={comando} forma={forma} aoMudar={setForma} />}
       {noCartao && <CampoCartao comando={comando} />}
+    </Formulario>
+  );
+}
+
+/** A data nova da entrada que atrasou (RF06, RN05): continua na conta do mês e deixa de aparecer atrasada. */
+function FormDataNova({ entrada, mes, aoTerminar }: { entrada: Entrada; mes: Mes; aoTerminar: AoTerminar }) {
+  const comando = useComando(['mes', 'entradas', 'revisao']);
+  const hoje = hojeEmSaoPaulo(new Date());
+
+  async function aoEnviar(form: HTMLFormElement) {
+    const data = texto(form, 'data_nova');
+    if (!data) return comando.recusar({ data_nova: 'Escolha a data.' });
+    const r = await comando.executar<RespostaDeMudanca>('POST', `/api/v1/entradas/${entrada.id}/excecoes`, {
+      mes,
+      tipo: 'data_nova',
+      data_nova: data,
+    });
+    if (r) aoTerminar(`${entrada.nome}: vem em ${diaEMes(data)}`, r.operacao_id);
+  }
+
+  return (
+    <Formulario comando={comando} botao="Salvar a data" aoEnviar={(f) => void aoEnviar(f)}>
+      <p className="sub">Só em {mesNaFrase(mes, hoje)}. Continua na conta desse mês.</p>
+      <Campo rotulo="Quando vem" nome="data_nova" comando={comando}>
+        <input name="data_nova" type="date" min={`${mes}-01`} />
+      </Campo>
     </Formulario>
   );
 }

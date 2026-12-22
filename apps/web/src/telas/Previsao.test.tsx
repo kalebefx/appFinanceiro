@@ -258,6 +258,22 @@ test('RF06 "Não vai vir neste mês" marca o mês escolhido, com Desfazer', asyn
   expect(mudanca(chamadas)?.corpo).toEqual({ mes: '2027-02', tipo: 'nao_vai_vir' });
 });
 
+test('RF06 a entrada atrasada ganha outra data, com Desfazer', async () => {
+  const { chamadas } = await abrir({
+    'POST /api/v1/entradas/1/excecoes': { status: 201, corpo: { operacao_id: 27, item: {} } },
+  });
+  const folha = await abrirLinha('Salário');
+  fireEvent.click(folha.getByRole('button', { name: 'Vem em outra data' }));
+  fireEvent.click(folha.getByRole('button', { name: 'Salvar a data' }));
+  expect(await folha.findByText('Escolha a data.')).toBeTruthy();
+  fireEvent.change(folha.getByLabelText(/^Quando vem/), { target: { value: '2026-12-28' } });
+  fireEvent.click(folha.getByRole('button', { name: 'Salvar a data' }));
+
+  expect(await screen.findByText('Salário: vem em 28 de dezembro')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Desfazer' })).toBeTruthy();
+  expect(mudanca(chamadas)?.corpo).toEqual({ mes: '2026-12', tipo: 'data_nova', data_nova: '2026-12-28' });
+});
+
 test('Excluir confirma na própria folha antes de mandar, e o foco não cai no botão', async () => {
   const { chamadas } = await abrir({
     'DELETE /api/v1/entradas/1': { status: 200, corpo: { operacao_id: 25, item: null } },

@@ -105,7 +105,7 @@ async function cadastrar(page: Page, recurso: string, corpo: object) {
 const irPara = (page: Page, tela: string) =>
   page.getByRole('navigation', { name: 'Telas' }).getByRole('button', { name: tela }).click();
 
-test('não vai vir, recebi com outro valor, e corrigir o lançamento', async ({ page }) => {
+test('não vai vir, outra data, recebi com outro valor, e corrigir o lançamento', async ({ page }) => {
   const bico = 'Bico do conserto';
   await entrar(page);
   const antes = await sobra(page);
@@ -134,7 +134,16 @@ test('não vai vir, recebi com outro valor, e corrigir o lançamento', async ({ 
   await folha.getByRole('button', { name: 'Vai vir neste mês' }).click();
   await expect.poll(() => sobra(page)).toBe(antes + 50_000);
 
+  const [hoje] = (await (await page.request.get('/api/v1/meses')).json()) as { mes: string }[];
   await linha.click();
+  await folha.getByRole('button', { name: 'Vem em outra data' }).click();
+  await folha.getByLabel('Quando vem').fill(`${hoje?.mes}-28`);
+  await folha.getByRole('button', { name: 'Salvar a data' }).click();
+  await expect(page.getByText(new RegExp(`^${bico}: vem em 28 de `))).toBeVisible();
+  await expect.poll(() => sobra(page)).toBe(antes + 50_000);
+
+  await linha.click();
+  await expect(folha.getByText(/vem em 28 de /)).toBeVisible();
   await folha.getByRole('button', { name: 'Recebi' }).click();
   await folha.getByLabel('Valor (R$)').fill('450');
   await folha.getByRole('button', { name: 'Marcar como recebida' }).click();
