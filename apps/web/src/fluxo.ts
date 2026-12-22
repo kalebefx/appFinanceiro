@@ -6,7 +6,14 @@ import type { PedidoCabe, RespostaCabeApi } from './cabe';
 import type { Lancamento } from './leituras';
 
 export type CartaoDoChat =
-  | { tipo: 'cabe'; descricao: string; pedido: PedidoCabe; resultado: RespostaCabeApi }
+  | {
+      tipo: 'cabe';
+      descricao: string;
+      pedido: PedidoCabe;
+      /** O preço inteiro. Os cartões guardados antes de 22/12/2026 não têm. */
+      total_centavos?: Centavos;
+      resultado: RespostaCabeApi;
+    }
   | { tipo: 'meses'; meses: ResumoMes[] }
   | { tipo: 'lancamentos'; itens: Lancamento[]; ha_mais: boolean }
   | { tipo: 'somas'; agrupar: 'categoria' | 'mes'; grupos: { rotulo: string; total_centavos: Centavos }[] };

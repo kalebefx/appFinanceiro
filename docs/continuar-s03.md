@@ -13,19 +13,18 @@ Leia antes de abrir o Claude Code em outro computador. Mostra onde a V01 está e
 ## 2. O que está pronto
 
 - **S01 e S02:** código pronto (login, cadastros, sobra do mês, backup, busca no banco, cartão, revisão do dia, notificação).
-- **S03, servidor:** estorno, dívidas, desejos, "cabe?", busca e somas, uso da IA, teste de restauração, **chat parte 1** (conversa em fluxo, "cabe?", limite de uso e IA pausada), **login com Google** e os dados que as telas precisam.
+- **S03, servidor:** estorno, dívidas, desejos, "cabe?", busca e somas, uso da IA, teste de restauração, **chat inteiro** (conversar, "cabe?", lançar, corrigir, apagar com confirmação, buscar, somar, cadastrar e dar baixa; limite de uso e IA pausada; o código barra valor em dinheiro escrito pela IA), **login com Google** e os dados que as telas precisam.
+- **Revisão independente** do backend da S03 em 22/12/2026: nada grave; os 5 pontos do chat foram consertados, cada um com teste.
 - **S03, tela:** a ligação com o servidor (`fluxo.ts`, `cabe.ts`, `desejos-e-dividas.ts`), sem visual.
 
 ## 3. O que falta no código, nesta ordem
 
-1. **Chat, parte 2** (branch `feat/s03-chat-ferramentas`): lançar, corrigir, apagar com confirmação, buscar, somar, cadastrar e dar baixa pela conversa; barrar valor em dinheiro escrito pela IA.
-2. **Consertos da revisão independente** (feita em 22/12/2026, nada grave): 5 pontos no chat, na mesma branch da parte 2. Os principais: o texto da IA pode dizer "cabe" em cima de um cartão que diz "não cabe", e o "cabe?" de um desejo guardado usa o mês de hoje, e não o do desejo.
-3. **Telas**, no visual 4.2 (`prototipo/marca/versoes/v42-painel.html`):
+1. **Telas**, no visual 4.2 (`prototipo/marca/versoes/v42-painel.html`):
    - Entrar com Google, e depois tirar a senha do código;
    - Seu ano, desejos e dívidas (Tarefa 6);
    - Chat (Tarefa 9);
    - "Sair de todos os aparelhos" em Mais.
-4. **Testes de ponta a ponta** da S03 (Tarefa 11) e o QA final.
+2. **Testes de ponta a ponta** da S03 (Tarefa 11) e o QA final.
 
 ## 4. O que só a dupla pode fazer
 
@@ -44,11 +43,13 @@ Leia antes de abrir o Claude Code em outro computador. Mostra onde a V01 está e
 
 - A paleta (a do app hoje é a A · Caderno), o logo final e o nome.
 - O selo do desejo mostra "apertado", ou só "cabe" e "não cabe", como no protótipo?
+- Carnê e boleto parcelados: hoje o chat sugere guardar como dívida, e não anota como compra. Basta para a V01?
 - O "ok" do amigo no login com Google e nas etapas 13 e 14.
 
 ## 6. Avisos
 
 - **Ainda não testado de verdade:** o login com a conta Google e o chat com a Groq. Nos testes, os dois são falsos.
+- O tamanho do pedido do chat não foi medido em tokens; conferir com o limite por minuto da Groq ao rodar `apps/server/test/frases-do-chat.md`.
 - A senha continua funcionando até a tela Entrar trocar.
 - Pouca memória no notebook: rodar um pacote de testes por vez, ou com `--maxWorkers=4`.
 - Commits sem `Co-Authored-By`; nenhuma chave nem dado real no repositório.

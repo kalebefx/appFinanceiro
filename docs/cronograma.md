@@ -78,7 +78,7 @@ Plano detalhado (13 tarefas, escrito em 16/12/2026 a pedido do amigo; o amigo ap
 
 **Mudança de 22/12/2026 (Kalebe):** entra na sprint o **login com Google**, no lugar da senha (RNF13), e as telas ficam o mais para o fim possível. Ordem: chat no servidor e login com Google; depois as telas (6, 9 e a Entrar), o ponta a ponta (11) e a entrega (12). O visual escolhido é a versão 4.2.
 
-**Andamento (22/12/2026):** prontos o chat parte 1 (8a), o login com Google no servidor, os dados que as telas precisam (parcelas pagas, desejo que cabe, sair de todos os aparelhos) e a camada das telas sem visual. A revisão independente do backend não achou nada grave; os 5 pontos do chat são consertados junto com a parte 2. O que falta e quem faz: `docs/continuar-s03.md`.
+**Andamento (22/12/2026):** prontos o chat no servidor (Tarefa 8), o login com Google no servidor, os dados que as telas precisam (parcelas pagas, desejo que cabe, sair de todos os aparelhos) e a camada das telas sem visual. A revisão independente do backend não achou nada grave; os 5 pontos do chat foram consertados, cada um com teste. As frases do chat ainda não rodaram com a chave real da Groq. O que falta e quem faz: `docs/continuar-s03.md`.
 
 - Login com Google, só com o e-mail do dono (RNF13).
 - Chat em fluxo com as ferramentas: lançar, corrigir, apagar com confirmação, buscar, "cabe?" (RF12, RF26, RF29, RF56, RF62), freio de uso e IA pausada.
