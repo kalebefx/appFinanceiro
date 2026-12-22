@@ -4,9 +4,11 @@ import { App } from '../App';
 import {
   CARTOES,
   CATEGORIAS,
+  ROTAS_DA_S03,
   SESSAO_ABERTA,
   type Rota,
   detalheDoMes,
+  divida,
   erro,
   instalarApiFalsa,
   lancamento,
@@ -116,6 +118,69 @@ test('Excluir do banco diz "tirado da conta"; o erro do servidor aparece na folh
   fireEvent.click(screen.getByText('Mercado'));
   fireEvent.click(screen.getByRole('button', { name: 'Excluir' }));
   expect(await screen.findByText('Lançamento excluído')).toBeTruthy();
+});
+
+test('RF20 ligar um lançamento a uma parcela de dívida', async () => {
+  const [primeira, ...outras] = divida().parcelas;
+  const { chamadas } = await abrirLancamentos({
+    'GET /api/v1/dividas': {
+      status: 200,
+      corpo: [
+        divida({ parcelas: [{ ...primeira, paga: true, lancamento_id: 31 }, ...outras] }),
+        divida({ id: 3, descricao: 'Sofá', parcelas: [{ ...primeira, paga: true, lancamento_id: 32 }] }),
+      ],
+    },
+    'POST /api/v1/baixas': ROTAS_DA_S03['POST /api/v1/baixas'] as Rota,
+  });
+
+  fireEvent.click(screen.getByText('PIX JOAO'));
+  const folha = within(screen.getByRole('dialog', { name: 'PIX JOAO' }));
+  fireEvent.click(await folha.findByRole('button', { name: 'É parcela de uma dívida' }));
+  // A dívida quitada não tem parcela para ligar.
+  expect(folha.queryByText(/Sofá/)).toBeNull();
+  fireEvent.click(folha.getByRole('button', { name: /^Geladeira/ }));
+
+  expect(await screen.findByText('Ligado à dívida Geladeira: 2ª parcela, janeiro de 2027')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Desfazer' })).toBeTruthy();
+  expect(chamadas.find((c) => c.metodo === 'POST')?.corpo).toEqual({
+    tipo: 'divida',
+    id: 2,
+    lancamento_id: 11,
+    numero_parcela: 2,
+  });
+});
+
+test('RF20 o lançamento já ligado, ou sem dívida em aberto, não oferece ligar', async () => {
+  const ligado = lancamento({ id: 12, descricao: 'Pago', ligacao_definida_por: 'pessoa' });
+  await abrirLancamentos({
+    'GET /api/v1/dividas': { status: 200, corpo: [divida()] },
+    'GET /api/v1/lancamentos*': {
+      status: 200,
+      corpo: { itens: [DO_BANCO, ligado], proximo_cursor: null },
+    },
+  });
+  fireEvent.click(screen.getByText('PIX JOAO'));
+  expect(await screen.findByRole('button', { name: 'É parcela de uma dívida' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+  fireEvent.click(screen.getByText('Pago'));
+  expect(screen.getByRole('button', { name: 'Excluir' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'É parcela de uma dívida' })).toBeNull();
+});
+
+test('excluir o gasto que pagou uma dívida ou um desejo relê os dois', async () => {
+  const { chamadas } = await abrirLancamentos({
+    'GET /api/v1/dividas': { status: 200, corpo: [divida()] },
+    'DELETE /api/v1/lancamentos/10': { status: 200, corpo: { operacao_id: 42, item: null } },
+  });
+  fireEvent.click(screen.getByText('Mercado'));
+  const lidas = () => chamadas.filter((c) => c.caminho === '/api/v1/dividas').length;
+  await screen.findByRole('button', { name: 'É parcela de uma dívida' });
+  const antes = lidas();
+  fireEvent.click(screen.getByRole('button', { name: 'Excluir' }));
+  await screen.findByText('Lançamento excluído');
+  await waitFor(() => expect(lidas()).toBe(antes + 1));
 });
 
 test('trocar de mês busca a lista do outro mês', async () => {
