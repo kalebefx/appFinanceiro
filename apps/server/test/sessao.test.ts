@@ -224,6 +224,31 @@ describe('login e sessão', () => {
     expect((await entrar(app, SENHA_DE_TESTE)).status).toBe(204);
   });
 
+  test('RNF13 sair de todos os aparelhos fecha todas as sessões, inclusive a de quem pediu', async () => {
+    const { app, db, cookie } = await criarAppDeTeste();
+    const outra = cookieDaResposta(await entrar(app, SENHA_DE_TESTE));
+    db.update(sessao).set({ push_assinatura_json: '{}' }).run();
+
+    // Sem sessão, ninguém derruba os aparelhos do dono.
+    expect((await pedir(app, 'DELETE', '/api/v1/sessoes')).status).toBe(401);
+    expect((await pedir(app, 'GET', '/api/v1/sessao', { cookie: outra })).status).toBe(200);
+
+    const saida = await pedir(app, 'DELETE', '/api/v1/sessoes', { cookie });
+
+    expect(saida.status).toBe(204);
+    expect(saida.headers.getSetCookie()).toEqual([
+      'sessao=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Strict',
+    ]);
+    // As assinaturas de notificação ficam na sessão: vão junto.
+    expect(db.select().from(sessao).all()).toEqual([]);
+    for (const c of [cookie, outra]) {
+      expect((await pedir(app, 'GET', '/api/v1/sessao', { cookie: c })).status).toBe(401);
+    }
+    // É estado de segurança: não vira operação, então não há o que desfazer.
+    expect(db.$client.prepare('SELECT count(*) AS n FROM operacao').get()).toEqual({ n: 0 });
+    expect((await entrar(app, SENHA_DE_TESTE)).status).toBe(204);
+  });
+
   test('RNF13 sair fecha só esta sessão', async () => {
     const { app, cookie } = await criarAppDeTeste();
     const outra = cookieDaResposta(await entrar(app, SENHA_DE_TESTE));

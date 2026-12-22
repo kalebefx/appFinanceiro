@@ -7,6 +7,7 @@ import {
   apagarCookie,
   conferirComBloqueio,
   fecharSessao,
+  fecharTodasAsSessoes,
   gravarCookie,
   gravarCookieAparelho,
   lerCookieAparelho,
@@ -75,6 +76,13 @@ export function rotasSessao(
 
   rotas.delete('/sessao', (c) => {
     fecharSessao(db, c.get('sessao').id);
+    apagarCookie(c);
+    return c.body(null, 204);
+  });
+
+  // "Sair de todos os aparelhos", inclusive deste: para um celular perdido ou uma sessão que não é da pessoa.
+  rotas.delete('/sessoes', (c) => {
+    fecharTodasAsSessoes(db);
     apagarCookie(c);
     return c.body(null, 204);
   });
