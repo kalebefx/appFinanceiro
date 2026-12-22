@@ -1,1 +1,26 @@
 /* Entrar e Chat (visual 4.2). */
+
+/* ---------- Entrar ---------- */
+.entrar .marca {
+  font-size: 1.25rem;
+}
+.slogan {
+  color: var(--ink2);
+  font-size: 1.5rem;
+  line-height: 1.35;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+/* No celular, o botão fica embaixo, perto do polegar. */
+.entrar-fim {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: auto;
+}
+.entrar .btn {
+  min-height: 56px;
+}
+.entrar .fraco {
+  text-align: center;
+}

@@ -110,7 +110,7 @@ export function erro(codigo: string, mensagem: string, campos?: Record<string, s
 
 export const SESSAO_ABERTA: Resposta = {
   status: 200,
-  corpo: { aparelho: 'Android', expira_em: '2027-03-13T12:00:00Z' },
+  corpo: { aparelho: null, expira_em: '2027-03-13T12:00:00Z' },
 };
 
 /** O detalhe do mês como o `GET /api/v1/meses/{mes}` devolve (os números viriam do core, no servidor). */

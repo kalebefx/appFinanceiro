@@ -1,6 +1,7 @@
-// Ajustes (a antiga "Mais"): o banco, os cadastros de cartões e parcelados e a revisão do dia (RF14, RF16, RF27, RF44, RF45, RF65). Cada um abre uma
-// tela de dentro, com "Voltar"; o "voltar" do celular também volta.
+// Ajustes (a antiga "Mais"): o banco, os cadastros de cartões e parcelados, a revisão do dia e a conta (RF14, RF16,
+// RF27, RF44, RF45, RF65, RNF13). Cada um abre uma tela de dentro, com "Voltar"; o "voltar" do celular também volta.
 import { ErroDaApi } from '../api';
+import { Conta } from '../componentes/Conta';
 import { useCamada } from '../componentes/Folha';
 import { ICONE, Icone } from '../componentes/Icone';
 import { SemConexao } from '../componentes/SemConexao';
@@ -33,6 +34,7 @@ export function Mais() {
       <h2>Cadastros</h2>
       <Cadastros aoAbrir={dentro.abrir} />
       <AjustesDaRevisao />
+      <Conta />
     </main>
   );
 }

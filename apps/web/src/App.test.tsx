@@ -3,65 +3,51 @@ import { expect, test, vi } from 'vitest';
 import { App } from './App';
 import { SESSAO_ABERTA, detalheDoMes, erro, instalarApiFalsa } from './teste/api-falsa';
 
-test('RNF13 sem sessão abre o Entrar e a senha certa mostra o mês', async () => {
-  let logado = false;
-  const { chamadas } = instalarApiFalsa({
-    'GET /api/v1/sessao': () =>
-      logado ? SESSAO_ABERTA : { status: 401, corpo: erro('NAO_AUTENTICADO', 'Entre de novo.') },
-    'POST /api/v1/sessao': () => {
-      logado = true;
-      return { status: 204 };
-    },
-    'GET /api/v1/meses/*': { status: 200, corpo: detalheDoMes() },
-  });
+const SEM_SESSAO = { status: 401, corpo: erro('NAO_AUTENTICADO', 'Entre de novo.') };
+
+test('RNF13 sem sessão abre o Entrar, e o botão do Google é um link comum para o servidor', async () => {
+  const { chamadas } = instalarApiFalsa({ 'GET /api/v1/sessao': SEM_SESSAO });
 
   render(<App />);
-  fireEvent.change(await screen.findByLabelText('Senha'), { target: { value: 'uma senha comprida' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 
-  expect(await screen.findByText('R$ 420')).toBeTruthy();
-  const post = chamadas.find((c) => c.metodo === 'POST' && c.caminho === '/api/v1/sessao');
-  expect(post?.corpo).toEqual({ senha: 'uma senha comprida', aparelho: expect.any(String) });
+  const entrar = await screen.findByRole('link', { name: 'Entrar com Google' });
+  expect(entrar.getAttribute('href')).toBe('/api/v1/sessao/google');
+  expect(screen.queryByLabelText('Senha')).toBeNull();
+  expect(screen.queryByRole('alert')).toBeNull();
+  // Só a pergunta "tem sessão?": quem fala com o Google é a página, nunca um fetch.
+  expect(chamadas.map((c) => c.caminho)).toEqual(['/api/v1/sessao']);
 });
 
-test('RNF13 senha errada mostra a mensagem do servidor', async () => {
-  instalarApiFalsa({
-    'GET /api/v1/sessao': { status: 401, corpo: erro('NAO_AUTENTICADO', 'Entre de novo.') },
-    'POST /api/v1/sessao': { status: 401, corpo: erro('NAO_AUTENTICADO', 'Senha errada.') },
-  });
+test.each([
+  ['recusado', /não é a do dono deste servidor/],
+  ['cancelado', /A entrada foi cancelada/],
+  ['falhou', /Não deu para confirmar com o Google/],
+  ['desligado', /ainda não está ligada neste servidor/],
+  ['outra-coisa', /Não deu para confirmar com o Google/],
+])('RNF13 a volta do Google com "%s" vira mensagem, e o parâmetro sai da URL', async (motivo, mensagem) => {
+  window.history.replaceState(null, '', `/?entrar=${motivo}&aba=mais`);
+  instalarApiFalsa({ 'GET /api/v1/sessao': SEM_SESSAO });
 
   render(<App />);
-  fireEvent.change(await screen.findByLabelText('Senha'), { target: { value: 'errada' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 
-  expect(await screen.findByText('Senha errada.')).toBeTruthy();
+  expect((await screen.findByRole('alert')).textContent).toMatch(mensagem);
+  expect(window.location.search).toBe('?aba=mais');
+  expect(screen.getByRole('link', { name: 'Entrar com Google' })).toBeTruthy();
 });
 
-test('RNF13 login aceito mas sessão não guardada avisa e libera o botão', async () => {
-  instalarApiFalsa({
-    'GET /api/v1/sessao': { status: 401, corpo: erro('NAO_AUTENTICADO', 'Entre de novo.') },
-    'POST /api/v1/sessao': { status: 204 },
+test('sem conexão, o Entrar avisa e o botão fica desligado', async () => {
+  instalarApiFalsa({ 'GET /api/v1/sessao': SEM_SESSAO });
+  render(<App />);
+  await screen.findByRole('link', { name: 'Entrar com Google' });
+
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+  act(() => {
+    window.dispatchEvent(new Event('offline'));
   });
 
-  render(<App />);
-  fireEvent.change(await screen.findByLabelText('Senha'), { target: { value: 'uma senha comprida' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
-
-  expect(await screen.findByText(/não guardou a sessão/)).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Entrar' })).toHaveProperty('disabled', false);
-});
-
-test('senha vazia pede a senha sem chamar o servidor', async () => {
-  const { chamadas } = instalarApiFalsa({
-    'GET /api/v1/sessao': { status: 401, corpo: erro('NAO_AUTENTICADO', 'Entre de novo.') },
-  });
-
-  render(<App />);
-  await screen.findByLabelText('Senha');
-  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
-
-  expect(await screen.findByText('Digite a senha.')).toBeTruthy();
-  expect(chamadas.some((c) => c.metodo === 'POST')).toBe(false);
+  expect(screen.getByText('Sem conexão. Entre quando a internet voltar.')).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'Entrar com Google' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Entrar com Google' })).toHaveProperty('disabled', true);
 });
 
 test('a tela que falha ao desenhar mostra o erro e deixa tentar de novo, em vez de ficar em branco', async () => {
