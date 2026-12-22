@@ -15,13 +15,12 @@ Leia antes de abrir o Claude Code em outro computador. Mostra onde a V01 está e
 - **S01 e S02:** código pronto (login, cadastros, sobra do mês, backup, busca no banco, cartão, revisão do dia, notificação).
 - **S03, servidor:** estorno, dívidas, desejos, "cabe?", busca e somas, uso da IA, teste de restauração, **chat inteiro** (conversar, "cabe?", lançar, corrigir, apagar com confirmação, buscar, somar, cadastrar e dar baixa; limite de uso e IA pausada; o código barra valor em dinheiro escrito pela IA), **login com Google** e os dados que as telas precisam.
 - **Revisão independente** do backend da S03 em 22/12/2026: nada grave; os 5 pontos do chat foram consertados, cada um com teste.
-- **S03, tela:** a ligação com o servidor (`fluxo.ts`, `cabe.ts`, `desejos-e-dividas.ts`); a tela **Entrar com Google**, com a senha já fora do código; e a seção Conta em Ajustes, com "Sair" e "Sair de todos os aparelhos".
+- **S03, tela:** a ligação com o servidor (`fluxo.ts`, `cabe.ts`, `desejos-e-dividas.ts`); a tela **Entrar com Google**, com a senha já fora do código; a seção Conta em Ajustes, com "Sair" e "Sair de todos os aparelhos"; e o **Chat** (Tarefa 9), com o topo do mês, a revisão do dia, a conversa e os cartões. Falta conferir o Chat num celular de verdade, com o teclado aberto, e com a chave real da Groq.
 
 ## 3. O que falta no código, nesta ordem
 
 1. **Telas**, no visual 4.2 (`prototipo/marca/versoes/v42-painel.html`):
    - Seu ano, desejos e dívidas (Tarefa 6);
-   - Chat (Tarefa 9);
 2. **Testes de ponta a ponta** da S03 (Tarefa 11) e o QA final.
 
 ## 4. O que só a dupla pode fazer

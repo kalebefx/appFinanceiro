@@ -533,6 +533,14 @@ test('GET /mensagens pagina do mais novo para o mais velho', ...)
 
 ### Tarefa 9: Tela do Chat (RF12, RF26, RF29, RF56, RF62)
 
+**Feita em 22/12/2026,** no visual 4.2. O que mudou em relação ao plano:
+- O topo é o da 4.2 ("Oi. Em dezembro sobram R$ 320", a fita, o estado do banco), não a linha "Janeiro: sobram". Os atalhos do mês saem por uma prop só, `aoVerMes`, que por enquanto abre o Seu ano.
+- A conversa fica em `conversa.ts` (o histórico junto com o que está sendo mandado), `componentes/RespostaDoChat.tsx`, `Feito.tsx` e `TopoDoChat.tsx`; o CSS, em `chat.css`.
+- "Tentar de novo" manda a mesma chave quando o fluxo caiu ou a mensagem ficou sem resposta, e uma chave nova depois de `ia_pausada`, porque a mesma repetiria a pausa.
+- Quem sai da tela no meio da resposta não perde nada: a tela espera a resposta pelo histórico, até 45 segundos depois da mensagem, antes de oferecer o "Tentar de novo".
+- O "Trocar categoria" aparece em todo lançamento, também na entrada: o evento não diz o lado, e a folha mostra as categorias certas.
+- Falta: conferir num celular de verdade com o teclado aberto (só simulado no navegador do PC).
+
 **Arquivos:**
 - Criar: `telas/Chat.tsx`, `componentes/CartaoDoChat.tsx`, `fluxo.ts`.
 - Mudar: `telas/Revisao.tsx` (vira a parte de cima da conversa), `componentes/Abas.tsx`, `teste/api-falsa.ts`, `tema.css`.
