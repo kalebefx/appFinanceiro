@@ -12,7 +12,7 @@ import {
   data,
   foraDoAlcance,
   itemAtivo,
-  lerItem,
+  itemParaApi,
   mes,
   semNumeroDeCartao,
   texto,
@@ -22,6 +22,7 @@ import {
   type Momento,
 } from './cadastro';
 import { cartaoDe } from './cartoes';
+import { cadastroComprasParceladas } from './compras-parceladas';
 import { INVALIDO, parcelas, valoresDasParcelas } from './dividas';
 import type { Comando, Linha } from './executar';
 import { idDe, lerLancamento, travasDoCartao } from './lancamentos';
@@ -110,7 +111,7 @@ export interface ResultadoCompra {
   item: Linha;
   /** À vista: o lançamento. */
   lancamento: Linha | null;
-  /** Parcelado: a compra parcelada. */
+  /** Parcelado: a compra parcelada, com as `parcelas`, como nas rotas dela. */
   compra_parcelada: Linha | null;
 }
 
@@ -179,7 +180,11 @@ export function comandoComprarDesejo(id: number, momento: Momento): Comando<Comp
           primeiro_mes: mesDoGasto,
           desejo_id: id,
         });
-        compraParcelada = lerItem(tx, 'compra_parcelada', compraId) ?? null;
+        compraParcelada = itemParaApi(
+          cadastroComprasParceladas,
+          tx,
+          itemAtivo(tx, 'compra_parcelada', compraId),
+        );
       }
       reg.atualizar('desejo', id, { situacao: 'comprado', situacao_em: momento.agora });
 
