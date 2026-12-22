@@ -82,7 +82,7 @@
 }
 .coluna .nome {
   text-align: center;
-  font-size: 0.8125rem;
+  font-size: min(0.8125rem, max(10px, 3.5vw));
   font-weight: 600;
 }
 .coluna .nome span {

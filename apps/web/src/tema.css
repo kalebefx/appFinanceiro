@@ -119,7 +119,7 @@ summary:focus-visible {
 }
 h1 {
   overflow-wrap: anywhere;
-  font-size: 1.875rem;
+  font-size: min(1.875rem, 10vw);
   line-height: 1.08;
   letter-spacing: -0.02em;
   font-weight: 650;
@@ -386,7 +386,8 @@ p {
   margin-left: auto;
 }
 .grande {
-  font-size: 2.875rem;
+  /* Com letra grande, o valor inteiro ainda cabe na largura do cartão. */
+  font-size: min(2.875rem, 11vw);
   line-height: 1.05;
   font-weight: 650;
   letter-spacing: -0.03em;
@@ -526,7 +527,7 @@ summary {
 }
 /* Com letra grande, o nome não encolhe até sumir: o valor desce para a linha de baixo. */
 .item .txt {
-  flex: 1 1 7em;
+  flex: 1 1 5.5em;
   display: flex;
   flex-direction: column;
 }
@@ -800,10 +801,6 @@ summary {
   .nav button {
     padding: 6px 8px;
   }
-  /* As quatro escolhas de Lançamentos cabem sem rolar. */
-  .pills button {
-    padding: 0 9px;
-  }
 }
 .nav button:active {
   transform: scale(0.97);
@@ -853,6 +850,17 @@ summary {
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--muted);
+}
+/* Em 320 px, as quatro escolhas de Lançamentos cabem sem rolar. */
+@media (max-width: 359px) {
+  .pills {
+    gap: 0;
+    padding: 4px 3px;
+  }
+  .pills button {
+    padding: 0 8px;
+    font-size: 0.8125rem;
+  }
 }
 .pills button[aria-pressed='true'] {
   background: var(--card);
