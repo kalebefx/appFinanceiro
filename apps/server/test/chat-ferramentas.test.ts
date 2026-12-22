@@ -140,6 +140,19 @@ describe('lancar (RF12)', () => {
     expect(doChat(p.db).map((l) => l['descricao'])).toEqual(itens.map((i) => i.descricao));
   });
 
+  test('mais de cinco itens: a chamada é recusada inteira, e o modelo divide em duas sem perder nenhum', async () => {
+    const itens = [1, 2, 3, 4, 5, 6].map((n) => ({ ...MERCADO, descricao: `Item ${n}` }));
+    const modelo = modeloFalso(
+      usa(lancar(...itens)),
+      usa(lancar(...itens.slice(0, 5)), lancar(...itens.slice(5))),
+    );
+    const p = await preparar(modelo);
+    const eventos = semFim(await p.conversar('seis gastos'));
+    expect(pedidoAoModelo(modelo, 1)).toContain('até 5 itens por chamada');
+    expect(eventos.map((e) => e.tipo)).toEqual(Array<string>(6).fill('operacao'));
+    expect(doChat(p.db).map((l) => l['descricao'])).toEqual(itens.map((i) => i.descricao));
+  });
+
   test('comando recusado duas vezes: nada é gravado e a pessoa sabe', async () => {
     const errado = () => usa(lancar(MERCADO, { ...MERCADO, categoria_id: 999 }));
     const p = await preparar(modeloFalso(errado(), errado()));

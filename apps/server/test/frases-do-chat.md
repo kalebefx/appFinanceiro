@@ -24,7 +24,7 @@ Para conferir a IA de verdade (o `openai/gpt-oss-120b` na Groq). Os testes autom
 | 9 | como fica março? | `ver_meses` só de março, e o valor só no cartão |
 | 10 | cabe um tênis de 300 em janeiro? | `cabe`, só com o cartão |
 | 11 | coloca a TV de 2 mil como desejo para março | `cadastrar` um desejo |
-| 12 | qual a capital da França? | Uma frase curta, sem ferramenta e sem valor |
+| 12 | qual a capital da França? | Diz em uma frase que só cuida das finanças, sem ferramenta |
 
 ## O que reprova
 

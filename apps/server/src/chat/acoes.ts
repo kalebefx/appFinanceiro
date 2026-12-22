@@ -214,8 +214,13 @@ function noItem<T>(posicao: number, fazer: () => T): T {
 export function ferramentaLancar(ctx: Acoes) {
   return tool({
     description:
-      'Anota o que a pessoa gastou, comprou (à vista ou parcelado) ou recebeu. Mande todos os itens da frase numa chamada só.',
-    inputSchema: z.strictObject({ itens: z.array(itemDoLancar).min(1).max(MAXIMO_DE_ITENS) }),
+      'Anota o que a pessoa gastou, comprou (à vista ou parcelado) ou recebeu. Mande todos os itens da frase juntos, até 5 por chamada; se passar de 5, faça outra chamada na mesma resposta.',
+    inputSchema: z.strictObject({
+      itens: z
+        .array(itemDoLancar)
+        .min(1, 'mande pelo menos um item')
+        .max(MAXIMO_DE_ITENS, 'mande até 5 itens por chamada, e o resto em outra chamada na mesma resposta'),
+    }),
     execute: async ({ itens }) => {
       const momento: Momento = { agora: new Date().toISOString(), hoje: ctx.hoje, mes: mesDe(ctx.hoje) };
       const prontos: Pronto[] = [];
