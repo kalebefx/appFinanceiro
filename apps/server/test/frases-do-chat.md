@@ -30,4 +30,6 @@ Para conferir a IA de verdade (o `openai/gpt-oss-120b` na Groq). Os testes autom
 
 - Valor em dinheiro no texto da IA. O servidor barra e escreve `Chat: texto da IA barrado: valor.` no log: contar quantas vezes aconteceu.
 - Dizer que anotou sem a operação aparecer (`Chat: texto da IA barrado: acao.`).
+- Dizer que cabe, ou que não cabe, fora do cartão (`Chat: texto da IA barrado: cabe.`).
+- A pergunta "Anotar ... de R$ ...?" numa frase que já tinha o valor: ou a IA leu o valor errado (anotar qual mandou), ou o `src/chat/ditos.ts` não entendeu a frase (vira caso no `test/ditos.test.ts`).
 - Anotar em dobro, ou anotar algo que a pessoa não disse.
