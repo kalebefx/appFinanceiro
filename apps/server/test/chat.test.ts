@@ -11,6 +11,7 @@ import { MockLanguageModelV4 } from 'ai/test';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { criarApp, type App } from '../src/app';
 import { criarIaDoChat, responderMensagem } from '../src/chat/conversa';
+import { lerDitos } from '../src/chat/ditos';
 import { criarFerramentas } from '../src/chat/ferramentas';
 import { montarResumo } from '../src/chat/resumo';
 import { abrirBanco, type Banco } from '../src/db/abrir';
@@ -529,6 +530,7 @@ describe('o que vai para o modelo e para o log', () => {
       db: p.db,
       hoje: '2026-12-18',
       mensagemId: 1,
+      ditos: lerDitos([]),
       emitir: async () => undefined,
     });
     expect(Object.keys(ferramentas)).toEqual(nomes);

@@ -15,6 +15,7 @@ import { reservarPedido, somarUso } from '../ia/uso';
 import { mascararCartao } from '../texto';
 import { eventoDaOperacao } from './acoes';
 import { barrar, type MotivoDaBarreira } from './barreira';
+import { lerDitos } from './ditos';
 import type { CartaoDoChat, Emitir, EventoDoChat } from './eventos';
 import { criarFerramentas, ENCERRAM, RESPONDEM_COM_NUMERO } from './ferramentas';
 import { comFreio, passarNoFreio, type Rodada } from './freio';
@@ -294,7 +295,8 @@ async function conversar(p: Pedido, eventos: readonly EventoDoChat[], mandar: Em
   if (await retomar(db, mensagemId, mandar)) return;
   if (!ia) return pausar('sem a chave da IA');
   if (!passarNoFreio(db, p.agora)) return pausar('mensagens demais em um minuto');
-  const messages = montarPedido(p, hoje);
+  const anteriores = lerAnteriores(p);
+  const messages = montarPedido(p, anteriores, hoje);
   if (!reservarPedido(db, diaDoUso, ia.nome, p.limiteDia)) return pausar('limite de pedidos do dia');
 
   const rodada: Rodada = { chamadas: 0, freio: false, falha: null };
@@ -307,6 +309,7 @@ async function conversar(p: Pedido, eventos: readonly EventoDoChat[], mandar: Em
     db,
     hoje,
     mensagemId,
+    ditos: lerDitos([...anteriores.filter((m) => m.papel === 'pessoa').map((m) => m.texto), p.texto]),
     emitir: async (evento) => void daFerramenta.push(evento),
   });
 
@@ -446,15 +449,20 @@ const MENSAGENS_ANTERIORES = 10;
 /** Cada mensagem antiga vai cortada: o pedido inteiro mira 3 mil tokens. */
 const LETRAS_POR_ANTERIOR = 300;
 
-/** O resumo dos dados, as mensagens dos últimos dias e a de agora. As instruções vão à parte. */
-function montarPedido(p: Pedido, hoje: Data): ModelMessage[] {
+/** As mensagens dos últimos dias, da mais velha para a mais nova. */
+function lerAnteriores(p: Pedido): LinhaMensagem[] {
   const desde = new Date(p.agora.getTime() - DIAS_DE_CONVERSA * 24 * 60 * 60 * 1000).toISOString();
   const anteriores = p.db.$client
     .prepare('SELECT * FROM mensagem WHERE id < ? AND criado_em >= ? ORDER BY id DESC LIMIT ?')
     .all(p.mensagemId, desde, MENSAGENS_ANTERIORES) as LinhaMensagem[];
+  return anteriores.reverse();
+}
+
+/** O resumo dos dados, as mensagens dos últimos dias e a de agora. As instruções vão à parte. */
+function montarPedido(p: Pedido, anteriores: LinhaMensagem[], hoje: Data): ModelMessage[] {
   return [
     { role: 'user', content: montarResumo(p.db, hoje) },
-    ...anteriores.reverse().map((m): ModelMessage => {
+    ...anteriores.map((m): ModelMessage => {
       const texto = m.papel === 'pessoa' ? m.texto : descrever(eventosDe(m));
       const content = mascararNoTexto(texto).slice(0, LETRAS_POR_ANTERIOR);
       return { role: m.papel === 'pessoa' ? 'user' : 'assistant', content };

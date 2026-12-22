@@ -25,6 +25,7 @@ import {
   type SemNulos,
 } from './acoes';
 import { barrar } from './barreira';
+import type { Ditos } from './ditos';
 import { esquemaEnxuto } from './esquema';
 import type { Emitir } from './eventos';
 
@@ -33,6 +34,8 @@ export interface ContextoDasFerramentas {
   hoje: Data;
   /** A mensagem da pessoa: dela sai a chave de cada ação (`mensagem:{id}:{n}`), para refazer não repetir nada. */
   mensagemId: number;
+  /** O que a pessoa escreveu nesta mensagem e nas anteriores do pedido: é o que confere os valores da IA. */
+  ditos: Ditos;
   emitir: Emitir;
 }
 

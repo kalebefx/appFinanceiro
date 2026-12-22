@@ -134,24 +134,27 @@ describe('lancar (RF12)', () => {
     const errados = itens.map((i, n) => (n === 2 ? { ...i, categoria_id: 999 } : i));
     const modelo = modeloFalso(usa(lancar(...errados)), usa(lancar(...itens)));
     const p = await preparar(modelo);
-    const eventos = semFim(await p.conversar('cinco gastos'));
+    const eventos = semFim(await p.conversar('cinco gastos de 30'));
     expect(pedidoAoModelo(modelo, 1)).toContain('itens.2.categoria_id');
     expect(pedidoAoModelo(modelo, 1)).toContain('nada foi anotado');
     expect(operacoesDe(eventos)).toHaveLength(5);
     expect(doChat(p.db).map((l) => l['descricao'])).toEqual(itens.map((i) => i.descricao));
   });
 
-  test('mais de cinco itens: a chamada é recusada inteira, e o modelo divide em duas sem perder nenhum', async () => {
+  test('RNF03 seis itens: o modelo divide em duas chamadas, cinco ficam e o app diz qual ficou de fora', async () => {
     const itens = [1, 2, 3, 4, 5, 6].map((n) => ({ ...MERCADO, descricao: `Item ${n}` }));
     const modelo = modeloFalso(
       usa(lancar(...itens)),
       usa(lancar(...itens.slice(0, 5)), lancar(...itens.slice(5))),
     );
     const p = await preparar(modelo);
-    const eventos = semFim(await p.conversar('seis gastos'));
+    const eventos = semFim(await p.conversar('seis gastos de 30'));
     expect(pedidoAoModelo(modelo, 1)).toContain('até 5 itens por chamada');
-    expect(eventos.map((e) => e.tipo)).toEqual(Array<string>(6).fill('operacao'));
-    expect(doChat(p.db).map((l) => l['descricao'])).toEqual(itens.map((i) => i.descricao));
+    expect(eventos.map((e) => e.tipo)).toEqual([...Array<string>(5).fill('operacao'), 'texto']);
+    expect(eventos.at(-1)).toMatchObject({
+      texto: expect.stringContaining('Ficou de fora: Item 6.') as string,
+    });
+    expect(doChat(p.db).map((l) => l['descricao'])).toEqual(itens.slice(0, 5).map((i) => i.descricao));
   });
 
   test('comando recusado duas vezes: nada é gravado e a pessoa sabe', async () => {
@@ -547,44 +550,51 @@ async function comModelo(
 }
 
 describe('cadastrar, dar baixa e o Desfazer de cada um (RN28)', () => {
-  const CADASTROS: [string, string, Linha, Linha][] = [
+  const CADASTROS: [string, string, Linha, Linha, string][] = [
     [
       'desejo',
       'desejo',
       { descricao: 'TV', total_centavos: 200000, mes: '2027-03' },
       { descricao: 'TV', numero_parcelas: 1, valor_parcela_centavos: 200000, mes: '2027-03' },
+      'coloca a TV de 2 mil como desejo para março',
     ],
     [
       'divida',
       'divida',
       { pessoa: 'Ana', total_centavos: 10000, numero_parcelas: 3, primeiro_mes: '2027-01' },
       { pessoa: 'Ana', descricao: 'Dívida com Ana', primeira_parcela_centavos: 3334 },
+      'devo cem para a Ana, em três vezes',
     ],
     [
       'conta_fixa',
       'conta_fixa',
       { nome: 'Internet', tipo: 'internet_telefone', valor_centavos: 12000, dia_vencimento: 8 },
       { nome: 'Internet', valor_varia: 0, dia_vencimento: 8 },
+      'pago cento e vinte de internet todo dia 8',
     ],
     [
       'entrada',
       'entrada',
       { nome: 'Aula', tipo: 'extra', valor_centavos: 20000, certeza: 'incerta', dia_inicio: 5 },
       { nome: 'Aula', recorrente: 1, dia_inicio: 5, dia_fim: 5, mes: null },
+      'recebo uns R$ 200,00 de aula todo dia 5',
     ],
   ];
-  test.each(CADASTROS)('cadastrar %s grava e o Desfazer volta tudo', async (tipo, tabela, dados, gravado) => {
-    const p = await preparar(null);
-    const antes = retrato(p.db);
-    const eventos = await comModelo(p.db, 'cadastra', [
-      usa(chama('cadastrar', { tipo, dados: { ...dados, valor_parcela_centavos: null } })),
-    ]);
-    const [operacao] = operacoesDe(eventos);
-    expect(operacao).not.toHaveProperty('lancamento_id');
-    expect(um(p.db, `SELECT * FROM ${tabela} ORDER BY id DESC LIMIT 1`)).toMatchObject(gravado);
-    expect((await p.enviar('POST', `/operacoes/${operacao?.operacao_id}/desfazer`)).status).toBe(200);
-    expect(retrato(p.db)).toEqual(antes);
-  });
+  test.each(CADASTROS)(
+    'cadastrar %s grava e o Desfazer volta tudo',
+    async (tipo, tabela, dados, gravado, frase) => {
+      const p = await preparar(null);
+      const antes = retrato(p.db);
+      const eventos = await comModelo(p.db, frase, [
+        usa(chama('cadastrar', { tipo, dados: { ...dados, valor_parcela_centavos: null } })),
+      ]);
+      const [operacao] = operacoesDe(eventos);
+      expect(operacao).not.toHaveProperty('lancamento_id');
+      expect(um(p.db, `SELECT * FROM ${tabela} ORDER BY id DESC LIMIT 1`)).toMatchObject(gravado);
+      expect((await p.enviar('POST', `/operacoes/${operacao?.operacao_id}/desfazer`)).status).toBe(200);
+      expect(retrato(p.db)).toEqual(antes);
+    },
+  );
 
   test('cadastrar sem o que falta volta ao modelo com o campo; campo de outro tipo também', async () => {
     const p = await preparar(null);
@@ -623,7 +633,9 @@ describe('cadastrar, dar baixa e o Desfazer de cada um (RN28)', () => {
       const p = await preparar(null);
       const id = idDoSeed(p.db, tipo, coluna, valor);
       const antes = retrato(p.db);
-      const eventos = await comModelo(p.db, 'paguei', [usa(chama('dar_baixa', { tipo, id, ...resto }))]);
+      const eventos = await comModelo(p.db, 'paguei, a luz foi 142', [
+        usa(chama('dar_baixa', { tipo, id, ...resto })),
+      ]);
       const [operacao] = operacoesDe(eventos);
       expect(doChat(p.db)).toMatchObject([
         { [`${tipo}_id`]: id, id: operacao?.lancamento_id, ligacao_definida_por: 'pessoa', ...gravado },
@@ -773,7 +785,7 @@ describe('a IA pausa ou erra depois de anotar', () => {
   test('a 6ª chamada não roda, e as cinco primeiras aparecem', async () => {
     const seis = [1, 2, 3, 4, 5, 6].map((n) => lancar({ ...MERCADO, descricao: `Item ${n}` }));
     const p = await preparar(modeloFalso(usa(...seis)));
-    const eventos = semFim(await p.conversar('seis gastos'));
+    const eventos = semFim(await p.conversar('seis gastos de 30'));
     expect(eventos.map((e) => e.tipo)).toEqual([...Array<string>(5).fill('operacao'), 'ia_pausada']);
     expect(doChat(p.db)).toHaveLength(5);
   });
@@ -830,8 +842,8 @@ describe('o texto que a IA escreve antes de ver o resultado', () => {
         usa(...pedacos('Anotei os dois gastos.'), lancar(MERCADO), errado),
       ),
     );
-    expect(semFim(await p.conversar('dois gastos'))).toEqual([NAO_ENTENDI]);
-    expect(semFim(await p.conversar('dois gastos'))).toEqual([
+    expect(semFim(await p.conversar('dois gastos de 30'))).toEqual([NAO_ENTENDI]);
+    expect(semFim(await p.conversar('dois gastos de 30'))).toEqual([
       expect.objectContaining({ tipo: 'operacao' }),
       { tipo: 'texto', texto: expect.stringMatching(/^Uma parte do que você pediu não deu certo/) as string },
     ]);
