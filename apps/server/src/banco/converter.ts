@@ -1,7 +1,7 @@
 // Da transação da Pluggy para o bruto (modelo de dados, bloco 5; RN27). O bruto guarda o que veio, como veio,
 // menos o número do cartão e o da conta, que nunca são gravados (nem no `dados_json`).
 import { dataLocal, type Data } from '@appfinanceiro/core';
-import { limparTextoDoBanco, mascararCartao } from '../texto';
+import { mascararCartao } from '../texto';
 import type { LancamentoPluggy } from './cliente';
 
 // Os campos da Pluggy que trazem número de cartão ou de conta: `creditCardMetadata.cardNumber`,
@@ -69,9 +69,9 @@ export function paraBruto(l: LancamentoPluggy): BrutoConvertido {
       transacao_id_pluggy: l.id,
       data_hora_pluggy: l.data_hora,
       valor_centavos: l.valor_centavos,
-      descricao: limparTextoDoBanco(l.descricao),
+      descricao: mascararCartao(String(l.descricao ?? '')),
       documento_contraparte: soDigitosOuNulo(l.documento_contraparte),
-      nome_contraparte: limparTextoDoBanco(l.nome_contraparte) || null,
+      nome_contraparte: l.nome_contraparte === null ? null : mascararCartao(String(l.nome_contraparte)),
       categoria_pluggy: l.categoria,
       pendente: l.pendente ? 1 : 0,
       // De novo aqui: o falso, ou outro cliente, pode mandar o objeto sem limpar.

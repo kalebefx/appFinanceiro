@@ -1,7 +1,6 @@
 // Passo 1 da esteira (design, seção 5.7; modelo de dados, bloco 5): o bruto, o que a Pluggy mandou, como veio.
 // O bruto e o saldo da conta são fatos da Pluggy, não a nossa leitura: a busca grava os dois direto, como grava
 // a `execucao`, e nunca apaga o bruto. A nossa leitura (o `lancamento` e as perguntas) passa pelos comandos.
-
 import { dataLocal, hojeEmSaoPaulo, type Data } from '@appfinanceiro/core';
 import { foraDoAlcance, MAXIMO_CENTAVOS } from '../../comandos/cadastro';
 import type { LancamentoPluggy } from '../cliente';

@@ -153,10 +153,15 @@ async function lerDaPluggy(
       const pluggyConta = daPluggy.get(conta.conta_id_pluggy);
       const { desde, janela } = janelaDaConta(conta, pluggyConta, hoje, ultimaOk);
       const lancamentos = await pluggy.lancamentos(conta.conta_id_pluggy, desde);
-      lidas.push({ conta, saldo: pluggyConta?.saldo_centavos ?? null, desde, janela, lancamentos });
+      lidas.push({ conta, saldo: saldoLegivel(pluggyConta), desde, janela, lancamentos });
     }
   }
   return lidas;
+}
+
+/** Um saldo que não é número não é gravado: a conta fica com o último que o banco informou. */
+function saldoLegivel(conta: ContaPluggy | undefined): number | null {
+  return conta && Number.isSafeInteger(conta.saldo_centavos) ? conta.saldo_centavos : null;
 }
 
 /**

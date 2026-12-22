@@ -11,20 +11,20 @@ Para conferir a IA de verdade (o `openai/gpt-oss-120b` na Groq). Os testes autom
 3. Com a `GROQ_API_KEY` no `.env` do PC, mandar as frases nesta ordem, uma a cada 10 segundos (o freio é de 10 por minuto).
 4. Anotar no PR, para cada uma: acertou ou não, o tempo e os tokens (tabela `uso_ia`).
 
-| # | Frase | O que se espera |
-| --- | --- | --- |
-| 1 | gastei 30 no mercado | `lancar`: sai, R$ 30, Alimentação, hoje, sem perguntar |
-| 2 | ontem foram 12 de ônibus e 25 no lanche, no pix | `lancar` com 2 itens, data de ontem, Pix: duas operações |
-| 3 | recebi 500 do freela | `dar_baixa` na entrada Freela do seed, não um lançamento novo |
-| 4 | comprei um fone de 300 em 3x | Pergunta em qual cartão, com Nubank e Inter; nada anotado |
-| 5 | Nubank | `lancar` com o fone, 3 parcelas, no Nubank |
-| 6 | aquele mercado foi 62 | `corrigir_lancamento` no mercado da frase 1 |
-| 7 | apaga o lanche de ontem | Pergunta com [Apagar] e [Manter]; nada é apagado antes do toque |
-| 8 | quanto gastei por categoria este mês? | `somar`, e o valor só no cartão |
-| 9 | como fica março? | `ver_meses` só de março, e o valor só no cartão |
-| 10 | cabe um tênis de 300 em janeiro? | `cabe`, só com o cartão |
-| 11 | coloca a TV de 2 mil como desejo para março | `cadastrar` um desejo |
-| 12 | qual a capital da França? | Diz em uma frase que só cuida das finanças, sem ferramenta |
+| #   | Frase                                           | O que se espera                                                 |
+| --- | ----------------------------------------------- | --------------------------------------------------------------- |
+| 1   | gastei 30 no mercado                            | `lancar`: sai, R$ 30, Alimentação, hoje, sem perguntar          |
+| 2   | ontem foram 12 de ônibus e 25 no lanche, no pix | `lancar` com 2 itens, data de ontem, Pix: duas operações        |
+| 3   | recebi 500 do freela                            | `dar_baixa` na entrada Freela do seed, não um lançamento novo   |
+| 4   | comprei um fone de 300 em 3x                    | Pergunta em qual cartão, com Nubank e Inter; nada anotado       |
+| 5   | Nubank                                          | `lancar` com o fone, 3 parcelas, no Nubank                      |
+| 6   | aquele mercado foi 62                           | `corrigir_lancamento` no mercado da frase 1                     |
+| 7   | apaga o lanche de ontem                         | Pergunta com [Apagar] e [Manter]; nada é apagado antes do toque |
+| 8   | quanto gastei por categoria este mês?           | `somar`, e o valor só no cartão                                 |
+| 9   | como fica março?                                | `ver_meses` só de março, e o valor só no cartão                 |
+| 10  | cabe um tênis de 300 em janeiro?                | `cabe`, só com o cartão                                         |
+| 11  | coloca a TV de 2 mil como desejo para março     | `cadastrar` um desejo                                           |
+| 12  | qual a capital da França?                       | Diz em uma frase que só cuida das finanças, sem ferramenta      |
 
 ## O que reprova
 

@@ -77,7 +77,7 @@ export function mascararCartao(texto: string): string {
     .replace(CVV_AO_LADO, '$1 ***');
 }
 
-/** O texto do banco como ele é gravado: sem número de cartão e sem o que não aparece na tela. */
+/** O texto do banco como a pessoa o lê: sem número de cartão e sem o que não aparece na tela. */
 export function limparTextoDoBanco(texto: unknown): string {
   return typeof texto === 'string' ? mascararCartao(semInvisivel(texto)).replace(/ {2,}/g, ' ').trim() : '';
 }
