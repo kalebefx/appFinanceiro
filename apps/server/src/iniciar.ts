@@ -68,7 +68,8 @@ export function iniciarServidor(env: Env, extras: ExtrasDoServidor = {}): void {
     ia: { temChave: ia !== null, limiteDia: limiteIa },
     chat: extras.iaDoChat ?? (env.ia ? criarIaDoChat(env.ia) : null),
   });
-  const servidor = serve({ fetch: app.fetch, port: env.PORTA }, (info) => {
+  // Só este computador alcança a porta: no servidor quem recebe de fora é o Caddy (com HTTPS); no PC, o Vite.
+  const servidor = serve({ fetch: app.fetch, port: env.PORTA, hostname: '127.0.0.1' }, (info) => {
     console.log(`Servidor no ar na porta ${info.port}`);
   });
 

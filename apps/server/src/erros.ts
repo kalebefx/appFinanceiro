@@ -9,10 +9,17 @@ z.config(z.locales.pt());
 
 // Códigos fixos de erro da API (docs/api.md, bloco 1, item 3).
 export type CodigoErro =
-  'NAO_AUTENTICADO' | 'VALIDACAO' | 'NAO_ENCONTRADO' | 'CONFLITO' | 'BANCO_FORA' | 'ERRO_INTERNO';
+  | 'NAO_AUTENTICADO'
+  | 'ORIGEM_RECUSADA'
+  | 'VALIDACAO'
+  | 'NAO_ENCONTRADO'
+  | 'CONFLITO'
+  | 'BANCO_FORA'
+  | 'ERRO_INTERNO';
 
 const STATUS: Record<CodigoErro, ContentfulStatusCode> = {
   NAO_AUTENTICADO: 401,
+  ORIGEM_RECUSADA: 403,
   VALIDACAO: 400,
   NAO_ENCONTRADO: 404,
   CONFLITO: 409,

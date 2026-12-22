@@ -2,6 +2,8 @@
 // na revisão do dia ou no chat, ele vai embalado. Sem quebra de linha, com o CPF e o CNPJ mascarados, cortado,
 // e dentro de um JSON que não consegue fechar o bloco de dados antes da hora.
 
+import { numerosAVista } from '../texto';
+
 /** Texto do banco vai cortado em 80 caracteres (seguranca-e-operacao, bloco 5, item 1). */
 const TAMANHO_DO_TEXTO = 80;
 
@@ -49,7 +51,7 @@ function mascararAchado(achado: string): string {
 
 /** O texto com todo CPF e CNPJ mascarado, sem mudar o resto (o que a pessoa escreve no chat). */
 export function mascararNoTexto(texto: string): string {
-  return texto.replace(CNPJ_NO_TEXTO, mascararAchado).replace(CPF_NO_TEXTO, mascararAchado);
+  return numerosAVista(texto).replace(CNPJ_NO_TEXTO, mascararAchado).replace(CPF_NO_TEXTO, mascararAchado);
 }
 
 /** O texto do banco como vai para a IA: sem quebra de linha, com o CPF e o CNPJ mascarados, até 80 caracteres. */
