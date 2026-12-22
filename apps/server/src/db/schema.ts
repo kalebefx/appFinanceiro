@@ -278,8 +278,18 @@ export const desejo = sqliteTable(
     situacao: text('situacao', { enum: SITUACOES_DESEJO }).notNull().default('planejado'),
     situacao_em: text('situacao_em'),
     excluido_em: text('excluido_em'),
+    // O cartão "cabe?" do chat que guardou este desejo (RF29): a mensagem da IA e a posição do evento nela. Os dois
+    // juntos, ou nenhum.
+    mensagem_id: integer('mensagem_id').references((): AnySQLiteColumn => mensagem.id, {
+      onDelete: 'restrict',
+    }),
+    mensagem_posicao: integer('mensagem_posicao'),
   },
   (t) => [
+    // Um cartão guarda um desejo só. Vale também para o Desfazer, que não traz de volta um segundo.
+    uniqueIndex('desejo_um_por_cartao')
+      .on(t.mensagem_id, t.mensagem_posicao)
+      .where(sql`excluido_em IS NULL AND situacao <> 'desistiu'`),
     check('desejo_numero_parcelas', sql`${t.numero_parcelas} >= 1`),
     check('desejo_valor_parcela', sql`${t.valor_parcela_centavos} > 0`),
     check('desejo_primeira_parcela', sql`${t.primeira_parcela_centavos} > 0`),
