@@ -19,6 +19,8 @@ import { TopoDoChat } from '../componentes/TopoDoChat';
 import { mensagemDe } from '../consultas';
 import { useConversa, type Troca } from '../conversa';
 import { diaEMes } from '../formatar';
+import { useEstado, useRevisao } from '../leituras';
+import { guardarRascunho, lerRascunho } from '../rascunho';
 import { Revisao } from './Revisao';
 
 const SUGESTOES = [
@@ -36,12 +38,18 @@ interface Props {
   aoNovo: () => void;
   /** "De onde vem", "Outro mês" e o número do topo: o mês aberto por dentro. */
   aoVerMes: (mes: Mes) => void;
+  /** A primeira vez desde que o app abriu: aí a revisão do dia e os avisos vêm antes da conversa. */
+  primeiraVez: boolean;
 }
 
-export function Chat({ aoVerOAno, aoNovo, aoVerMes }: Props) {
+export function Chat({ aoVerOAno, aoNovo, aoVerMes, primeiraVez }: Props) {
   const conversa = useConversa();
   const conectado = useConectado();
-  const { caixa, encolhido, encolher, irAoFim, aoRolar, aoMexer, longeDoFim } = useRolagem(conversa.trocas);
+  const abreNoFim = useAbreNoFim(primeiraVez, !conversa.historico.isLoading);
+  const { caixa, encolhido, encolher, irAoFim, aoRolar, aoMexer, longeDoFim } = useRolagem(
+    conversa.trocas,
+    abreNoFim,
+  );
   const ultima = conversa.trocas[conversa.trocas.length - 1];
 
   function mandar(texto: string, chave?: string) {
@@ -53,7 +61,7 @@ export function Chat({ aoVerOAno, aoNovo, aoVerMes }: Props) {
 
   return (
     <main className="app chat">
-      <TopoDoChat encolhido={encolhido} aoVerMes={aoVerMes} />
+      <TopoDoChat encolhido={encolhido} aoVerMes={aoVerMes} aoNovo={aoNovo} />
       <div
         className="msgs"
         ref={caixa}
@@ -167,6 +175,7 @@ function UmaTroca({
       <div className="msg ia">
         <RespostaDoChat
           eventos={t.eventos}
+          mensagemId={t.respostaId}
           aoVerOAno={aoVerOAno}
           aoNovo={aoNovo}
           aoResponder={ultima && livre && t.estado === 'pronta' ? (opcao) => aoMandar(opcao) : null}
@@ -225,16 +234,21 @@ function Campo({
   aoIrAoFim: () => void;
   aoMandar: (texto: string) => void;
 }) {
-  const [texto, setTexto] = useState('');
+  const [texto, setTexto] = useState(lerRascunho);
   const [focado, setFocado] = useState(false);
   const pronto = conectado && !ocupado && texto.trim() !== '';
   useTeclado(aoIrAoFim);
+
+  function escrever(novo: string) {
+    setTexto(novo);
+    guardarRascunho(novo);
+  }
 
   function enviar(e: FormEvent) {
     e.preventDefault();
     if (!pronto) return;
     aoMandar(texto.trim());
-    setTexto('');
+    escrever('');
   }
 
   return (
@@ -269,7 +283,7 @@ function Campo({
           maxLength={MAXIMO_DE_LETRAS}
           value={texto}
           disabled={!conectado}
-          onChange={(e) => setTexto(e.target.value)}
+          onChange={(e) => escrever(e.target.value)}
         />
         <button type="submit" className="enviar" aria-label="Enviar" disabled={!pronto}>
           <Icone d={ICONE.enviar} tamanho={20} />
@@ -317,10 +331,26 @@ function useTeclado(aoAbrir: () => void) {
 const MAO_NA_TELA_MS = 1500;
 
 /**
+ * Se a conversa abre na última mensagem. Na primeira vez, o que a revisão do dia e os avisos têm para dizer vem antes
+ * (RF27, RNF11). `false` também enquanto ainda não dá para saber.
+ */
+function useAbreNoFim(primeiraVez: boolean, conversaPronta: boolean): boolean {
+  const revisao = useRevisao(hojeEmSaoPaulo(new Date()));
+  const estado = useEstado();
+  if (!conversaPronta || revisao.isPending || estado.isPending) return false;
+  const temNovidade =
+    revisao.isError ||
+    estado.isError ||
+    revisao.data.feito.length + revisao.data.perguntas.length > 0 ||
+    estado.data.avisos.length > 0;
+  return !primeiraVez || !temNovidade;
+}
+
+/**
  * O topo encolhe só quando a pessoa rola (gesto dela, não a rolagem da própria tela) ou manda mensagem, e volta
  * inteiro no começo da conversa. Enquanto a resposta chega, a tela acompanha o fim, a menos que a pessoa tenha subido.
  */
-function useRolagem(trocas: readonly Troca[]) {
+function useRolagem(trocas: readonly Troca[], abreNoFim: boolean) {
   const caixa = useRef<HTMLDivElement>(null);
   const [encolhido, setEncolhido] = useState(false);
   const [longeDoFim, setLongeDoFim] = useState(false);
@@ -354,6 +384,15 @@ function useRolagem(trocas: readonly Troca[]) {
   useEffect(() => {
     if (acompanha.current) irAoFim();
   }, [passo]);
+
+  // Uma vez só, e sem animação: a pessoa não vê a conversa inteira passar. Se ela já mexeu, fica onde está.
+  const abriu = useRef(false);
+  useLayoutEffect(() => {
+    const el = caixa.current;
+    if (!abreNoFim || abriu.current || !el) return;
+    abriu.current = true;
+    if (mexeu.current === 0) el.scrollTop = el.scrollHeight;
+  }, [abreNoFim]);
 
   // As mensagens antigas entram por cima: a que a pessoa estava lendo fica no mesmo lugar.
   const primeira = trocas[0]?.chave;

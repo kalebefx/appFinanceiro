@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ErroDaApi, pedir } from '../api';
 import { apagarDoAparelho, mensagemDe } from '../consultas';
+import { apagarRascunhos } from '../rascunho';
 import { Folha, useCamada } from './Folha';
 import { ICONE, Icone } from './Icone';
 import { useConectado } from './SemConexao';
@@ -29,6 +30,7 @@ function useSair() {
         return;
       }
     }
+    apagarRascunhos();
     // O guardado sai antes de perguntar a sessão de novo: com a rede caindo aqui, os dados já foram.
     apagarDoAparelho(cliente);
     await cliente.resetQueries({ queryKey: ['sessao'] });

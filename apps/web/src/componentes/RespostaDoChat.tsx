@@ -13,28 +13,49 @@ interface Acoes {
   aoResponder: ((texto: string) => void) | null;
 }
 
-export function RespostaDoChat({ eventos, ...acoes }: { eventos: readonly EventoDoChat[] } & Acoes) {
-  return juntarTextos(eventos).map((e, i) => (
-    <Evento key={e.tipo === 'operacao' ? `o${e.operacao_id}` : i} evento={e} {...acoes} />
+export function RespostaDoChat({
+  eventos,
+  mensagemId,
+  ...acoes
+}: { eventos: readonly EventoDoChat[]; mensagemId: number | null } & Acoes) {
+  return juntarTextos(eventos).map(({ evento: e, posicao }) => (
+    <Evento
+      key={e.tipo === 'operacao' ? `o${e.operacao_id}` : posicao}
+      evento={e}
+      posicao={posicao}
+      mensagemId={mensagemId}
+      {...acoes}
+    />
   ));
 }
 
-/** Dois textos seguidos são um só: o segundo já começa com a quebra de linha dele. */
-function juntarTextos(eventos: readonly EventoDoChat[]): EventoDoChat[] {
-  const juntos: EventoDoChat[] = [];
-  for (const e of eventos) {
+/**
+ * Dois textos seguidos são um só: o segundo já começa com a quebra de linha dele. A `posicao` é a do evento na
+ * resposta do servidor, que não junta nada.
+ */
+function juntarTextos(eventos: readonly EventoDoChat[]): { evento: EventoDoChat; posicao: number }[] {
+  const juntos: { evento: EventoDoChat; posicao: number }[] = [];
+  eventos.forEach((evento, posicao) => {
     const ultimo = juntos[juntos.length - 1];
-    if (e.tipo === 'texto' && ultimo?.tipo === 'texto') {
-      juntos[juntos.length - 1] = { tipo: 'texto', texto: ultimo.texto + e.texto };
-    } else juntos.push(e);
-  }
+    if (evento.tipo === 'texto' && ultimo?.evento.tipo === 'texto') {
+      ultimo.evento = { tipo: 'texto', texto: ultimo.evento.texto + evento.texto };
+    } else juntos.push({ evento, posicao });
+  });
   return juntos;
 }
 
-// "Não entendi. Quer anotar pelo formulário?" e as outras frases do servidor que mandam para lá (RF62).
-const CITA_O_FORMULARIO = /formulário[.?]\s*$/;
+// "Não entendi. Quer anotar pelo formulário?" e as outras frases do servidor que mandam para lá (RF62), e o "cabe?"
+// de quem ainda não cadastrou o salário.
+const CITA_O_FORMULARIO = /formulário[.?]\s*$|^Para responder, preciso saber o que entra\./;
 
-function Evento({ evento: e, aoVerOAno, aoNovo, aoResponder }: { evento: EventoDoChat } & Acoes) {
+function Evento({
+  evento: e,
+  posicao,
+  mensagemId,
+  aoVerOAno,
+  aoNovo,
+  aoResponder,
+}: { evento: EventoDoChat; posicao: number; mensagemId: number | null } & Acoes) {
   switch (e.tipo) {
     case 'texto':
       return (
@@ -44,14 +65,27 @@ function Evento({ evento: e, aoVerOAno, aoNovo, aoResponder }: { evento: EventoD
         </>
       );
     case 'cartao':
-      return <CartaoDoChat cartao={e.cartao} aoVerOAno={aoVerOAno} />;
+      return (
+        <CartaoDoChat
+          cartao={e.cartao}
+          origem={{ mensagemId, posicao, guardado: e.guardado }}
+          aoVerOAno={aoVerOAno}
+        />
+      );
     case 'operacao':
-      return <Feito operacaoId={e.operacao_id} descricao={e.descricao} lancamentoId={e.lancamento_id} />;
+      return (
+        <Feito
+          operacaoId={e.operacao_id}
+          descricao={e.descricao}
+          lancamentoId={e.lancamento_id}
+          desfeita={e.desfeita}
+        />
+      );
     case 'pergunta':
       return e.apagar_lancamento_id === undefined ? (
         <Opcoes texto={e.texto} opcoes={e.opcoes} aoEscolher={aoResponder} />
       ) : (
-        <Apagar texto={e.texto} lancamentoId={e.apagar_lancamento_id} />
+        <Apagar texto={e.texto} lancamentoId={e.apagar_lancamento_id} apagado={e.apagado === true} />
       );
     case 'ia_pausada':
       return (
@@ -107,7 +141,16 @@ function Opcoes({
 }
 
 /** RNF05: a IA só pergunta; quem apaga é este toque. "Manter" não chama nada. */
-function Apagar({ texto, lancamentoId }: { texto: string; lancamentoId: number }) {
+function Apagar({
+  texto,
+  lancamentoId,
+  apagado,
+}: {
+  texto: string;
+  lancamentoId: number;
+  /** Já tinha sido apagado quando o histórico chegou. */
+  apagado: boolean;
+}) {
   const comando = useComando(MUDA_PELO_CHAT);
   const [feito, setFeito] = useState<'mantido' | { operacaoId: number } | null>(null);
   const desligado = comando.executando || !comando.conectado;
@@ -124,6 +167,8 @@ function Apagar({ texto, lancamentoId }: { texto: string; lancamentoId: number }
         <p className="fraco">Mantido.</p>
       ) : feito ? (
         <Feito operacaoId={feito.operacaoId} descricao="Apagado" />
+      ) : apagado ? (
+        <p className="fraco">Apagado.</p>
       ) : (
         <div className="respostas" role="group" aria-label={texto}>
           <button

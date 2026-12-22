@@ -1,7 +1,7 @@
 // O aviso de baixo depois de salvar, com "Desfazer" (RNF05, RN28: POST /api/v1/operacoes/{id}/desfazer).
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { ErroDaApi, novaChave, pedir } from '../api';
+import { ErroDaApi, novaChave, pedir, podeTerGravado } from '../api';
 import { mensagemDe } from '../consultas';
 import { useConectado } from './SemConexao';
 
@@ -13,7 +13,7 @@ export interface DadosDoAviso {
   fixo?: boolean;
 }
 
-const TEMPO_NA_TELA_MS = 6000;
+const TEMPO_NA_TELA_MS = 10_000;
 
 /** Mostra o aviso de baixo de qualquer tela (as abas guardam um só para o app inteiro). */
 export const AvisoContexto = createContext<(aviso: DadosDoAviso | null) => void>(() => undefined);
@@ -34,12 +34,14 @@ export function Aviso({
   // A chave vale para uma operação só: um aviso novo começa com chave nova.
   const chave = useRef<{ operacaoId: number; chave: string } | null>(null);
   const [desfazendo, setDesfazendo] = useState(false);
+  /** Com o foco ou o ponteiro nele, o aviso espera: quem usa o teclado precisa chegar ao Desfazer. */
+  const [segurado, setSegurado] = useState(false);
 
   useEffect(() => {
-    if (!aviso || aviso.fixo || desfazendo) return;
+    if (!aviso || aviso.fixo || desfazendo || segurado) return;
     const tempo = setTimeout(() => aoMudar(null), TEMPO_NA_TELA_MS);
     return () => clearTimeout(tempo);
-  }, [aviso, desfazendo, aoMudar]);
+  }, [aviso, desfazendo, segurado, aoMudar]);
 
   if (!aviso) return null;
   const operacaoId = aviso.operacaoId;
@@ -59,7 +61,7 @@ export function Aviso({
       aoMudar({ texto: 'Desfeito', operacaoId: null });
     } catch (erro) {
       const semConexao = erro instanceof ErroDaApi && erro.codigo === 'SEM_CONEXAO';
-      if (!semConexao) chave.current = null;
+      if (!podeTerGravado(erro)) chave.current = null;
       // Sem conexão, o botão fica para tentar de novo; outro erro (ex.: CONFLITO) só explica.
       aoMudar({ texto: mensagemDe(erro), operacaoId: semConexao ? operacaoId : null, fixo: semConexao });
     } finally {
@@ -68,7 +70,14 @@ export function Aviso({
   }
 
   return (
-    <div className="aviso" role="status">
+    <div
+      className="aviso"
+      role="status"
+      onFocus={() => setSegurado(true)}
+      onBlur={() => setSegurado(false)}
+      onPointerEnter={() => setSegurado(true)}
+      onPointerLeave={() => setSegurado(false)}
+    >
       <span>{aviso.texto}</span>
       {operacaoId !== null && (
         <button type="button" onClick={desfazer} disabled={desfazendo || !conectado} aria-busy={desfazendo}>

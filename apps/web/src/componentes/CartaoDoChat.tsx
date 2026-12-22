@@ -11,7 +11,7 @@ import {
 import { useState, type ReactNode } from 'react';
 import type { RespostaCabeApi } from '../cabe';
 import { useMudarDesejos } from '../desejos-e-dividas';
-import type { CartaoDoChat as DadosDoCartao } from '../fluxo';
+import type { CartaoDoChat as DadosDoCartao, DesejoGuardado } from '../fluxo';
 import { diaEMes, mesPorExtenso, nomeDoMes, reaisSemSinal } from '../formatar';
 import type { Lancamento } from '../leituras';
 import { Feito } from './Feito';
@@ -25,10 +25,26 @@ function em(mes: Mes): string {
   return mes >= agora && mes <= somarMeses(agora, 11) ? nomeDoMes(mes).toLowerCase() : mesPorExtenso(mes);
 }
 
-export function CartaoDoChat({ cartao, aoVerOAno }: { cartao: DadosDoCartao; aoVerOAno: () => void }) {
+/** De onde é o cartão, para guardar o desejo uma vez só, e o desejo que ele já virou. */
+export interface OrigemDoCartao {
+  /** `null` até a resposta acabar de chegar. */
+  mensagemId: number | null;
+  posicao: number;
+  guardado: DesejoGuardado | undefined;
+}
+
+export function CartaoDoChat({
+  cartao,
+  origem,
+  aoVerOAno,
+}: {
+  cartao: DadosDoCartao;
+  origem: OrigemDoCartao;
+  aoVerOAno: () => void;
+}) {
   switch (cartao.tipo) {
     case 'cabe':
-      return <CartaoCabe cartao={cartao} aoVerOAno={aoVerOAno} />;
+      return <CartaoCabe cartao={cartao} origem={origem} aoVerOAno={aoVerOAno} />;
     case 'meses':
       return <CartaoMeses meses={cartao.meses} aoVerOAno={aoVerOAno} />;
     case 'lancamentos':
@@ -49,7 +65,15 @@ const ETIQUETA = {
   nao_cabe: { classe: 'etq bad', texto: 'Não cabe' },
 } as const;
 
-function CartaoCabe({ cartao, aoVerOAno }: { cartao: Cartao<'cabe'>; aoVerOAno: () => void }) {
+function CartaoCabe({
+  cartao,
+  origem,
+  aoVerOAno,
+}: {
+  cartao: Cartao<'cabe'>;
+  origem: OrigemDoCartao;
+  aoVerOAno: () => void;
+}) {
   const { pedido, resultado: r } = cartao;
   // No cartão de crédito o pedido não diz o mês: é o primeiro em que a compra muda a sobra.
   const daCompra =
@@ -78,7 +102,7 @@ function CartaoCabe({ cartao, aoVerOAno }: { cartao: Cartao<'cabe'>; aoVerOAno: 
         </p>
       )}
       <BarrasDoCabe meses={r.meses} foco={foco} />
-      <Guardar cartao={cartao}>
+      <Guardar cartao={cartao} origem={origem}>
         <button type="button" className="resp" onClick={aoVerOAno}>
           Ver no ano
         </button>
@@ -140,9 +164,19 @@ function BarrasDoCabe({ meses, foco }: { meses: RespostaCabeApi['meses']; foco: 
 }
 
 /** "Guardar como desejo" (RF29), com o "Ver no ano" ao lado. */
-function Guardar({ cartao, children }: { cartao: Cartao<'cabe'>; children: ReactNode }) {
+function Guardar({
+  cartao,
+  origem,
+  children,
+}: {
+  cartao: Cartao<'cabe'>;
+  origem: OrigemDoCartao;
+  children: ReactNode;
+}) {
   const desejos = useMudarDesejos();
-  const [guardado, setGuardado] = useState<{ mes: Mes; operacaoId: number } | null>(null);
+  // O toque daqui vale sobre o histórico, que ainda pode ser o de antes dele.
+  const [aqui, setAqui] = useState<DesejoGuardado | null>();
+  const guardado = aqui === undefined ? origem.guardado : aqui;
   const mes = cartao.resultado.primeiro_mes_que_cabe;
   const { pedido, total_centavos } = cartao;
 
@@ -158,17 +192,21 @@ function Guardar({ cartao, children }: { cartao: Cartao<'cabe'>; children: React
       ...(total_centavos === undefined
         ? { valor_parcela_centavos: pedido.valor_parcela_centavos }
         : { total_centavos }),
+      ...(origem.mensagemId === null
+        ? {}
+        : { cartao: { mensagem_id: origem.mensagemId, posicao: origem.posicao } }),
     });
-    if (r) setGuardado({ mes: noMes, operacaoId: r.operacao_id });
+    if (r) setAqui({ mes: noMes, operacao_id: r.operacao_id });
   }
 
   return (
     <>
       {guardado && (
         <Feito
-          operacaoId={guardado.operacaoId}
+          key={guardado.operacao_id}
+          operacaoId={guardado.operacao_id}
           descricao={`Guardado em ${em(guardado.mes)}`}
-          aoDesfazer={() => setGuardado(null)}
+          aoDesfazer={() => setAqui(null)}
         />
       )}
       <div className="respostas">
@@ -176,7 +214,7 @@ function Guardar({ cartao, children }: { cartao: Cartao<'cabe'>; children: React
           <button
             type="button"
             className="resp pri"
-            disabled={desejos.executando || !desejos.conectado}
+            disabled={desejos.executando || !desejos.conectado || origem.mensagemId === null}
             aria-busy={desejos.executando}
             onClick={() => void guardar(mes)}
           >

@@ -106,16 +106,6 @@ function FolhaDaDivida({ divida: d, aoFechar }: { divida: Divida; aoFechar: () =
               Paguei esta parcela
             </button>
           )}
-          <div className="card menu">
-            {d.parcelas.map((p) => (
-              <div key={p.numero} className="conta parcela">
-                <span>
-                  {nomeDaParcela(p)} {p.paga && <span className="selo">paga</span>}
-                </span>
-                <span>{formatarReais(p.valor_centavos)}</span>
-              </div>
-            ))}
-          </div>
           <button type="button" className="btn sec" disabled={desligado} onClick={() => setPasso('editar')}>
             Editar
           </button>
@@ -136,6 +126,17 @@ function FolhaDaDivida({ divida: d, aoFechar }: { divida: Divida; aoFechar: () =
           {!comando.conectado && (
             <p className="fraco">Sem conexão. Dá para mudar quando a internet voltar.</p>
           )}
+          {/* Por último: com 72 parcelas, os botões ficariam longe demais. */}
+          <div className="card menu">
+            {d.parcelas.map((p) => (
+              <div key={p.numero} className="conta parcela">
+                <span>
+                  {nomeDaParcela(p)} {p.paga && <span className="selo">paga</span>}
+                </span>
+                <span>{formatarReais(p.valor_centavos)}</span>
+              </div>
+            ))}
+          </div>
         </>
       )}
     </Folha>

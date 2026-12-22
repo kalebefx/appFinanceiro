@@ -2,7 +2,7 @@
 // o erro para a pessoa e as leituras que o comando deixa velhas.
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
-import { ErroDaApi, novaChave, pedir, type Metodo } from './api';
+import { ErroDaApi, novaChave, pedir, podeTerGravado, type Metodo } from './api';
 import { useConectado } from './componentes/SemConexao';
 import { conferirSessao, mensagemDe, semSessao } from './consultas';
 
@@ -89,7 +89,10 @@ export function useComando(invalida: readonly Leitura[]) {
       reler(cliente, invalida);
       return resposta;
     } catch (e) {
-      if (!(e instanceof ErroDaApi && e.codigo === 'SEM_CONEXAO')) chave.current = null;
+      if (!podeTerGravado(e)) chave.current = null;
+      // O item mudou ou sumiu por outro aparelho: a lista que a pessoa vê está velha.
+      if (e instanceof ErroDaApi && ['NAO_ENCONTRADO', 'CONFLITO'].includes(e.codigo))
+        reler(cliente, invalida);
       if (semSessao(e)) conferirSessao(cliente);
       setErro({ mensagem: mensagemDe(e), campos: e instanceof ErroDaApi ? e.campos : {} });
       return null;

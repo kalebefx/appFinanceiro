@@ -44,12 +44,14 @@ export function Abas() {
   const folhaDoMes = useCamada<Mes>();
   const [mesDoAno, setMesDoAno] = useState<Mes>();
   const [aviso, setAviso] = useState<DadosDoAviso | null>(null);
+  const [saiuDoChat, setSaiuDoChat] = useState(false);
   const abrirNovo = () => novo.abrir(true);
 
   /** `mes`: o mês que o Seu ano abre escolhido. Pela barra, ele abre no mês atual. */
   function irPara(nova: Aba, mes?: Mes) {
     setMesDoAno(mes);
     if (nova !== aba) setAba(nova);
+    if (nova !== 'chat') setSaiuDoChat(true);
     window.scrollTo({ top: 0 });
   }
 
@@ -57,7 +59,12 @@ export function Abas() {
     <AvisoContexto.Provider value={setAviso}>
       <div className="com-abas">
         {aba === 'chat' && (
-          <Chat aoVerOAno={() => irPara('ano')} aoVerMes={folhaDoMes.abrir} aoNovo={abrirNovo} />
+          <Chat
+            primeiraVez={!saiuDoChat}
+            aoVerOAno={() => irPara('ano')}
+            aoVerMes={folhaDoMes.abrir}
+            aoNovo={abrirNovo}
+          />
         )}
         {aba === 'ano' && (
           <Ano key={mesDoAno} aoNovo={abrirNovo} {...(mesDoAno ? { mesInicial: mesDoAno } : {})} />

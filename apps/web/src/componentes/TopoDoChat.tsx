@@ -13,7 +13,15 @@ import { ICONE, Icone } from './Icone';
 import { SimboloDoLogo } from './Logo';
 import { SemConexao } from './SemConexao';
 
-export function TopoDoChat({ encolhido, aoVerMes }: { encolhido: boolean; aoVerMes: (mes: Mes) => void }) {
+export function TopoDoChat({
+  encolhido,
+  aoVerMes,
+  aoNovo,
+}: {
+  encolhido: boolean;
+  aoVerMes: (mes: Mes) => void;
+  aoNovo: () => void;
+}) {
   const hoje = hojeEmSaoPaulo(new Date());
   const mes = mesDe(hoje);
   const detalhe = useQuery({
@@ -24,6 +32,8 @@ export function TopoDoChat({ encolhido, aoVerMes }: { encolhido: boolean; aoVerM
   const bancoFalhou = estado.data?.ultima_busca?.resultado === 'falhou';
   const d = detalhe.data;
   const verMes = () => aoVerMes(mes);
+  // Sem salário, conta nem gasto, "sobram R$ 0" não diz nada: o primeiro passo diz.
+  const vazio = d !== undefined && d.livre_centavos === 0 && d.linhas.every((l) => l.tipo === 'dia_a_dia');
 
   return (
     <header className={`chat-top${encolhido ? ' encolhe' : ''}${bancoFalhou ? ' banco-falhou' : ''}`}>
@@ -36,8 +46,8 @@ export function TopoDoChat({ encolhido, aoVerMes }: { encolhido: boolean; aoVerM
         </button>
       </p>
       <h1 className="ola">
-        Oi. Em {nomeDoMes(mes).toLowerCase()}{' '}
-        {d ? (
+        {vazio ? 'Oi. Quanto entra por mês?' : `Oi. Em ${nomeDoMes(mes).toLowerCase()} `}
+        {vazio ? null : d ? (
           <button type="button" className={classeDoMes(d)} onClick={verMes}>
             {d.livre_centavos < 0 ? 'faltam' : 'sobram'}{' '}
             <b>{d.livre_centavos < 0 ? reaisSemSinal(d.livre_centavos) : formatarReais(d.livre_centavos)}</b>
@@ -46,7 +56,16 @@ export function TopoDoChat({ encolhido, aoVerMes }: { encolhido: boolean; aoVerM
           '…'
         )}
       </h1>
-      {d && <Fita resumo={d} />}
+      {vazio && (
+        <p className="comeco">
+          Cadastre o salário e as contas fixas, e eu digo o que sobra.
+          <button type="button" className="btn-p" onClick={aoNovo}>
+            <Icone d={ICONE.mais1} tamanho={18} />
+            Cadastrar
+          </button>
+        </p>
+      )}
+      {d && !vazio && <Fita resumo={d} />}
       {!d && detalhe.isError && (
         <p className="erro">
           {mensagemDe(detalhe.error)}{' '}
@@ -57,9 +76,11 @@ export function TopoDoChat({ encolhido, aoVerMes }: { encolhido: boolean; aoVerM
       )}
       <div className="fita-rodape">
         <EstadoDoBanco />
-        <button type="button" className="link de-onde" onClick={verMes}>
-          De onde vem ›
-        </button>
+        {!vazio && (
+          <button type="button" className="link de-onde" onClick={verMes}>
+            De onde vem ›
+          </button>
+        )}
       </div>
     </header>
   );

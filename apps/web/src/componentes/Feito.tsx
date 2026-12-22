@@ -3,27 +3,34 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { pedir } from '../api';
-import { MUDA_PELO_CHAT, useComando, type RespostaDeMudanca } from '../comando';
+import { MUDA_PELO_CHAT, useComando, type Leitura, type RespostaDeMudanca } from '../comando';
 import { mensagemDe } from '../consultas';
 import { useCategorias, type Lancamento } from '../leituras';
 import { useAvisar } from './Aviso';
 import { Folha, useCamada } from './Folha';
 import { ICONE, Icone } from './Icone';
 
+/** O Desfazer muda também o que o histórico do chat conta. */
+const MUDA_O_HISTORICO: readonly Leitura[] = [...MUDA_PELO_CHAT, 'mensagens'];
+
 export function Feito({
   operacaoId,
   descricao,
   lancamentoId,
+  desfeita = false,
   aoDesfazer,
 }: {
   operacaoId: number;
   descricao: string;
   lancamentoId?: number | undefined;
+  /** Já foi desfeita antes (o histórico diz). */
+  desfeita?: boolean | undefined;
   aoDesfazer?: () => void;
 }) {
-  const comando = useComando(MUDA_PELO_CHAT);
+  const comando = useComando(MUDA_O_HISTORICO);
   const trocar = useCamada<number>();
-  const [desfeito, setDesfeito] = useState(false);
+  const [aqui, setDesfeito] = useState(false);
+  const desfeito = aqui || desfeita;
   const desligado = comando.executando || !comando.conectado;
 
   async function desfazer() {

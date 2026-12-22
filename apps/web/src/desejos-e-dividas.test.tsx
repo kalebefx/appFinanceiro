@@ -54,7 +54,7 @@ test('RF22 guardar um desejo manda o total e relê os desejos e os meses', async
   const corpo = { descricao: 'TV', mes: '2027-03', numero_parcelas: 3, total_centavos: 200000 };
   const velhas = await velhasDepois(cliente, () => result.current.guardar(corpo));
   expect(chamadas[0]).toMatchObject({ metodo: 'POST', caminho: '/api/v1/desejos', corpo });
-  expect(velhas).toEqual(['mes', 'desejos']);
+  expect(velhas).toEqual(['mes', 'desejos', 'mensagens']);
 });
 
 test('RF24 mudar de mês é um PATCH no mês e devolve a operação para o Desfazer', async () => {
@@ -69,14 +69,14 @@ test('RF24 mudar de mês é um PATCH no mês e devolve a operação para o Desfa
     corpo: { mes: '2027-04' },
   });
   expect(operacao).toBe(102);
-  expect(velhas).toEqual(['mes', 'desejos']);
+  expect(velhas).toEqual(['mes', 'desejos', 'mensagens']);
 });
 
 test('RF25 desistir relê os desejos e os meses', async () => {
   const { chamadas, cliente, result } = montar(useMudarDesejos);
   const velhas = await velhasDepois(cliente, () => result.current.desistir(1));
   expect(chamadas[0]).toMatchObject({ metodo: 'POST', caminho: '/api/v1/desejos/1/desistir' });
-  expect(velhas).toEqual(['mes', 'desejos']);
+  expect(velhas).toEqual(['mes', 'desejos', 'mensagens']);
 });
 
 test('RF25 comprar relê também os lançamentos e as compras parceladas', async () => {
@@ -131,14 +131,18 @@ test('RF22 o que muda o mês relê os desejos: o selo "cabe" sai da mesma conta'
   ).toEqual(['mes', 'lancamentos', 'desejos']);
 });
 
-test('a mudança que falha não relê nada e deixa o erro', async () => {
+test('o item que mudou por outro aparelho relê a lista e deixa o erro', async () => {
   const { cliente, result } = montar(useMudarDesejos, {
     'POST /api/v1/desejos/1/desistir': {
       status: 409,
       corpo: { erro: { codigo: 'CONFLITO', mensagem: 'Você já desistiu desse desejo.' } },
     },
   });
-  expect(await velhasDepois(cliente, () => result.current.desistir(1))).toEqual([]);
+  expect(await velhasDepois(cliente, () => result.current.desistir(1))).toEqual([
+    'mes',
+    'desejos',
+    'mensagens',
+  ]);
   expect(result.current.erro?.mensagem).toBe('Você já desistiu desse desejo.');
 });
 

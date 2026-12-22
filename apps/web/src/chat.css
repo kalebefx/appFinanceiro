@@ -63,7 +63,7 @@
 }
 .ola {
   color: var(--ink2);
-  font-size: 1.625rem;
+  font-size: min(1.625rem, 8vw);
   line-height: 1.3;
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -80,6 +80,13 @@ button.etq b {
 }
 button.etq:hover::after {
   height: 0.6em;
+}
+.comeco {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink2);
 }
 .chat-top .fita {
   height: 12px;
@@ -354,6 +361,9 @@ button.etq:hover::after {
 .compo:focus-within {
   border-color: var(--accent);
 }
+.compo:has(input:focus-visible) {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
 .enviar {
   flex: none;
   width: 44px;
@@ -411,9 +421,19 @@ button.etq:hover::after {
   bottom: max(calc(158px + var(--sb)), calc(82px + var(--kb, 0px)));
 }
 
+/* Tela baixa (janela pequena, celular deitado, letra grande): a conversa e o campo vêm antes do resto. */
+@media (max-height: 30em) {
+  .chat-top .hoje,
+  .chat-top .leg,
+  .chat-top:not(.banco-falhou) .fita-rodape,
+  .compo .sugs {
+    display: none;
+  }
+}
+
 @media (max-width: 359px) {
   .ola {
-    font-size: 1.375rem;
+    font-size: min(1.375rem, 7.5vw);
   }
   .compo form {
     gap: 0;

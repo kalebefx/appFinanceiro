@@ -131,6 +131,7 @@ test('RF29 o cartão do cabe guarda o desejo no primeiro mês que cabe', async (
     mes: '2027-03',
     numero_parcelas: 3,
     total_centavos: 10000,
+    cartao: { mensagem_id: 2, posicao: 0 },
   });
   expect(within(cartao).getByRole('button', { name: 'Desfazer: Guardado em março' })).toBeTruthy();
 
@@ -156,6 +157,7 @@ test('o cartão antigo, sem o total, guarda o desejo pelo valor da parcela', asy
     mes: '2027-03',
     numero_parcelas: 3,
     valor_parcela_centavos: 3333,
+    cartao: { mensagem_id: 2, posicao: 0 },
   });
 });
 
@@ -504,3 +506,123 @@ test('a resposta que o servidor termina sozinho aparece, sem mandar de novo', as
   expect(screen.queryByText('Pensando…')).toBeNull();
   expect(enviadas(api)).toHaveLength(0);
 }, 10_000);
+
+const comHistorico = (eventos: EventoDoChat[]) => ({
+  'GET /api/v1/mensagens': { status: 200, corpo: { itens: [mensagem({ eventos })], proximo_cursor: null } },
+});
+const barra = () => screen.getByRole('navigation', { name: 'Telas' });
+async function sairEVoltar() {
+  fireEvent.click(within(barra()).getByRole('button', { name: 'Ajustes' }));
+  await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Mensagem' })).toBeNull());
+  fireEvent.click(within(barra()).getByRole('button', { name: 'Chat' }));
+}
+
+test('RF22 o cartão que já virou desejo continua guardado ao voltar, com Desfazer', async () => {
+  await abrirChat(
+    comHistorico([
+      {
+        ...(CABE_EM_MARCO as Extract<EventoDoChat, { tipo: 'cartao' }>),
+        guardado: { operacao_id: 101, mes: '2027-03' },
+      },
+    ]),
+  );
+
+  expect(await screen.findByRole('button', { name: 'Desfazer: Guardado em março' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /^Guardar como desejo/ })).toBeNull();
+});
+
+test('RN28 o que já foi desfeito ou apagado não oferece de novo', async () => {
+  await abrirChat(
+    comHistorico([
+      {
+        tipo: 'operacao',
+        operacao_id: 201,
+        descricao: 'Lançou Mercado, R$ 30',
+        lancamento_id: 10,
+        desfeita: true,
+      },
+      { ...(APAGAR as Extract<EventoDoChat, { tipo: 'pergunta' }>), apagado: true },
+    ]),
+  );
+
+  expect(await screen.findByText('Desfeito')).toBeTruthy();
+  expect(screen.getByText('Apagado.')).toBeTruthy();
+  for (const nome of [/^Desfazer/, /^Trocar categoria/, 'Apagar', 'Manter']) {
+    expect(screen.queryByRole('button', { name: nome })).toBeNull();
+  }
+});
+
+test('o que foi digitado e não mandado continua no campo ao trocar de aba', async () => {
+  await abrirChat();
+  fireEvent.change(campo(), { target: { value: 'Gastei 30 no' } });
+  await sairEVoltar();
+  expect(campo()).toHaveProperty('value', 'Gastei 30 no');
+
+  fireEvent.submit(campo());
+  await sairEVoltar();
+  expect(campo()).toHaveProperty('value', '');
+});
+
+test('RN28 a mensagem que falhou continua ao trocar de aba, e tentar de novo usa a mesma chave', async () => {
+  let vez = 0;
+  const api = await abrirChat({
+    'POST /api/v1/mensagens': () =>
+      ++vez === 1
+        ? {
+            status: 500,
+            corpo: { erro: { codigo: 'ERRO_INTERNO', mensagem: 'Algo deu errado do nosso lado.' } },
+          }
+        : fluxoDoChat([{ tipo: 'texto', texto: 'Anotado agora.' }, FIM]),
+  });
+  mandar('Gastei 30 no mercado');
+  await screen.findByRole('button', { name: 'Tentar de novo' });
+  await sairEVoltar();
+
+  expect(screen.getByText('Gastei 30 no mercado')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+  expect(await screen.findByText('Anotado agora.')).toBeTruthy();
+  const [primeira, segunda] = enviadas(api);
+  expect(chaveDe(segunda)).toBe(chaveDe(primeira));
+  expect(sessionStorage.length).toBe(0);
+});
+
+test('sem salário nem conta, o topo chama para cadastrar em vez de dizer que sobram R$ 0', async () => {
+  const mes = detalheDoMes({ livre_centavos: 0 });
+  instalarApiFalsa({
+    ...ROTAS_DA_S03,
+    'GET /api/v1/sessao': SESSAO_ABERTA,
+    'GET /api/v1/meses/*': {
+      status: 200,
+      corpo: { ...mes, linhas: mes.linhas.filter((l) => l.tipo === 'dia_a_dia') },
+    },
+  });
+  render(<App />);
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Cadastrar' }));
+  expect(await screen.findByRole('dialog', { name: 'Novo' })).toBeTruthy();
+  expect(screen.queryByText(/^sobram/)).toBeNull();
+});
+
+test('a conversa abre na última mensagem; com algo na revisão, a primeira vez abre nela', async () => {
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(2000);
+  const topoDaConversa = () => document.querySelector('.msgs')?.scrollTop;
+  await abrirChat({
+    ...comHistorico([{ tipo: 'texto', texto: 'A última.' }]),
+    'GET /api/v1/revisao*': {
+      status: 200,
+      corpo: {
+        feito: [],
+        perguntas: [{ id: 1, tipo: 'aviso', texto: 'Foi gasto?', opcoes: ['Ok'], lancamento_id: null }],
+        ia_pausada: false,
+        a_conferir: 0,
+      },
+    },
+  });
+  await screen.findByText('Foi gasto?');
+  await screen.findByText('A última.');
+  expect(topoDaConversa()).toBe(0);
+  expect(screen.getByRole('button', { name: 'Ir para o fim da conversa' })).toBeTruthy();
+
+  await sairEVoltar();
+  await waitFor(() => expect(topoDaConversa()).toBe(2000));
+});

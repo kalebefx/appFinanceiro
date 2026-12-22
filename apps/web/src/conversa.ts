@@ -8,6 +8,7 @@ import { novaChave } from './api';
 import { useAtualizarDepoisDoChat } from './comando';
 import { conferirSessao, mensagemDe, semSessao } from './consultas';
 import { mandarMensagem, type EventoDoChat } from './fluxo';
+import { guardarNaoEnviadas, lerNaoEnviadas } from './rascunho';
 import { useMensagens, type Mensagem } from './leituras';
 
 export interface Troca {
@@ -17,6 +18,8 @@ export interface Troca {
   /** O que a pessoa escreveu; `null` quando essa parte está na página mais antiga, ainda não aberta. */
   texto: string | null;
   eventos: readonly EventoDoChat[];
+  /** O id da resposta no servidor; `null` enquanto ela não acabou. */
+  respostaId: number | null;
   /** `sem_resposta`: o servidor recebeu e não respondeu. `falhou`: o fluxo daqui não chegou ao fim. */
   estado: 'pronta' | 'respondendo' | 'sem_resposta' | 'falhou';
   erro: string | null;
@@ -30,7 +33,9 @@ export function useConversa() {
   const cliente = useQueryClient();
   const historico = useMensagens();
   const atualizar = useAtualizarDepoisDoChat();
-  const [envios, setEnvios] = useState<Troca[]>([]);
+  const [envios, setEnvios] = useState<Troca[]>(() =>
+    lerNaoEnviadas().map((n) => ({ ...n, eventos: [], respostaId: null, estado: 'falhou' as const })),
+  );
   const [agora, setAgora] = useState(() => Date.now());
   const emCurso = useRef<AbortController | null>(null);
 
@@ -44,6 +49,16 @@ export function useConversa() {
   const esperandoOServidor = !mandando && trocas.some((t) => t.estado === 'respondendo');
 
   useEffect(() => () => emCurso.current?.abort(), []);
+
+  // A que falhou continua aqui depois de trocar de aba ou entrar de novo, até ser mandada.
+  useEffect(() => {
+    const respondidas = new Set(mensagens.filter((m) => m.resposta_id !== null).map((m) => m.chave));
+    guardarNaoEnviadas(
+      envios.flatMap(({ chave, texto, dia, estado, erro }) =>
+        estado === 'falhou' && texto !== null && !respondidas.has(chave) ? [{ chave, texto, dia, erro }] : [],
+      ),
+    );
+  }, [envios, mensagens]);
 
   useEffect(() => {
     if (!esperandoOServidor) return;
@@ -71,6 +86,7 @@ export function useConversa() {
       texto,
       dia: hojeEmSaoPaulo(new Date()),
       eventos: [],
+      respostaId: null,
       estado: 'respondendo',
       erro: null,
     };
@@ -83,7 +99,7 @@ export function useConversa() {
         chave,
         (evento) => {
           ultimo = evento.tipo;
-          if (evento.tipo === 'fim') return;
+          if (evento.tipo === 'fim') return mudar(() => ({ respostaId: evento.mensagem_id }));
           mudar((t) => ({ eventos: [...t.eventos, evento] }));
           if (evento.tipo === 'operacao') atualizar();
         },
@@ -125,6 +141,7 @@ function juntar(mensagens: readonly Mensagem[], envios: readonly Troca[], agora:
         dia,
         texto: null,
         eventos: m.eventos,
+        respostaId: m.id,
         estado: 'pronta',
         erro: null,
       });
@@ -136,13 +153,21 @@ function juntar(mensagens: readonly Mensagem[], envios: readonly Troca[], agora:
     daqui.delete(chave);
     if (resposta || m.resposta_id !== null) {
       const eventos = resposta?.eventos ?? [];
-      trocas.push({ chave, dia, texto: m.texto, eventos, estado: 'pronta', erro: null });
+      trocas.push({
+        chave,
+        dia,
+        texto: m.texto,
+        eventos,
+        respostaId: m.resposta_id,
+        estado: 'pronta',
+        erro: null,
+      });
     } else if (local) {
       trocas.push({ ...local, dia });
     } else {
       const recente = agora - Date.parse(m.criado_em) < AINDA_RESPONDENDO_MS;
       const estado = recente ? 'respondendo' : 'sem_resposta';
-      trocas.push({ chave, dia, texto: m.texto, eventos: [], estado, erro: null });
+      trocas.push({ chave, dia, texto: m.texto, eventos: [], respostaId: null, estado, erro: null });
     }
   }
   return [...trocas, ...daqui.values()];

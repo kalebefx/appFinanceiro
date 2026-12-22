@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { ErroDaApi, pedir } from './api';
 import { erro, instalarApiFalsa } from './teste/api-falsa';
 
@@ -62,4 +62,28 @@ test('resposta sem o formato de erro ainda vira mensagem para a pessoa', async (
 
   expect(falha).toBeInstanceOf(ErroDaApi);
   expect((falha as ErroDaApi).mensagem).not.toBe('');
+});
+
+test('o servidor que não responde vira erro com mensagem, sem prender a tela', async () => {
+  vi.useFakeTimers();
+  try {
+    const fetchPreso = vi.fn(
+      (_: unknown, init?: RequestInit) =>
+        new Promise<Response>((_ok, falhar) => {
+          init?.signal?.addEventListener('abort', () => falhar(new DOMException('parou', 'AbortError')));
+        }),
+    );
+    vi.stubGlobal('fetch', fetchPreso);
+
+    const falha = pedir('POST', '/api/v1/lancamentos', {}).catch((e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(20_000);
+
+    expect(await falha).toMatchObject({
+      codigo: 'SEM_CONEXAO',
+      mensagem: expect.stringContaining('demorou'),
+    });
+    expect(fetchPreso).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
 });

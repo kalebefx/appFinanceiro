@@ -30,6 +30,7 @@ class ArmazenamentoDeTeste implements Storage {
 
 beforeEach(() => {
   vi.stubGlobal('localStorage', new ArmazenamentoDeTeste());
+  vi.stubGlobal('sessionStorage', new ArmazenamentoDeTeste());
 });
 
 afterEach(() => {

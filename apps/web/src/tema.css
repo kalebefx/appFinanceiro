@@ -267,6 +267,9 @@ p {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
+.campo [aria-invalid='true'] {
+  border: 2px solid var(--ink);
+}
 .com-botao {
   position: relative;
   display: block;
@@ -473,13 +476,18 @@ summary {
 }
 .conta {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0 12px;
   font-size: 0.9375rem;
   padding: 5px 0;
 }
 .conta span:last-child {
   white-space: nowrap;
+  margin-left: auto;
+}
+.conta > span:first-child:not(:last-child) {
+  flex: 1 1 6em;
 }
 .conta-nota {
   border-top: 1px solid var(--line);
@@ -494,7 +502,8 @@ summary {
 .item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   width: 100%;
   padding: 11px 6px;
 }
@@ -515,8 +524,9 @@ summary {
   background: var(--ok-bg);
   color: var(--ok-ink);
 }
+/* Com letra grande, o nome não encolhe até sumir: o valor desce para a linha de baixo. */
 .item .txt {
-  flex: 1;
+  flex: 1 1 7em;
   display: flex;
   flex-direction: column;
 }
@@ -531,6 +541,7 @@ summary {
   color: var(--muted);
 }
 .item .val {
+  margin-left: auto;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -767,7 +778,8 @@ summary {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  font-size: 0.75rem;
+  /* Com letra grande no aparelho, os quatro nomes ainda cabem lado a lado. */
+  font-size: min(0.75rem, max(12px, 3.75vw));
   font-weight: 600;
   color: var(--muted);
   border-radius: 999px;
@@ -787,6 +799,10 @@ summary {
 @media (max-width: 359px) {
   .nav button {
     padding: 6px 8px;
+  }
+  /* As quatro escolhas de Lançamentos cabem sem rolar. */
+  .pills button {
+    padding: 0 9px;
   }
 }
 .nav button:active {
