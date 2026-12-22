@@ -30,16 +30,16 @@ export function RespostaDoChat({
 }
 
 /**
- * Dois textos seguidos são um só: o segundo já começa com a quebra de linha dele. A `posicao` é a do evento na
- * resposta do servidor, que não junta nada.
+ * Dois textos seguidos são um só: o segundo já começa com a quebra de linha dele. A `posicao` conta
+ * com os textos já juntos, como o servidor guarda a resposta; no fluxo ao vivo eles chegam separados.
  */
 function juntarTextos(eventos: readonly EventoDoChat[]): { evento: EventoDoChat; posicao: number }[] {
   const juntos: { evento: EventoDoChat; posicao: number }[] = [];
-  eventos.forEach((evento, posicao) => {
+  eventos.forEach((evento) => {
     const ultimo = juntos[juntos.length - 1];
     if (evento.tipo === 'texto' && ultimo?.evento.tipo === 'texto') {
       ultimo.evento = { tipo: 'texto', texto: ultimo.evento.texto + evento.texto };
-    } else juntos.push({ evento, posicao });
+    } else juntos.push({ evento, posicao: juntos.length });
   });
   return juntos;
 }

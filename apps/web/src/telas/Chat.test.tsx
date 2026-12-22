@@ -113,7 +113,13 @@ const CABE_EM_MARCO: EventoDoChat = {
 
 test('RF29 o cartão do cabe guarda o desejo no primeiro mês que cabe', async () => {
   const api = await abrirChat({
-    'POST /api/v1/mensagens': fluxoDoChat([CABE_EM_MARCO, FIM]),
+    // Ao vivo o texto chega em pedaços; o servidor conta a posição do cartão com eles juntos.
+    'POST /api/v1/mensagens': fluxoDoChat([
+      { tipo: 'texto', texto: 'Vou ' },
+      { tipo: 'texto', texto: 'ver.' },
+      CABE_EM_MARCO,
+      FIM,
+    ]),
     'POST /api/v1/desejos': { status: 201, corpo: { operacao_id: 101, item: desejo() } },
   });
 
@@ -131,7 +137,7 @@ test('RF29 o cartão do cabe guarda o desejo no primeiro mês que cabe', async (
     mes: '2027-03',
     numero_parcelas: 3,
     total_centavos: 10000,
-    cartao: { mensagem_id: 2, posicao: 0 },
+    cartao: { mensagem_id: 2, posicao: 1 },
   });
   expect(within(cartao).getByRole('button', { name: 'Desfazer: Guardado em março' })).toBeTruthy();
 
