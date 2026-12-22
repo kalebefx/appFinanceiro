@@ -1,8 +1,9 @@
 // As leituras da API que mais de uma tela usa, com as chaves do TanStack Query num lugar só
 // (as mesmas que o `useComando` invalida). Os formatos são os do docs/api.md.
-import type { Centavos, Data, Mes, Parcela } from '@appfinanceiro/core';
-import { useQuery } from '@tanstack/react-query';
+import type { Centavos, Data, Mes, Parcela, RespostaCabe } from '@appfinanceiro/core';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { pedir } from './api';
+import type { EventoDoChat } from './fluxo';
 
 export interface Categoria {
   id: number;
@@ -42,6 +43,8 @@ export interface Lancamento {
   cartao_id: number | null;
   conferido: 0 | 1;
   estado: string;
+  /** Quem ligou o lançamento a uma previsão, parcela ou desejo; `null` = sem ligação, dá para ligar. */
+  ligacao_definida_por: string | null;
 }
 
 export interface ContaDoBanco {
@@ -108,13 +111,15 @@ export interface Execucao {
 
 /** Um aviso da lista única (docs/seguranca-e-operacao.md, bloco 4), com a mensagem pronta do servidor. */
 export interface AvisoDoEstado {
-  tipo: 'backup' | 'banco' | 'autorizacao' | 'revisao' | 'configuracao' | 'ia';
+  tipo: 'backup' | 'restauracao' | 'banco' | 'autorizacao' | 'revisao' | 'configuracao' | 'ia';
   mensagem: string;
 }
 
 export interface Estado {
   ultima_busca: Execucao | null;
   ultima_revisao: Execucao | null;
+  /** `pausada` sem a chave da Groq ou no limite do dia; `perto` a partir de 80% dele. */
+  ia: { situacao: 'ok' | 'perto' | 'pausada'; pedidos_hoje: number; limite_dia: number };
   avisos: AvisoDoEstado[];
 }
 
@@ -161,5 +166,100 @@ export function useConfiguracao() {
   return useQuery({
     queryKey: ['configuracao'],
     queryFn: () => pedir<Configuracao>('GET', '/api/v1/configuracao'),
+  });
+}
+
+export interface Desejo {
+  id: number;
+  descricao: string;
+  /** 1 = à vista. */
+  numero_parcelas: number;
+  valor_parcela_centavos: Centavos;
+  primeira_parcela_centavos: Centavos;
+  mes: Mes;
+  situacao: 'planejado' | 'comprado' | 'desistiu';
+}
+
+/** Todos os desejos, na ordem do mês, também os comprados e os desistidos: a tela filtra pela `situacao`. */
+export function useDesejos() {
+  return useQuery({
+    queryKey: ['desejos'],
+    queryFn: () => pedir<Desejo[]>('GET', '/api/v1/desejos'),
+  });
+}
+
+export interface MesOndeCabe {
+  mes: Mes;
+  resposta: RespostaCabe;
+  /** Pronto para mostrar: "fica apertado em março"; `null` quando cabe. */
+  motivo: string | null;
+}
+
+/** "Mudar de mês" (RF24): os 12 meses, do de hoje em diante. Só vale para o desejo planejado. */
+export function useOndeCabe(desejoId: number) {
+  return useQuery({
+    queryKey: ['desejos', desejoId, 'onde-cabe'],
+    queryFn: () => pedir<MesOndeCabe[]>('GET', `/api/v1/desejos/${desejoId}/onde-cabe`),
+  });
+}
+
+export interface Divida {
+  id: number;
+  /** A quem deve. */
+  pessoa: string;
+  descricao: string;
+  motivo: string | null;
+  total_centavos: Centavos;
+  numero_parcelas: number;
+  valor_parcela_centavos: Centavos;
+  primeira_parcela_centavos: Centavos;
+  primeiro_mes: Mes;
+  parcelas: Parcela[];
+}
+
+export function useDividas() {
+  return useQuery({
+    queryKey: ['dividas'],
+    queryFn: () => pedir<Divida[]>('GET', '/api/v1/dividas'),
+  });
+}
+
+export interface Mensagem {
+  id: number;
+  criado_em: string;
+  papel: 'pessoa' | 'ia';
+  texto: string;
+  /** Os eventos da resposta, como vieram no fluxo, sem o `fim`; vazio na mensagem da pessoa. */
+  eventos: EventoDoChat[];
+  /** Só na mensagem da pessoa: sem `resposta_id`, ficou sem resposta, e a `chave` serve para mandar de novo. */
+  chave: string | null;
+  resposta_id: number | null;
+}
+
+/** O histórico do chat, do mais novo para o mais velho. `fetchNextPage` traz as mais antigas (RF26). */
+export function useMensagens() {
+  return useInfiniteQuery({
+    queryKey: ['mensagens'],
+    queryFn: ({ pageParam }) =>
+      pedir<{ itens: Mensagem[]; proximo_cursor: string | null }>(
+        'GET',
+        `/api/v1/mensagens${pageParam === null ? '' : `?antes=${encodeURIComponent(pageParam)}`}`,
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (pagina) => pagina.proximo_cursor,
+  });
+}
+
+export interface Uso {
+  pedidos: number;
+  tokens_entrada: number;
+  tokens_saida: number;
+}
+
+/** O uso da IA no mês (RNF04). O de hoje e o limite do dia vêm no `ia` do `useEstado`. */
+export function useUsoDaIa(mes: Mes) {
+  return useQuery({
+    queryKey: ['uso-ia', mes],
+    queryFn: () => pedir<Uso & { por_dia: (Uso & { dia: Data })[] }>('GET', `/api/v1/uso-ia?mes=${mes}`),
   });
 }
