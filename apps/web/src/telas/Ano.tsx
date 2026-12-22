@@ -10,7 +10,7 @@ import { mensagemDe } from '../consultas';
 import { mesPorExtenso, nomeDoMes, reaisSemSinal } from '../formatar';
 import { useMeses } from '../leituras';
 import { Desejos } from './Desejo';
-import { MesEscolhido } from './Mes';
+import { MesEscolhido, temConta } from './Mes';
 
 export function Ano({ aoNovo, mesInicial }: { aoNovo: () => void; mesInicial?: Mes }) {
   const [mes, setMes] = useState<Mes>(() => mesInicial ?? mesDe(hojeEmSaoPaulo(new Date())));
@@ -43,7 +43,7 @@ function OsDozeMeses({ escolhido, aoEscolher }: { escolhido: Mes; aoEscolher: (m
   const ano = useMeses();
   if (ano.data) {
     // Nada cadastrado ainda: 12 meses zerados não dizem nada, e o cartão do mês já pede o cadastro.
-    if (!ano.isError && ano.data.every((m) => m.livre_centavos === 0)) return null;
+    if (!ano.isError && !ano.data.some(temConta)) return null;
     return (
       <>
         {ano.isError && (
