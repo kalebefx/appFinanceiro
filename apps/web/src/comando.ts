@@ -52,9 +52,7 @@ export function reler(cliente: QueryClient, leituras: readonly Leitura[]): void 
 }
 
 /**
- * O que uma ferramenta do chat pode mudar: lançar, corrigir, cadastrar ou dar baixa (plano da S03, Tarefa 8). As
- * entradas e as contas fixas, que o chat também cadastra, só aparecem hoje dentro do `mes`; quando ganharem leitura
- * própria, a raiz dela entra aqui.
+ * O que uma ferramenta do chat pode mudar: lançar, corrigir, cadastrar ou dar baixa (plano da S03, Tarefa 8).
  */
 export const MUDA_PELO_CHAT: readonly Leitura[] = [
   'mes',

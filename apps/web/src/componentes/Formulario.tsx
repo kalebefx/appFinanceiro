@@ -125,6 +125,9 @@ function arrumar(texto: string): string {
     .replace(/[.,]$/, '');
 }
 
+/** O valor digitado, em centavos. Fora do formato, erro. */
+export const emCentavos = (digitado: string): Centavos => paraCentavos(arrumar(digitado));
+
 /** "19,90" → 1990. Vazio ou fora do formato marca o erro em `campos[campo]`. */
 export function lerValor(
   texto: string,
@@ -132,7 +135,7 @@ export function lerValor(
   campo = 'valor_centavos',
 ): Centavos | null {
   try {
-    const valor = paraCentavos(arrumar(texto));
+    const valor = emCentavos(texto);
     if (valor > 0) return valor;
     campos[campo] = 'O valor precisa ser maior que zero.';
   } catch {

@@ -1,10 +1,10 @@
 // "Dia a dia e folga", em Ajustes (RF63 à mão, RN04, RN13; GET e PUT /api/v1/ajustes). Vale do mês de hoje em diante.
-import { formatarReais, paraCentavos, type Centavos } from '@appfinanceiro/core';
+import { formatarReais, type Centavos } from '@appfinanceiro/core';
 import { useState } from 'react';
 import { useComando, type RespostaDeMudanca } from '../comando';
 import { useAvisar } from '../componentes/Aviso';
 import { Folha, useCamada } from '../componentes/Folha';
-import { Campo, Formulario, texto } from '../componentes/Formulario';
+import { Campo, emCentavos, Formulario, texto } from '../componentes/Formulario';
 import { ICONE, Icone } from '../componentes/Icone';
 import { mensagemDe } from '../consultas';
 import { useAjustes, type Ajustes } from '../leituras';
@@ -57,7 +57,7 @@ export function AjustesDaSobra() {
 /** Aqui zero vale: sem dia a dia reservado, ou sem folga mínima. */
 function lerValorOuZero(digitado: string, campo: string, campos: Record<string, string>): Centavos {
   try {
-    return paraCentavos(digitado);
+    return emCentavos(digitado);
   } catch {
     campos[campo] = digitado.trim() === '' ? 'Digite o valor. Pode ser 0.' : 'Use o formato 19,90.';
     return 0;
