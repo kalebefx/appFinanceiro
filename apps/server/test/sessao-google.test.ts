@@ -202,6 +202,13 @@ describe('a volta do Google', () => {
     expect(log).toEqual([]);
   });
 
+  test.each([[true], ['true']])('RNF13 e-mail confirmado pelo Google (%j) entra', async (email_verified) => {
+    const { navegador, google, tempo, sessoes, comecar } = preparar();
+    const volta = google.aprovar(await comecar(), tempo.agora(), { email_verified });
+    expect((await navegador.abrir(volta, { deOutroSite: true })).headers.get('Location')).toBe('/');
+    expect(sessoes()).toBe(1);
+  });
+
   test('RNF13 maiúsculas no e-mail não importam, nos dois lados', async () => {
     const { navegador, google, tempo, sessoes, comecar } = preparar({ emailDono: 'Dono@Exemplo.com' });
     const volta = google.aprovar(await comecar(), tempo.agora(), { email: 'DONO@exemplo.com' });
@@ -221,7 +228,10 @@ describe('a volta do Google', () => {
     ['sem e-mail', { email: undefined }],
     ['sem confirmar', { email_verified: false }],
     ['sem dizer se confirmou', { email_verified: undefined }],
-    ['confirmado em texto', { email_verified: 'true' }],
+    ['não confirmado, em texto', { email_verified: 'false' }],
+    ['confirmado com outro texto', { email_verified: 'TRUE' }],
+    ['confirmado com um número', { email_verified: 1 }],
+    ['confirmado numa lista', { email_verified: ['true'] }],
   ])('RNF13 conta que não é a do dono é recusada: %s', async (_caso, claims) => {
     const { navegador, google, tempo, sessoes, comecar } = preparar();
     const volta = google.aprovar(await comecar(), tempo.agora(), claims);

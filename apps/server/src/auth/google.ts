@@ -167,7 +167,9 @@ export function lerIdToken(
     // Só o nome da claim que não bateu, nunca o valor.
     throw new ErroGoogle('token_invalido', lido.error.issues[0]?.path.map(String).join('.') || undefined);
   }
-  return { email: lido.data.email, emailConfirmado: lido.data.email_verified === true };
+  // A documentação descreve um booleano, mas o exemplo dela traz o texto "true": valem os dois, e mais nada.
+  const confirmado = lido.data.email_verified;
+  return { email: lido.data.email, emailConfirmado: confirmado === true || confirmado === 'true' };
 }
 
 // Só A–Z: o `toLowerCase` transforma letras de outros alfabetos em letras comuns ("K" de kelvin vira "k"), e um
