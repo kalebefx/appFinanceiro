@@ -449,6 +449,6 @@ O amigo aprovou as 8 decisões do plano da S03 (`docs/superpowers/plans/2026-12-
 
 ## Decisões de Kalebe na S03 (22/12/2026)
 
-- **O login é com Google (Gmail), sem senha.** O servidor aceita só o e-mail do dono. Muda o login dos dois: **falta avisar o amigo.** Detalhes em `docs/api.md`, bloco 2.
+- **O login é com Google (Gmail), sem senha.** O servidor aceita só o e-mail do dono. Muda o login dos dois: **falta avisar o amigo.** Detalhes em `docs/api.md`, bloco 2. A senha saiu do código no mesmo dia; as decisões de 12/12 e 14/12 sobre senha e bloqueio, acima, ficam só como histórico.
 - **O front fica o mais para o fim possível.** O backend da S03 vem primeiro; as telas (tarefas 6, 9 e a troca da Entrar) vêm depois.
 - **O visual do app é a versão 4.2** do protótipo (`prototipo/marca/versoes/v42-painel.html`). A paleta, o logo e o nome continuam abertos.

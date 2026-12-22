@@ -640,7 +640,7 @@ test('S03: uma dívida nova pesa nos meses dela', ...)
 Não tem código. A sessão prepara cada comando e a pessoa roda. Nenhuma chave nem dado real passa pelo chat.
 
 - [ ] Antes: a Tarefa 13 da S02 feita (o servidor de Kalebe no ar, com o banco ligado) e os pontos "a confirmar" do `docs/continuar-s02.md` conferidos.
-- [ ] Subir o servidor do amigo pelo `infra/LEIA-ME.md`, com as chaves, o domínio e a senha próprios.
+- [ ] Subir o servidor do amigo pelo `infra/LEIA-ME.md`, com as chaves (inclusive as do Google, para o login) e o domínio próprios.
 - [ ] O amigo liga o próprio Meu Pluggy, roda "Atualizar agora" e confere a revisão do dia.
 - [ ] **Ensaio completo na mão:** numa máquina limpa, restaurar a última cópia pelo `infra/LEIA-ME.md`, entrar, comparar o livre do mês com o do app e desligar a máquina. Anotar o tempo e o que faltou no guia.
 - [ ] Cada um usa no celular: lançar pelo formulário e pelo chat, "cabe?", desejo, revisão e notificação.

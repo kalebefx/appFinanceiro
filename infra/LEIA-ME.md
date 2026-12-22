@@ -109,16 +109,17 @@ Para conferir:
 curl https://<seu-subdominio>.duckdns.org/api/v1/saude     # { "ok": true }
 ```
 
-## 7. A senha do app e o UptimeRobot
+## 7. O login e o UptimeRobot
 
-- A senha do app é criada no servidor, por um comando que lê a senha do terminal sem mostrar (pelo menos 12 caracteres; vale uma frase). A senha nunca vai na linha do comando, para não ficar no histórico. Rode como o usuário do app, que é quem lê o `.env` e o banco:
+- O app não tem senha própria desde 22/12/2026: o login é só com o Google, e as chaves dele são o passo 9. **Sem elas, ninguém entra**, então faça o passo 9 antes de abrir o app pela primeira vez.
+- Perdeu um celular? Em Ajustes › Conta, "Sair de todos os aparelhos". Sem nenhum aparelho aberto, no servidor:
 
   ```bash
-  cd /opt/appfinanceiro/atual/apps/server
-  sudo -u appfinanceiro node dist/definir-senha.js --env /opt/appfinanceiro/.env
+  sudo systemctl stop appfinanceiro
+  sudo -u appfinanceiro sqlite3 <o CAMINHO_BANCO do .env> "DELETE FROM sessao;"
+  sudo systemctl start appfinanceiro
   ```
 
-  O mesmo comando troca uma senha esquecida, e fecha todas as sessões abertas. No PC, o equivalente é `pnpm --filter @appfinanceiro/server senha`, que lê o `.env` da raiz do repositório.
 - No UptimeRobot: monitor HTTP(s) em `https://<seu-subdominio>.duckdns.org/api/v1/saude`, a cada 5 minutos, e-mail depois de 2 falhas seguidas.
 
 ## 8. Backup no Google Drive (rclone)

@@ -4,15 +4,14 @@ O que pode dar errado com os dados e o servidor, e o que fazemos em cada caso. A
 
 Blocos: (1) acesso e segredos; (2) backup e restauração; (3) se a Oracle desligar o servidor; (4) logs, avisos de falha e apagar os dados; (5) IA e texto vindo do banco.
 
-**Já decidido em outras etapas** (não volta a ser discutido aqui): cookie de sessão HttpOnly, Secure e SameSite=Strict, com o *hash* do token guardado em `sessao`; bloqueio de 15 minutos depois de 5 senhas erradas, contado por aparelho desde 14/12/2026 (`docs/api.md`, bloco 2); primeira senha criada por comando no servidor; sessão de 90 dias, renovada a cada uso; trocar a senha fecha as outras sessões; número de cartão nunca guardado (`docs/api.md`, bloco 2, e `docs/regras-de-negocio.md`).
+**Já decidido em outras etapas** (não volta a ser discutido aqui): cookie de sessão HttpOnly, Secure e SameSite=Strict, com o *hash* do token guardado em `sessao`; sessão de 90 dias, renovada a cada uso; número de cartão nunca guardado (`docs/api.md`, bloco 2, e `docs/regras-de-negocio.md`).
 
 ## Bloco 1 · Acesso e segredos (aprovado em 13/12/2026)
 
 1. **Login com Google (22/12/2026, pedido de Kalebe).** O dono entra com a conta Google dele, e o servidor aceita só esse e-mail (`docs/api.md`, bloco 2). As chaves do Google ficam no `.env` do servidor, como as outras. A proteção da conta passa a ser a do Google: vale ligar a verificação em duas etapas nela.
    *Por quê:* é como a maioria dos apps, sem mais uma senha para lembrar. O risco que muda: quem tomar a conta Google do dono entra no app.
    **Cuidados (22/12/2026, na implementação).** O e-mail do dono deve ser um `@gmail.com` ou do Google Workspace: numa conta Google feita com e-mail de outro serviço, o Google avisa que o dono daquele e-mail pode ter mudado. O Google apaga um acesso (*client*) que fica 6 meses sem uso, avisando 30 dias antes; quem já entrou continua, e para entrar de novo é preciso recuperar o acesso ou criar outro (`infra/LEIA-ME.md`, passo 9).
-   **Senha (vale até a tela Entrar trocar).** Pelo menos 12 caracteres (vale uma frase), guardada só como *hash* Argon2id. Não há recuperação por e-mail: senha esquecida se troca por um comando no servidor, pelo SSH.
-   *Por quê:* é um usuário por servidor, e quem tem o SSH é o dono. Um e-mail de recuperação seria mais uma porta para atacar.
+   **A senha saiu (22/12/2026).** Com a tela Entrar trocada, saíram do código a senha, o bloqueio por tentativas e o comando `pnpm senha`. O hash antigo pode continuar no banco, sem uso: a migração só acrescenta (`docs/api.md`, bloco 2).
 2. **HTTPS e portas.** O Caddy tira e renova o certificado sozinho. A porta 80 só redireciona para a 443, e o servidor manda o navegador nunca usar HTTP (HSTS). Só 443, 80 e SSH ficam abertos, no firewall da Oracle e no do próprio servidor.
    *Por quê:* menos portas abertas, menos lugares para atacar; o certificado automático não vence esquecido.
 3. **Segredos.** As chaves da Pluggy, da Groq, do Google e do backup ficam só no `.env` do servidor, que só o usuário do app lê, com uma cópia no Bitwarden. No repositório vai só um `.env.example`, sem valores; o GitHub Actions usa os *Secrets* do GitHub. Se faltar uma chave, o servidor não sobe e diz qual falta. Nenhuma chave chega ao app no celular.
@@ -22,7 +21,7 @@ Blocos: (1) acesso e segredos; (2) backup e restauração; (3) se a Oracle desli
 
 ## Bloco 2 · Backup e restauração (aprovado em 13/12/2026)
 
-Já decidido antes: cópia diária criptografada no Google Drive, pelo rclone, feita com a cópia própria do SQLite (que fica certa mesmo com o app rodando); backup automático antes de cada migração; restaurar pede a senha de novo e, antes, guarda uma cópia do estado atual (`docs/api.md`, bloco 8).
+Já decidido antes: cópia diária criptografada no Google Drive, pelo rclone, feita com a cópia própria do SQLite (que fica certa mesmo com o app rodando); backup automático antes de cada migração; restaurar, antes, guarda uma cópia do estado atual (`docs/api.md`, bloco 8).
 
 1. **Quando e quantas.** Todo dia às 3h. Ficam as 7 últimas diárias, 4 semanais e 12 mensais; as mais velhas são apagadas sozinhas.
    *Por quê:* o banco é pequeno, então guardar um ano custa quase nada; se um erro só for notado semanas depois, ainda há uma cópia de antes dele.
@@ -104,12 +103,10 @@ Já decidido antes: texto do banco é dado, nunca instrução; a IA só age por 
 
 | Risco | Resposta |
 | --- | --- |
-| Alguém tentar entrar pela senha | Senha de 12+ caracteres em Argon2id, bloqueio depois de 5 erros, sem recuperação por e-mail (bloco 1) |
-| Alguém errar senhas de propósito para fechar o login do dono | O bloqueio conta por aparelho: quem erra de fora fecha só o login de aparelho novo; o celular onde o dono já entrou tem a contagem dele (14/12/2026) |
 | Outra conta Google tentar entrar | Só entra o e-mail do `.env`, igual letra por letra (fora maiúscula) e confirmado pelo Google; a recusa não diz qual é o e-mail certo (bloco 1) |
 | Alguém forjar, repetir ou desviar a volta do Google | `state` preso ao navegador por um cookie de 10 minutos, `nonce` e PKCE novos a cada entrada; ID token só direto do Google e feito para este app; endereço de retorno fixo no `.env` e destino sempre `/` (`docs/api.md`, bloco 2) |
 | Google fora do ar | Quem já entrou continua usando; o login desiste em 10 segundos e diz que falhou (`docs/api.md`, bloco 2) |
-| Roubo da sessão | Cookie HttpOnly, Secure e SameSite=Strict, só HTTPS com HSTS; "Sair de todos os aparelhos" derruba todas as sessões, e trocar a senha, as outras (bloco 1) |
+| Roubo da sessão | Cookie HttpOnly, Secure e SameSite=Strict, só HTTPS com HSTS; "Sair de todos os aparelhos" derruba todas as sessões (`docs/api.md`, bloco 2) |
 | Celular perdido | "Sair de todos os aparelhos" em outro aparelho, e tirar o celular perdido da conta Google: com ela aberta, dá para entrar de novo (`docs/api.md`, bloco 2) |
 | Chave vazar | Só no `.env` e no Bitwarden, nunca no Git nem no celular; servidor não sobe sem ela (bloco 1) |
 | Invasão do servidor | Usuário sem root, SSH só com chave, só as portas necessárias, atualizações de segurança sozinhas (bloco 1) |

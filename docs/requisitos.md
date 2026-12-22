@@ -88,7 +88,7 @@ Decidido por Kalebe:
 
 ## Fechados na etapa 2 (12/12/2026)
 - RF63 [K] Valor do dia a dia: o app sugere o valor pela média dos gastos do dia a dia dos últimos 3 meses lidos do banco (sem virarem lançamentos, ver RF45), a pessoa ajusta, e todo mês ele avisa se o valor ficou muito longe do gasto real. (Revisado em 12/12/2026.)
-- RNF13 [K] Login: um usuário por servidor, que entra **com a conta Google (Gmail), sem senha**; o servidor aceita só o e-mail do dono. A sessão fica aberta no celular, só por HTTPS. (Revisado em 22/12/2026, pedido de Kalebe: antes era senha forte com bloqueio, que continua no código até a tela Entrar trocar; `docs/api.md`, bloco 2.)
+- RNF13 [K] Login: um usuário por servidor, que entra **com a conta Google (Gmail), sem senha**; o servidor aceita só o e-mail do dono. A sessão fica aberta no celular, só por HTTPS. (Revisado em 22/12/2026, pedido de Kalebe: antes era senha forte com bloqueio, que saiu do código no mesmo dia, com a tela Entrar nova; `docs/api.md`, bloco 2.)
 - RF59 [K] Avisar alguns dias antes de a autorização do banco (Open Finance) vencer e renovar em um toque. (Voltou para a V01 em 12/12/2026, porque o banco entrou na V01.)
 
 ## Prioridade da V01 (12/12/2026)

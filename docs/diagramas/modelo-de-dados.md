@@ -81,7 +81,7 @@ O banco entra em duas camadas (seção 5.7): o bruto guarda o que a Pluggy mando
    *Por quê:* a regra pelo CPF/CNPJ vem antes da regra pela descrição ("JOAO S.") (seção 5.7), e, por ser aplicada pelo código, continua valendo com a IA pausada. O uso é por dia porque o limite grátis do Groq é diário; o mês, em Mais, é a soma.
 3. **`operacao`** (RNF05, RN28): `chave_comando` (única), `comando`, `quem` (pessoa, IA ou busca), `descricao`, `resposta_json`, `mensagem_id`, `desfaz_operacao_id`. **`operacao_item`**: `operacao_id`, `tabela`, `registro_id`, `versao`, `antes_json`, `depois_json`.
    *Por quê:* a chave única faz o mesmo comando valer uma vez. O `resposta_json` (entrou em 13/12/2026, na S01) guarda a resposta da primeira chamada: quando a mesma `Chave-Comando` chega de novo, o servidor devolve essa resposta sem rodar nada (`docs/api.md`, bloco 1, item 4). Cada registro mudado ganha uma versão; Desfazer só passa se aquele item ainda é a última versão do registro, sem contar mudanças posteriores que já foram desfeitas (uma mudança e o seu desfazer se anulam; esclarecido em 13/12/2026, na Tarefa 5 da S01, para valer o caso difícil da RN28: desfeita a mais recente, a original volta a poder ser desfeita), e um comando com vários itens (juntar repetidos) volta inteiro (RN28). Apagar um cadastro com filhos em cascata (as exceções de uma entrada, os status de uma conta fixa) anota cada filho como item da mesma operação, para o Desfazer devolver tudo. Desfazer a criação de algo que outro registro já usa (um gasto na categoria nova) avisa que está em uso, sem apagar (revisão de 13/12/2026). Depois de desfazer o desfazer, desfazer a mudança original de novo desfaz o último desfazer da cadeia, porque cada operação só pode ser desfeita uma vez (`desfaz_operacao_id` é único). É daqui que a revisão lista "o que a IA fez", com Desfazer.
-4. **`configuracao`**, uma linha só (RNF13, RF66): `senha_hash`, `tentativas_erradas`, `bloqueado_ate`, `horario_notificacao` (padrão `08:00`), `tema`. **`sessao`**: `token_hash`, `aparelho`, `ultimo_uso_em`, `expira_em`, `push_assinatura_json`. **`execucao`** (RF39, RF44, RNF11): `rotina` (busca, revisão, notificação, backup ou restauração; a restauração é o teste semanal da cópia, RF39, que entrou na S03), `gatilho` (agenda ou pessoa), `inicio_em`, `fim_em`, `resultado` (rodando, ok, sem novidade ou falhou), `erro`, `novos`.
+4. **`configuracao`**, uma linha só (RF66): `horario_notificacao` (padrão `08:00`), `tema` e, sem uso desde 22/12/2026, `senha_hash`, `tentativas_erradas` e `bloqueado_ate`. **`sessao`**: `token_hash`, `aparelho`, `ultimo_uso_em`, `expira_em`, `push_assinatura_json`. **`execucao`** (RF39, RF44, RNF11): `rotina` (busca, revisão, notificação, backup ou restauração; a restauração é o teste semanal da cópia, RF39, que entrou na S03), `gatilho` (agenda ou pessoa), `inicio_em`, `fim_em`, `resultado` (rodando, ok, sem novidade ou falhou), `erro`, `novos`.
    *Por quê:* celular e PC são duas sessões, e cada aparelho tem a própria assinatura de notificação. A `execucao` é o que deixa o app dizer ao abrir "a busca de hoje não rodou", mostrar a última cópia de segurança e impedir duas buscas ao mesmo tempo (só uma "rodando" por rotina).
 
 ## Todas as tabelas
@@ -468,9 +468,9 @@ CHECK `antes_json IS NOT NULL OR depois_json IS NOT NULL`. UNIQUE (tabela, regis
 | Coluna | Tipo | Obrigatória | Ligação · ao excluir | Observação |
 | --- | --- | --- | --- | --- |
 | id | INTEGER | sim | | CHECK (id = 1): uma linha só |
-| senha_hash | TEXT | não | | algoritmo decidido na etapa 12. Vazia até a pessoa definir a senha pelo terminal; sem ela, não há login (13/12/2026: a linha nasce na migração, antes de existir senha) |
-| tentativas_erradas | INTEGER | sim | | >= 0, padrão 0 |
-| bloqueado_ate | TEXT | não | | |
+| senha_hash | TEXT | não | | sem uso desde 22/12/2026 (login só com Google). A coluna fica: migração só acrescenta |
+| tentativas_erradas | INTEGER | sim | | >= 0, padrão 0; sem uso desde 22/12/2026 |
+| bloqueado_ate | TEXT | não | | sem uso desde 22/12/2026 |
 | horario_notificacao | TEXT | sim | | padrão '08:00'; CHECK GLOB '[0-2][0-9]:[0-5][0-9]' |
 | tema | TEXT | sim | | IN ('claro','escuro','sistema'), padrão 'sistema' |
 
@@ -479,14 +479,14 @@ CHECK `antes_json IS NOT NULL OR depois_json IS NOT NULL`. UNIQUE (tabela, regis
 | Coluna | Tipo | Obrigatória | Ligação · ao excluir | Observação |
 | --- | --- | --- | --- | --- |
 | token_hash | TEXT | sim | | UNIQUE |
-| aparelho | TEXT | não | | |
+| aparelho | TEXT | não | | vazio na sessão aberta pelo Google |
 | ultimo_uso_em | TEXT | sim | | |
 | expira_em | TEXT | sim | | |
 | push_assinatura_json | TEXT | não | | assinatura Web Push daquele aparelho |
 
-"Sair" e "trocar senha" apagam de vez.
+"Sair" e "Sair de todos os aparelhos" apagam de vez.
 
-**`aparelho_conhecido`** (entrou em 14/12/2026, migração `0001`, no QA da S01)
+**`aparelho_conhecido`** (sem uso desde 22/12/2026, com o login só com Google; entrou em 14/12/2026, migração `0001`, no QA da S01)
 
 | Coluna | Tipo | Obrigatória | Ligação · ao excluir | Observação |
 | --- | --- | --- | --- | --- |
@@ -495,7 +495,7 @@ CHECK `antes_json IS NOT NULL OR depois_json IS NOT NULL`. UNIQUE (tabela, regis
 | bloqueado_ate | TEXT | não | | |
 | ultimo_uso_em | TEXT | sim | | |
 
-Aparelho onde a senha já foi acertada, com a contagem própria de senhas erradas (RNF13, `docs/api.md`, bloco 2). Sem o cookie, a tentativa conta em `configuracao`. *Por quê:* quem erra senha de fora fecha só o login de aparelho novo, nunca o do celular do dono. É estado de segurança, como `sessao`: não passa pela camada de comandos.
+Histórico: guardava a contagem de senhas erradas de cada aparelho. A tabela fica no banco porque migração neste projeto só acrescenta.
 
 **`execucao`**
 
@@ -517,7 +517,7 @@ Todos os requisitos Essenciais e Importantes. "Cálculo" quer dizer que o númer
 
 | Requisito | Prioridade | Onde fica |
 | --- | --- | --- |
-| RNF13 login | Essencial | `configuracao`, `sessao`, `aparelho_conhecido` |
+| RNF13 login | Essencial | `sessao` |
 | RF01 entradas | Essencial | `entrada` |
 | RF02 janela | Essencial | `entrada.dia_inicio`, `entrada.dia_fim` |
 | RF03 confirmar entrada | Essencial | `lancamento` (origem tela, `entrada_id`) |
