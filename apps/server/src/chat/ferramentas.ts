@@ -2,10 +2,10 @@
 // perguntam; as que mudam dado estão em `acoes.ts`. Cada uma chama o mesmo comando ou a mesma
 // consulta da rota, com o mesmo esquema Zod, e mostra o resultado num evento montado pelo código. A lista é fechada:
 // nenhuma apaga, paga, move dinheiro nem lê configuração (docs/seguranca-e-operacao.md, bloco 5, item 2).
-import type { Data } from '@appfinanceiro/core';
+import { mesDe, type Data } from '@appfinanceiro/core';
 import { tool, type ToolSet } from 'ai';
 import { z } from 'zod';
-import { centavos, data, mes, texto, umDe } from '../comandos/cadastro';
+import { centavos, data, itemAtivo, mes, texto, umDe } from '../comandos/cadastro';
 import { INVALIDO, parcelas, valoresDasParcelas } from '../comandos/dividas';
 import { idDe } from '../comandos/lancamentos';
 import { buscarLancamentos, somarLancamentos } from '../consultas/lancamentos';
@@ -22,6 +22,7 @@ import {
   ferramentaDarBaixa,
   ferramentaLancar,
   semNulos,
+  type SemNulos,
 } from './acoes';
 import { barrar } from './barreira';
 import { esquemaEnxuto } from './esquema';
@@ -51,6 +52,9 @@ export const ENCERRAM: ReadonlySet<string> = new Set([
   'perguntar',
 ]);
 
+/** As que respondem com um número do código. O que a IA escreveu antes de ver o resultado pode dizer o contrário. */
+export const RESPONDEM_COM_NUMERO: ReadonlySet<string> = new Set(['cabe', 'somar', 'ver_meses']);
+
 // O modelo manda `null` no que a pessoa não disse: vale o mesmo que não mandar.
 const entradaCabe = z.strictObject({
   descricao: texto.describe('O que a pessoa quer comprar, em poucas palavras. Ex.: "Tênis".'),
@@ -61,12 +65,52 @@ const entradaCabe = z.strictObject({
   valor_parcela_centavos: centavos
     .nullish()
     .describe('O valor de cada parcela, em centavos. Só quando a pessoa diz a parcela, não o total.'),
-  mes: mes.nullish().describe('O mês da compra, AAAA-MM. Sem ele, o mês de hoje. Não mande com cartao_id.'),
-  cartao_id: idDe('o cartão').nullish().describe('O id do cartão, só se a pessoa disser qual cartão.'),
+  mes: mes
+    .nullish()
+    .describe('O mês da compra, AAAA-MM. Sem ele, o do desejo ou o de hoje. Não mande com cartao_id.'),
+  cartao_id: idDe('o cartão')
+    .nullish()
+    .describe('O id do cartão, só se a pessoa disser que compra hoje, e em qual cartão.'),
   desejo_id: idDe('o desejo')
     .nullish()
-    .describe('O id do desejo, quando a pergunta é sobre um já cadastrado.'),
+    .describe(
+      'O id do desejo, quando a pergunta é sobre um já cadastrado. O app já sabe o mês, o preço e as parcelas dele: mande só o que a pessoa quer mudar.',
+    ),
 });
+
+type Pergunta = SemNulos<z.infer<typeof entradaCabe>>;
+
+/**
+ * A pergunta sobre um desejo cadastrado parte do que está gravado, como o selo da lista (RF22): a IA só troca o que a
+ * pessoa quer mudar. A parcela repetida igual à gravada não é mudança; assim "e em 6x?" mantém o preço.
+ */
+function comODesejo(db: Banco, id: number, e: Pergunta, hoje: Data): Pergunta {
+  const desejo = itemAtivo(db, 'desejo', id);
+  if (desejo['situacao'] !== 'planejado') {
+    throw new ErroApi('CONFLITO', 'Esse desejo não está mais planejado.');
+  }
+  const parcela = desejo['valor_parcela_centavos'] as number;
+  const n = desejo['numero_parcelas'] as number;
+  const total = (desejo['primeira_parcela_centavos'] as number) + parcela * (n - 1);
+  const { valor_parcela_centavos, total_centavos, ...resto } = e;
+  const novaParcela = valor_parcela_centavos === parcela ? undefined : valor_parcela_centavos;
+  // Com o cartão, o mês sai da fatura de uma compra hoje (RN08).
+  const mesDoDesejo = e.cartao_id === undefined ? (e.mes ?? String(desejo['mes'])) : e.mes;
+  if (e.mes === undefined && mesDoDesejo !== undefined && mesDoDesejo < mesDe(hoje)) {
+    throw new ErroApi('VALIDACAO', INVALIDO, {
+      mes: 'o mês desse desejo já passou: pergunte para qual mês a pessoa quer',
+    });
+  }
+  return {
+    ...resto,
+    descricao: String(desejo['descricao']),
+    numero_parcelas: e.numero_parcelas ?? n,
+    mes: mesDoDesejo,
+    ...(novaParcela !== undefined && total_centavos === undefined
+      ? { valor_parcela_centavos: novaParcela }
+      : { total_centavos: total_centavos ?? total }),
+  };
+}
 
 /** RF29: responde "cabe?" com o cartão do packages/core, pela mesma função do POST /cabe. Não grava nada. */
 function ferramentaCabe({ db, hoje, emitir }: ContextoDasFerramentas) {
@@ -74,18 +118,14 @@ function ferramentaCabe({ db, hoje, emitir }: ContextoDasFerramentas) {
     description:
       'Diz se uma compra cabe nos meses da pessoa, à vista ou parcelada. Só simula: não grava nada.',
     inputSchema: entradaCabe,
-    execute: async (e) => {
+    execute: async (entrada) => {
+      const e = entrada.desejo_id
+        ? comODesejo(db, entrada.desejo_id, semNulos(entrada), hoje)
+        : semNulos(entrada);
       const numero_parcelas = e.numero_parcelas ?? 1;
       const erros: Record<string, string> = {};
       // Quem divide o preço em parcelas é o código (RN09), não a IA.
-      const valores = valoresDasParcelas(
-        {
-          total_centavos: e.total_centavos ?? undefined,
-          valor_parcela_centavos: e.valor_parcela_centavos ?? undefined,
-        },
-        numero_parcelas,
-        erros,
-      );
+      const valores = valoresDasParcelas(e, numero_parcelas, erros);
       if (!valores) throw new ErroApi('VALIDACAO', INVALIDO, erros);
       const pedido: PedidoCabe = {
         numero_parcelas,
@@ -100,7 +140,7 @@ function ferramentaCabe({ db, hoje, emitir }: ContextoDasFerramentas) {
         tipo: 'cartao',
         cartao: {
           tipo: 'cabe',
-          descricao: e.descricao,
+          descricao: e.descricao ?? entrada.descricao,
           pedido,
           total_centavos: valores.total_centavos,
           resultado,

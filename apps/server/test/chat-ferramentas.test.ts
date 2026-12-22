@@ -793,7 +793,121 @@ describe('a IA pausa ou erra depois de anotar', () => {
   });
 });
 
+describe('cabe com um desejo já cadastrado (RF22, RF29)', () => {
+  /** Salário de R$ 3.000 e R$ 2.900 gastos em dezembro: em dezembro não cabe mais nada; em março, sim. */
+  async function comDesejo(desejo: Linha) {
+    const p = await preparar(null);
+    for (const tabela of ['lancamento', 'desejo', 'divida', 'compra_parcelada', 'conta_fixa', 'entrada']) {
+      p.db.$client.exec(`DELETE FROM ${tabela}`);
+    }
+    p.db.$client.exec('DELETE FROM ajuste_sobra');
+    const criar = async (caminho: string, corpo: Linha) => {
+      const r = await p.enviar('POST', caminho, corpo);
+      expect(r.status).toBe(201);
+    };
+    await criar('/entradas', {
+      nome: 'Salário',
+      tipo: 'salario',
+      valor_centavos: 300000,
+      certeza: 'certa',
+      recorrente: 1,
+      dia_inicio: 5,
+      dia_fim: 10,
+    });
+    await criar('/lancamentos', {
+      sentido: 'sai',
+      descricao: 'Reforma',
+      valor_centavos: 290000,
+      data: '2026-12-10',
+      forma_pagamento: 'pix',
+    });
+    await criar('/desejos', desejo);
+    const id = um(p.db, 'SELECT id FROM desejo')['id'] as number;
+    const perguntar = async (entrada: Linha) => {
+      const [e] = await comModelo(p.db, 'e o que planejei, cabe?', [
+        usa(chama('cabe', { descricao: 'x', desejo_id: id, ...entrada })),
+        fala('Para qual mês?'),
+      ]);
+      return e?.tipo === 'cartao' && e.cartao.tipo === 'cabe' ? e.cartao : e;
+    };
+    return { ...p, id, perguntar };
+  }
+  const SOFA = { descricao: 'Sofá', total_centavos: 250000, mes: '2027-03' };
+  const FONE_EM_3X = { descricao: 'Fone', total_centavos: 10000, numero_parcelas: 3, mes: '2027-03' };
+
+  test('sem mês na pergunta, vale o mês do desejo, como na lista', async () => {
+    const p = await comDesejo(SOFA);
+    const daLista = await json<{ mes: string; resposta: string }[]>(
+      await p.enviar('GET', `/desejos/${p.id}/onde-cabe`),
+    );
+    expect(daLista.find((m) => m.mes === '2026-12')?.resposta).toBe('nao_cabe');
+    const marco = daLista.find((m) => m.mes === '2027-03')?.resposta;
+    expect(marco).not.toBe('nao_cabe');
+    // Com e sem o valor repetido pela IA, é o mesmo pedido.
+    for (const entrada of [{}, { valor_parcela_centavos: 250000 }, { total_centavos: 250000 }]) {
+      expect(await p.perguntar(entrada)).toMatchObject({
+        descricao: 'Sofá',
+        pedido: { desejo_id: p.id, numero_parcelas: 1, valor_parcela_centavos: 250000, mes: '2027-03' },
+        total_centavos: 250000,
+        resultado: { resposta: marco },
+      });
+    }
+  });
+
+  test('RN09 as parcelas são as gravadas, com a primeira diferente', async () => {
+    const p = await comDesejo(FONE_EM_3X);
+    const gravado = {
+      pedido: {
+        numero_parcelas: 3,
+        primeira_parcela_centavos: 3334,
+        valor_parcela_centavos: 3333,
+        mes: '2027-03',
+      },
+      total_centavos: 10000,
+    };
+    expect(await p.perguntar({})).toMatchObject(gravado);
+    expect(await p.perguntar({ numero_parcelas: 3, valor_parcela_centavos: 3333 })).toMatchObject(gravado);
+  });
+
+  test('o que a pessoa pede para mudar muda, e o resto continua o do desejo', async () => {
+    const p = await comDesejo(FONE_EM_3X);
+    expect(await p.perguntar({ mes: '2027-05' })).toMatchObject({
+      pedido: { numero_parcelas: 3, primeira_parcela_centavos: 3334, mes: '2027-05' },
+      total_centavos: 10000,
+    });
+    // "E em 6x?": o preço é o mesmo, mesmo se a IA repetir a parcela antiga.
+    for (const repetida of [{}, { valor_parcela_centavos: 3333 }]) {
+      expect(await p.perguntar({ numero_parcelas: 6, ...repetida })).toMatchObject({
+        pedido: { numero_parcelas: 6, primeira_parcela_centavos: 1670, valor_parcela_centavos: 1666 },
+        total_centavos: 10000,
+      });
+    }
+    expect(await p.perguntar({ total_centavos: 9000 })).toMatchObject({
+      pedido: { numero_parcelas: 3, valor_parcela_centavos: 3000, mes: '2027-03' },
+      total_centavos: 9000,
+    });
+  });
+
+  test('desejo comprado, inexistente ou de um mês que já passou volta para a IA, sem cartão', async () => {
+    const p = await comDesejo(SOFA);
+    const pergunta = { tipo: 'texto', texto: 'Para qual mês?' };
+    expect(await p.perguntar({ desejo_id: 999 })).toEqual(pergunta);
+    p.db.$client.exec("UPDATE desejo SET mes = '2026-11'");
+    expect(await p.perguntar({})).toEqual(pergunta);
+    expect(await p.perguntar({ mes: '2027-03' })).toMatchObject({ pedido: { mes: '2027-03' } });
+    p.db.$client.exec("UPDATE desejo SET mes = '2027-03', situacao = 'comprado', situacao_em = 'x'");
+    expect(await p.perguntar({})).toEqual(pergunta);
+  });
+});
+
 describe('o texto livre da IA (RNF03, RNF11)', () => {
+  test('RNF03 "Em janeiro sobram R$ 9.999,00." inventado não chega à pessoa', async () => {
+    const p = await preparar(modeloFalso(fala('Em janeiro sobram R$ 9.999,00.')));
+    const corpo = await (await p.mandar('quanto sobra em janeiro?')).text();
+    expect(corpo).not.toContain('9.999');
+    expect(JSON.stringify(await p.historico())).not.toContain('9.999');
+  });
+
   test('RNF03 valor partido entre dois pedaços não chega ao fluxo nem ao histórico', async () => {
     const p = await preparar(modeloFalso(fala('Em janeiro sobram R', '$ 3', '20', ' depois das contas.')));
     const resposta = await p.mandar('quanto sobra em janeiro?');
