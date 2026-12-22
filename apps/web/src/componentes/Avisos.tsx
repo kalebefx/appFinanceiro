@@ -3,7 +3,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { reler } from '../comando';
-import { mensagemDe } from '../consultas';
 import { useEstado } from '../leituras';
 
 export function Avisos() {
@@ -11,7 +10,7 @@ export function Avisos() {
   if (estado.isError && !estado.data) {
     return (
       <ul className="avisos" aria-label="Avisos">
-        <li>{mensagemDe(estado.error)}</li>
+        <li>Os avisos não carregaram.</li>
       </ul>
     );
   }

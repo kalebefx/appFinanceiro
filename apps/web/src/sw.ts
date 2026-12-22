@@ -59,9 +59,9 @@ async function abrirOuFocar(url: string): Promise<void> {
   const aberta = janelas.find((j) => new URL(j.url).origin === self.location.origin);
   if (aberta) {
     try {
-      // navigate() falha numa janela que este service worker ainda não controla; aí abre uma nova.
-      await aberta.navigate(url);
+      // Sem navigate(): ele recarrega a página e joga fora o que estava sendo digitado. O app (Abas) vai até lá.
       await aberta.focus();
+      aberta.postMessage({ abrir: url });
       return;
     } catch {
       // cai no openWindow

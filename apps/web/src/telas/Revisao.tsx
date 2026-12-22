@@ -30,7 +30,7 @@ export function Revisao() {
         </>
       ) : revisao.isError ? (
         <div className="card estado" role="alert">
-          <p>{mensagemDe(revisao.error)}</p>
+          <p>A revisão de hoje não carregou.</p>
           <button type="button" className="btn sec" onClick={() => void revisao.refetch()}>
             Tentar de novo
           </button>

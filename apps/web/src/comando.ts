@@ -15,6 +15,8 @@ export interface RespostaDeMudanca<T = unknown> {
 export interface ErroDoComando {
   mensagem: string;
   campos: Record<string, string>;
+  /** A sessão acabou: o formulário mostra o caminho para entrar sem perder o que foi digitado. */
+  semSessao?: boolean;
 }
 
 /**
@@ -75,6 +77,7 @@ export function useComando(invalida: readonly Leitura[]) {
   const cliente = useQueryClient();
   const conectado = useConectado();
   const chave = useRef<{ pedido: string; chave: string } | null>(null);
+  const emFormulario = useRef(false);
   const [executando, setExecutando] = useState(false);
   const [erro, setErro] = useState<ErroDoComando | null>(null);
 
@@ -93,16 +96,30 @@ export function useComando(invalida: readonly Leitura[]) {
       // O item mudou ou sumiu por outro aparelho: a lista que a pessoa vê está velha.
       if (e instanceof ErroDaApi && ['NAO_ENCONTRADO', 'CONFLITO'].includes(e.codigo))
         reler(cliente, invalida);
-      if (semSessao(e)) conferirSessao(cliente);
-      setErro({ mensagem: mensagemDe(e), campos: e instanceof ErroDaApi ? e.campos : {} });
+      // Trocar a tela pelo Entrar jogaria fora o que está no formulário: lá, isso espera ele fechar.
+      if (semSessao(e) && !emFormulario.current) conferirSessao(cliente);
+      setErro({
+        mensagem: mensagemDe(e),
+        campos: e instanceof ErroDaApi ? e.campos : {},
+        semSessao: semSessao(e),
+      });
       return null;
     } finally {
       setExecutando(false);
     }
   }
 
+  /** O `Formulario` chama ao abrir; o que volta roda ao fechar. */
+  const abrirFormulario = useCallback(() => {
+    emFormulario.current = true;
+    return () => {
+      emFormulario.current = false;
+    };
+  }, []);
+
   return {
     executar,
+    abrirFormulario,
     executando,
     erro,
     conectado,

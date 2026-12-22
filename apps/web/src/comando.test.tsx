@@ -88,3 +88,16 @@ test('RNF05 o aviso espera enquanto o foco está no Desfazer', () => {
     vi.useRealTimers();
   }
 });
+
+test('a sessão que acaba no meio do formulário não joga fora o que foi digitado', async () => {
+  const chamadas = abrir({
+    status: 401,
+    corpo: erro('NAO_AUTENTICADO', 'Sua sessão acabou. Entre de novo.'),
+  });
+  anotar();
+
+  const entrar = await screen.findByRole('link', { name: 'Entrar em outra aba' });
+  expect(entrar.getAttribute('href')).toBe('/api/v1/sessao/google');
+  expect(screen.getByLabelText('Valor')).toHaveProperty('value', '30');
+  expect(chamadas.some((c) => c.caminho === '/api/v1/sessao')).toBe(false);
+});

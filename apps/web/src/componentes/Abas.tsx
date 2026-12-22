@@ -1,7 +1,7 @@
 // As 4 abas do visual 4.2: Chat, Seu ano, Lançamentos e Ajustes, na barra de baixo (no PC, à esquerda). As abas guardam
 // o que vale para o app inteiro: a folha "Novo", a folha do mês e o aviso de baixo com o Desfazer.
 import type { Mes } from '@appfinanceiro/core';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Ano } from '../telas/Ano';
 import { Chat } from '../telas/Chat';
 import { Lancamentos } from '../telas/Lancamentos';
@@ -54,6 +54,20 @@ export function Abas() {
     if (nova !== 'chat') setSaiuDoChat(true);
     window.scrollTo({ top: 0 });
   }
+
+  // Tocaram na notificação com o app já aberto (sw.ts): vai até a revisão sem recarregar nem fechar o que está aberto.
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const avisos = navigator.serviceWorker;
+    const aoTocar = ({ data }: MessageEvent<{ abrir?: string } | null>) => {
+      if (!data?.abrir) return;
+      setSaiuDoChat(false);
+      setAba('chat');
+      document.querySelector('.msgs')?.scrollTo({ top: 0 });
+    };
+    avisos.addEventListener('message', aoTocar);
+    return () => avisos.removeEventListener('message', aoTocar);
+  }, []);
 
   return (
     <AvisoContexto.Provider value={setAviso}>

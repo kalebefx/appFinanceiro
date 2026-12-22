@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { App } from '../App';
 import { SESSAO_ABERTA, detalheDoMes, erro, instalarApiFalsa } from '../teste/api-falsa';
@@ -40,4 +40,27 @@ test('as 4 abas do protótipo: abre no Chat e troca de tela pela barra', async (
   fireEvent.click(screen.getByRole('button', { name: 'Ajustes' }));
   expect(await screen.findByText('Não configurado neste servidor')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Ajustes' }).getAttribute('aria-current')).toBe('page');
+});
+
+test('RF27 a notificação tocada com o app aberto vai para a revisão sem recarregar', async () => {
+  const avisos = new EventTarget();
+  Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: avisos });
+  try {
+    window.history.replaceState(null, '', '/?aba=mais');
+    instalarApiFalsa({
+      'GET /api/v1/sessao': SESSAO_ABERTA,
+      'GET /api/v1/revisao*': { status: 200, corpo: { feito: [], perguntas: [], ia_pausada: false } },
+    });
+    render(<App />);
+    await screen.findByRole('navigation', { name: 'Telas' });
+    expect(screen.queryByText('Nada para conferir hoje.')).toBeNull();
+
+    act(() => {
+      avisos.dispatchEvent(new MessageEvent('message', { data: { abrir: 'http://localhost/?aba=revisao' } }));
+    });
+
+    expect(await screen.findByText('Nada para conferir hoje.')).toBeTruthy();
+  } finally {
+    Reflect.deleteProperty(navigator, 'serviceWorker');
+  }
 });

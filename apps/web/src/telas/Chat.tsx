@@ -16,7 +16,6 @@ import { ICONE, Icone } from '../componentes/Icone';
 import { RespostaDoChat } from '../componentes/RespostaDoChat';
 import { useConectado } from '../componentes/SemConexao';
 import { TopoDoChat } from '../componentes/TopoDoChat';
-import { mensagemDe } from '../consultas';
 import { useConversa, type Troca } from '../conversa';
 import { diaEMes } from '../formatar';
 import { useEstado, useRevisao } from '../leituras';
@@ -117,7 +116,7 @@ function Historico({ conversa: { historico } }: { conversa: ReturnType<typeof us
   if (historico.isError) {
     return (
       <div className="historico">
-        <p className="erro">A conversa não carregou. {mensagemDe(historico.error)}</p>
+        <p className="erro">A conversa não carregou.</p>
         <button type="button" className="resp" onClick={() => void historico.refetch()}>
           Carregar a conversa
         </button>

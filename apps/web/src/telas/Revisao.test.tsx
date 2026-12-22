@@ -163,5 +163,5 @@ test('erro da revisão aparece com a mensagem', async () => {
   abrirChat({
     'GET /api/v1/revisao*': { status: 500, corpo: erro('ERRO_INTERNO', 'A revisão não carregou.') },
   });
-  expect(await screen.findByText('A revisão não carregou.')).toBeTruthy();
+  expect(await screen.findByText('A revisão de hoje não carregou.')).toBeTruthy();
 });

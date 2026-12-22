@@ -10,7 +10,9 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { Comando } from '../comando';
+import { conferirSessao } from '../consultas';
 
 export function Formulario({
   comando,
@@ -29,6 +31,16 @@ export function Formulario({
     if (comando.erro) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [comando.erro]);
 
+  const { abrirFormulario } = comando;
+  useEffect(() => abrirFormulario(), [abrirFormulario]);
+
+  // Fechou sem entrar de novo: agora sim o app troca pelo Entrar.
+  const cliente = useQueryClient();
+  const semSessao = comando.erro?.semSessao === true;
+  useEffect(() => {
+    if (semSessao) return () => conferirSessao(cliente);
+  }, [semSessao, cliente]);
+
   function aoSubmeter(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     aoEnviar(e.currentTarget);
@@ -39,6 +51,14 @@ export function Formulario({
       {comando.erro && (
         <p className="erro" role="alert">
           {comando.erro.mensagem}
+        </p>
+      )}
+      {semSessao && (
+        <p className="fraco">
+          <a className="link" href="/api/v1/sessao/google" target="_blank" rel="noopener">
+            Entrar em outra aba
+          </a>{' '}
+          Depois volte aqui e toque em {botao}: o que você digitou continua.
         </p>
       )}
       <button
