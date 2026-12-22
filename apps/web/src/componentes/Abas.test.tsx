@@ -26,7 +26,7 @@ test('as 4 abas do protótipo: abre no Chat e troca de tela pela barra', async (
   expect(await screen.findByText('Nada para conferir hoje.')).toBeTruthy();
 
   const barra = screen.getByRole('navigation', { name: 'Telas' });
-  const abas = ['Chat', 'Seu ano', 'Lançamentos', 'Mais'];
+  const abas = ['Chat', 'Seu ano', 'Lançamentos', 'Ajustes'];
   expect(Array.from(barra.querySelectorAll('button')).map((b) => b.textContent)).toEqual(abas);
   expect(screen.getByRole('button', { name: 'Chat' }).getAttribute('aria-current')).toBe('page');
 
@@ -37,7 +37,7 @@ test('as 4 abas do protótipo: abre no Chat e troca de tela pela barra', async (
   fireEvent.click(screen.getByRole('button', { name: 'Lançamentos' }));
   expect(await screen.findByText(/^Nada lançado em/)).toBeTruthy();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Mais' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Ajustes' }));
   expect(await screen.findByText('Não configurado neste servidor')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Mais' }).getAttribute('aria-current')).toBe('page');
+  expect(screen.getByRole('button', { name: 'Ajustes' }).getAttribute('aria-current')).toBe('page');
 });

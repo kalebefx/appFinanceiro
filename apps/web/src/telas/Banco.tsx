@@ -36,7 +36,7 @@ export function Banco({ aoVoltar }: { aoVoltar: () => void }) {
   return (
     <main className="app">
       <SemConexao />
-      <Voltar para="Mais" aoVoltar={aoVoltar} />
+      <Voltar aoVoltar={aoVoltar} />
       <div className="cab">
         <h1>Banco</h1>
         {banco.data && (

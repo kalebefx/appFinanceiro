@@ -20,7 +20,7 @@ test('S02: cadastrar cartão e ver o gasto no cartão no mês da fatura', async 
   await page.getByRole('button', { name: 'Entrar' }).click();
 
   // Mais › Cartões › Adicionar
-  await page.getByRole('navigation', { name: 'Telas' }).getByRole('button', { name: 'Mais' }).click();
+  await page.getByRole('navigation', { name: 'Telas' }).getByRole('button', { name: 'Ajustes' }).click();
   await page.getByRole('button', { name: /^Cartões/ }).click();
   await page.getByRole('button', { name: 'Adicionar' }).click();
   await page.getByLabel('Apelido').fill('Cartão do e2e');

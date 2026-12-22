@@ -1,15 +1,16 @@
-// As 4 abas do protótipo: Chat, Seu ano, Lançamentos e Mais, com a barra flutuante embaixo. As abas guardam
+// As 4 abas do visual 4.2: Chat, Seu ano, Lançamentos e Ajustes, na barra de baixo (no PC, à esquerda). As abas guardam
 // o que vale para o app inteiro: a folha "Novo" e o aviso de baixo com o Desfazer.
 import { useState } from 'react';
+import { Ano } from '../telas/Ano';
+import { Chat } from '../telas/Chat';
 import { Lancamentos } from '../telas/Lancamentos';
 import { Mais } from '../telas/Mais';
-import { Mes } from '../telas/Mes';
-import { Revisao } from '../telas/Revisao';
 import { Novo } from '../telas/Novo';
 import { Aviso, AvisoContexto, type DadosDoAviso } from './Aviso';
 import { useFimDaBusca } from './Avisos';
 import { useCamada } from './Folha';
 import { ICONE, Icone } from './Icone';
+import { Logo } from './Logo';
 
 export type Aba = 'chat' | 'ano' | 'lancamentos' | 'mais';
 
@@ -17,7 +18,7 @@ const ABAS: { aba: Aba; rotulo: string; icone: string }[] = [
   { aba: 'chat', rotulo: 'Chat', icone: ICONE.chat },
   { aba: 'ano', rotulo: 'Seu ano', icone: ICONE.ano },
   { aba: 'lancamentos', rotulo: 'Lançamentos', icone: ICONE.lanc },
-  { aba: 'mais', rotulo: 'Mais', icone: ICONE.mais },
+  { aba: 'mais', rotulo: 'Ajustes', icone: ICONE.mais },
 ];
 
 // A notificação da revisão abre "/?aba=revisao" (sw.ts); sem nada, o app abre no Chat, como no protótipo.
@@ -49,12 +50,15 @@ export function Abas() {
   return (
     <AvisoContexto.Provider value={setAviso}>
       <div className="com-abas">
-        {aba === 'chat' && <Revisao aoVerOAno={() => irPara('ano')} />}
-        {aba === 'ano' && <Mes aoNovo={abrirNovo} />}
+        {aba === 'chat' && <Chat aoVerOAno={() => irPara('ano')} aoNovo={abrirNovo} />}
+        {aba === 'ano' && <Ano aoNovo={abrirNovo} />}
         {aba === 'lancamentos' && <Lancamentos aoNovo={abrirNovo} />}
         {aba === 'mais' && <Mais />}
 
         <nav className="nav" aria-label="Telas">
+          <span className="nav-logo">
+            <Logo />
+          </span>
           {ABAS.map((a) => (
             <button
               key={a.aba}

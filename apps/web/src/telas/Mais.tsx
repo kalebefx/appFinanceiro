@@ -1,5 +1,5 @@
-// Mais: o banco, os cadastros de cartões e parcelados e a revisão do dia (RF14, RF16, RF27, RF44, RF45, RF65). Cada um abre uma
-// tela de dentro, com "Mais" para voltar; o "voltar" do celular também volta.
+// Ajustes (a antiga "Mais"): o banco, os cadastros de cartões e parcelados e a revisão do dia (RF14, RF16, RF27, RF44, RF45, RF65). Cada um abre uma
+// tela de dentro, com "Voltar"; o "voltar" do celular também volta.
 import { ErroDaApi } from '../api';
 import { useCamada } from '../componentes/Folha';
 import { ICONE, Icone } from '../componentes/Icone';
@@ -25,7 +25,7 @@ export function Mais() {
       <SemConexao />
       <div className="cab">
         <div>
-          <h1>Mais</h1>
+          <h1>Ajustes</h1>
           <p className="sub">Banco, cadastros e revisão</p>
         </div>
       </div>

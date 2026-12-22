@@ -1,4 +1,5 @@
-/* Paleta A · Caderno, do prototipo/index.html, clara e escura pelo sistema (ou data-theme no <html>).
+/* Visual 4.2 (prototipo/marca/versoes/v42-painel.html) na paleta A · Caderno, clara e escura pelo sistema
+   (ou data-theme no <html>). Letra sempre em rem, para acompanhar a letra maior do celular.
    Cores lisas, nunca degradê. Âmbar só no mês apertado; vermelho só no tracinho da fita. */
 :root {
   color-scheme: light dark;
@@ -7,7 +8,7 @@
   --r-s: 14px;
   --st: env(safe-area-inset-top, 0px);
   --sb: env(safe-area-inset-bottom, 0px);
-  --c60: light-dark(#f5f7fb, #0d1119);
+  --c60: light-dark(#ffffff, #0d1119);
   --c30: light-dark(#e3e9f4, #19212f);
   --c10: light-dark(#2b4fb8, #8aa4f5);
   --ink: light-dark(#111827, #eef1f7);
@@ -29,6 +30,14 @@
   --ok-bg: color-mix(in srgb, var(--ok) 13%, transparent);
   --warn-bg: color-mix(in srgb, var(--warn) 14%, transparent);
   --fita-res: color-mix(in srgb, var(--c30) 72%, var(--ink));
+  --sombra:
+    0 1px 2px light-dark(rgba(16, 24, 40, 0.05), rgba(0, 0, 0, 0.3)),
+    0 10px 28px -12px light-dark(rgba(16, 24, 40, 0.22), rgba(0, 0, 0, 0.75));
+  --sombra2:
+    0 2px 6px light-dark(rgba(16, 24, 40, 0.06), rgba(0, 0, 0, 0.35)),
+    0 22px 44px -18px light-dark(rgba(16, 24, 40, 0.3), rgba(0, 0, 0, 0.8));
+  /* No escuro a sombra some: uma borda fina separa o cartão do fundo. */
+  --borda-card: light-dark(transparent, rgba(255, 255, 255, 0.1));
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -50,7 +59,7 @@ body {
   background: color-mix(in srgb, var(--bg) 88%, var(--ink));
   color: var(--ink);
   font:
-    16px/1.5 'Figtree Variable',
+    1rem/1.5 'Figtree Variable',
     system-ui,
     -apple-system,
     'Segoe UI',
@@ -101,23 +110,25 @@ summary:focus-visible {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
+  flex-wrap: wrap;
   margin: 6px 0 16px;
 }
 h1 {
-  font-size: 30px;
+  overflow-wrap: anywhere;
+  font-size: 1.875rem;
   line-height: 1.08;
   letter-spacing: -0.02em;
   font-weight: 650;
   margin: 0;
 }
 h2 {
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 600;
   margin: 22px 0 10px;
 }
 h3 {
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 650;
   letter-spacing: -0.01em;
   margin: 0;
@@ -127,18 +138,19 @@ p {
 }
 .sub {
   color: var(--ink2);
-  font-size: 15px;
+  font-size: 0.9375rem;
   margin-top: 4px;
 }
 .fraco {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .card {
   background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r);
+  border: 1px solid var(--borda-card);
+  border-radius: 24px;
   padding: 16px;
+  box-shadow: var(--sombra);
 }
 .estado {
   display: flex;
@@ -149,12 +161,12 @@ p {
 /* botões */
 .btn {
   min-height: 52px;
-  border-radius: 16px;
+  border-radius: 999px;
   border: 0;
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 600;
-  font-size: 16px;
+  font-size: 1rem;
   width: 100%;
   display: inline-flex;
   align-items: center;
@@ -187,7 +199,7 @@ p {
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 600;
-  font-size: 15px;
+  font-size: 0.9375rem;
   padding: 0 16px 0 12px;
   display: inline-flex;
   align-items: center;
@@ -198,7 +210,7 @@ p {
   background: none;
   color: var(--accent-ink);
   font-weight: 600;
-  font-size: 14px;
+  font-size: 0.875rem;
   padding: 0 4px;
   min-height: 36px;
   text-decoration: underline;
@@ -228,14 +240,14 @@ p {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink2);
 }
 .campo input,
 .campo select {
   font:
-    16px 'Figtree Variable',
+    1rem 'Figtree Variable',
     system-ui,
     sans-serif;
   color: var(--ink);
@@ -267,7 +279,7 @@ p {
 /* Erro em texto forte, sem vermelho (o vermelho é só do tracinho da fita). */
 .erro {
   color: var(--ink);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 .campo .erro {
@@ -282,7 +294,7 @@ p {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--ink2);
   min-height: 44px;
   padding-top: 4px;
@@ -300,7 +312,7 @@ p {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--s, var(--ok));
   background: var(--sbg, var(--ok-bg));
@@ -326,7 +338,7 @@ p {
   --d: var(--muted);
 }
 .tag {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--accent-ink);
   background: var(--accent-soft);
@@ -342,7 +354,7 @@ p {
   border-radius: var(--r-s);
   background: var(--raised);
   color: var(--ink);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 
@@ -355,20 +367,20 @@ p {
 }
 .foco-cab h2 {
   margin: 0;
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 .foco-cab .selo {
   margin-left: auto;
 }
 .grande {
-  font-size: 46px;
+  font-size: 2.875rem;
   line-height: 1.05;
   font-weight: 650;
   letter-spacing: -0.03em;
   margin: 10px 0 2px;
 }
 .rot {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--muted);
   margin-bottom: 12px;
 }
@@ -392,8 +404,9 @@ p {
 .res {
   background: var(--fita-res);
 }
+/* Azul só para ação e seleção: o pedaço dos desejos usa a cor do texto. */
 .des {
-  background: var(--accent);
+  background: var(--ink);
 }
 .liv {
   background: var(--ok-fita);
@@ -418,7 +431,7 @@ p {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--muted);
   margin-top: 8px;
 }
@@ -441,7 +454,7 @@ details {
 }
 summary {
   cursor: pointer;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink2);
   min-height: 40px;
@@ -452,7 +465,7 @@ summary {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   padding: 5px 0;
 }
 .conta span:last-child {
@@ -504,7 +517,7 @@ summary {
   text-overflow: ellipsis;
 }
 .item .txt small {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .item .val {
@@ -674,11 +687,8 @@ summary {
   align-items: center;
   gap: 10px;
   font-weight: 700;
-  font-size: 17px;
+  font-size: 1.0625rem;
   margin: 20px 0 10px;
-}
-.marca svg {
-  color: var(--accent-ink);
 }
 .entrar .rodape {
   margin-top: auto;
@@ -726,14 +736,16 @@ summary {
   bottom: calc(10px + var(--sb));
   max-width: 432px;
   margin: 0 auto;
-  height: 66px;
+  min-height: 66px;
+  /* Cada aba ocupa a largura do próprio nome: em 320 px, "Lançamentos" cabe. */
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
   padding: 6px;
-  border-radius: 24px;
+  border-radius: 999px;
   background: var(--card);
-  border: 1px solid var(--line-2);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  border: 1px solid var(--borda-card);
+  box-shadow: var(--sombra2);
   z-index: 20;
 }
 .nav button {
@@ -744,19 +756,27 @@ summary {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--muted);
-  border-radius: 18px;
-  min-height: 44px;
+  border-radius: 999px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 6px 12px;
+  white-space: nowrap;
   transition:
     color 0.2s,
     background 0.2s,
     transform 0.12s;
 }
 .nav button[aria-current='page'] {
-  color: var(--accent-ink);
-  background: var(--accent-soft);
+  color: var(--bg);
+  background: var(--ink);
+}
+@media (max-width: 359px) {
+  .nav button {
+    padding: 6px 8px;
+  }
 }
 .nav button:active {
   transform: scale(0.97);
@@ -803,7 +823,7 @@ summary {
   border-radius: 999px;
   padding: 0 13px;
   min-height: 44px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--muted);
 }
@@ -813,7 +833,7 @@ summary {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 .grupo {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--muted);
   margin: 0;
@@ -847,7 +867,7 @@ button.item {
   border-radius: 999px;
   min-height: 44px;
   padding: 0 14px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 500;
 }
 .chip[aria-pressed='true'] {
@@ -876,7 +896,7 @@ a.btn {
   background: none;
   border-radius: 10px;
   min-height: 44px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--muted);
 }
@@ -887,7 +907,7 @@ a.btn {
 }
 .linha-m .n {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .ico.destaque {
   background: var(--accent-soft);
@@ -938,7 +958,7 @@ a.btn {
   border-radius: 14px;
   background: var(--warn-bg);
   color: var(--ink);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .sobra-linha {
   display: flex;
@@ -952,24 +972,24 @@ a.btn {
   border-bottom: 1px solid var(--line);
   background: none;
   color: var(--ink2);
-  font-size: 16px;
+  font-size: 1rem;
   text-align: left;
 }
 .sobra-linha b {
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 700;
   color: var(--ink);
 }
 .sobra-linha .ver {
   color: var(--accent-ink);
   font-weight: 600;
-  font-size: 14px;
+  font-size: 0.875rem;
   white-space: nowrap;
 }
 .dia {
   margin: 12px 0 6px;
   text-align: center;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--muted);
 }
@@ -1004,7 +1024,7 @@ a.btn {
 }
 .rev-i small {
   display: block;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .respostas {
   display: flex;
@@ -1020,7 +1040,7 @@ a.btn {
   background: none;
   color: var(--ink);
   font-weight: 500;
-  font-size: 15px;
+  font-size: 0.9375rem;
   transition:
     transform 0.12s,
     opacity 0.2s;
@@ -1057,7 +1077,7 @@ a.btn {
 .ajuste .t small {
   display: block;
   font-weight: 400;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .ajuste input[type='time'] {
@@ -1074,4 +1094,90 @@ a.btn {
 }
 .ajuste .erro {
   flex-basis: 100%;
+}
+
+/* 4.2: o risco verde do logo (o quinto pauzinho) sublinha a resposta. Âmbar no mês apertado, cinza no que falta. */
+.etq {
+  display: inline-block;
+  position: relative;
+  isolation: isolate;
+  padding: 0 2px;
+  color: var(--ink);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.etq::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  bottom: -0.04em;
+  height: 0.42em;
+  z-index: -1;
+  background: var(--ok-fita);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 24' preserveAspectRatio='none'%3E%3Cpath d='M6 18C50 15 120 10 194 6' fill='none' stroke='black' stroke-width='12' stroke-linecap='round'/%3E%3C/svg%3E")
+    no-repeat center / 100% 100%;
+}
+.etq.warn::after {
+  background: var(--warn);
+}
+.etq.bad::after {
+  background: var(--ink2);
+}
+
+/* 4.2: no PC, a barra vira uma coluna à esquerda e a tela usa a largura */
+.nav-logo {
+  display: none;
+}
+@media (min-width: 900px) {
+  .nav {
+    left: 0;
+    right: auto;
+    top: 0;
+    bottom: 0;
+    width: 264px;
+    max-width: none;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 24px 18px;
+    border: 0;
+    border-radius: 0;
+    background: var(--bg);
+    box-shadow: none;
+  }
+  .nav button {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 0 18px;
+    font-size: 0.9375rem;
+  }
+  .nav-logo {
+    display: block;
+    padding: 0 8px 12px;
+  }
+  .com-abas .app {
+    max-width: none;
+    min-height: 100dvh;
+    margin: 0 0 0 264px;
+    padding: 32px max(36px, calc((100% - 760px) / 2)) 48px;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .com-abas .aviso {
+    left: auto;
+    right: 28px;
+    bottom: 24px;
+    width: min(420px, calc(100% - 56px));
+    margin: 0;
+  }
+}
+
+/* 4.2: fora da folha, a lista e o item em cartão têm a cor do cartão */
+.app .card.menu,
+.app .card.item {
+  background: var(--card);
 }

@@ -14,7 +14,7 @@ async function abrirMais(rotas: Record<string, Rota>) {
     ...rotas,
   });
   render(<App />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Mais' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Ajustes' }));
   return api;
 }
 

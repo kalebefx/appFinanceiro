@@ -52,7 +52,7 @@ function TelaDeCadastro({
   return (
     <main className="app">
       <SemConexao />
-      <Voltar para="Mais" aoVoltar={aoVoltar} />
+      <Voltar aoVoltar={aoVoltar} />
       <div className="cab">
         <h1>{titulo}</h1>
         <button type="button" className="btn-p" onClick={aoAdicionar}>

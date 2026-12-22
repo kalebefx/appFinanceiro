@@ -22,6 +22,8 @@ export default defineConfig({
     ...devices['Pixel 7'],
     baseURL: `http://localhost:${portaTela}`,
     trace: 'retain-on-failure',
+    // Sem o navegador do Playwright no PC: E2E_NAVEGADOR=chrome (ou msedge) usa o que já está instalado.
+    ...(process.env['E2E_NAVEGADOR'] ? { channel: process.env['E2E_NAVEGADOR'] } : {}),
   },
   // Sobe a tela e o servidor (sempre novos, para não usar por engano um `pnpm dev` aberto com o banco do PC).
   // O servidor é o do teste (apps/server/test/e2e/servidor.ts): o mesmo app, com o Meu Pluggy de mentira,
