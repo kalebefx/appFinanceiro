@@ -84,6 +84,8 @@ Plano detalhado (13 tarefas, escrito em 16/12/2026 a pedido do amigo; o amigo ap
 
 **QA final em 22/12/2026:** dois agentes tentaram quebrar o app, um na segurança e outro no uso. O de segurança não entrou sem login e achou o valor da IA sem conferência, a porta aberta em todas as redes e o backup sem conferir a criptografia. O de uso achou o desejo guardado duas vezes, a falta de tela para corrigir salário, conta fixa e dia a dia, e a letra grande quebrando as telas. Tudo isso foi consertado, cada um com teste. O que ficou anotado: `docs/continuar-s03.md`, seção 3.
 
+**Pendências do QA em 23/12/2026:** número de cartão mascarado nos formulários, uma linha de log por pedido e o comando de apagar os dados (#57); rascunho dos formulários e a linha do cadastro excluído no "Linha a linha" (#58); e o log do servidor guardado por 30 dias, com limite de 200 MB. Combinado com Kalebe: o que depende dele fica para o fim da sprint, menos a conferência da Pluggy, em 27/12.
+
 - Login com Google, só com o e-mail do dono (RNF13).
 - Chat em fluxo com as ferramentas: lançar, corrigir, apagar com confirmação, buscar, "cabe?" (RF12, RF26, RF29, RF56, RF62), freio de uso e IA pausada.
 - Seu ano: os próximos 12 meses, desejos e "Mudar de mês" (RF21–RF25).

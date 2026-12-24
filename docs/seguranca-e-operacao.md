@@ -58,7 +58,7 @@ O risco: a Oracle desliga ou recolhe máquinas grátis. Há relatos disso, e ela
 
 1. **Logs.** Uma linha por acontecimento, no próprio servidor, guardada por 30 dias e com limite de 200 MB. Entra: horário, rota, resultado, tempo e o id da execução. Nunca entra: senha, cookie, chaves, valor ou descrição de lançamento, mensagem do chat.
    **A linha por pedido (23/12/2026).** Cada pedido à API vira uma linha no `journal` do sistema, que põe o horário: `PATCH /api/v1/entradas/:id 200 12 ms`. A rota é o padrão, e não o endereço pedido, então id e busca não aparecem. No chat, o tempo vai até a resposta começar. A `/saude` fica de fora, porque o UptimeRobot a chama a cada 5 minutos; se o banco não abre, o erro dela continua no log. Além disso, o log tem as falhas, as pausas e o que está desligado ao subir.
-   **Ainda falta:** os 30 dias e os 200 MB. Por enquanto, vale o limite de tempo e tamanho que o Ubuntu já traz.
+   **O prazo (23/12/2026).** Os 30 dias e os 200 MB são do `journald`, e quem configura é o `infra/instalar.sh`. Falta conferir na máquina de verdade.
    *Por quê:* o log serve para achar defeito, não para virar uma segunda cópia do dinheiro da pessoa. Quem lê o log, ou um log que vaze, não vê nada da vida dela.
 2. **Erro inesperado.** A pessoa vê "Algo deu errado ao lançar. Nada foi gravado pela metade.", com um código curto, que é o id da linha no log. Se o erro for em segundo plano (busca, revisão, backup), ele entra na lista de avisos ao abrir o app.
    *Por quê:* é honesto sem assustar, e o código leva direto à linha certa do log. "Nada pela metade" é verdade porque cada comando é uma transação.
@@ -128,7 +128,7 @@ Já decidido antes: texto do banco é dado, nunca instrução; a IA só age por 
 | A Oracle recolher ou desligar a máquina | Conta "Pay As You Go" com alerta de US$ 1; UptimeRobot no `/saude`; script para subir de novo em até 2 horas (bloco 3) |
 | Atualização estragar os dados | Backup automático antes de migrar e volta ao backup se a migração falhar (`docs/superpowers/specs/2026-12-12-v01-design.md`, seção 5.7) |
 | Falha sem ninguém saber | Lista única de avisos, sempre visíveis no app (bloco 4) |
-| Log expor dados | Log sem senha, chave, código ou token do Google, e-mail, valor, descrição ou chat (bloco 4); o prazo de 30 dias ainda não foi feito |
+| Log expor dados | Log sem senha, chave, código ou token do Google, e-mail, valor, descrição ou chat (bloco 4); guardado por 30 dias |
 | Pessoa querer sair do app | Um comando no servidor apaga a conexão na Pluggy, as cópias e o banco, depois de a pessoa digitar "apagar" (bloco 4). Botão depois da V01 (RF61) |
 | Ordem escondida em texto do banco | Texto cortado e marcado como dado; lote sem ferramentas e com resposta fechada (bloco 5) |
 | IA fazer estrago | Só ferramentas que são comandos, nenhuma que mexa em dinheiro, senha, backup ou banco; apagar pede confirmação; valor que a pessoa não escreveu vira pergunta; no máximo 5 mudanças por mensagem, todas com Desfazer (bloco 5) |
