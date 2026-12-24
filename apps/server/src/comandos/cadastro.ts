@@ -4,7 +4,7 @@ import { type Data, mesDe } from '@appfinanceiro/core';
 import { z } from 'zod';
 import type { Banco } from '../db/abrir';
 import { ErroApi, erroDeValidacao } from '../erros';
-import { temInvisivel } from '../texto';
+import { mascararCartao, temInvisivel } from '../texto';
 import type { Comando, Linha, NomeTabela, Registro } from './executar';
 
 // ---- Pedaços dos esquemas, com a mensagem escrita para a pessoa ----
@@ -45,12 +45,17 @@ export const data = z.iso.date({ error: 'informe uma data que existe, como AAAA-
 /** O tamanho de um nome ou de uma descrição. */
 export const MAXIMO_DE_LETRAS = 200;
 
+/**
+ * O texto livre de todo comando: descrição, nome, apelido. O número de cartão digitado ali vira `****` antes de
+ * gravar (RF16), como no chat; vem depois do `refine`, para o que não aparece ser recusado, e não tirado calado.
+ */
 export const texto = z
   .string({ error: 'escreva um texto' })
   .trim()
   .min(1, 'não pode ficar vazio')
   .max(MAXIMO_DE_LETRAS, 'use no máximo 200 letras')
-  .refine((t) => !temInvisivel(t), 'tire os caracteres invisíveis, como a quebra de linha');
+  .refine((t) => !temInvisivel(t), 'tire os caracteres invisíveis, como a quebra de linha')
+  .overwrite(mascararCartao);
 
 /** Até onde uma data ou um mês pode ir: 10 anos antes ou depois de hoje, o mesmo alcance do GET /meses. */
 export const ALCANCE_EM_MESES = 120;
