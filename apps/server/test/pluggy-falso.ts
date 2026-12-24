@@ -77,6 +77,15 @@ export function criarPluggyFalso(inicial: Partial<CenarioPluggy> = {}): PluggyFa
           .map((l) => structuredClone(l));
       });
     },
+    apagarItem(itemId) {
+      chamadas.push(`apagar:${itemId}`);
+      return Promise.resolve().then(() => {
+        if (cenario.fora) throw new ErroPluggy('fora', 'Pluggy de mentira fora do ar.');
+        const existia = itemId in cenario.itens;
+        delete cenario.itens[itemId];
+        return existia;
+      });
+    },
   };
 }
 

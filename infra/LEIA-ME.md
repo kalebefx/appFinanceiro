@@ -247,6 +247,30 @@ Depois: `sudo systemctl restart appfinanceiro` e guardar a cópia nova do `.env`
 
 > **Acesso parado some.** O Google apaga um acesso que fica 6 meses sem uso e avisa por e-mail 30 dias antes. Como a sessão do app se renova sozinha, dá para passar meses sem usar o Google: se o aviso chegar, saia e entre de novo no app. Um acesso apagado pode ser recuperado por 30 dias.
 
+## 10. Apagar todos os dados
+
+Para sair do app de vez. **Não tem volta:** apaga as conexões na Pluggy, as cópias do Drive (sem passar pela lixeira), as cópias em `backups/` e o banco.
+
+```bash
+sudo systemctl stop appfinanceiro
+cd /opt/appfinanceiro/atual/apps/server
+sudo -u appfinanceiro -H node dist/apagar.js --env /opt/appfinanceiro/.env
+```
+
+Ele mostra o que vai ser apagado e espera você digitar `apagar`. Qualquer outra resposta, ou Ctrl+C na pergunta, não apaga nada. Com o servidor no ar, ele não começa.
+
+Cada parte aparece como "Apagado" ou "NÃO apagado", com o motivo. Se a Pluggy ou o Drive falhar, o banco e as cópias em `backups/` ficam, porque os ids das conexões estão no banco: resolva o motivo e rode de novo. Se não der para resolver (as chaves da Pluggy não existem mais, por exemplo), apague a conexão no painel da Pluggy e, no servidor, o que está em `dados/` e `backups/`.
+
+O que o comando não apaga, e onde tirar:
+
+- **A autorização do banco:** em <https://meu.pluggy.ai>.
+- **Cópias velhas na lixeira do Drive:** as que o app já tinha tirado pela regra das 7, 4 e 12 ficam lá por até 30 dias. Esvazie a lixeira se quiser antes.
+- **As chaves:** o `.env` e o `rclone.conf` do servidor, e as cópias deles no Bitwarden.
+- **O celular:** os últimos dados ficam guardados no app por até 7 dias. Desinstale o app ou limpe os dados dele.
+- **Arquivos com outro nome** que você tenha posto em `dados/` ou `backups/`.
+
+Depois de apagar, deixe o serviço parado (`sudo systemctl disable appfinanceiro`): se ele subir de novo, cria um banco vazio.
+
 ## Como a publicação funciona
 
 1. O GitHub Actions faz o build da versão que passou no CI, empacota (`appfinanceiro-<commit>.tar.gz`) e manda por `scp` para `~/recebidos/` do `publicador`, junto com o `publicar-no-servidor.sh`.
