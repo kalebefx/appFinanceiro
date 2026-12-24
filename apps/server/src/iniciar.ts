@@ -67,6 +67,7 @@ export function iniciarServidor(env: Env, extras: ExtrasDoServidor = {}): void {
     chavePublicaPush: env.vapid?.publica ?? null,
     ia: { temChave: ia !== null, limiteDia: limiteIa },
     chat: extras.iaDoChat ?? (env.ia ? criarIaDoChat(env.ia) : null),
+    registrar: (linha) => console.log(linha),
   });
   // Só este computador alcança a porta: no servidor quem recebe de fora é o Caddy (com HTTPS); no PC, o Vite.
   const servidor = serve({ fetch: app.fetch, port: env.PORTA, hostname: '127.0.0.1' }, (info) => {
