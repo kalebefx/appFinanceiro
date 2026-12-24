@@ -114,6 +114,18 @@ install -m 644 "$PASTA_INFRA/appfinanceiro.service" /etc/systemd/system/appfinan
 systemctl daemon-reload
 systemctl enable appfinanceiro >/dev/null
 
+passo "Log do sistema: 30 dias, no máximo 200 MB"
+# O journald apaga por arquivo inteiro: um arquivo por dia faz o prazo valer por dia, e não por mês.
+install -d -m 755 /etc/systemd/journald.conf.d
+cat >/etc/systemd/journald.conf.d/appfinanceiro.conf <<'FIM'
+[Journal]
+Storage=persistent
+SystemMaxUse=200M
+MaxRetentionSec=30day
+MaxFileSec=1day
+FIM
+systemctl restart systemd-journald
+
 passo "SSH só com chave e sem root"
 cat >/etc/ssh/sshd_config.d/00-appfinanceiro.conf <<'FIM'
 PasswordAuthentication no
