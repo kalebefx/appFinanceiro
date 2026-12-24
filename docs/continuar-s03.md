@@ -23,8 +23,7 @@ Leia antes de abrir o Claude Code em outro computador. Mostra onde a V01 está e
 
 Do Essencial da V01, nada: as telas, o ponta a ponta e os consertos do QA entraram pelo [PR 56](https://github.com/kalebefx/appFinanceiro/pull/56). Ficou anotado, sem travar a entrega:
 
-- **Número de cartão digitado num formulário** não é mascarado (no chat e na descrição do banco, é).
-- **Registro por pedido** (quem chamou o quê, sem os dados) e **"Apagar tudo"** não existem ainda; `docs/seguranca-e-operacao.md` diz isso.
+- **O log guardado por 30 dias, com limite de 200 MB**, ainda não está configurado no servidor (`docs/seguranca-e-operacao.md`, bloco 4).
 - **Data, categoria e forma de pagamento** que a IA escolhe não são conferidas com a frase, como o valor é. O "Desfazer" e o "Trocar categoria" estão no próprio cartão.
 - **Fechar o app no meio de um formulário** perde o que foi digitado. O texto do chat fica guardado até o app fechar.
 - **Entrada ou conta fixa excluída com o mês já pago** conta no total do mês, mas não aparece no "Linha a linha". O lançamento continua em Lançamentos.
