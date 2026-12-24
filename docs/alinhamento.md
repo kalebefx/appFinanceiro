@@ -468,3 +468,7 @@ Decisões tomadas ao consertar o QA (22/12/2026), também fáceis de trocar. **F
 - **Dívida ou compra com parcela paga não muda de valor nem de mês.** O caminho é excluir e cadastrar o que falta; o que foi pago continua anotado. Mudar o nome ou acrescentar parcela pode.
 - **"Cabe?" sem salário cadastrado** pede o cadastro, em vez de responder "não cabe".
 - **Salário e contas fixas se corrigem em dois lugares:** tocando na linha do Seu ano e em Ajustes. Dia a dia e folga, só em Ajustes.
+
+Decisão tomada ao fechar as pendências das telas (23/12/2026), também fácil de trocar. **Falta o "sim" da dupla:**
+
+- **O formulário guarda um rascunho no aparelho.** Fechar o app no meio não perde o que foi digitado: ele volta ao reabrir a mesma folha, por até 24 horas. Some ao salvar, ao fechar a folha (também pelo "voltar" ou tocando fora) e quando a sessão acaba, por "Sair" ou por vencer. Ao corrigir um cadastro, só vale se os dados dele não mudaram. Vale para gasto, entrada, conta fixa, desejo, dívida, cartão, parcelado e a correção de um lançamento. Ficam de fora as confirmações ("Recebi", "Paguei", "Comprei"), o dia a dia e a folga, e ligar um banco.

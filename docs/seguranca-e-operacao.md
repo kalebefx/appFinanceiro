@@ -118,7 +118,7 @@ Já decidido antes: texto do banco é dado, nunca instrução; a IA só age por 
 | Outro site mandar um pedido no lugar da pessoa | Cookie `SameSite=Strict` e, nos pedidos que mudam dado, a `Origin` conferida (bloco 1) |
 | Google fora do ar | Quem já entrou continua usando; o login desiste em 10 segundos e diz que falhou (`docs/api.md`, bloco 2) |
 | Roubo da sessão | Cookie HttpOnly, Secure e SameSite=Strict, só HTTPS com HSTS; "Sair de todos os aparelhos" derruba todas as sessões (`docs/api.md`, bloco 2) |
-| Celular perdido | "Sair de todos os aparelhos" em outro aparelho, e tirar o celular perdido da conta Google: com ela aberta, dá para entrar de novo (`docs/api.md`, bloco 2). Os dados guardados nele somem quando o app abre com internet; sem internet, o app continua mostrando os últimos por até 7 dias |
+| Celular perdido | "Sair de todos os aparelhos" em outro aparelho, e tirar o celular perdido da conta Google: com ela aberta, dá para entrar de novo (`docs/api.md`, bloco 2). Os dados guardados nele somem quando o app abre com internet; sem internet, o app continua mostrando os últimos por até 7 dias. O rascunho de um formulário fica até 24 horas e some junto (23/12/2026) |
 | Chave vazar | Só no `.env` e no Bitwarden, nunca no Git nem no celular; servidor não sobe sem ela (bloco 1) |
 | Invasão do servidor | Usuário sem root, SSH só com chave, só as portas necessárias, atualizações de segurança sozinhas (bloco 1) |
 | Perder os dados | Backup diário fora da Oracle, que só sobe se o destino criptografa, 7 + 4 + 12 cópias, teste semanal e ensaio a cada 3 meses (bloco 2) |

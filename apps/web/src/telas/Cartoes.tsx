@@ -7,6 +7,7 @@ import { useAvisar } from '../componentes/Aviso';
 import { Folha, useCamada } from '../componentes/Folha';
 import { Campo, Formulario, lerDia, lerInteiro, lerValor, texto } from '../componentes/Formulario';
 import { ICONE, Icone } from '../componentes/Icone';
+import { ComRascunho, useRascunho } from '../componentes/Rascunho';
 import { SemConexao } from '../componentes/SemConexao';
 import { Voltar } from '../componentes/Voltar';
 import { mensagemDe } from '../consultas';
@@ -194,7 +195,9 @@ export function Cartoes({ aoVoltar }: { aoVoltar: () => void }) {
       {folha.aberta && 'novo' in folha.aberta && (
         <Folha rotulo="Novo cartão" aoFechar={folha.fechar}>
           <CabDaFolha titulo="Novo cartão" aoFechar={folha.fechar} />
-          <FormCartao aoFechar={folha.fechar} />
+          <ComRascunho nome="cartao">
+            <FormCartao aoFechar={folha.fechar} />
+          </ComRascunho>
         </Folha>
       )}
       {aberto && <FolhaDoCartao cartao={aberto} aoFechar={folha.fechar} />}
@@ -208,7 +211,9 @@ function FolhaDoCartao({ cartao, aoFechar }: { cartao: Cartao; aoFechar: () => v
     <Folha rotulo={cartao.apelido} aoFechar={aoFechar} focar={editando}>
       <CabDaFolha titulo={editando ? `Editar ${cartao.apelido}` : cartao.apelido} aoFechar={aoFechar} />
       {editando ? (
-        <FormCartao cartao={cartao} aoFechar={aoFechar} />
+        <ComRascunho nome="cartao" registro={cartao}>
+          <FormCartao cartao={cartao} aoFechar={aoFechar} />
+        </ComRascunho>
       ) : (
         <>
           <p className="sub">
@@ -236,6 +241,7 @@ function FolhaDoCartao({ cartao, aoFechar }: { cartao: Cartao; aoFechar: () => v
 function FormCartao({ cartao, aoFechar }: { cartao?: Cartao; aoFechar: () => void }) {
   const comando = useComando(MUDA_CARTAO);
   const avisar = useAvisar();
+  const { inicial } = useRascunho();
 
   async function aoEnviar(form: HTMLFormElement) {
     const campos: Record<string, string> = {};
@@ -264,7 +270,12 @@ function FormCartao({ cartao, aoFechar }: { cartao?: Cartao; aoFechar: () => voi
   return (
     <Formulario comando={comando} botao="Salvar" aoEnviar={(f) => void aoEnviar(f)}>
       <Campo rotulo="Apelido" nome="apelido" comando={comando}>
-        <input name="apelido" placeholder="Ex.: Nubank" autoComplete="off" defaultValue={cartao?.apelido} />
+        <input
+          name="apelido"
+          placeholder="Ex.: Nubank"
+          autoComplete="off"
+          defaultValue={inicial('apelido', cartao?.apelido ?? '')}
+        />
       </Campo>
       <div className="duas">
         <Campo rotulo="Fecha dia" nome="dia_fechamento" comando={comando}>
@@ -272,7 +283,7 @@ function FormCartao({ cartao, aoFechar }: { cartao?: Cartao; aoFechar: () => voi
             name="dia_fechamento"
             inputMode="numeric"
             autoComplete="off"
-            defaultValue={cartao?.dia_fechamento}
+            defaultValue={inicial('dia_fechamento', String(cartao?.dia_fechamento ?? ''))}
           />
         </Campo>
         <Campo rotulo="Vence dia" nome="dia_vencimento" comando={comando}>
@@ -280,7 +291,7 @@ function FormCartao({ cartao, aoFechar }: { cartao?: Cartao; aoFechar: () => voi
             name="dia_vencimento"
             inputMode="numeric"
             autoComplete="off"
-            defaultValue={cartao?.dia_vencimento}
+            defaultValue={inicial('dia_vencimento', String(cartao?.dia_vencimento ?? ''))}
           />
         </Campo>
       </div>
@@ -290,9 +301,10 @@ function FormCartao({ cartao, aoFechar }: { cartao?: Cartao; aoFechar: () => voi
           inputMode="decimal"
           placeholder="0,00"
           autoComplete="off"
-          defaultValue={
-            cartao?.limite_centavos != null ? formatarReais(cartao.limite_centavos).slice(3) : undefined
-          }
+          defaultValue={inicial(
+            'limite',
+            cartao?.limite_centavos != null ? formatarReais(cartao.limite_centavos).slice(3) : '',
+          )}
         />
       </Campo>
       <p className="fraco">Nunca pedimos o número do cartão.</p>
@@ -346,7 +358,9 @@ export function Parcelados({ aoVoltar }: { aoVoltar: () => void }) {
       {folha.aberta && 'novo' in folha.aberta && (
         <Folha rotulo="Nova compra parcelada" aoFechar={folha.fechar}>
           <CabDaFolha titulo="Nova compra parcelada" aoFechar={folha.fechar} />
-          <FormParcelado cartoes={cartoes.data ?? []} aoFechar={folha.fechar} />
+          <ComRascunho nome="parcelado">
+            <FormParcelado cartoes={cartoes.data ?? []} aoFechar={folha.fechar} />
+          </ComRascunho>
         </Folha>
       )}
       {aberta && (
@@ -380,8 +394,13 @@ function FormParcelado({ cartoes, aoFechar }: { cartoes: Cartao[]; aoFechar: () 
   const avisar = useAvisar();
   const categorias = useCategorias();
   const deGasto = (categorias.data ?? []).filter((c) => c.tipo === 'gasto');
-  const [valorDe, setValorDe] = useState<'total' | 'parcela'>('total');
-  const [cartao, setCartao] = useState('');
+  const { inicial } = useRascunho();
+  const [valorDe, setValorDe] = useState(() =>
+    inicial('valor_de', 'total') === 'parcela' ? 'parcela' : 'total',
+  );
+  const [escolhido, setEscolhido] = useState(() => inicial('cartao_id', ''));
+  // O cartão do rascunho só vale se ainda está na lista.
+  const cartao = cartoes.some((c) => String(c.id) === escolhido) ? escolhido : '';
   const campoValor = valorDe === 'total' ? 'total_centavos' : 'valor_parcela_centavos';
 
   async function aoEnviar(form: HTMLFormElement) {
@@ -424,8 +443,14 @@ function FormParcelado({ cartoes, aoFechar }: { cartoes: Cartao[]; aoFechar: () 
   return (
     <Formulario comando={comando} botao="Salvar" aoEnviar={(f) => void aoEnviar(f)}>
       <Campo rotulo="O que foi" nome="descricao" comando={comando}>
-        <input name="descricao" placeholder="Ex.: Fone" autoComplete="off" />
+        <input
+          name="descricao"
+          placeholder="Ex.: Fone"
+          autoComplete="off"
+          defaultValue={inicial('descricao', '')}
+        />
       </Campo>
+      <input type="hidden" name="valor_de" value={valorDe} />
       <div className="seg" role="group" aria-label="O valor é">
         <button type="button" aria-pressed={valorDe === 'total'} onClick={() => setValorDe('total')}>
           Valor total
@@ -440,14 +465,26 @@ function FormParcelado({ cartoes, aoFechar }: { cartoes: Cartao[]; aoFechar: () 
           nome={campoValor}
           comando={comando}
         >
-          <input name="valor" inputMode="decimal" placeholder="0,00" autoComplete="off" />
+          <input
+            name="valor"
+            inputMode="decimal"
+            placeholder="0,00"
+            autoComplete="off"
+            defaultValue={inicial('valor', '')}
+          />
         </Campo>
         <Campo rotulo="Parcelas" nome="numero_parcelas" comando={comando}>
-          <input name="numero_parcelas" inputMode="numeric" placeholder="Ex.: 3" autoComplete="off" />
+          <input
+            name="numero_parcelas"
+            inputMode="numeric"
+            placeholder="Ex.: 3"
+            autoComplete="off"
+            defaultValue={inicial('numero_parcelas', '')}
+          />
         </Campo>
       </div>
       <Campo rotulo="Cartão" nome="cartao_id" comando={comando}>
-        <select name="cartao_id" value={cartao} onChange={(e) => setCartao(e.target.value)}>
+        <select name="cartao_id" value={cartao} onChange={(e) => setEscolhido(e.target.value)}>
           <option value="">Sem cartão (carnê, boleto)</option>
           {cartoes.map((c) => (
             <option key={c.id} value={c.id}>
@@ -458,15 +495,28 @@ function FormParcelado({ cartoes, aoFechar }: { cartoes: Cartao[]; aoFechar: () 
       </Campo>
       {cartao ? (
         <Campo rotulo="Data da compra" nome="data_compra" comando={comando}>
-          <input name="data_compra" type="date" defaultValue={hojeEmSaoPaulo(new Date())} />
+          <input
+            name="data_compra"
+            type="date"
+            defaultValue={inicial('data_compra', hojeEmSaoPaulo(new Date()))}
+          />
         </Campo>
       ) : (
         <Campo rotulo="Mês da 1ª parcela" nome="primeiro_mes" comando={comando}>
-          <input name="primeiro_mes" type="month" defaultValue={mesDe(hojeEmSaoPaulo(new Date()))} />
+          <input
+            name="primeiro_mes"
+            type="month"
+            defaultValue={inicial('primeiro_mes', mesDe(hojeEmSaoPaulo(new Date())))}
+          />
         </Campo>
       )}
       <Campo rotulo="Categoria (opcional)" nome="categoria_id" comando={comando}>
-        <select name="categoria_id" defaultValue="">
+        {/* As categorias chegaram: o campo recomeça, para achar a do rascunho. */}
+        <select
+          key={String(categorias.isPending)}
+          name="categoria_id"
+          defaultValue={inicial('categoria_id', '')}
+        >
           <option value="">Sem categoria</option>
           {deGasto.map((c) => (
             <option key={c.id} value={c.id}>

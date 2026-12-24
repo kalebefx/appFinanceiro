@@ -3,6 +3,7 @@ import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persist
 import { QueryCache, QueryClient, onlineManager } from '@tanstack/react-query';
 import type { PersistQueryClientProviderProps } from '@tanstack/react-query-persist-client';
 import { ErroDaApi } from './api';
+import { apagarFormularios } from './rascunho';
 
 const SETE_DIAS_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -16,12 +17,13 @@ export function conferirSessao(cliente: QueryClient): void {
 }
 
 /**
- * Tira deste aparelho os gastos, os meses e a conversa (RNF13). O localStorage sai na hora: o TanStack só o regrava
+ * Tira deste aparelho os gastos, os meses, a conversa e o rascunho dos formulários (RNF13). O localStorage sai na hora: o TanStack só o regrava
  * depois de um tempo, e quem toca em "Sair" e fecha a aba deixaria tudo lá.
  */
 export function apagarDoAparelho(cliente: QueryClient): void {
   cliente.removeQueries({ predicate: (q) => q.queryKey[0] !== 'sessao' });
   localStorage.removeItem(GUARDADO);
+  apagarFormularios();
 }
 
 export function criarCliente(): QueryClient {

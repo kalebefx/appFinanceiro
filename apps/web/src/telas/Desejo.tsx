@@ -18,6 +18,7 @@ import { ErroDaLeitura } from '../componentes/ErroDaLeitura';
 import { Folha, useCamada } from '../componentes/Folha';
 import { Campo, Formulario, lerInteiro, lerValor, texto } from '../componentes/Formulario';
 import { ICONE, Icone } from '../componentes/Icone';
+import { ComRascunho, useRascunho } from '../componentes/Rascunho';
 import { SeloDoCabe } from '../componentes/Selo';
 import { useConectado } from '../componentes/SemConexao';
 import { Voltar } from '../componentes/Voltar';
@@ -89,7 +90,11 @@ export function Desejos({ aoIrPara }: { aoIrPara: (mes: Mes) => void }) {
           <div className="esq" style={{ height: 42, margin: '8px 0' }} />
         </div>
       )}
-      {folha.aberta && 'novo' in folha.aberta && <NovoDesejo aoFechar={folha.fechar} aoGuardar={aoIrPara} />}
+      {folha.aberta && 'novo' in folha.aberta && (
+        <ComRascunho nome="desejo">
+          <NovoDesejo aoFechar={folha.fechar} aoGuardar={aoIrPara} />
+        </ComRascunho>
+      )}
       {aberto && <FolhaDoDesejo key={aberto.id} desejo={aberto} aoFechar={folha.fechar} aoMudar={aoIrPara} />}
     </section>
   );
@@ -135,9 +140,14 @@ export function NovoDesejo({ aoFechar, aoGuardar }: { aoFechar: () => void; aoGu
   const atual = mesDe(hoje);
   const comando = useMudarDesejos();
   const avisar = useAvisar();
-  const [preco, setPreco] = useState('');
-  const [parcelas, setParcelas] = useState('1');
-  const [mes, setMes] = useState<Mes | typeof O_PRIMEIRO>(O_PRIMEIRO);
+  const { inicial } = useRascunho();
+  const [preco, setPreco] = useState(() => inicial('preco', ''));
+  const [parcelas, setParcelas] = useState(() => inicial('numero_parcelas', '1'));
+  const [mes, setMes] = useState<Mes | typeof O_PRIMEIRO>(() => {
+    const guardado = inicial('mes', O_PRIMEIRO);
+    // O mês virou desde o rascunho: o que passou não está mais na lista.
+    return guardado >= atual ? guardado : O_PRIMEIRO;
+  });
 
   const pedido = pedidoDo(preco, parcelas, mes);
   const cabe = useCabe(pedido);
@@ -186,11 +196,17 @@ export function NovoDesejo({ aoFechar, aoGuardar }: { aoFechar: () => void; aoGu
       </div>
       <Formulario comando={comando} botao="Guardar desejo" aoEnviar={(f) => void aoEnviar(f)}>
         <Campo rotulo="O que você quer" nome="descricao" comando={comando}>
-          <input name="descricao" placeholder="Ex.: Tênis de corrida" autoComplete="off" />
+          <input
+            name="descricao"
+            placeholder="Ex.: Tênis de corrida"
+            autoComplete="off"
+            defaultValue={inicial('descricao', '')}
+          />
         </Campo>
         <div className="duas">
           <Campo rotulo="Preço (R$)" nome="total_centavos" comando={comando}>
             <input
+              name="preco"
               inputMode="decimal"
               placeholder="0,00"
               autoComplete="off"
@@ -200,6 +216,7 @@ export function NovoDesejo({ aoFechar, aoGuardar }: { aoFechar: () => void; aoGu
           </Campo>
           <Campo rotulo="Parcelas" nome="numero_parcelas" comando={comando}>
             <input
+              name="numero_parcelas"
               inputMode="numeric"
               autoComplete="off"
               value={parcelas}
@@ -208,7 +225,7 @@ export function NovoDesejo({ aoFechar, aoGuardar }: { aoFechar: () => void; aoGu
           </Campo>
         </div>
         <Campo rotulo="Mês" nome="mes" comando={comando}>
-          <select value={mes} onChange={(e) => setMes(e.target.value)}>
+          <select name="mes" value={mes} onChange={(e) => setMes(e.target.value)}>
             <option value={O_PRIMEIRO}>Primeiro mês em que cabe</option>
             {listaMeses(atual, somarMeses(atual, 11)).map((m) => (
               <option key={m} value={m}>

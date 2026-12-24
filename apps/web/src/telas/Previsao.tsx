@@ -7,6 +7,7 @@ import { useAvisar } from '../componentes/Aviso';
 import { ErroDaLeitura } from '../componentes/ErroDaLeitura';
 import { Folha } from '../componentes/Folha';
 import { Campo, Formulario, lerValor, texto } from '../componentes/Formulario';
+import { ComRascunho } from '../componentes/Rascunho';
 import { Voltar } from '../componentes/Voltar';
 import { mensagemDe } from '../consultas';
 import type { FormaPagamento } from '../desejos-e-dividas';
@@ -144,9 +145,13 @@ export function FolhaDaPrevisao({
         <>
           <p className="sub">{t.naoMuda}</p>
           {previsao.tipo === 'entrada' ? (
-            <FormEntrada entrada={previsao.item} {...aoCorrigir} />
+            <ComRascunho nome="entrada" registro={previsao.item}>
+              <FormEntrada entrada={previsao.item} {...aoCorrigir} />
+            </ComRascunho>
           ) : (
-            <FormContaFixa conta={previsao.item} {...aoCorrigir} />
+            <ComRascunho nome="conta-fixa" registro={previsao.item}>
+              <FormContaFixa conta={previsao.item} {...aoCorrigir} />
+            </ComRascunho>
           )}
         </>
       )}

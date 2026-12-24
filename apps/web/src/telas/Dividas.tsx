@@ -6,6 +6,7 @@ import { useAvisar } from '../componentes/Aviso';
 import { Folha, useCamada } from '../componentes/Folha';
 import { Campo, Formulario, lerInteiro, lerValor, texto } from '../componentes/Formulario';
 import { ICONE } from '../componentes/Icone';
+import { ComRascunho, useRascunho } from '../componentes/Rascunho';
 import { Voltar } from '../componentes/Voltar';
 import {
   useBaixaDeDivida,
@@ -65,7 +66,9 @@ export function Dividas({ aoVoltar }: { aoVoltar: () => void }) {
       {folha.aberta && 'novo' in folha.aberta && (
         <Folha rotulo="Nova dívida" aoFechar={folha.fechar}>
           <CabDaFolha titulo="Nova dívida" aoFechar={folha.fechar} />
-          <FormDivida aoFechar={folha.fechar} />
+          <ComRascunho nome="divida">
+            <FormDivida aoFechar={folha.fechar} />
+          </ComRascunho>
         </Folha>
       )}
       {aberta && <FolhaDaDivida key={aberta.id} divida={aberta} aoFechar={folha.fechar} />}
@@ -91,7 +94,11 @@ function FolhaDaDivida({ divida: d, aoFechar }: { divida: Divida; aoFechar: () =
     <Folha rotulo={d.descricao} aoFechar={aoFechar} focar={passo}>
       {passo !== 'ver' && <Voltar aoVoltar={() => setPasso('ver')} />}
       <CabDaFolha titulo={passo === 'editar' ? `Editar ${d.descricao}` : d.descricao} aoFechar={aoFechar} />
-      {passo === 'editar' && <FormDivida divida={d} aoFechar={aoFechar} />}
+      {passo === 'editar' && (
+        <ComRascunho nome="divida" registro={d}>
+          <FormDivida divida={d} aoFechar={aoFechar} />
+        </ComRascunho>
+      )}
       {passo === 'pagar' && <FormParcelaPaga divida={d} abertas={abertas} aoFechar={aoFechar} />}
       {passo === 'ver' && (
         <>
@@ -221,7 +228,10 @@ function FormParcelaPaga({
 function FormDivida({ divida, aoFechar }: { divida?: Divida; aoFechar: () => void }) {
   const comando = useMudarDividas();
   const avisar = useAvisar();
-  const [valorDe, setValorDe] = useState<'total' | 'parcela'>('total');
+  const { inicial } = useRascunho();
+  const [valorDe, setValorDe] = useState(() =>
+    inicial('valor_de', 'total') === 'parcela' ? 'parcela' : 'total',
+  );
   const campoValor = valorDe === 'total' ? 'total_centavos' : 'valor_parcela_centavos';
   const valorAtual = divida?.[campoValor];
 
@@ -232,7 +242,7 @@ function FormDivida({ divida, aoFechar }: { divida?: Divida; aoFechar: () => voi
     const descricao = texto(form, 'descricao').trim();
     if (!descricao) campos.descricao = 'Diga o que é.';
     const motivo = texto(form, 'motivo').trim() || null;
-    const valor = lerValor(texto(form, 'valor'), campos, campoValor);
+    const valor = lerValor(texto(form, campoValor), campos, campoValor);
     const n = lerInteiro(
       texto(form, 'numero_parcelas'),
       'numero_parcelas',
@@ -269,16 +279,22 @@ function FormDivida({ divida, aoFechar }: { divida?: Divida; aoFechar: () => voi
   return (
     <Formulario comando={comando} botao="Salvar" aoEnviar={(f) => void aoEnviar(f)}>
       <Campo rotulo="A quem você deve" nome="pessoa" comando={comando}>
-        <input name="pessoa" placeholder="Ex.: Ana" autoComplete="off" defaultValue={divida?.pessoa} />
+        <input
+          name="pessoa"
+          placeholder="Ex.: Ana"
+          autoComplete="off"
+          defaultValue={inicial('pessoa', divida?.pessoa ?? '')}
+        />
       </Campo>
       <Campo rotulo="O que é" nome="descricao" comando={comando}>
         <input
           name="descricao"
           placeholder="Ex.: Geladeira"
           autoComplete="off"
-          defaultValue={divida?.descricao}
+          defaultValue={inicial('descricao', divida?.descricao ?? '')}
         />
       </Campo>
+      <input type="hidden" name="valor_de" value={valorDe} />
       <div className="seg" role="group" aria-label="O valor é">
         <button type="button" aria-pressed={valorDe === 'total'} onClick={() => setValorDe('total')}>
           Valor total
@@ -296,11 +312,11 @@ function FormDivida({ divida, aoFechar }: { divida?: Divida; aoFechar: () => voi
           <input
             // Editando, trocar de total para parcela troca também o valor que já estava lá.
             key={divida ? valorDe : 'novo'}
-            name="valor"
+            name={campoValor}
             inputMode="decimal"
             placeholder="0,00"
             autoComplete="off"
-            defaultValue={valorAtual === undefined ? undefined : noCampo(valorAtual)}
+            defaultValue={inicial(campoValor, valorAtual === undefined ? '' : noCampo(valorAtual))}
           />
         </Campo>
         <Campo rotulo="Parcelas" nome="numero_parcelas" comando={comando}>
@@ -309,7 +325,7 @@ function FormDivida({ divida, aoFechar }: { divida?: Divida; aoFechar: () => voi
             inputMode="numeric"
             placeholder="Ex.: 3"
             autoComplete="off"
-            defaultValue={divida?.numero_parcelas}
+            defaultValue={inicial('numero_parcelas', String(divida?.numero_parcelas ?? ''))}
           />
         </Campo>
       </div>
@@ -317,11 +333,11 @@ function FormDivida({ divida, aoFechar }: { divida?: Divida; aoFechar: () => voi
         <input
           name="primeiro_mes"
           type="month"
-          defaultValue={divida?.primeiro_mes ?? mesDe(hojeEmSaoPaulo(new Date()))}
+          defaultValue={inicial('primeiro_mes', divida?.primeiro_mes ?? mesDe(hojeEmSaoPaulo(new Date())))}
         />
       </Campo>
       <Campo rotulo="Por quê (opcional)" nome="motivo" comando={comando}>
-        <input name="motivo" autoComplete="off" defaultValue={divida?.motivo ?? undefined} />
+        <input name="motivo" autoComplete="off" defaultValue={inicial('motivo', divida?.motivo ?? '')} />
       </Campo>
     </Formulario>
   );
