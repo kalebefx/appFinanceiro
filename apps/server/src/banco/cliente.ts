@@ -49,6 +49,8 @@ export interface ClientePluggy {
   documentoDoTitular(itemId: string): Promise<string | null>;
   /** Pagina pelo cursor por dentro (`GET /v2/transactions`). */
   lancamentos(contaId: string, desde: Data): Promise<LancamentoPluggy[]>;
+  /** Apaga a conexão na Pluggy, sem volta. `false`: ela já não existia para essas chaves. Só `cli/apagar.ts` usa. */
+  apagarItem(itemId: string): Promise<boolean>;
 }
 
 /**
@@ -91,6 +93,16 @@ export function criarClientePluggy(cfg: { clientId: string; clientSecret: string
     async lancamentos(contaId, desde) {
       const todos = await chamar(() => sdk.fetchAllTransactions(contaId, { dateFrom: desde }));
       return todos.map(paraLancamento);
+    },
+    async apagarItem(itemId) {
+      try {
+        await sdk.deleteItem(itemId);
+        return true;
+      } catch (erro) {
+        // Só o 404 diz que ela não existe; um 400, que o `chamar` junta com ele, não prova que foi apagada.
+        if ((erro as { code?: unknown } | null)?.code === 404) return false;
+        return chamar(() => Promise.reject(erro));
+      }
     },
   };
 }

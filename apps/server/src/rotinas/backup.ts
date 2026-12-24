@@ -33,9 +33,10 @@ export interface ConfigBackup {
 // Quantas cópias ficam em cada pasta (bloco 2, item 1). As mais velhas são apagadas.
 const MANTER = { diario: 7, semanal: 4, mensal: 12 } as const;
 type Pasta = keyof typeof MANTER;
+export const PASTAS = Object.keys(MANTER) as Pasta[];
 
 // Só os arquivos com o nome que o backup dá entram na conta; o resto da pasta não é tocado.
-const NOME_DA_COPIA = /^\d{4}-\d{2}-\d{2}\.db$/;
+export const NOME_DA_COPIA = /^\d{4}-\d{2}-\d{2}\.db$/;
 
 // O erro guardado na execução e mostrado no log: o fim da mensagem, que é onde o rclone diz o motivo.
 const TAMANHO_DO_ERRO = 500;
@@ -193,9 +194,9 @@ const executar = promisify(execFile);
 /**
  * O rclone de verdade. Ele acha a configuração no lugar padrão do usuário que roda o app
  * (`~/.config/rclone/rclone.conf`) e a senha do remoto "backup" no ambiente. Nada de segredo vai
- * na linha do comando.
+ * na linha do comando. `semLixeira`: o que for apagado some de vez, em vez de ficar 30 dias na lixeira do Drive.
  */
-export function rcloneDoSistema(): Rclone {
+export function rcloneDoSistema({ semLixeira = false } = {}): Rclone {
   const rodar = async (argumentos: string[]): Promise<string> => {
     try {
       const { stdout } = await executar('rclone', argumentos, {
@@ -216,16 +217,24 @@ export function rcloneDoSistema(): Rclone {
       await rodar(['copyto', origem, destino]);
     },
     async listar(pasta) {
-      const saida = await rodar(['lsf', '--files-only', pasta]);
+      const saida = await rodar(['lsf', '--files-only', pasta]).catch((erro: unknown) => {
+        if (pastaNaoExiste(erro)) return '';
+        throw erro;
+      });
       return saida
         .split('\n')
         .map((linha) => linha.trim())
         .filter(Boolean);
     },
     async apagar(caminho) {
-      await rodar(['deletefile', caminho]);
+      await rodar(['deletefile', ...(semLixeira ? ['--drive-use-trash=false'] : []), caminho]);
     },
   };
+}
+
+/** O rclone sai com 3 quando a pasta não existe: sem um domingo ainda, não há `semanal/`. */
+function pastaNaoExiste(erro: unknown): boolean {
+  return erro instanceof Error && (erro.cause as { code?: unknown } | undefined)?.code === 3;
 }
 
 function motivoDoRclone(erro: unknown): string {
