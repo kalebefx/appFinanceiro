@@ -7,6 +7,7 @@ import { useComando, type Leitura, type RespostaDeMudanca } from '../comando';
 import { Folha, useCamada } from '../componentes/Folha';
 import { Campo, Formulario, lerDia, lerInteiro, lerValor, marcado, texto } from '../componentes/Formulario';
 import { ICONE, Icone } from '../componentes/Icone';
+import { ComRascunho, useRascunho } from '../componentes/Rascunho';
 import { Voltar } from '../componentes/Voltar';
 import { mensagemDe } from '../consultas';
 import { resumoDasParcelas } from '../formatar';
@@ -80,9 +81,21 @@ export function Novo({
       )}
       {abertos.map((t) => (
         <fieldset key={t} className="passo" hidden={t !== tipo} disabled={t !== tipo}>
-          {t === 'gasto' && <FormGasto aoSalvar={salvo} />}
-          {t === 'entrada' && <FormEntrada aoSalvar={(r) => salvo('Entrada salva', r.operacao_id)} />}
-          {t === 'conta_fixa' && <FormContaFixa aoSalvar={(r) => salvo('Conta fixa salva', r.operacao_id)} />}
+          {t === 'gasto' && (
+            <ComRascunho nome="gasto">
+              <FormGasto aoSalvar={salvo} />
+            </ComRascunho>
+          )}
+          {t === 'entrada' && (
+            <ComRascunho nome="entrada">
+              <FormEntrada aoSalvar={(r) => salvo('Entrada salva', r.operacao_id)} />
+            </ComRascunho>
+          )}
+          {t === 'conta_fixa' && (
+            <ComRascunho nome="conta-fixa">
+              <FormContaFixa aoSalvar={(r) => salvo('Conta fixa salva', r.operacao_id)} />
+            </ComRascunho>
+          )}
         </fieldset>
       ))}
     </Folha>
@@ -149,8 +162,9 @@ const FORMAS = [
 const PARCELAS = 'Use de 2 a 72 parcelas.';
 
 function FormGasto({ aoSalvar }: { aoSalvar: AoSalvar }) {
-  const [forma, setForma] = useState('pix');
-  const [parcelado, setParcelado] = useState(false);
+  const { inicial } = useRascunho();
+  const [forma, setForma] = useState(() => inicial('forma_pagamento', 'pix'));
+  const [parcelado, setParcelado] = useState(() => inicial('parcelado', '') === '1');
   // Um gasto vira um lançamento; um parcelado vira uma compra parcelada, que pesa nos meses das parcelas.
   const lancamento = useEnvio(['mes', 'lancamentos']);
   const compra = useEnvio(['mes', 'compras-parceladas']);
@@ -219,18 +233,35 @@ function FormGasto({ aoSalvar }: { aoSalvar: AoSalvar }) {
       <h3>Novo gasto</h3>
       <Formulario comando={comando} botao="Anotar" aoEnviar={aoEnviar}>
         <Campo rotulo="O que foi" nome="descricao" comando={comando}>
-          <input name="descricao" placeholder="Ex.: Mercado" autoComplete="off" />
+          <input
+            name="descricao"
+            placeholder="Ex.: Mercado"
+            autoComplete="off"
+            defaultValue={inicial('descricao', '')}
+          />
         </Campo>
         <div className="duas">
           <Campo rotulo={parcelado ? 'Valor total (R$)' : 'Valor (R$)'} nome={campoValor} comando={comando}>
-            <input name="valor" inputMode="decimal" placeholder="0,00" autoComplete="off" />
+            <input
+              name="valor"
+              inputMode="decimal"
+              placeholder="0,00"
+              autoComplete="off"
+              defaultValue={inicial('valor', '')}
+            />
           </Campo>
           <Campo rotulo={noCartao ? 'Data da compra' : 'Data'} nome={campoData} comando={comando}>
-            <input name="data" type="date" defaultValue={hojeEmSaoPaulo(new Date())} />
+            <input name="data" type="date" defaultValue={inicial('data', hojeEmSaoPaulo(new Date()))} />
           </Campo>
         </div>
         <Campo rotulo="Categoria" nome="categoria_id" comando={comando}>
-          <select name="categoria_id" disabled={categorias.isPending}>
+          {/* As categorias chegaram: o campo recomeça, para achar a do rascunho. O mesmo no cartão. */}
+          <select
+            key={String(categorias.isPending)}
+            name="categoria_id"
+            disabled={categorias.isPending}
+            defaultValue={inicial('categoria_id', String(deGasto[0]?.id ?? ''))}
+          >
             {categorias.isPending && <option value="">Carregando…</option>}
             {deGasto.map((c) => (
               <option key={c.id} value={c.id}>
@@ -255,7 +286,12 @@ function FormGasto({ aoSalvar }: { aoSalvar: AoSalvar }) {
         {noCartao && (
           <>
             <Campo rotulo="Cartão" nome="cartao_id" comando={comando}>
-              <select name="cartao_id" defaultValue="" disabled={cartoes.isPending}>
+              <select
+                key={String(cartoes.isPending)}
+                name="cartao_id"
+                defaultValue={inicial('cartao_id', '')}
+                disabled={cartoes.isPending}
+              >
                 <option value="">{cartoes.isPending ? 'Carregando…' : 'Escolha o cartão'}</option>
                 {(cartoes.data ?? []).map((c) => (
                   <option key={c.id} value={c.id}>
@@ -271,12 +307,23 @@ function FormGasto({ aoSalvar }: { aoSalvar: AoSalvar }) {
           </>
         )}
         <label className="chk">
-          <input type="checkbox" checked={parcelado} onChange={(e) => setParcelado(e.target.checked)} />
+          <input
+            type="checkbox"
+            name="parcelado"
+            checked={parcelado}
+            onChange={(e) => setParcelado(e.target.checked)}
+          />
           <span>Parcelado</span>
         </label>
         {parcelado && (
           <Campo rotulo="Número de parcelas" nome="numero_parcelas" comando={comando}>
-            <input name="numero_parcelas" inputMode="numeric" placeholder="Ex.: 3" autoComplete="off" />
+            <input
+              name="numero_parcelas"
+              inputMode="numeric"
+              placeholder="Ex.: 3"
+              autoComplete="off"
+              defaultValue={inicial('numero_parcelas', '')}
+            />
           </Campo>
         )}
       </Formulario>
@@ -295,6 +342,7 @@ const TIPOS_DE_ENTRADA = [
 
 export function FormEntrada({ entrada, ...ao }: { entrada?: Entrada } & AoCorrigir) {
   const { comando, enviar, corrigir } = useEnvio(['mes', 'entradas']);
+  const { inicial } = useRascunho();
   // A de um mês só pode não ter os dias (o chat cadastra assim).
   const umMesSo = entrada?.recorrente === 0;
 
@@ -327,10 +375,15 @@ export function FormEntrada({ entrada, ...ao }: { entrada?: Entrada } & AoCorrig
       {!entrada && <h3>Nova entrada</h3>}
       <Formulario comando={comando} botao="Salvar" aoEnviar={aoEnviar}>
         <Campo rotulo="Nome" nome="nome" comando={comando}>
-          <input name="nome" placeholder="Ex.: Salário" autoComplete="off" defaultValue={entrada?.nome} />
+          <input
+            name="nome"
+            placeholder="Ex.: Salário"
+            autoComplete="off"
+            defaultValue={inicial('nome', entrada?.nome ?? '')}
+          />
         </Campo>
         <Campo rotulo="Tipo" nome="tipo" comando={comando}>
-          <select name="tipo" defaultValue={entrada?.tipo ?? 'salario'}>
+          <select name="tipo" defaultValue={inicial('tipo', entrada?.tipo ?? 'salario')}>
             {TIPOS_DE_ENTRADA.map(([valor, rotulo]) => (
               <option key={valor} value={valor}>
                 {rotulo}
@@ -344,7 +397,7 @@ export function FormEntrada({ entrada, ...ao }: { entrada?: Entrada } & AoCorrig
             inputMode="decimal"
             placeholder="0,00"
             autoComplete="off"
-            defaultValue={entrada && noCampo(entrada.valor_centavos)}
+            defaultValue={inicial('valor', entrada ? noCampo(entrada.valor_centavos) : '')}
           />
         </Campo>
         <div className="duas">
@@ -353,7 +406,7 @@ export function FormEntrada({ entrada, ...ao }: { entrada?: Entrada } & AoCorrig
               name="dia_inicio"
               inputMode="numeric"
               autoComplete="off"
-              defaultValue={entrada?.dia_inicio ?? undefined}
+              defaultValue={inicial('dia_inicio', String(entrada?.dia_inicio ?? ''))}
             />
           </Campo>
           <Campo rotulo="Até o dia" nome="dia_fim" comando={comando}>
@@ -361,12 +414,16 @@ export function FormEntrada({ entrada, ...ao }: { entrada?: Entrada } & AoCorrig
               name="dia_fim"
               inputMode="numeric"
               autoComplete="off"
-              defaultValue={entrada?.dia_fim ?? undefined}
+              defaultValue={inicial('dia_fim', String(entrada?.dia_fim ?? ''))}
             />
           </Campo>
         </div>
         <label className="chk">
-          <input type="checkbox" name="incerta" defaultChecked={entrada?.certeza === 'incerta'} />
+          <input
+            type="checkbox"
+            name="incerta"
+            defaultChecked={inicial('incerta', entrada?.certeza === 'incerta' ? '1' : '') === '1'}
+          />
           <span>Incerta (freela não garantido): só conta quando cair</span>
         </label>
       </Formulario>
@@ -388,6 +445,7 @@ const TIPOS_DE_CONTA = [
 
 export function FormContaFixa({ conta, ...ao }: { conta?: ContaFixa } & AoCorrigir) {
   const { comando, enviar, corrigir } = useEnvio(['mes', 'contas-fixas']);
+  const { inicial } = useRascunho();
 
   function aoEnviar(form: HTMLFormElement) {
     const campos: Record<string, string> = {};
@@ -421,10 +479,15 @@ export function FormContaFixa({ conta, ...ao }: { conta?: ContaFixa } & AoCorrig
       {!conta && <h3>Nova conta fixa</h3>}
       <Formulario comando={comando} botao="Salvar" aoEnviar={aoEnviar}>
         <Campo rotulo="Nome" nome="nome" comando={comando}>
-          <input name="nome" placeholder="Ex.: Aluguel" autoComplete="off" defaultValue={conta?.nome} />
+          <input
+            name="nome"
+            placeholder="Ex.: Aluguel"
+            autoComplete="off"
+            defaultValue={inicial('nome', conta?.nome ?? '')}
+          />
         </Campo>
         <Campo rotulo="Tipo" nome="tipo" comando={comando}>
-          <select name="tipo" defaultValue={conta?.tipo ?? 'moradia'}>
+          <select name="tipo" defaultValue={inicial('tipo', conta?.tipo ?? 'moradia')}>
             {TIPOS_DE_CONTA.map(([valor, rotulo]) => (
               <option key={valor} value={valor}>
                 {rotulo}
@@ -439,7 +502,7 @@ export function FormContaFixa({ conta, ...ao }: { conta?: ContaFixa } & AoCorrig
               inputMode="decimal"
               placeholder="0,00"
               autoComplete="off"
-              defaultValue={conta && noCampo(conta.valor_centavos)}
+              defaultValue={inicial('valor', conta ? noCampo(conta.valor_centavos) : '')}
             />
           </Campo>
           <Campo rotulo="Vence dia" nome="dia_vencimento" comando={comando}>
@@ -447,7 +510,7 @@ export function FormContaFixa({ conta, ...ao }: { conta?: ContaFixa } & AoCorrig
               name="dia_vencimento"
               inputMode="numeric"
               autoComplete="off"
-              defaultValue={conta?.dia_vencimento}
+              defaultValue={inicial('dia_vencimento', String(conta?.dia_vencimento ?? ''))}
             />
           </Campo>
         </div>
@@ -456,11 +519,15 @@ export function FormContaFixa({ conta, ...ao }: { conta?: ContaFixa } & AoCorrig
             name="nome_extrato"
             placeholder="Ex.: PIX IMOBILIARIA SOL"
             autoComplete="off"
-            defaultValue={conta?.nome_extrato ?? undefined}
+            defaultValue={inicial('nome_extrato', conta?.nome_extrato ?? '')}
           />
         </Campo>
         <label className="chk">
-          <input type="checkbox" name="valor_varia" defaultChecked={conta?.valor_varia === 1} />
+          <input
+            type="checkbox"
+            name="valor_varia"
+            defaultChecked={inicial('valor_varia', conta?.valor_varia === 1 ? '1' : '') === '1'}
+          />
           <span>O valor varia (luz, água): use um valor aproximado</span>
         </label>
       </Formulario>

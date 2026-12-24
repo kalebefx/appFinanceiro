@@ -25,8 +25,6 @@ Do Essencial da V01, nada: as telas, o ponta a ponta e os consertos do QA entrar
 
 - **O log guardado por 30 dias, com limite de 200 MB**, ainda não está configurado no servidor (`docs/seguranca-e-operacao.md`, bloco 4).
 - **Data, categoria e forma de pagamento** que a IA escolhe não são conferidas com a frase, como o valor é. O "Desfazer" e o "Trocar categoria" estão no próprio cartão.
-- **Fechar o app no meio de um formulário** perde o que foi digitado. O texto do chat fica guardado até o app fechar.
-- **Entrada ou conta fixa excluída com o mês já pago** conta no total do mês, mas não aparece no "Linha a linha". O lançamento continua em Lançamentos.
 - **Pausar e reativar uma conta fixa** (RF68) é do Importante: fica para janeiro.
 
 ## 4. O que só a dupla pode fazer

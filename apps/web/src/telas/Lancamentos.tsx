@@ -8,6 +8,7 @@ import { useAvisar } from '../componentes/Aviso';
 import { Folha, useCamada } from '../componentes/Folha';
 import { Campo, Formulario, lerValor, texto as lerTexto } from '../componentes/Formulario';
 import { ICONE, Icone } from '../componentes/Icone';
+import { ComRascunho, useRascunho } from '../componentes/Rascunho';
 import { SemConexao } from '../componentes/SemConexao';
 import { Voltar } from '../componentes/Voltar';
 import { mensagemDe } from '../consultas';
@@ -305,7 +306,9 @@ function DetalheDoLancamento({
       </p>
 
       {passo === 'editar' ? (
-        <FormLancamento lancamento={l} cartoes={cartoes} aoFechar={aoFechar} />
+        <ComRascunho nome="lancamento" registro={l}>
+          <FormLancamento lancamento={l} cartoes={cartoes} aoFechar={aoFechar} />
+        </ComRascunho>
       ) : passo === 'divida' ? (
         <LigarADivida
           lancamentoId={l.id}
@@ -401,8 +404,11 @@ function FormLancamento({
 }) {
   const comando = useComando(['mes', 'lancamentos']);
   const avisar = useAvisar();
+  const { inicial } = useRascunho();
   const saiu = l.sentido === 'sai';
-  const [forma, setForma] = useState((l.forma_pagamento ?? 'outro') as FormaPagamento);
+  const [forma, setForma] = useState(
+    () => inicial('forma_pagamento', l.forma_pagamento ?? 'outro') as FormaPagamento,
+  );
   const noCartao = saiu && forma === 'cartao';
 
   async function aoEnviar(form: HTMLFormElement) {
@@ -439,7 +445,7 @@ function FormLancamento({
   return (
     <Formulario comando={comando} botao="Salvar" aoEnviar={(f) => void aoEnviar(f)}>
       <Campo rotulo="O que foi" nome="descricao" comando={comando}>
-        <input name="descricao" autoComplete="off" defaultValue={l.descricao} />
+        <input name="descricao" autoComplete="off" defaultValue={inicial('descricao', l.descricao)} />
       </Campo>
       <div className="duas">
         <Campo rotulo="Valor (R$)" nome="valor_centavos" comando={comando}>
@@ -447,17 +453,22 @@ function FormLancamento({
             name="valor"
             inputMode="decimal"
             autoComplete="off"
-            defaultValue={noCampo(l.valor_centavos)}
+            defaultValue={inicial('valor', noCampo(l.valor_centavos))}
           />
         </Campo>
         <Campo rotulo="Data" nome="data" comando={comando}>
-          <input name="data" type="date" defaultValue={l.data} />
+          <input name="data" type="date" defaultValue={inicial('data', l.data)} />
         </Campo>
       </div>
       {saiu && <CampoForma comando={comando} forma={forma} aoMudar={setForma} />}
       {noCartao && (
         <Campo rotulo="Cartão" nome="cartao_id" comando={comando}>
-          <select name="cartao_id" defaultValue={l.cartao_id ?? ''}>
+          {/* Os cartões chegaram: o campo recomeça, para achar o do rascunho. */}
+          <select
+            key={String(cartoes === undefined)}
+            name="cartao_id"
+            defaultValue={inicial('cartao_id', String(l.cartao_id ?? ''))}
+          >
             <option value="">Escolha o cartão</option>
             {/* O cartão que já foi excluído não vem na lista, mas o gasto continua nele. */}
             {l.cartao_id !== null && !cartoes?.some((c) => c.id === l.cartao_id) && (

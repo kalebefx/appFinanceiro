@@ -11,6 +11,7 @@ import type {
   DividaSobra,
   EntradaSobra,
   LancamentoSobra,
+  LinhaMes,
 } from './tipos';
 
 // Dados de partida: hoje é 10/01/2027, R$ 1.000 de dia a dia e a folga padrão (5%, mínimo R$ 50).
@@ -25,6 +26,7 @@ function dados(parcial: Partial<DadosSobra> = {}): DadosSobra {
     compras_parceladas: [],
     dividas: [],
     desejos: [],
+    excluidos: [],
     ajustes: [
       {
         desde_mes: '2026-01',
@@ -196,6 +198,67 @@ describe('RN03 mês atual: real no que já aconteceu', () => {
     const resumo = umMes(d, '2027-01');
     expect(resumo.dia_a_dia_centavos).toBe(145484);
     expect(resumo.fixas_centavos).toBe(120000);
+  });
+});
+
+describe('RN03 cadastro excluído com o mês já pago', () => {
+  const pagos = [
+    lancamento({ sentido: 'entra', valor_centavos: 310000, entrada_id: 5 }),
+    lancamento({ valor_centavos: 9000, conta_fixa_id: 6 }),
+    lancamento({ valor_centavos: 500, conta_fixa_id: 6 }),
+  ];
+  const excluidos: DadosSobra['excluidos'] = [
+    { tipo: 'entrada', id: 5, nome: 'Salário antigo', valor_centavos: 300000 },
+    { tipo: 'conta_fixa', id: 6, nome: 'Academia', valor_centavos: 9900 },
+  ];
+  const somaDe = (linhas: LinhaMes[], tipo: LinhaMes['tipo']) =>
+    linhas
+      .filter((l) => l.tipo === tipo)
+      .reduce((total, l) => total + (l.real_centavos ?? l.previsto_centavos), 0);
+
+  // Dezembro (fechado), janeiro (atual) e fevereiro (pago adiantado).
+  test.each(['2026-12', '2027-01', '2027-02'])(
+    'RN03 em %s a linha aparece com o nome e o real, e a soma das linhas é o total',
+    (mes) => {
+      const d = { ...base(), excluidos, lancamentos: pagos.map((l) => ({ ...l, mes_caixa: mes })) };
+      const detalhe = detalharMes(d, mes);
+      expect(detalhe.linhas).toContainEqual({
+        tipo: 'entrada',
+        descricao: 'Salário antigo',
+        previsto_centavos: 300000,
+        real_centavos: 310000,
+        estado: 'real',
+        ligado_a: null,
+      });
+      expect(detalhe.linhas).toContainEqual({
+        tipo: 'conta_fixa',
+        descricao: 'Academia',
+        previsto_centavos: 9900,
+        real_centavos: 9500,
+        estado: 'real',
+        ligado_a: null,
+      });
+      expect(somaDe(detalhe.linhas, 'entrada')).toBe(detalhe.entradas_certas_centavos);
+      expect(somaDe(detalhe.linhas, 'conta_fixa')).toBe(detalhe.fixas_centavos);
+      // Nenhum total muda por causa da linha.
+      expect(detalhe).toMatchObject(umMes({ ...d, excluidos: [] }, mes));
+    },
+  );
+
+  test('RN03 o excluído sem nada pago no mês não aparece nem conta', () => {
+    expect(detalharMes({ ...base(), excluidos }, '2027-01')).toEqual(detalharMes(base(), '2027-01'));
+  });
+
+  test('RN03 a entrada de um mês só, recebida em outro mês, também tem linha', () => {
+    const d = dados({
+      entradas: [entrada({ id: 5, nome: 'Bico', recorrente: false, mes: '2027-02' })],
+      lancamentos: [lancamento({ sentido: 'entra', valor_centavos: 50000, entrada_id: 5 })],
+    });
+    const detalhe = detalharMes(d, '2027-01');
+    expect(somaDe(detalhe.linhas, 'entrada')).toBe(detalhe.entradas_certas_centavos);
+    expect(detalhe.linhas).toContainEqual(
+      expect.objectContaining({ descricao: 'Bico', real_centavos: 50000, ligado_a: 5 }),
+    );
   });
 });
 

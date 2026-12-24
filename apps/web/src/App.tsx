@@ -1,12 +1,13 @@
 // A raiz: sem sessão mostra o Entrar; com sessão, as abas. As leituras ficam guardadas para abrir sem internet.
 import { onlineManager, useQuery } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ErroDaApi, pedir } from './api';
 import { Abas } from './componentes/Abas';
 import { ErroDaTela } from './componentes/ErroDaTela';
 import { SemConexao } from './componentes/SemConexao';
 import { criarCliente, criarPersistencia, mensagemDe } from './consultas';
+import { apagarFormulariosVencidos } from './rascunho';
 import { Entrar } from './telas/Entrar';
 
 interface Sessao {
@@ -18,6 +19,7 @@ interface Sessao {
 export function App() {
   const [cliente] = useState(criarCliente);
   const [persistencia] = useState(criarPersistencia);
+  useEffect(apagarFormulariosVencidos, []);
   return (
     <PersistQueryClientProvider client={cliente} persistOptions={persistencia}>
       {/* Com internet, busca tudo de novo e troca o guardado só quando a resposta chega. Sem internet,

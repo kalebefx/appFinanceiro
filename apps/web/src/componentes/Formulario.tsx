@@ -13,6 +13,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import type { Comando } from '../comando';
 import { conferirSessao } from '../consultas';
+import { useRascunho } from './Rascunho';
 
 export function Formulario({
   comando,
@@ -41,12 +42,24 @@ export function Formulario({
     if (semSessao) return () => conferirSessao(cliente);
   }, [semSessao, cliente]);
 
+  // Também depois de cada desenho: nem toda escolha é um campo que avisa que mudou (ex.: "Valor da parcela").
+  const { guardar } = useRascunho();
+  useEffect(() => {
+    if (form.current) guardar(form.current);
+  });
+
   function aoSubmeter(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     aoEnviar(e.currentTarget);
   }
   return (
-    <form ref={form} className="form" noValidate onSubmit={aoSubmeter}>
+    <form
+      ref={form}
+      className="form"
+      noValidate
+      onSubmit={aoSubmeter}
+      onChange={(e) => guardar(e.currentTarget)}
+    >
       {children}
       {comando.erro && (
         <p className="erro" role="alert">

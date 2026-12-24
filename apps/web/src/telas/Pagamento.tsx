@@ -24,7 +24,11 @@ export function CampoForma({
 }) {
   return (
     <Campo rotulo="Forma de pagamento" nome="forma_pagamento" comando={comando}>
-      <select value={forma} onChange={(e) => aoMudar(e.target.value as FormaPagamento)}>
+      <select
+        name="forma_pagamento"
+        value={forma}
+        onChange={(e) => aoMudar(e.target.value as FormaPagamento)}
+      >
         {FORMAS.map(([valor, rotulo]) => (
           <option key={valor} value={valor}>
             {rotulo}

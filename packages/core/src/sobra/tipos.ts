@@ -100,6 +100,14 @@ export interface AjusteSobra {
   folga_minima_centavos: Centavos;
 }
 
+/** Entrada ou conta fixa excluída: só dá nome ao que já caiu ou já foi pago nela (RN03). */
+export interface ExcluidoSobra {
+  tipo: 'entrada' | 'conta_fixa';
+  id: number;
+  nome: string;
+  valor_centavos: Centavos;
+}
+
 export interface DadosSobra {
   hoje: Data;
   entradas: EntradaSobra[];
@@ -111,6 +119,7 @@ export interface DadosSobra {
   compras_parceladas: CompraParceladaSobra[];
   dividas: DividaSobra[];
   desejos: DesejoSobra[];
+  excluidos: ExcluidoSobra[];
 }
 
 export type Situacao = 'cabe' | 'apertado' | 'negativo';
@@ -136,6 +145,7 @@ export interface LinhaMes {
   real_centavos: Centavos | null;
   estado: 'previsto' | 'real' | 'atrasado' | 'incerto' | 'a_conferir';
   // A entrada, a conta fixa, a compra parcelada, a dívida ou o desejo da linha; na fatura sem registro, o pagamento.
+  // `null` no dia a dia e na entrada ou conta fixa excluída: não há cadastro para abrir.
   ligado_a: number | null;
 }
 

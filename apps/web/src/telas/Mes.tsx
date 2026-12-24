@@ -60,7 +60,8 @@ export function temConta(m: ResumoMes): boolean {
   ].some((centavos) => centavos !== 0);
 }
 
-const daPrevisao = (l: LinhaMes) => l.tipo === 'entrada' || l.tipo === 'conta_fixa';
+/** Sem `ligado_a`, o cadastro foi excluído e só o que já foi pago ficou: não vale como cadastro. */
+const daPrevisao = (l: LinhaMes) => (l.tipo === 'entrada' || l.tipo === 'conta_fixa') && l.ligado_a !== null;
 
 export function Conteudo({
   detalhe,
@@ -172,7 +173,8 @@ const ICONE_DA_LINHA: Record<LinhaMes['tipo'], string> = {
 
 /**
  * `diaADia`: o que pesa na conta do mês (RN04), que não é só o reservado nem só o gasto. A entrada e a conta fixa são
- * botões, que abrem a folha delas; as outras linhas têm a tela delas (Desejos, Ajustes).
+ * botões, que abrem a folha delas, menos quando o cadastro foi excluído; as outras linhas têm a tela delas (Desejos,
+ * Ajustes).
  */
 function Linha({
   linha,
