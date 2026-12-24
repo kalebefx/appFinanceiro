@@ -12,6 +12,7 @@ import { cadastroContasFixas } from './comandos/contas-fixas';
 import { cadastroDividas } from './comandos/dividas';
 import { ErroApi, tratarErro } from './erros';
 import type { ClientePluggy } from './banco/cliente';
+import { registrarPedidos } from './registro';
 import { rotasAjustes } from './rotas/ajustes';
 import { rotasBanco } from './rotas/banco';
 import { rotasBaixas } from './rotas/baixas';
@@ -48,6 +49,8 @@ export interface OpcoesApp {
   ia?: IaDoServidor;
   /** O modelo do chat. `null` (ou ausente): sem a chave da Groq, o chat responde "IA pausada". */
   chat?: IaDoChat | null;
+  /** Para onde vai a linha de cada pedido (`src/registro.ts`). Ausente: nada é registrado, como nos testes. */
+  registrar?: (linha: string) => void;
 }
 
 // As únicas rotas da API abertas sem sessão: entrar com o Google e a saúde.
@@ -76,6 +79,9 @@ export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
     const erro = new ErroApi('NAO_ENCONTRADO', 'Esse caminho não existe.');
     return c.json(erro.paraJson(), erro.status);
   });
+
+  // Antes de tudo, para a linha sair também do pedido recusado.
+  if (opcoes.registrar) app.use('*', registrarPedidos(opcoes.registrar));
 
   // O maior corpo de verdade tem poucos KB. Sem teto, qualquer um (até sem sessão) faria o
   // servidor guardar na memória um corpo de centenas de MB. Vale antes da sessão e de ler o JSON.

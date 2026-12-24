@@ -25,7 +25,8 @@
   "tsup": {
     "entry": {
       "index": "src/index.ts",
-      "backup": "src/cli/backup.ts"
+      "backup": "src/cli/backup.ts",
+      "apagar": "src/cli/apagar.ts"
     },
     "noExternal": [
       "@appfinanceiro/core"
