@@ -35,6 +35,7 @@ export type {
   DividaSobra,
   EntradaSobra,
   ExcecaoSobra,
+  ExcluidoSobra,
   LancamentoSobra,
   LinhaMes,
   ResumoMes,

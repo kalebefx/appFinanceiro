@@ -261,6 +261,17 @@ describe('RN03 entradas e contas fixas com o mês já recebido ou pago', () => {
       [350000, 12000],
       [0, 0],
     ]);
+    // O "Linha a linha" continua fechando com o total: o que foi pago tem linha, com o nome.
+    const linhas = async (m: string) =>
+      (await mes(p, m)).linhas
+        .filter((l) => l.tipo !== 'dia_a_dia')
+        .map((l) => [l.descricao, l.real_centavos, l.ligado_a]);
+    expect(await linhas('2026-12')).toEqual([
+      ['Salário', 300000, null],
+      ['Bico', 50000, null],
+      ['Internet', 12000, null],
+    ]);
+    expect(await linhas('2027-01')).toEqual([]);
     for (const id of operacoes) await desfazer(p, id);
     expect(await conta('2027-01')).toEqual([300000, 12000]);
   });

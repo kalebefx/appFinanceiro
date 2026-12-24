@@ -69,6 +69,35 @@ function ocupantes(lancamentos: LancamentoSobra[], tipo: 'entrada' | 'conta_fixa
   return lancamentos.filter((l) => semLigacao(l) && l.ocupa?.tipo === tipo && l.ocupa.id === id);
 }
 
+/**
+ * RN03: o que já caiu ou já foi pago conta no total mesmo sem linha própria no mês: o cadastro foi excluído, ou é a
+ * entrada de um mês só recebida em outro. Cada cadastro ganha uma linha com o real, para as linhas fecharem com o total.
+ */
+function linhasSemPrevisao(
+  dados: DadosSobra,
+  tipo: 'entrada' | 'conta_fixa',
+  pagos: LancamentoSobra[],
+  linhas: LinhaMes[],
+): LinhaMes[] {
+  const idDe = (l: LancamentoSobra) => (tipo === 'entrada' ? l.entrada_id : l.conta_fixa_id);
+  const cadastros = tipo === 'entrada' ? dados.entradas : dados.contas_fixas;
+  const comLinha = new Set(linhas.filter((l) => l.tipo === tipo).map((l) => l.ligado_a));
+  const faltam = new Set(pagos.map(idDe).filter((id) => id !== null && !comLinha.has(id)));
+  return [...faltam].map((id) => {
+    const real = somar(pagos.filter((l) => idDe(l) === id));
+    const cadastro = cadastros.find((c) => c.id === id);
+    const conhecido = cadastro ?? dados.excluidos.find((x) => x.tipo === tipo && x.id === id);
+    return {
+      tipo,
+      descricao: conhecido?.nome ?? (tipo === 'entrada' ? 'Entrada' : 'Conta fixa'),
+      previsto_centavos: conhecido?.valor_centavos ?? real,
+      real_centavos: real,
+      estado: 'real',
+      ligado_a: cadastro?.id ?? null,
+    };
+  });
+}
+
 type Momento = 'fechado' | 'atual' | 'futuro';
 
 // O que se paga em parcelas: a compra parcelada (RN09) ou a dívida (RN11).
@@ -175,6 +204,8 @@ function montarMes(
     });
   }
 
+  linhas.push(...linhasSemPrevisao(dados, 'entrada', entrou, linhas));
+
   // Contas fixas (RN03, RN24): paga conta o real; ativa e não paga conta o previsto; pausada só o que foi pago.
   let fixas = somar(pagoEmFixa);
   for (const f of dados.contas_fixas) {
@@ -201,6 +232,8 @@ function montarMes(
       ligado_a: f.id,
     });
   }
+
+  linhas.push(...linhasSemPrevisao(dados, 'conta_fixa', pagoEmFixa, linhas));
 
   // Parcelas do mês (RN09): com lançamento ligado vale o real, no mês de caixa dele; sem, o previsto,
   // menos em mês fechado. Nunca entram no dia a dia.

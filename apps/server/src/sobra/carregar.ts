@@ -1,5 +1,5 @@
 // Lê do banco o que a conta da sobra precisa (design 5.7): os cadastros sem `excluido_em` (cartões, compras
-// parceladas, dívidas e desejos planejados também), as exceções, os lançamentos e os ajustes. A conta em si fica toda no packages/core; aqui só se lê e se dá forma.
+// parceladas, dívidas e desejos planejados também), o nome das entradas e contas fixas excluídas, as exceções, os lançamentos e os ajustes. A conta em si fica toda no packages/core; aqui só se lê e se dá forma.
 import type {
   AjusteSobra,
   CartaoSobra,
@@ -11,6 +11,7 @@ import type {
   DividaSobra,
   EntradaSobra,
   ExcecaoSobra,
+  ExcluidoSobra,
   LancamentoSobra,
 } from '@appfinanceiro/core';
 import type { Banco } from '../db/abrir';
@@ -110,6 +111,13 @@ export function carregarDadosSobra(db: Banco, hoje: Data): DadosSobra {
        FROM desejo WHERE situacao = 'planejado' AND excluido_em IS NULL ORDER BY id`,
   );
 
+  // Só para dar nome ao que já caiu ou já foi pago (RN03): a previsão deles não conta.
+  const excluidos = ler<ExcluidoSobra>(
+    `SELECT 'entrada' AS tipo, id, nome, valor_centavos FROM entrada WHERE excluido_em IS NOT NULL
+      UNION ALL
+     SELECT 'conta_fixa', id, nome, valor_centavos FROM conta_fixa WHERE excluido_em IS NOT NULL`,
+  );
+
   const ajustes = ler<AjusteSobra>(
     `SELECT desde_mes, dia_a_dia_centavos, folga_pct_centesimos, folga_minima_centavos
        FROM ajuste_sobra ORDER BY desde_mes`,
@@ -126,6 +134,7 @@ export function carregarDadosSobra(db: Banco, hoje: Data): DadosSobra {
     compras_parceladas,
     dividas,
     desejos,
+    excluidos,
   };
 }
 

@@ -27,6 +27,7 @@ function dadosComLivre(livres: number[]): DadosSobra {
     compras_parceladas: [],
     dividas: [],
     desejos: [],
+    excluidos: [],
     ajustes: livres.map((livre, i) => ({
       desde_mes: somarMeses('2027-01', i),
       dia_a_dia_centavos: 300000 - livre,

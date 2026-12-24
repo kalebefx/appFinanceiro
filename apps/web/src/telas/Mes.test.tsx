@@ -289,3 +289,23 @@ test('estorno maior que o gasto aparece somando', async () => {
   render(<App />);
   expect(await linhaDoDiaADia()).toBe('Dia a diaR$ 100 de volta até agora+ R$ 100');
 });
+
+test('RN03 a conta fixa excluída com o mês já pago aparece com o nome e o real, sem folha para abrir', async () => {
+  const mes = detalheDoMes();
+  const academia = {
+    tipo: 'conta_fixa' as const,
+    descricao: 'Academia',
+    previsto_centavos: 9900,
+    real_centavos: 9500,
+    estado: 'real' as const,
+    ligado_a: null,
+  };
+  instalarApiFalsa({
+    'GET /api/v1/sessao': SESSAO_ABERTA,
+    'GET /api/v1/meses/*': { status: 200, corpo: { ...mes, linhas: [...mes.linhas, academia] } },
+  });
+  render(<App />);
+  expect((await screen.findByText('Academia')).closest('.item')?.textContent).toBe('AcademiaPaga− R$ 95');
+  expect(screen.queryByRole('button', { name: /Academia/ })).toBeNull();
+  expect(screen.getByRole('button', { name: /Aluguel/ })).toBeTruthy();
+});

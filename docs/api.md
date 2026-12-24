@@ -95,6 +95,7 @@ Tudo aqui é resultado da mesma função pura de `packages/core` (seção 5.7 do
   - A `resposta` da V01 é `cabe`, `apertado` ou `nao_cabe`, e o `guardado_necessario_centavos` vem sempre `null`: o `cabe_com_guardado` chega com o Guardado, em janeiro (decisão 1 do plano da S03). `meses` vai do mês de hoje até 11 meses depois, ou até a última parcela.
   - A conta é o `cabe` do `packages/core`; o servidor só lê os dados e tira o desejo avaliado (`responderCabe`, a mesma função da ferramenta `cabe` do chat).
   - `GET /meses/{mes}` ganha as linhas `divida` (`ligado_a` = a dívida) e `desejo` (`ligado_a` = o desejo). O desejo comprado à vista vem pelo real, com o nome do desejo.
+  - A entrada ou conta fixa excluída com o mês já recebido ou pago vem em `GET /meses/{mes}` com o nome dela, `estado` = `real` e `ligado_a` = `null`: não há mais cadastro para abrir (RN03, 23/12/2026).
   *Por quê:* o mês que já passou não tem como receber compra nova, e o core recusa; a rota responde antes, com o campo certo.
 
 ## Bloco 4 · Lançamentos (aprovado em 12/12/2026)
