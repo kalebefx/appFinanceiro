@@ -19,7 +19,8 @@ import { SeloDoMes } from '../componentes/Selo';
 import { mensagemDe } from '../consultas';
 import { mesComoTitulo, nomeDoMes, reaisSemSinal, saida } from '../formatar';
 import { useContasFixas, useEntradas, useMes } from '../leituras';
-import { FolhaDaPrevisao, type QualPrevisao } from './Previsao';
+import { FolhaDaFutura, type QualLinha } from './ContaFutura';
+import { FolhaDaPrevisao } from './Previsao';
 
 /** O mês escolhido no Seu ano, com o carregando e o erro dele. */
 export function MesEscolhido({ mes, aoCadastrar }: { mes: Mes; aoCadastrar: () => void }) {
@@ -72,7 +73,7 @@ export function Conteudo({
   mes: Mes;
   aoCadastrar: () => void;
 }) {
-  const folha = useCamada<QualPrevisao>();
+  const folha = useCamada<QualLinha>();
   // A entrada marcada "não vai vir" não tem linha no mês, mas já está cadastrada.
   const entradas = useEntradas();
   const contas = useContasFixas();
@@ -147,7 +148,12 @@ export function Conteudo({
           />
         ))}
       </div>
-      {folha.aberta && <FolhaDaPrevisao qual={folha.aberta} mes={mes} aoFechar={folha.fechar} />}
+      {folha.aberta &&
+        (folha.aberta.tipo === 'conta_futura' ? (
+          <FolhaDaFutura id={folha.aberta.id} nome={folha.aberta.nome} aoFechar={folha.fechar} />
+        ) : (
+          <FolhaDaPrevisao qual={folha.aberta} mes={mes} aoFechar={folha.fechar} />
+        ))}
     </>
   );
 }
@@ -173,8 +179,8 @@ const ICONE_DA_LINHA: Record<LinhaMes['tipo'], string> = {
 };
 
 /**
- * `diaADia`: o que pesa na conta do mês (RN04), que não é só o reservado nem só o gasto. A entrada e a conta fixa são
- * botões, que abrem a folha delas, menos quando o cadastro foi excluído; as outras linhas têm a tela delas (Desejos,
+ * `diaADia`: o que pesa na conta do mês (RN04), que não é só o reservado nem só o gasto. A entrada, a conta fixa e a
+ * conta futura são botões, que abrem a folha delas, menos quando o cadastro foi excluído; as outras linhas têm a tela delas (Desejos,
  * Ajustes).
  */
 function Linha({
@@ -184,7 +190,7 @@ function Linha({
 }: {
   linha: LinhaMes;
   diaADia: Centavos;
-  aoAbrir: (qual: QualPrevisao) => void;
+  aoAbrir: (qual: QualLinha) => void;
 }) {
   const { detalhe, selo, destaque } = descrever(linha);
   const entra = linha.tipo === 'entrada';
@@ -209,7 +215,7 @@ function Linha({
     </>
   );
   const { tipo, ligado_a: id, descricao: nome } = linha;
-  if ((tipo !== 'entrada' && tipo !== 'conta_fixa') || id === null) {
+  if ((tipo !== 'entrada' && tipo !== 'conta_fixa' && tipo !== 'conta_futura') || id === null) {
     return <div className="item">{conteudo}</div>;
   }
   return (

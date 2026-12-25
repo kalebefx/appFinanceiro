@@ -192,6 +192,7 @@ export function lancamento(parcial: Record<string, unknown> = {}) {
     ligacao_definida_por: null,
     divida_id: null,
     desejo_id: null,
+    conta_futura_id: null,
     ...parcial,
   };
 }
@@ -237,6 +238,20 @@ export function divida(parcial: Record<string, unknown> = {}) {
       { numero: 2, mes: '2027-01', valor_centavos: 3333, paga: false, lancamento_id: null },
       { numero: 3, mes: '2027-02', valor_centavos: 3333, paga: false, lancamento_id: null },
     ],
+    ...parcial,
+  };
+}
+
+/** Uma conta futura do `GET /api/v1/contas-futuras`: o IPVA de R$ 900, que vence em março. */
+export function contaFutura(parcial: Record<string, unknown> = {}) {
+  return {
+    id: 4,
+    descricao: 'IPVA',
+    valor_centavos: 90000,
+    vencimento: '2027-03-15',
+    categoria_id: null,
+    paga: false,
+    lancamento_id: null,
     ...parcial,
   };
 }
@@ -360,6 +375,7 @@ export const ROTAS_DA_S03: Record<string, Rota> = {
         }
       : { status: 200, corpo: { operacao_id: 109, item: lancamento({ ...ligado, id: lancamento_id }) } };
   },
+  'GET /api/v1/contas-futuras': { status: 200, corpo: [] },
   'GET /api/v1/mensagens': { status: 200, corpo: { itens: [], proximo_cursor: null } },
   'POST /api/v1/mensagens': fluxoDoChat([
     { tipo: 'texto', texto: 'Pronto.' },

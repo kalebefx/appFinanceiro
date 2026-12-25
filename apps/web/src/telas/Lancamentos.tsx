@@ -17,6 +17,7 @@ import { diaEMes, mesPorExtenso } from '../formatar';
 import {
   useCartoes,
   useCategorias,
+  useContasFuturas,
   useDividas,
   useLancamentos,
   type Cartao,
@@ -27,6 +28,7 @@ import {
 } from '../leituras';
 import { emAberto } from './Dividas';
 import { noCampo, soOQueMudou } from './edicao';
+import { LigarAFutura } from './ContaFutura';
 import { CampoForma } from './Pagamento';
 
 type Filtro = 'tudo' | 'sai' | 'entra' | 'a_conferir';
@@ -252,9 +254,10 @@ function DetalheDoLancamento({
   aoFechar: () => void;
 }) {
   const avisar = useAvisar();
-  // Excluir o gasto que pagou uma dívida reabre a parcela; o do desejo comprado devolve o desejo (relido com o mês).
-  const comando = useComando(['mes', 'lancamentos', 'dividas']);
-  const [passo, setPasso] = useState<'ver' | 'categoria' | 'divida' | 'editar'>('ver');
+  // Excluir o gasto que pagou uma dívida ou conta futura reabre ela; o do desejo comprado devolve o desejo (relido com
+  // o mês).
+  const comando = useComando(['mes', 'lancamentos', 'dividas', 'contas-futuras']);
+  const [passo, setPasso] = useState<'ver' | 'categoria' | 'divida' | 'futura' | 'editar'>('ver');
   const trocando = passo === 'categoria';
   const dividas = useDividas();
   const comParcela = (dividas.data ?? []).filter((d) => emAberto(d).length > 0);
@@ -263,11 +266,9 @@ function DetalheDoLancamento({
   const foraDaConta = l.estado !== 'interpretado';
   // Sem ligar, o Pix que paga a dívida conta no dia a dia, e a parcela prevista também. Se as dívidas não chegaram,
   // o botão aparece e o passo mostra o erro.
-  const podeSerDivida =
-    l.sentido === 'sai' &&
-    !foraDaConta &&
-    l.ligacao_definida_por === null &&
-    (comParcela.length > 0 || (dividas.isError && !dividas.data));
+  const gastoSolto = l.sentido === 'sai' && !foraDaConta && l.ligacao_definida_por === null;
+  const futuras = (useContasFuturas().data ?? []).filter((c) => !c.paga);
+  const podeSerDivida = gastoSolto && (comParcela.length > 0 || (dividas.isError && !dividas.data));
   const desligado = comando.executando || !comando.conectado;
 
   async function executar(
@@ -293,9 +294,11 @@ function DetalheDoLancamento({
             ? 'Em que categoria?'
             : passo === 'divida'
               ? 'É parcela de qual dívida?'
-              : passo === 'editar'
-                ? `Editar ${l.descricao}`
-                : l.descricao}
+              : passo === 'futura'
+                ? 'Qual conta futura?'
+                : passo === 'editar'
+                  ? `Editar ${l.descricao}`
+                  : l.descricao}
         </h3>
         <button type="button" className="link" onClick={aoFechar}>
           Fechar
@@ -316,6 +319,8 @@ function DetalheDoLancamento({
           erro={dividas.data ? null : dividas.error}
           aoFechar={aoFechar}
         />
+      ) : passo === 'futura' ? (
+        <LigarAFutura lancamentoId={l.id} contas={futuras} aoFechar={aoFechar} />
       ) : trocando && doTipo.length === 0 ? (
         <p className="erro">Nenhuma categoria de {l.sentido === 'sai' ? 'gasto' : 'entrada'} cadastrada.</p>
       ) : trocando ? (
@@ -345,6 +350,11 @@ function DetalheDoLancamento({
           {podeSerDivida && (
             <button type="button" className="btn sec" onClick={() => setPasso('divida')}>
               É parcela de uma dívida
+            </button>
+          )}
+          {gastoSolto && futuras.length > 0 && (
+            <button type="button" className="btn sec" onClick={() => setPasso('futura')}>
+              É uma conta futura
             </button>
           )}
           {l.conferido === 0 && (

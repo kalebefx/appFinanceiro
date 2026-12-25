@@ -1,5 +1,5 @@
-// "+ Novo": a folha que sobe por baixo com o gasto, a entrada e a conta fixa (RF01, RF02, RF05, RF07, RF10,
-// RF11), e o gasto no cartão e parcelado (RF14, RF16). Os formulários da entrada e da conta fixa também corrigem uma
+// "+ Novo": a folha que sobe por baixo com o gasto, a entrada, a conta fixa e a conta futura (RF01, RF02, RF05, RF07,
+// RF10, RF11, RF15), e o gasto no cartão e parcelado (RF14, RF16). Os formulários da entrada e da conta fixa também corrigem uma
 // que já existe (Previsao.tsx).
 import { hojeEmSaoPaulo, mesDe } from '@appfinanceiro/core';
 import { useEffect, useState } from 'react';
@@ -11,16 +11,24 @@ import { ComRascunho, useRascunho } from '../componentes/Rascunho';
 import { Voltar } from '../componentes/Voltar';
 import { mensagemDe } from '../consultas';
 import { resumoDasParcelas } from '../formatar';
-import { useCartoes, useCategorias, type CompraParcelada, type ContaFixa, type Entrada } from '../leituras';
+import {
+  useCartoes,
+  useCategorias,
+  type CompraParcelada,
+  type ContaFixa,
+  type ContaFutura,
+  type Entrada,
+} from '../leituras';
 import { CabDaFolha } from './Cartoes';
 import { noCampo, soOQueMudou } from './edicao';
 
-type Tipo = 'gasto' | 'entrada' | 'conta_fixa';
+type Tipo = 'gasto' | 'entrada' | 'conta_fixa' | 'conta_futura';
 
 const TIPOS: { tipo: Tipo; rotulo: string; icone: string }[] = [
   { tipo: 'gasto', rotulo: 'Gasto', icone: ICONE.sacola },
   { tipo: 'entrada', rotulo: 'Entrada', icone: ICONE.entra },
   { tipo: 'conta_fixa', rotulo: 'Conta fixa', icone: ICONE.cal },
+  { tipo: 'conta_futura', rotulo: 'Conta futura', icone: ICONE.relogio },
 ];
 
 /** O que o aviso de baixo mostra depois de salvar: o texto e a operação do Desfazer. */
@@ -33,7 +41,7 @@ export function Novo({
 }: {
   aoFechar: () => void;
   aoSalvar: AoSalvar;
-  /** Em Ajustes, "Entradas e contas fixas" não oferece o gasto. */
+  /** Em Ajustes, "Entradas e contas" não oferece o gasto. */
   semGasto?: boolean;
 }) {
   // O formulário é uma camada: o "voltar" do celular volta ao menu, em vez de fechar a folha.
@@ -94,6 +102,11 @@ export function Novo({
           {t === 'conta_fixa' && (
             <ComRascunho nome="conta-fixa">
               <FormContaFixa aoSalvar={(r) => salvo('Conta fixa salva', r.operacao_id)} />
+            </ComRascunho>
+          )}
+          {t === 'conta_futura' && (
+            <ComRascunho nome="conta-futura">
+              <FormContaFutura aoSalvar={(r) => salvo('Conta futura salva', r.operacao_id)} />
             </ComRascunho>
           )}
         </fieldset>
@@ -530,6 +543,91 @@ export function FormContaFixa({ conta, ...ao }: { conta?: ContaFixa } & AoCorrig
           />
           <span>O valor varia (luz, água): use um valor aproximado</span>
         </label>
+      </Formulario>
+    </>
+  );
+}
+
+// ---------- conta futura (POST /api/v1/contas-futuras; corrigir: PATCH) ----------
+
+export function FormContaFutura({ conta, ...ao }: { conta?: ContaFutura } & AoCorrigir) {
+  const { comando, enviar, corrigir } = useEnvio(['mes', 'contas-futuras']);
+  const { inicial } = useRascunho();
+  const categorias = useCategorias();
+  const deGasto = (categorias.data ?? []).filter((c) => c.tipo === 'gasto');
+
+  function aoEnviar(form: HTMLFormElement) {
+    const campos: Record<string, string> = {};
+    const descricao = texto(form, 'descricao').trim();
+    if (!descricao) campos.descricao = 'Diga o que é.';
+    const valor = lerValor(texto(form, 'valor'), campos);
+    const vencimento = texto(form, 'vencimento');
+    if (!vencimento) campos.vencimento = 'Escolha a data.';
+    if (Object.keys(campos).length > 0 || valor === null) return comando.recusar(campos);
+    const dados = {
+      descricao,
+      valor_centavos: valor,
+      vencimento,
+      categoria_id: Number(texto(form, 'categoria_id')) || null,
+    };
+    if (conta) return void corrigir('/api/v1/contas-futuras', conta, dados, ao);
+    void enviar('/api/v1/contas-futuras', dados, ao.aoSalvar);
+  }
+
+  return (
+    <>
+      {!conta && (
+        <>
+          <h3>Nova conta futura</h3>
+          <p className="sub">Vem uma vez só, com data: IPVA, matrícula. Já pesa no mês em que vence.</p>
+        </>
+      )}
+      <Formulario comando={comando} botao="Salvar" aoEnviar={aoEnviar}>
+        <Campo rotulo="O que é" nome="descricao" comando={comando}>
+          <input
+            name="descricao"
+            placeholder="Ex.: IPVA"
+            autoComplete="off"
+            defaultValue={inicial('descricao', conta?.descricao ?? '')}
+          />
+        </Campo>
+        <div className="duas">
+          <Campo rotulo="Valor (R$)" nome="valor_centavos" comando={comando}>
+            <input
+              name="valor"
+              inputMode="decimal"
+              placeholder="0,00"
+              autoComplete="off"
+              defaultValue={inicial('valor', conta ? noCampo(conta.valor_centavos) : '')}
+            />
+          </Campo>
+          <Campo rotulo="Vence em" nome="vencimento" comando={comando}>
+            <input
+              name="vencimento"
+              type="date"
+              defaultValue={inicial('vencimento', conta?.vencimento ?? '')}
+            />
+          </Campo>
+        </div>
+        <Campo rotulo="Categoria (opcional)" nome="categoria_id" comando={comando}>
+          {/* As categorias chegaram: o campo recomeça, para achar a que estava escolhida. */}
+          <select
+            key={String(categorias.data === undefined)}
+            name="categoria_id"
+            defaultValue={inicial('categoria_id', String(conta?.categoria_id ?? ''))}
+          >
+            <option value="">Sem categoria</option>
+            {/* A lista não chegou, ou a categoria foi excluída: salvar outro campo não pode apagar a dela. */}
+            {conta?.categoria_id != null && !deGasto.some((c) => c.id === conta.categoria_id) && (
+              <option value={conta.categoria_id}>A mesma categoria</option>
+            )}
+            {deGasto.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nome}
+              </option>
+            ))}
+          </select>
+        </Campo>
       </Formulario>
     </>
   );

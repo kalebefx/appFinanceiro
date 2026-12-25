@@ -188,7 +188,7 @@ function ContaDoMes({ resumo, linhas }: { resumo: ResumoMes; linhas: LinhaMes[] 
         <Linha
           rotulo="Contas futuras"
           valor={saida(resumo.futuras_centavos)}
-          nota={resumo.futuras_centavos === 0 ? 'nada neste mês' : ''}
+          nota={resumo.futuras_centavos === 0 ? 'nada neste mês' : nomes('conta_futura')}
         />
         {resumo.desejos_centavos > 0 && (
           <Linha rotulo="Desejos" valor={saida(resumo.desejos_centavos)} nota={nomes('desejo')} />

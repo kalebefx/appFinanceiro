@@ -35,6 +35,7 @@ export type Leitura =
   | 'configuracao'
   | 'entradas'
   | 'contas-fixas'
+  | 'contas-futuras'
   | 'ajustes'
   | 'desejos'
   | 'dividas'
@@ -63,6 +64,7 @@ export const MUDA_PELO_CHAT: readonly Leitura[] = [
   'dividas',
   'entradas',
   'contas-fixas',
+  'contas-futuras',
 ];
 
 /** Para chamar no evento `operacao` do chat: quem mudou o dado foi a IA, no servidor, sem passar pelo `useComando`. */

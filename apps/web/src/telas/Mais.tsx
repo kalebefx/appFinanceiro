@@ -12,6 +12,7 @@ import {
   useCartoes,
   useComprasParceladas,
   useContasFixas,
+  useContasFuturas,
   useDividas,
   useEntradas,
 } from '../leituras';
@@ -89,15 +90,21 @@ function ResumoDoBanco({ aoAbrir }: { aoAbrir: () => void }) {
 function Cadastros({ aoAbrir }: { aoAbrir: (d: Dentro) => void }) {
   const entradas = useEntradas();
   const contas = useContasFixas();
+  const futuras = useContasFuturas();
   const cartoes = useCartoes();
   const compras = useComprasParceladas();
   const dividas = useDividas();
   return (
     <div className="card menu">
       <LinhaDoMenu
-        rotulo="Entradas e contas fixas"
+        rotulo="Entradas e contas"
         icone={ICONE.entra}
-        quantos={entradas.data && contas.data && entradas.data.length + contas.data.length}
+        quantos={
+          entradas.data &&
+          contas.data &&
+          futuras.data &&
+          entradas.data.length + contas.data.length + futuras.data.length
+        }
         aoTocar={() => aoAbrir('entradas-e-contas')}
       />
       <LinhaDoMenu

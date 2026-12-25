@@ -331,8 +331,8 @@ async function abrirAjustes(rotas: Record<string, Rota> = {}) {
     ...rotas,
   });
   render(<App />);
-  fireEvent.click(await screen.findByRole('button', { name: /^Entradas e contas fixas/ }));
-  await screen.findByRole('heading', { name: 'Entradas e contas fixas' });
+  fireEvent.click(await screen.findByRole('button', { name: /^Entradas e contas/ }));
+  await screen.findByRole('heading', { name: 'Entradas e contas' });
   return api;
 }
 
@@ -391,5 +391,5 @@ test('sem nada cadastrado, a lista diz isso', async () => {
     'GET /api/v1/entradas': { status: 200, corpo: [] },
     'GET /api/v1/contas-fixas': { status: 200, corpo: [] },
   });
-  expect(await screen.findByText('Nenhuma entrada ou conta fixa ainda.')).toBeTruthy();
+  expect(await screen.findByText('Nenhuma entrada ou conta ainda.')).toBeTruthy();
 });

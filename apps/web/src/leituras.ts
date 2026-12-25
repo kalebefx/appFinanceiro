@@ -114,6 +114,25 @@ export interface ContaFixa {
   nome_extrato: string | null;
 }
 
+/** O gasto único com data: o IPVA, a matrícula (RF15). */
+export interface ContaFutura {
+  id: number;
+  descricao: string;
+  valor_centavos: Centavos;
+  vencimento: Data;
+  categoria_id: number | null;
+  paga: boolean;
+  /** O lançamento que pagou; `null` na que está em aberto. */
+  lancamento_id: number | null;
+}
+
+export function useContasFuturas() {
+  return useQuery({
+    queryKey: ['contas-futuras'],
+    queryFn: () => pedir<ContaFutura[]>('GET', '/api/v1/contas-futuras'),
+  });
+}
+
 export function useEntradas() {
   return useQuery({
     queryKey: ['entradas'],
