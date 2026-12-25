@@ -36,6 +36,13 @@
       "when": 1797959008542,
       "tag": "0004_desejo_do_cartao",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798237635692,
+      "tag": "0005_janeiro",
+      "breakpoints": true
     }
   ]
 }

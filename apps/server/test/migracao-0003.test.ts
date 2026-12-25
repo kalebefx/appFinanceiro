@@ -29,9 +29,9 @@ afterEach(() => {
   for (const pasta of pastas.splice(0)) rmSync(pasta, { recursive: true, force: true });
 });
 
-// As colunas que a 0003 acrescenta nas tabelas que já existiam, todas vazias nas linhas da S02.
+// As colunas que a 0003 e a 0005 acrescentam nas tabelas que já existiam, todas vazias nas linhas da S02.
 const COLUNAS_NOVAS: Record<string, Record<string, null>> = {
-  lancamento: { divida_id: null, desejo_id: null },
+  lancamento: { divida_id: null, desejo_id: null, conta_futura_id: null, valor_a_receber_id: null },
   compra_parcelada: { desejo_id: null },
 };
 
@@ -277,8 +277,10 @@ test('um banco da S02 com dados passa pela 0003 sem perder nada', () => {
   expect(db.$client.pragma('foreign_keys', { simple: true })).toBe(1);
 
   // As tabelas novas existem e nascem vazias.
-  expect(nomesDasTabelas(db.$client)).toEqual([...tabelasDaS02, 'desejo', 'divida', 'mensagem'].sort());
-  for (const nova of ['divida', 'desejo', 'mensagem']) {
+  const novasTabelas = ['desejo', 'divida', 'mensagem'];
+  const deJaneiro = ['conta_futura', 'guardado_inicial', 'reserva_guardado', 'valor_a_receber'];
+  expect(nomesDasTabelas(db.$client)).toEqual([...tabelasDaS02, ...novasTabelas, ...deJaneiro].sort());
+  for (const nova of novasTabelas) {
     expect(db.$client.prepare(`SELECT count(*) AS n FROM "${nova}"`).get(), nova).toEqual({ n: 0 });
   }
   db.$client.close();

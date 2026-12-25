@@ -369,6 +369,7 @@ test('número de cartão e de conta nunca têm coluna', () => {
     'desejo.numero_parcelas',
     'divida.numero_parcelas',
     'lancamento.numero_parcela',
+    'valor_a_receber.numero_parcelas',
   ]);
 });
 

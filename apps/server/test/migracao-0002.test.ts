@@ -43,7 +43,7 @@ const TABELAS_DA_S01 = [
   'execucao',
 ];
 
-// As colunas que a 0002 (e, depois dela, a 0003) acrescenta na lancamento, todas vazias nos lançamentos da S01.
+// As colunas que a 0002 (e, depois dela, a 0003 e a 0005) acrescenta na lancamento, todas vazias nos lançamentos da S01.
 // O abrirBanco roda todas as migrações pendentes, então o banco da S01 chega até a última.
 const COLUNAS_NOVAS_DO_LANCAMENTO = {
   lancamento_bruto_id: null,
@@ -54,6 +54,8 @@ const COLUNAS_NOVAS_DO_LANCAMENTO = {
   fatura_mes: null,
   divida_id: null,
   desejo_id: null,
+  conta_futura_id: null,
+  valor_a_receber_id: null,
 };
 
 /** Um banco só com as migrações da S01 (0000 e 0001), como está hoje no servidor de Kalebe. */
