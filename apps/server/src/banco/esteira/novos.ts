@@ -21,6 +21,7 @@ export type NovoDoBanco = {
   compra_parcelada_id: number | null;
   divida_id: number | null;
   desejo_id: number | null;
+  conta_futura_id: number | null;
   fatura_cartao_id: number | null;
   pendente: boolean;
   documento_contraparte: string | null;
@@ -69,7 +70,7 @@ export function lerNovos(db: Banco, brutoIds: number[]): NovoDoBanco[] {
     .prepare(
       `SELECT b.id AS bruto_id, l.id, l.sentido, l.valor_centavos, l.data, l.descricao, l.categoria_definida_por,
          l.mes_caixa, l.estado, l.cartao_id, l.entrada_id, l.conta_fixa_id, l.compra_parcelada_id,
-         l.divida_id, l.desejo_id, l.fatura_cartao_id, b.pendente, b.documento_contraparte, b.descricao AS descricao_banco,
+         l.divida_id, l.desejo_id, l.conta_futura_id, l.fatura_cartao_id, b.pendente, b.documento_contraparte, b.descricao AS descricao_banco,
          b.categoria_pluggy, b.dados_json, b.conta_banco_id, c.tipo AS tipo_conta, c.nome AS nome_conta
        FROM lancamento_bruto b
        JOIN lancamento l ON l.lancamento_bruto_id = b.id

@@ -109,7 +109,7 @@ export function somarLancamentos(
   const linhas = db.$client
     .prepare(
       `SELECT l.id, l.sentido, l.valor_centavos, l.data, l.mes_caixa, l.estado, l.entrada_id, l.conta_fixa_id,
-              l.cartao_id, l.compra_parcelada_id, l.numero_parcela, l.divida_id, l.desejo_id, l.fatura_cartao_id, l.fatura_mes, l.motivo_fora,
+              l.cartao_id, l.compra_parcelada_id, l.numero_parcela, l.divida_id, l.desejo_id, l.conta_futura_id, l.fatura_cartao_id, l.fatura_mes, l.motivo_fora,
               l.categoria_id, c.nome AS categoria_nome
          FROM lancamento l LEFT JOIN categoria c ON c.id = l.categoria_id
         WHERE l.estado = 'interpretado' AND l.data BETWEEN ? AND ?

@@ -1,6 +1,6 @@
 import { type Parcela, parcelasDe } from '../cartao';
 import { type Mes, mesDe } from '../datas';
-import type { CompraParceladaSobra, DadosSobra, DesejoSobra, DividaSobra } from './tipos';
+import type { CompraParceladaSobra, ContaFuturaSobra, DadosSobra, DesejoSobra, DividaSobra } from './tipos';
 
 export interface ParcelaPrevista {
   compra: CompraParceladaSobra;
@@ -43,6 +43,19 @@ export function dividasPrevistas(dados: DadosSobra, mes: Mes): { divida: DividaS
     }
   }
   return previstas;
+}
+
+// RN12: as contas futuras em aberto que pesam no mês. A vencida e não paga passa para o mês de hoje, até a pessoa
+// pagar ou excluir: presa no mês fechado, ela sumiria da conta sem ninguém ver.
+export function contasFuturasDoMes(dados: DadosSobra, mes: Mes): ContaFuturaSobra[] {
+  const mesDeHoje = mesDe(dados.hoje);
+  const pagas = new Set(
+    dados.lancamentos.filter((l) => l.estado === 'interpretado').map((l) => l.conta_futura_id),
+  );
+  return dados.contas_futuras.filter((c) => {
+    const doVencimento = mesDe(c.vencimento);
+    return !pagas.has(c.id) && (doVencimento < mesDeHoje ? mesDeHoje : doVencimento) === mes;
+  });
 }
 
 // RF23: o desejo planejado pesa uma parcela por mês a partir do mês dele. Se esse mês já passou sem

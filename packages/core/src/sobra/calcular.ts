@@ -5,7 +5,7 @@ import { diaADia } from './dia-a-dia';
 import { ehEstorno } from './estorno';
 import { parteSemRegistro } from './fatura';
 import { calcularFolga, situacaoDoMes } from './folga';
-import { desejosDoMes, dividasPrevistas, parcelasPrevistas } from './parcelas';
+import { contasFuturasDoMes, desejosDoMes, dividasPrevistas, parcelasPrevistas } from './parcelas';
 import type {
   AjusteSobra,
   ContaFixaSobra,
@@ -13,6 +13,7 @@ import type {
   DetalheMes,
   DividaSobra,
   EntradaSobra,
+  ExcluidoSobra,
   LancamentoSobra,
   LinhaMes,
   ResumoMes,
@@ -60,7 +61,8 @@ function semLigacao(l: LancamentoSobra): boolean {
     l.conta_fixa_id === null &&
     l.compra_parcelada_id === null &&
     l.divida_id === null &&
-    l.desejo_id === null
+    l.desejo_id === null &&
+    l.conta_futura_id === null
   );
 }
 
@@ -75,12 +77,16 @@ function ocupantes(lancamentos: LancamentoSobra[], tipo: 'entrada' | 'conta_fixa
  */
 function linhasSemPrevisao(
   dados: DadosSobra,
-  tipo: 'entrada' | 'conta_fixa',
+  tipo: ExcluidoSobra['tipo'],
   pagos: LancamentoSobra[],
   linhas: LinhaMes[],
 ): LinhaMes[] {
-  const idDe = (l: LancamentoSobra) => (tipo === 'entrada' ? l.entrada_id : l.conta_fixa_id);
-  const cadastros = tipo === 'entrada' ? dados.entradas : dados.contas_fixas;
+  const idDe = (l: LancamentoSobra) => l[`${tipo}_id`];
+  const cadastros: { id: number; nome: string; valor_centavos: Centavos }[] = {
+    entrada: dados.entradas,
+    conta_fixa: dados.contas_fixas,
+    conta_futura: dados.contas_futuras.map((c) => ({ ...c, nome: c.descricao })),
+  }[tipo];
   const comLinha = new Set(linhas.filter((l) => l.tipo === tipo).map((l) => l.ligado_a));
   const faltam = new Set(pagos.map(idDe).filter((id) => id !== null && !comLinha.has(id)));
   return [...faltam].map((id) => {
@@ -89,7 +95,9 @@ function linhasSemPrevisao(
     const conhecido = cadastro ?? dados.excluidos.find((x) => x.tipo === tipo && x.id === id);
     return {
       tipo,
-      descricao: conhecido?.nome ?? (tipo === 'entrada' ? 'Entrada' : 'Conta fixa'),
+      descricao:
+        conhecido?.nome ??
+        { entrada: 'Entrada', conta_fixa: 'Conta fixa', conta_futura: 'Conta futura' }[tipo],
       previsto_centavos: conhecido?.valor_centavos ?? real,
       real_centavos: real,
       estado: 'real',
@@ -280,6 +288,23 @@ function montarMes(
     }
   }
 
+  // Contas futuras (RN12): a paga conta o real no mês em que o dinheiro saiu; a em aberto, o previsto no mês do
+  // vencimento, ou no de hoje se ele já passou (decisão 4 do plano de janeiro).
+  const pagoEmFutura = saiu.filter((l) => l.conta_futura_id !== null);
+  let futuras = somar(pagoEmFutura);
+  linhas.push(...linhasSemPrevisao(dados, 'conta_futura', pagoEmFutura, linhas));
+  for (const c of contasFuturasDoMes(dados, mes)) {
+    futuras += c.valor_centavos;
+    linhas.push({
+      tipo: 'conta_futura',
+      descricao: c.descricao,
+      previsto_centavos: c.valor_centavos,
+      real_centavos: null,
+      estado: dados.hoje > c.vencimento ? 'atrasado' : 'previsto',
+      ligado_a: c.id,
+    });
+  }
+
   // Desejos (RN02, RN04): o comprado à vista conta o real no mês de caixa (no cartão, o da fatura) e
   // nunca no dia a dia. O comprado parcelado virou compra parcelada e conta nas parcelas.
   const desejosComprados = saiu.filter((l) => l.desejo_id !== null);
@@ -360,9 +385,8 @@ function montarMes(
     mes,
     entradas_certas_centavos: entradas,
     fixas_centavos: fixas,
-    // Contas futuras (RN12, RF15) ainda não entram na conta.
     parcelas_centavos: parcelas,
-    futuras_centavos: 0,
+    futuras_centavos: futuras,
     dia_a_dia_centavos: diaADiaDoMes,
     desejos_centavos: desejos,
     folga_centavos: calcularFolga(entradas, ajuste),

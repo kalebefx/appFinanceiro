@@ -6,9 +6,20 @@ import { tool } from 'ai';
 import { z } from 'zod';
 import { somarDias } from '../banco/esteira/datas';
 import { comandoDarBaixa } from '../comandos/baixas';
-import { centavos, comandoCriar, dia, itemAtivo, mes, texto, umDe, type Momento } from '../comandos/cadastro';
+import {
+  centavos,
+  comandoCriar,
+  data,
+  dia,
+  itemAtivo,
+  mes,
+  texto,
+  umDe,
+  type Momento,
+} from '../comandos/cadastro';
 import { cadastroComprasParceladas } from '../comandos/compras-parceladas';
 import { cadastroContasFixas } from '../comandos/contas-fixas';
+import { cadastroContasFuturas } from '../comandos/contas-futuras';
 import { cadastroDesejos } from '../comandos/desejos';
 import { cadastroDividas, INVALIDO, parcelas, valoresDasParcelas } from '../comandos/dividas';
 import { cadastroEntradas } from '../comandos/entradas';
@@ -419,20 +430,23 @@ export function ferramentaApagar({ db, emitir }: { db: Banco; emitir: Emitir }) 
 
 // ---- cadastrar ----
 
-const CADASTROS = ['desejo', 'divida', 'conta_fixa', 'entrada'] as const;
+const CADASTROS = ['desejo', 'divida', 'conta_fixa', 'conta_futura', 'entrada'] as const;
 const NOME_DO_CADASTRO: Record<(typeof CADASTROS)[number], string> = {
   desejo: 'o desejo',
   divida: 'a dívida',
   conta_fixa: 'a conta fixa',
+  conta_futura: 'a conta futura',
   entrada: 'a entrada',
 };
 
-// Os campos dos quatro cadastros, com os nomes dos comandos. O comando de cada tipo confere os dele.
+// Os campos dos cinco cadastros, com os nomes dos comandos. O comando de cada tipo confere os dele.
 const dadosDoCadastro = z.strictObject({
-  descricao: texto.nullish().describe('desejo e dívida: o que é.'),
+  descricao: texto.nullish().describe('desejo, dívida e conta_futura: o que é.'),
   nome: texto.nullish().describe('conta_fixa e entrada: o nome.'),
   pessoa: texto.nullish().describe('dívida: para quem a pessoa deve.'),
-  valor_centavos: centavos.nullish().describe('conta_fixa e entrada: o valor de cada mês.'),
+  valor_centavos: centavos
+    .nullish()
+    .describe('conta_fixa e entrada: o valor de cada mês. conta_futura: o valor.'),
   total_centavos: centavos.nullish().describe('desejo e dívida: o preço ou o total.'),
   valor_parcela_centavos: centavos.nullish().describe('desejo e dívida: só se a pessoa disser a parcela.'),
   numero_parcelas: parcelas.nullish().describe('desejo e dívida: em quantas vezes. Uma só: 1.'),
@@ -442,6 +456,9 @@ const dadosDoCadastro = z.strictObject({
     .enum([...new Set([...TIPOS_CONTA_FIXA, ...TIPOS_ENTRADA])])
     .nullish()
     .describe(`conta_fixa: ${TIPOS_CONTA_FIXA.join(', ')}. entrada: ${TIPOS_ENTRADA.join(', ')}.`),
+  vencimento: data
+    .nullish()
+    .describe('conta_futura: o dia em que vence, AAAA-MM-DD. Só o mês: use o último dia dele.'),
   dia_vencimento: dia.nullish().describe('conta_fixa: o dia em que vence.'),
   valor_varia: z.boolean().nullish().describe('conta_fixa: true se o valor muda todo mês (luz, água).'),
   certeza: umDe(CERTEZAS)
@@ -462,13 +479,14 @@ const CAMPOS_DE: Record<(typeof CADASTROS)[number], readonly (keyof z.infer<type
     'primeiro_mes',
   ],
   conta_fixa: ['nome', 'tipo', 'valor_centavos', 'valor_varia', 'dia_vencimento'],
+  conta_futura: ['descricao', 'valor_centavos', 'vencimento'],
   entrada: ['nome', 'tipo', 'valor_centavos', 'certeza', 'mes', 'dia_inicio', 'dia_fim'],
 };
 
 export function ferramentaCadastrar(ctx: Acoes) {
   return tool({
     description:
-      'Cadastra um desejo (compra futura), uma dívida, uma conta fixa ou uma entrada. Só quando a pessoa pede.',
+      'Cadastra um desejo (compra futura), uma dívida, uma conta fixa (todo mês), uma conta futura (uma vez só, com data: IPVA, matrícula) ou uma entrada. Só quando a pessoa pede.',
     inputSchema: z.strictObject({ tipo: umDe(CADASTROS), dados: dadosDoCadastro }),
     execute: async ({ tipo, dados }) => {
       const d = semNulos(dados);
@@ -509,6 +527,8 @@ export function ferramentaCadastrar(ctx: Acoes) {
               ...d,
               valor_varia: d.valor_varia === true ? 1 : 0,
             });
+          case 'conta_futura':
+            return ctx.rodar(comandoCriar(cadastroContasFuturas, momento), d);
           case 'entrada':
             return ctx.rodar(comandoCriar(cadastroEntradas, momento), {
               tipo: 'outro',
@@ -530,9 +550,9 @@ export function ferramentaCadastrar(ctx: Acoes) {
 export function ferramentaDarBaixa(ctx: Acoes) {
   return tool({
     description:
-      'Marca como paga uma conta fixa ou uma parcela de dívida, ou como recebida uma entrada que já está cadastrada.',
+      'Marca como paga uma conta fixa, uma conta futura ou uma parcela de dívida, ou como recebida uma entrada que já está cadastrada.',
     inputSchema: z.strictObject({
-      tipo: umDe(['entrada', 'conta_fixa', 'divida']),
+      tipo: umDe(['entrada', 'conta_fixa', 'conta_futura', 'divida']),
       id: idDe('o id').describe('O id do resumo, na lista daquele tipo. Nunca invente.'),
       mes: mes.nullish().describe('entrada e conta_fixa: o mês, se não for o da data. AAAA-MM.'),
       numero_parcela: idDe('o número da parcela')

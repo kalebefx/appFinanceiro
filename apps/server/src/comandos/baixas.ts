@@ -1,9 +1,9 @@
-// Baixa à mão (RF03, RF20; docs/api.md, bloco 4): "recebi" ou "paguei" uma previsão: entrada, conta fixa ou
-// parcela de dívida (a saída pode ser paga no cartão, com o `cartao_id`). Sem `lancamento_id`, cria o
+// Baixa à mão (RF03, RF20; docs/api.md, bloco 4): "recebi" ou "paguei" uma previsão: entrada, conta fixa conta
+// futura ou parcela de dívida (a saída pode ser paga no cartão, com o `cartao_id`). Sem `lancamento_id`, cria o
 // lançamento ligado; com, liga o que já existe. Nos dois casos o lançamento assume o mês da previsão
-// (RN06), mesmo com a data em outro mês. A dívida não tem baixa automática pelo banco (decisão 7 da S03):
+// (RN06), mesmo com a data em outro mês; na conta futura, vale o mês em que o dinheiro saiu (RN12). A dívida não tem baixa automática pelo banco (decisão 7 da S03):
 // é sempre por aqui, com o `numero_parcela` ou, sem ele, a primeira parcela em aberto.
-import { mesDe, type Data } from '@appfinanceiro/core';
+import { mesDaFatura, mesDe, type Data } from '@appfinanceiro/core';
 import { z } from 'zod';
 import { FORMAS_PAGAMENTO } from '../db/schema';
 import type { Banco } from '../db/abrir';
@@ -11,15 +11,17 @@ import { ErroApi } from '../erros';
 import { centavos, conferirAlcance, data, itemAtivo, mes, umDe } from './cadastro';
 import type { Comando, Linha } from './executar';
 import { cartaoDe } from './cartoes';
+import { pagamentoDaFutura } from './contas-futuras';
 import { parcelasDaDivida, parcelasPagas } from './dividas';
 import { fecharPerguntaDaPrevisao } from './pergunta-da-previsao';
 import { idDe, lerLancamento, travasDoCartao, type OrigemAMao } from './lancamentos';
 
-const TIPOS_BAIXA = ['entrada', 'conta_fixa', 'divida'] as const;
+const TIPOS_BAIXA = ['entrada', 'conta_fixa', 'conta_futura', 'divida'] as const;
 
 const COMO = {
   entrada: { tabela: 'entrada', coluna: 'entrada_id', sentido: 'entra', verbo: 'Recebeu' },
   conta_fixa: { tabela: 'conta_fixa', coluna: 'conta_fixa_id', sentido: 'sai', verbo: 'Pagou' },
+  conta_futura: { tabela: 'conta_futura', coluna: 'conta_futura_id', sentido: 'sai', verbo: 'Pagou' },
   divida: { tabela: 'divida', coluna: 'divida_id', sentido: 'sai', verbo: 'Pagou' },
 } as const;
 
@@ -39,6 +41,10 @@ const baixa = z
     // A parcela da dívida tem o mês dela: vale o número da parcela, não o mês.
     if (b.tipo === 'divida' && b.mes !== undefined) {
       ctx.addIssue({ code: 'custom', path: ['mes'], message: 'na dívida, vale o numero_parcela' });
+    }
+    // A conta futura conta quando o dinheiro sai (RN12): o mês é o da data, ou o da fatura no cartão.
+    if (b.tipo === 'conta_futura' && b.mes !== undefined) {
+      ctx.addIssue({ code: 'custom', path: ['mes'], message: 'na conta futura, vale a data do pagamento' });
     }
     if (b.tipo !== 'divida' && b.numero_parcela !== undefined) {
       ctx.addIssue({
@@ -116,6 +122,27 @@ function alvoDaPrevisao(tx: Banco, b: Baixa, previsao: Linha, dataDoDinheiro: st
   };
 }
 
+/** A conta futura (RN12), uma vez só: no mês em que o dinheiro saiu, ou no da fatura se foi no cartão. */
+function alvoDaFutura(tx: Banco, b: Baixa, conta: Linha, dataDoDinheiro: string, existente?: Linha): Alvo {
+  const nome = String(conta['descricao']);
+  if (pagamentoDaFutura(tx, b.id) !== undefined) {
+    throw new ErroApi('CONFLITO', `${nome} já foi paga. Desfaça o pagamento antes.`);
+  }
+  return {
+    mes: existente
+      ? String(existente['mes_caixa'])
+      : b.cartao_id === undefined
+        ? mesDe(dataDoDinheiro)
+        : mesDaFatura(dataDoDinheiro, cartaoDe(tx, b.cartao_id)),
+    nome,
+    valor_centavos: conta['valor_centavos'] as number,
+    colunas:
+      conta['categoria_id'] === null || (existente && existente['categoria_id'] !== null)
+        ? {}
+        : { categoria_id: conta['categoria_id'], categoria_definida_por: 'pessoa' },
+  };
+}
+
 /** A parcela da dívida (RF20, RN11): a pedida, ou a primeira em aberto. Parcela já paga dá `CONFLITO`. */
 function alvoDaDivida(tx: Banco, b: Baixa, divida: Linha): Alvo {
   const parcelas = parcelasDaDivida(divida);
@@ -159,9 +186,13 @@ export function comandoDarBaixa(hoje: Data, origem: OrigemAMao = 'tela'): Comand
       const existente = b.lancamento_id === undefined ? undefined : lerLancamento(tx, b.lancamento_id);
       const dataDoDinheiro = existente ? String(existente['data']) : (b.data ?? hoje);
       const alvo =
-        b.tipo === 'divida' ? alvoDaDivida(tx, b, previsao) : alvoDaPrevisao(tx, b, previsao, dataDoDinheiro);
+        b.tipo === 'divida'
+          ? alvoDaDivida(tx, b, previsao)
+          : b.tipo === 'conta_futura'
+            ? alvoDaFutura(tx, b, previsao, dataDoDinheiro, existente)
+            : alvoDaPrevisao(tx, b, previsao, dataDoDinheiro);
       const descricao = `${como.verbo} ${alvo.nome}`;
-      if (b.tipo !== 'divida') {
+      if (b.tipo === 'entrada' || b.tipo === 'conta_fixa') {
         fecharPerguntaDaPrevisao(reg, tx, { tipo: b.tipo, id: b.id, mes: alvo.mes }, descricao);
       }
 
@@ -203,7 +234,7 @@ export function comandoDarBaixa(hoje: Data, origem: OrigemAMao = 'tela'): Comand
         valor_centavos: b.valor_centavos ?? alvo.valor_centavos,
         data: dataDoDinheiro,
         mes_caixa: alvo.mes,
-        descricao: b.tipo === 'divida' ? alvo.nome : previsao['nome'],
+        descricao: previsao['nome'] ?? alvo.nome,
         // Saída sempre tem forma de pagamento; sem ela, "outro" (paguei por fora).
         forma_pagamento: b.forma_pagamento ?? (como.sentido === 'sai' ? 'outro' : null),
         cartao_id: b.cartao_id ?? null,

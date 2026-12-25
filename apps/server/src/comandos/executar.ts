@@ -20,6 +20,7 @@ const TABELAS = {
   cartao: schema.cartao,
   compra_parcelada: schema.compra_parcelada,
   divida: schema.divida,
+  conta_futura: schema.conta_futura,
   desejo: schema.desejo,
   ajuste_sobra: schema.ajuste_sobra,
   lancamento: schema.lancamento,

@@ -39,7 +39,7 @@ export function cartaoDe(tx: Banco, id: number, jaLigado = false): DiasDoCartao 
   };
 }
 
-/** O lançamento tem alguma ligação: previsão, parcela, dívida, desejo ou pagamento de fatura? */
+/** O lançamento tem alguma ligação: previsão, parcela, dívida, desejo, conta futura ou pagamento de fatura? */
 export function temLigacao(l: Linha): boolean {
   return (
     l['entrada_id'] !== null ||
@@ -47,22 +47,23 @@ export function temLigacao(l: Linha): boolean {
     l['compra_parcelada_id'] !== null ||
     l['divida_id'] !== null ||
     l['desejo_id'] !== null ||
+    l['conta_futura_id'] !== null ||
     l['fatura_cartao_id'] !== null
   );
 }
 
 /**
  * O mês de caixa está preso à ligação? Ligado a uma previsão, parcela, dívida ou fatura, o lançamento fica no mês
- * dela (RN06), não no da data nem no da fatura. O desejo comprado não tem mês previsto: segue a data, ou a fatura
- * no cartão, como um gasto comum (RN04).
+ * dela (RN06), não no da data nem no da fatura. O desejo comprado e a conta futura paga seguem a data, ou a fatura
+ * no cartão, como um gasto comum (RN04, RN12).
  */
 export function mesPresoNaLigacao(l: Linha): boolean {
-  return temLigacao(l) && l['desejo_id'] === null;
+  return temLigacao(l) && l['desejo_id'] === null && l['conta_futura_id'] === null;
 }
 
 /**
  * As colunas da ligação de `l`, para passar a outro lançamento que é o mesmo gasto (RN20, RN21): a previsão, a
- * parcela, a dívida ou o desejo, e quem ligou. O mês vai junto só quando está preso à ligação (RN06).
+ * parcela, a dívida, o desejo ou a conta futura, e quem ligou. O mês vai junto só quando está preso à ligação (RN06).
  */
 export function ligacaoDe(l: Linha): Linha {
   return {
@@ -71,6 +72,7 @@ export function ligacaoDe(l: Linha): Linha {
     compra_parcelada_id: l['compra_parcelada_id'],
     divida_id: l['divida_id'],
     desejo_id: l['desejo_id'],
+    conta_futura_id: l['conta_futura_id'],
     numero_parcela: l['numero_parcela'],
     ligacao_definida_por: l['ligacao_definida_por'],
     ...(mesPresoNaLigacao(l) ? { mes_caixa: l['mes_caixa'] } : {}),

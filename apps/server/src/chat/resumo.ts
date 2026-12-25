@@ -40,6 +40,13 @@ export function montarResumo(db: Banco, hoje: Data): string {
     contas_fixas: dados.contas_fixas
       .filter((f) => fixaAtiva(f, mes))
       .map(({ id, nome, valor_centavos, dia_vencimento }) => ({ id, nome, valor_centavos, dia_vencimento })),
+    // Só as que faltam pagar.
+    contas_futuras: ler(
+      `SELECT id, descricao, valor_centavos, vencimento FROM conta_futura c
+        WHERE excluido_em IS NULL AND NOT EXISTS
+          (SELECT 1 FROM lancamento l WHERE l.conta_futura_id = c.id AND l.estado = 'interpretado')
+        ORDER BY vencimento, id`,
+    ),
     cartoes: ler('SELECT id, apelido FROM cartao WHERE excluido_em IS NULL ORDER BY id'),
     categorias: ler('SELECT id, nome, tipo FROM categoria WHERE excluido_em IS NULL ORDER BY ordem, id'),
     dividas: ler(

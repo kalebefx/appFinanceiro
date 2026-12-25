@@ -101,7 +101,8 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Regra:** conta única no futuro (IPVA, matrícula) pesa no mês do vencimento (RF15). Quando é paga, o valor real ocupa o lugar do previsto (RN03).
 - **Por quê:** é o tipo de gasto que pega a pessoa de surpresa. Aparecer com meses de antecedência é o que dá tempo de se planejar.
 - **Exemplo:** IPVA de R$ 900 com vencimento em março: março mostra −R$ 900 desde já. Pago em março por R$ 870 → conta R$ 870.
-- **Casos difíceis:** IPVA de março pago adiantado em janeiro: conta em janeiro, quando o dinheiro saiu, e sai de março. É diferente da RN06 de propósito: a RN06 existe porque salário e aluguel se repetem todo mês; conta única não se repete, então o mês real é o mais honesto.
+- **Casos difíceis:** IPVA de março pago adiantado em janeiro: conta em janeiro, quando o dinheiro saiu, e sai de março. É diferente da RN06 de propósito: a RN06 existe porque salário e aluguel se repetem todo mês; conta única não se repete, então o mês real é o mais honesto. Paga no cartão, vale o mês da fatura (RN08).
+- **Venceu e não foi paga (25/12/2026, decisão 4 do plano de janeiro):** quando o mês vira, ela passa a pesar no mês atual, como atrasada, até a pessoa pagar ou excluir. Presa no mês que fechou, sumiria da conta sem ninguém ver.
 
 ## Grupo 4 · "Cabe?"
 

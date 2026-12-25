@@ -6,6 +6,7 @@ import type {
   CartaoSobra,
   CompraParceladaSobra,
   ContaFixaSobra,
+  ContaFuturaSobra,
   DadosSobra,
   DesejoSobra,
   DividaSobra,
@@ -25,6 +26,7 @@ function dados(parcial: Partial<DadosSobra> = {}): DadosSobra {
     cartoes: [],
     compras_parceladas: [],
     dividas: [],
+    contas_futuras: [],
     desejos: [],
     excluidos: [],
     ajustes: [
@@ -80,6 +82,7 @@ function lancamento(parcial: Partial<LancamentoSobra> = {}): LancamentoSobra {
     numero_parcela: null,
     divida_id: null,
     desejo_id: null,
+    conta_futura_id: null,
     fatura_cartao_id: null,
     fatura_mes: null,
     motivo_fora: null,
@@ -1385,5 +1388,89 @@ describe('RN02, RN04, RN11 e RN14 dívidas e desejos na sobra', () => {
       ],
     });
     expect(() => calcularMeses(d, '2027-02', '2027-02')).toThrow(/maior valor/);
+  });
+});
+
+describe('RN12 contas futuras', () => {
+  // Hoje é 10/01/2027. O IPVA de R$ 900 vence em 15/03.
+  const ipva = (parcial: Partial<ContaFuturaSobra> = {}): ContaFuturaSobra => ({
+    id: 5,
+    descricao: 'IPVA',
+    valor_centavos: 90000,
+    vencimento: '2027-03-15',
+    ...parcial,
+  });
+  const comIpva = (parcial: Partial<DadosSobra> = {}) =>
+    dados({ ...base(), contas_futuras: [ipva()], ...parcial });
+  const futuras = (d: DadosSobra, ate = '2027-04') =>
+    calcularMeses(d, '2027-01', ate).map((m) => m.futuras_centavos);
+  const linha = (d: DadosSobra, mes: string) =>
+    detalharMes(d, mes).linhas.find((l) => l.tipo === 'conta_futura');
+
+  test('RN12 IPVA de R$ 900 em março pesa em março desde já', () => {
+    expect(futuras(comIpva())).toEqual([0, 0, 90000, 0]);
+    expect(umMes(comIpva(), '2027-03').livre_centavos).toBe(umMes(base(), '2027-03').livre_centavos - 90000);
+    expect(linha(comIpva(), '2027-03')).toEqual({
+      tipo: 'conta_futura',
+      descricao: 'IPVA',
+      previsto_centavos: 90000,
+      real_centavos: null,
+      estado: 'previsto',
+      ligado_a: 5,
+    });
+  });
+
+  test('RN12 pago em março por R$ 870 conta R$ 870, e nunca no dia a dia', () => {
+    const d = comIpva({
+      hoje: '2027-03-20',
+      lancamentos: [
+        lancamento({ valor_centavos: 87000, data: '2027-03-14', mes_caixa: '2027-03', conta_futura_id: 5 }),
+      ],
+    });
+    const marco = umMes(d, '2027-03');
+    expect(marco.futuras_centavos).toBe(87000);
+    expect(marco.dia_a_dia_centavos).toBe(100000);
+    expect(linha(d, '2027-03')).toMatchObject({
+      previsto_centavos: 90000,
+      real_centavos: 87000,
+      estado: 'real',
+    });
+  });
+
+  test('RN12 pago adiantado em janeiro conta em janeiro e sai de março', () => {
+    const d = comIpva({ lancamentos: [lancamento({ valor_centavos: 87000, conta_futura_id: 5 })] });
+    expect(futuras(d)).toEqual([87000, 0, 0, 0]);
+  });
+
+  test('RN12 venceu, não foi pago e o mês virou: conta no mês atual como atrasado, uma vez só', () => {
+    const d = comIpva({ hoje: '2027-04-02' });
+    expect(calcularMeses(d, '2027-03', '2027-05').map((m) => m.futuras_centavos)).toEqual([0, 90000, 0]);
+    expect(linha(d, '2027-04')).toMatchObject({ estado: 'atrasado', real_centavos: null });
+    // Passou do dia, ainda no mês dele: também atrasado. No dia do vencimento, ainda não.
+    expect(linha(comIpva({ hoje: '2027-03-16' }), '2027-03')?.estado).toBe('atrasado');
+    expect(linha(comIpva({ hoje: '2027-03-15' }), '2027-03')?.estado).toBe('previsto');
+  });
+
+  test('RN12 o pagamento fora da conta não paga: a previsão volta', () => {
+    const d = comIpva({
+      lancamentos: [
+        lancamento({
+          valor_centavos: 87000,
+          conta_futura_id: 5,
+          estado: 'fora_da_conta',
+          motivo_fora: 'pessoa',
+        }),
+      ],
+    });
+    expect(futuras(d)).toEqual([0, 0, 90000, 0]);
+  });
+
+  test('RN03 excluída depois de paga: o pago continua contando, com o nome dela', () => {
+    const d = dados({
+      lancamentos: [lancamento({ valor_centavos: 87000, conta_futura_id: 5 })],
+      excluidos: [{ tipo: 'conta_futura', id: 5, nome: 'IPVA', valor_centavos: 90000 }],
+    });
+    expect(futuras(d)).toEqual([87000, 0, 0, 0]);
+    expect(linha(d, '2027-01')).toMatchObject({ descricao: 'IPVA', estado: 'real', ligado_a: null });
   });
 });

@@ -166,6 +166,7 @@ const ICONE_DA_LINHA: Record<LinhaMes['tipo'], string> = {
   conta_fixa: ICONE.cal,
   parcela: ICONE.camadas,
   divida: ICONE.pessoa,
+  conta_futura: ICONE.cal,
   desejo: ICONE.presente,
   fatura_sem_registro: ICONE.cartao,
   dia_a_dia: ICONE.sacola,

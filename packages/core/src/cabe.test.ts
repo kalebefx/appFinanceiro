@@ -26,6 +26,7 @@ function dadosComLivre(livres: number[]): DadosSobra {
     cartoes: [],
     compras_parceladas: [],
     dividas: [],
+    contas_futuras: [],
     desejos: [],
     excluidos: [],
     ajustes: livres.map((livre, i) => ({
@@ -51,6 +52,15 @@ const monitor: CompraPensada = {
 };
 
 describe('cabe', () => {
+  test('RN13 o "cabe?" de março enxerga o IPVA de R$ 900', () => {
+    const d: DadosSobra = {
+      ...dadosComLivre([100000]),
+      contas_futuras: [{ id: 1, descricao: 'IPVA', valor_centavos: 90000, vencimento: '2027-03-15' }],
+    };
+    expect(cabe(d, aVista(50000, '2027-02')).resposta).toBe('cabe');
+    expect(cabe(d, aVista(50000, '2027-03')).resposta).toBe('nao_cabe');
+  });
+
   test.each([
     [30000, 'cabe', 20000],
     [40000, 'apertado', 10000],

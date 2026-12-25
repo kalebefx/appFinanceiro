@@ -45,6 +45,7 @@ const TABELAS = [
   'divida',
   'conta_fixa',
   'conta_fixa_status',
+  'conta_futura',
   'entrada',
   'cartao',
   'categoria',
@@ -571,6 +572,13 @@ describe('cadastrar, dar baixa e o Desfazer de cada um (RN28)', () => {
       { nome: 'Internet', tipo: 'internet_telefone', valor_centavos: 12000, dia_vencimento: 8 },
       { nome: 'Internet', valor_varia: 0, dia_vencimento: 8 },
       'pago cento e vinte de internet todo dia 8',
+    ],
+    [
+      'conta_futura',
+      'conta_futura',
+      { descricao: 'IPVA', valor_centavos: 90000, vencimento: '2027-03-15' },
+      { descricao: 'IPVA', valor_centavos: 90000, vencimento: '2027-03-15' },
+      'o IPVA de 900 vence em 15 de março',
     ],
     [
       'entrada',

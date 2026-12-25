@@ -56,6 +56,14 @@ export interface DividaSobra {
   primeiro_mes: Mes;
 }
 
+/** RN12: gasto único com data (IPVA, matrícula). Pesa no mês do vencimento até ser paga. */
+export interface ContaFuturaSobra {
+  id: number;
+  descricao: string;
+  valor_centavos: Centavos;
+  vencimento: Data;
+}
+
 /** Só os desejos ainda planejados: o comprado já é lançamento ou compra parcelada. */
 export interface DesejoSobra {
   id: number;
@@ -85,6 +93,8 @@ export interface LancamentoSobra {
   divida_id: number | null;
   // O desejo comprado à vista (RN04): conta em desejos, nunca no dia a dia.
   desejo_id: number | null;
+  // A conta futura que este lançamento pagou (RN12): conta no mês em que o dinheiro saiu.
+  conta_futura_id: number | null;
   // Pagamento de fatura (RN10): o cartão e o mês da fatura, que é o mes_caixa das compras dela.
   fatura_cartao_id: number | null;
   fatura_mes: Mes | null;
@@ -100,9 +110,9 @@ export interface AjusteSobra {
   folga_minima_centavos: Centavos;
 }
 
-/** Entrada ou conta fixa excluída: só dá nome ao que já caiu ou já foi pago nela (RN03). */
+/** Entrada, conta fixa ou conta futura excluída: só dá nome ao que já caiu ou já foi pago nela (RN03). */
 export interface ExcluidoSobra {
-  tipo: 'entrada' | 'conta_fixa';
+  tipo: 'entrada' | 'conta_fixa' | 'conta_futura';
   id: number;
   nome: string;
   valor_centavos: Centavos;
@@ -118,6 +128,7 @@ export interface DadosSobra {
   cartoes: CartaoSobra[];
   compras_parceladas: CompraParceladaSobra[];
   dividas: DividaSobra[];
+  contas_futuras: ContaFuturaSobra[];
   desejos: DesejoSobra[];
   excluidos: ExcluidoSobra[];
 }
@@ -139,13 +150,21 @@ export interface ResumoMes {
 }
 
 export interface LinhaMes {
-  tipo: 'entrada' | 'conta_fixa' | 'parcela' | 'divida' | 'desejo' | 'fatura_sem_registro' | 'dia_a_dia';
+  tipo:
+    | 'entrada'
+    | 'conta_fixa'
+    | 'parcela'
+    | 'divida'
+    | 'conta_futura'
+    | 'desejo'
+    | 'fatura_sem_registro'
+    | 'dia_a_dia';
   descricao: string;
   previsto_centavos: Centavos;
   real_centavos: Centavos | null;
   estado: 'previsto' | 'real' | 'atrasado' | 'incerto' | 'a_conferir';
-  // A entrada, a conta fixa, a compra parcelada, a dívida ou o desejo da linha; na fatura sem registro, o pagamento.
-  // `null` no dia a dia e na entrada ou conta fixa excluída: não há cadastro para abrir.
+  // A entrada, a conta fixa, a compra parcelada, a dívida, a conta futura ou o desejo da linha; na fatura sem registro, o pagamento.
+  // `null` no dia a dia e no cadastro excluído: não há cadastro para abrir.
   ligado_a: number | null;
 }
 

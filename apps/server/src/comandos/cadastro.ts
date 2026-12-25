@@ -144,7 +144,8 @@ export interface DefinicaoCadastro<T extends object> {
     | 'cartao_id'
     | 'compra_parcelada_id'
     | 'divida_id'
-    | 'desejo_id';
+    | 'desejo_id'
+    | 'conta_futura_id';
   /**
    * Itens que nunca são apagados de vez, mesmo sem lançamento (ex.: as categorias de começo, com `codigo`,
    * ou o cartão com compra parcelada ligada).

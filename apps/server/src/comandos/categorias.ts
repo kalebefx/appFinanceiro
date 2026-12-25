@@ -30,7 +30,8 @@ const categoriaEmUso = (tx: Banco, id: unknown) =>
   tx.$client
     .prepare(
       `SELECT 1 FROM compra_parcelada WHERE categoria_id = :id
-       UNION ALL SELECT 1 FROM regra_aprendida WHERE categoria_id = :id LIMIT 1`,
+       UNION ALL SELECT 1 FROM regra_aprendida WHERE categoria_id = :id
+       UNION ALL SELECT 1 FROM conta_futura WHERE categoria_id = :id LIMIT 1`,
     )
     .get({ id }) !== undefined;
 
@@ -43,8 +44,8 @@ export const cadastroCategorias: DefinicaoCadastro<Categoria> = {
   esquemaEditar: campos.pick({ nome: true, ordem: true }).partial(),
   colunaNoLancamento: 'categoria_id',
   ordem: 'ordem, id',
-  // As 8 de começo guardam o `codigo` da tradução da Pluggy: excluídas, só saem da lista. A que uma compra parcelada
-  // ou uma regra aprendida usa também.
+  // As 8 de começo guardam o `codigo` da tradução da Pluggy: excluídas, só saem da lista. A que uma compra parcelada,
+  // uma conta futura ou uma regra aprendida usa também.
   soMarcarExcluido: (linha, tx) => linha['codigo'] !== null || categoriaEmUso(tx, linha['id']),
   completar: (c, tx) => ({ ...c, ordem: c.ordem ?? proximaOrdem(tx) }),
   conferir(linha, tx, id) {

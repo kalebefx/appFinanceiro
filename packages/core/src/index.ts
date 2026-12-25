@@ -29,6 +29,7 @@ export type {
   CartaoSobra,
   CompraParceladaSobra,
   ContaFixaSobra,
+  ContaFuturaSobra,
   DadosSobra,
   DesejoSobra,
   DetalheMes,
@@ -46,7 +47,7 @@ export { diaADia } from './sobra/dia-a-dia';
 export { ehEstorno } from './sobra/estorno';
 export { comprasDaFatura, parteSemRegistro } from './sobra/fatura';
 export { calcularMeses, detalharMes, fixaAtiva } from './sobra/calcular';
-export { desejosDoMes, dividasPrevistas } from './sobra/parcelas';
+export { contasFuturasDoMes, desejosDoMes, dividasPrevistas } from './sobra/parcelas';
 export {
   type CompraPensada,
   type RespostaCabe,
