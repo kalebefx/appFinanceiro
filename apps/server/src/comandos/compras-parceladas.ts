@@ -21,7 +21,7 @@ import { cartaoDe } from './cartoes';
 import { voltarDesejoSemGasto } from './desejo-comprado';
 import type { Linha } from './executar';
 import { conferirCategoria, idDe } from './lancamentos';
-import { conferirParcelaPaga, mudaValores } from './parcela-paga';
+import { conferirParcelaPaga, mudaValores, parcelasPagas } from './parcela-paga';
 
 export const MAXIMO_DE_PARCELAS = 72;
 
@@ -140,8 +140,9 @@ function montarCompra(c: Edicao<CorpoCompra>, atual: Linha | null, tx: Banco, ho
   return colunas;
 }
 
-/** A compra como a API devolve: as colunas e as parcelas, uma por mês (RN09). */
-function comParcelas(linha: Linha): Linha {
+/** A compra como a API devolve: as colunas e as parcelas, uma por mês (RN09), cada uma com o que a pagou. */
+function comParcelas(linha: Linha, tx: Banco): Linha {
+  const pagas = parcelasPagas(tx, linha['id'] as number, 'compra_parcelada_id');
   return {
     ...linha,
     parcelas: parcelasDe({
@@ -149,7 +150,7 @@ function comParcelas(linha: Linha): Linha {
       valor_parcela_centavos: linha['valor_parcela_centavos'] as number,
       primeira_parcela_centavos: linha['primeira_parcela_centavos'] as number,
       primeiro_mes: String(linha['primeiro_mes']),
-    }),
+    }).map((p) => ({ ...p, paga: pagas.has(p.numero), lancamento_id: pagas.get(p.numero) ?? null })),
   };
 }
 

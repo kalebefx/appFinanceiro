@@ -40,6 +40,7 @@ export type Leitura =
   | 'guardado'
   | 'desejos'
   | 'dividas'
+  | 'valores-a-receber'
   | 'mensagens'
   | 'uso-ia';
 
@@ -63,6 +64,7 @@ export const MUDA_PELO_CHAT: readonly Leitura[] = [
   'revisao',
   'desejos',
   'dividas',
+  'valores-a-receber',
   'entradas',
   'contas-fixas',
   'contas-futuras',

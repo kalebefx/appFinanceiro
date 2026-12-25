@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { expect, test } from 'vitest';
 import { useAtualizarDepoisDoChat, useComando, type Leitura } from './comando';
 import { criarCliente } from './consultas';
-import { useBaixaDeDivida, useComprarDesejo, useMudarDesejos, useMudarDividas } from './desejos-e-dividas';
+import { useBaixaDeParcela, useComprarDesejo, useMudarDesejos, useMudarDividas } from './desejos-e-dividas';
 import { useDesejos, useDividas, useMensagens, useOndeCabe, useUsoDaIa } from './leituras';
 import {
   ONDE_CABE,
@@ -108,7 +108,7 @@ test('RF18 cadastrar, editar e excluir uma dívida relê as dívidas e os meses'
 });
 
 test('RF20 pagar uma parcela ou ligar um lançamento relê o mês, os lançamentos, a revisão e as dívidas', async () => {
-  const { chamadas, cliente, result } = montar(useBaixaDeDivida);
+  const { chamadas, cliente, result } = montar(() => useBaixaDeParcela('divida'));
   const todas = ['mes', 'lancamentos', 'revisao', 'desejos', 'dividas'];
   expect(
     await velhasDepois(cliente, () => result.current.pagarParcela(2, { forma_pagamento: 'pix' })),

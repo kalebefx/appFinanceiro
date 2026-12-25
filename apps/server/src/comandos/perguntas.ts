@@ -2,6 +2,7 @@
 // com um Desfazer só. A resposta tem de ser uma das opções; pergunta respondida não muda mais.
 import { diaNoMes, mesDe, type Data } from '@appfinanceiro/core';
 import { z } from 'zod';
+import { CHAVE_A_RECEBER } from '../banco/esteira/a-receber';
 import { ligarFaturaDaPessoa } from '../banco/esteira/fatura';
 import { juntarNoDoBanco } from '../banco/esteira/lancado-a-mao';
 import { RESPOSTAS_DA_ATRASADA } from '../banco/esteira/atrasadas';
@@ -98,6 +99,23 @@ const responderLigacao: Aplicar = (reg, tx, p, resposta, hoje) => {
     return;
   }
   if (resposta === 'Não' || resposta === 'Nenhuma') return;
+  if (p.chave.startsWith(CHAVE_A_RECEBER)) {
+    const [, , id, numero_parcela] = p.chave.split(':').map(Number);
+    if (!id || !numero_parcela) throw new Error(`A chave da pergunta ${p.id} não tem o valor a receber.`);
+    const valor = itemAtivo(tx, 'valor_a_receber', id);
+    comandoDarBaixa(hoje).executar(
+      reg,
+      { tipo: 'valor_a_receber', id, numero_parcela, lancamento_id: l['id'] as number },
+      tx,
+    );
+    // Da próxima vez, o banco reconhece pelo documento.
+    const documento = tx.$client
+      .prepare('SELECT documento_contraparte FROM lancamento_bruto WHERE id = ?')
+      .pluck()
+      .get(l['lancamento_bruto_id']) as string | null;
+    if (valor['documento'] === null && documento) reg.atualizar('valor_a_receber', id, { documento });
+    return;
+  }
   const tipo = l['sentido'] === 'entra' ? 'entrada' : 'conta_fixa';
   const previsaoId =
     resposta === 'Sim' ? (p.entrada_id ?? p.conta_fixa_id) : idPeloNome(tx, tipo, 'nome', resposta);

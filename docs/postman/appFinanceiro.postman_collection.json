@@ -1075,7 +1075,7 @@
                 "baixas"
               ]
             },
-            "description": "Dar baixa à mão (\"recebi\", \"paguei por fora\", \"Paguei esta parcela\"). `tipo` = entrada, conta_fixa ou divida. Saída paga no cartão: `forma_pagamento: cartao` com `cartao_id` (o mês continua o da previsão, RN06). Sem `lancamento_id`, cria o lançamento ligado (valor padrão: o previsto; data padrão: hoje; forma padrão na saída: outro) → 201. Com `lancamento_id`, liga o que já existe (aí `valor_centavos`, `data`, `forma_pagamento` e `cartao_id` não vão) → 200. Entrada e conta fixa: o lançamento fica no `mes` da previsão (padrão: o mês da data). Dívida (S03, decisão 7: sem baixa automática pelo banco): vale o `numero_parcela` (sem ele, a primeira em aberto), e o lançamento fica no mês daquela parcela; o `mes` dá VALIDACAO. → { operacao_id, item }. Erros: 404 NAO_ENCONTRADO, 409 CONFLITO (a previsão já tem baixa no mês; parcela já paga; lançamento já ligado ou fora da conta), 400 VALIDACAO.",
+            "description": "Dar baixa à mão (\"recebi\", \"paguei por fora\", \"Paguei esta parcela\"). `tipo` = entrada, conta_fixa, conta_futura, compra_parcelada (só o carnê), divida ou valor_a_receber (conta no mês em que entrou; o padrão é o que falta da parcela). Saída paga no cartão: `forma_pagamento: cartao` com `cartao_id` (o mês continua o da previsão, RN06). Sem `lancamento_id`, cria o lançamento ligado (valor padrão: o previsto; data padrão: hoje; forma padrão na saída: outro) → 201. Com `lancamento_id`, liga o que já existe (aí `valor_centavos`, `data`, `forma_pagamento` e `cartao_id` não vão) → 200. Entrada e conta fixa: o lançamento fica no `mes` da previsão (padrão: o mês da data). Dívida (S03, decisão 7: sem baixa automática pelo banco): vale o `numero_parcela` (sem ele, a primeira em aberto), e o lançamento fica no mês daquela parcela; o `mes` dá VALIDACAO. → { operacao_id, item }. Erros: 404 NAO_ENCONTRADO, 409 CONFLITO (a previsão já tem baixa no mês; parcela já paga; lançamento já ligado ou fora da conta), 400 VALIDACAO.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"tipo\": \"conta_fixa\",\n  \"id\": 1,\n  \"mes\": \"2026-12\",\n  \"data\": \"2026-12-09\",\n  \"valor_centavos\": 14300,\n  \"forma_pagamento\": \"pix\"\n}",
@@ -2511,10 +2511,10 @@
                 "valores-a-receber"
               ]
             },
-            "description": "Cadastrar",
+            "description": "Cadastrar (RF52): o `total_centavos` ou o `valor_parcela_centavos`. `documento`: o CPF de quem deve, só dígitos, opcional; com ele, a busca reconhece o Pix (RF54). Volta com `parcelas`, cada uma com `recebido_centavos` e `falta_centavos`.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"pessoa\": \"João\",\n  \"descricao\": \"Empréstimo\",\n  \"motivo\": \"Ajudei no aluguel\",\n  \"total_centavos\": 60000,\n  \"numero_parcelas\": 3,\n  \"valor_parcela_centavos\": 20000,\n  \"primeira_parcela_centavos\": 20000,\n  \"primeiro_mes\": \"2027-01\",\n  \"conta_como_certo\": 0\n}",
+              "raw": "{\n  \"pessoa\": \"João\",\n  \"descricao\": \"Empréstimo\",\n  \"motivo\": \"Ajudei no aluguel\",\n  \"total_centavos\": 60000,\n  \"numero_parcelas\": 3,\n  \"primeiro_mes\": \"2027-01\",\n  \"conta_como_certo\": 0,\n  \"documento\": \"00000000191\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3424,7 +3424,7 @@
                 "comprar"
               ]
             },
-            "description": "\"Comprei\" (RF25, RN04): `{ data, forma_pagamento, cartao_id?, valor_centavos? }`. O `valor_centavos` é o total pago de verdade (padrão: o total do desejo). À vista, vira lançamento com `desejo_id` e esse valor, no mês da data (no cartão, o da fatura, RN08); parcelado, só no cartão por enquanto, vira compra parcelada com `desejo_id`, com o total dividido como na RN09 e o 1º mês igual. O desejo fica `comprado`. Tudo numa operação, com um Desfazer. Tirar o gasto depois (DELETE do lançamento ou da compra parcelada) volta o desejo para planejado. → 200 { operacao_id, item, lancamento, compra_parcelada } (um dos dois vem null; a compra parcelada vem com `parcelas`). Erros: 404 NAO_ENCONTRADO, 409 CONFLITO (já comprado ou desistido), 400 VALIDACAO (\"Parcelado, por enquanto, só no cartão.\").",
+            "description": "\"Comprei\" (RF25, RN04): `{ data, forma_pagamento, cartao_id?, valor_centavos? }`. O `valor_centavos` é o total pago de verdade (padrão: o total do desejo). À vista, vira lançamento com `desejo_id` e esse valor, no mês da data (no cartão, o da fatura, RN08); parcelado, no cartão ou no carnê, vira compra parcelada com `desejo_id`, com o total dividido como na RN09 e o 1º mês igual. O desejo fica `comprado`. Tudo numa operação, com um Desfazer. Tirar o gasto depois (DELETE do lançamento ou da compra parcelada) volta o desejo para planejado. → 200 { operacao_id, item, lancamento, compra_parcelada } (um dos dois vem null; a compra parcelada vem com `parcelas`). Erros: 404 NAO_ENCONTRADO, 409 CONFLITO (já comprado ou desistido), 400 VALIDACAO (\"Parcelado, por enquanto, só no cartão.\").",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"data\": \"2027-03-10\",\n  \"forma_pagamento\": \"pix\",\n  \"valor_centavos\": 28900\n}",

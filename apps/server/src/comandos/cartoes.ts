@@ -46,6 +46,7 @@ export function temLigacao(l: Linha): boolean {
     l['conta_fixa_id'] !== null ||
     l['compra_parcelada_id'] !== null ||
     l['divida_id'] !== null ||
+    l['valor_a_receber_id'] !== null ||
     l['desejo_id'] !== null ||
     l['conta_futura_id'] !== null ||
     l['fatura_cartao_id'] !== null
@@ -55,10 +56,15 @@ export function temLigacao(l: Linha): boolean {
 /**
  * O mês de caixa está preso à ligação? Ligado a uma previsão, parcela, dívida ou fatura, o lançamento fica no mês
  * dela (RN06), não no da data nem no da fatura. O desejo comprado e a conta futura paga seguem a data, ou a fatura
- * no cartão, como um gasto comum (RN04, RN12).
+ * no cartão, como um gasto comum (RN04, RN12), e o que alguém devia conta quando entra (RN07).
  */
 export function mesPresoNaLigacao(l: Linha): boolean {
-  return temLigacao(l) && l['desejo_id'] === null && l['conta_futura_id'] === null;
+  return (
+    temLigacao(l) &&
+    l['desejo_id'] === null &&
+    l['conta_futura_id'] === null &&
+    l['valor_a_receber_id'] === null
+  );
 }
 
 /**
@@ -71,6 +77,7 @@ export function ligacaoDe(l: Linha): Linha {
     conta_fixa_id: l['conta_fixa_id'],
     compra_parcelada_id: l['compra_parcelada_id'],
     divida_id: l['divida_id'],
+    valor_a_receber_id: l['valor_a_receber_id'],
     desejo_id: l['desejo_id'],
     conta_futura_id: l['conta_futura_id'],
     numero_parcela: l['numero_parcela'],

@@ -10,6 +10,7 @@ import { cadastroCategorias } from './comandos/categorias';
 import { cadastroComprasParceladas } from './comandos/compras-parceladas';
 import { cadastroContasFuturas } from './comandos/contas-futuras';
 import { cadastroDividas } from './comandos/dividas';
+import { cadastroAReceber } from './comandos/valores-a-receber';
 import { ErroApi, tratarErro } from './erros';
 import type { ClientePluggy } from './banco/cliente';
 import { registrarPedidos } from './registro';
@@ -110,6 +111,7 @@ export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
   app.route('/api/v1/cartoes', rotasDeCadastro(db, relogio, cadastroCartoes));
   app.route('/api/v1/compras-parceladas', rotasDeCadastro(db, relogio, cadastroComprasParceladas));
   app.route('/api/v1/dividas', rotasDeCadastro(db, relogio, cadastroDividas));
+  app.route('/api/v1/valores-a-receber', rotasDeCadastro(db, relogio, cadastroAReceber));
   app.route('/api/v1/contas-futuras', rotasDeCadastro(db, relogio, cadastroContasFuturas));
   app.route('/api/v1/desejos', rotasDesejos(db, relogio));
   app.route('/api/v1/ajustes', rotasAjustes(db, relogio));

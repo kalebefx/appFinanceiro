@@ -2,25 +2,19 @@
 // Excluir, com Desfazer. As parcelas, com o que já foi pago, vêm prontas do servidor (RN11).
 import { formatarReais, hojeEmSaoPaulo, mesDe } from '@appfinanceiro/core';
 import { useState } from 'react';
+import type { Comando } from '../comando';
 import { useAvisar } from '../componentes/Aviso';
 import { Folha, useCamada } from '../componentes/Folha';
 import { Campo, Formulario, lerInteiro, lerValor, texto } from '../componentes/Formulario';
 import { ICONE } from '../componentes/Icone';
 import { ComRascunho, useRascunho } from '../componentes/Rascunho';
 import { Voltar } from '../componentes/Voltar';
-import {
-  useBaixaDeDivida,
-  useMudarDividas,
-  type EdicaoDaDivida,
-  type FormaPagamento,
-} from '../desejos-e-dividas';
+import { useMudarDividas } from '../desejos-e-dividas';
 import { mesPorExtenso, resumoDasParcelas } from '../formatar';
-import { useDividas, type Divida, type ParcelaDaDivida } from '../leituras';
+import { useDividas, type Divida } from '../leituras';
 import { CabDaFolha, ItemDaLista, TelaDeCadastro, type NaFolha } from './Cartoes';
-import { CampoCartao, CampoForma } from './Pagamento';
-
-/** "33,33", para começar o campo de valor. */
-const noCampo = (centavos: number) => formatarReais(centavos).replace('R$ ', '');
+import { FormDaParcela, nomeDaParcela } from './Pagamento';
+import { noCampo, soOQueMudou } from './edicao';
 
 export const emAberto = (d: Divida) => d.parcelas.filter((p) => !p.paga);
 
@@ -99,7 +93,7 @@ function FolhaDaDivida({ divida: d, aoFechar }: { divida: Divida; aoFechar: () =
           <FormDivida divida={d} aoFechar={aoFechar} />
         </ComRascunho>
       )}
-      {passo === 'pagar' && <FormParcelaPaga divida={d} abertas={abertas} aoFechar={aoFechar} />}
+      {passo === 'pagar' && <FormDaParcela tipo="divida" plano={d} abertas={abertas} aoFechar={aoFechar} />}
       {passo === 'ver' && (
         <>
           <p className="sub">
@@ -150,78 +144,88 @@ function FolhaDaDivida({ divida: d, aoFechar }: { divida: Divida; aoFechar: () =
   );
 }
 
-const nomeDaParcela = (p: ParcelaDaDivida) => `${p.numero}ª · ${mesPorExtenso(p.mes)}`;
+export type ValorDe = 'total' | 'parcela';
+export const campoDoValor = (de: ValorDe) => (de === 'total' ? 'total_centavos' : 'valor_parcela_centavos');
 
-/** "Paguei esta parcela" (RF20): cria o lançamento já ligado. O que veio do banco se liga em Lançamentos. */
-function FormParcelaPaga({
-  divida,
-  abertas,
-  aoFechar,
+/** O valor, as parcelas e o mês da 1ª, com os erros em `campos`. */
+export function lerParcelas(form: HTMLFormElement, valorDe: ValorDe, campos: Record<string, string>) {
+  const campoValor = campoDoValor(valorDe);
+  const valor = lerValor(texto(form, campoValor), campos, campoValor);
+  const n = lerInteiro(
+    texto(form, 'numero_parcelas'),
+    'numero_parcelas',
+    campos,
+    1,
+    72,
+    'Use de 1 a 72 parcelas.',
+  );
+  const primeiroMes = texto(form, 'primeiro_mes');
+  if (!primeiroMes) campos.primeiro_mes = 'Escolha o mês.';
+  return { valor, n, primeiroMes };
+}
+
+/** O valor (o total ou a parcela), quantas e o mês da 1ª: iguais na dívida e no valor a receber. */
+export function CamposDasParcelas({
+  plano,
+  valorDe,
+  aoMudarValorDe,
+  comando,
 }: {
-  divida: Divida;
-  abertas: ParcelaDaDivida[];
-  aoFechar: () => void;
+  plano:
+    | Pick<Divida, 'total_centavos' | 'valor_parcela_centavos' | 'numero_parcelas' | 'primeiro_mes'>
+    | undefined;
+  valorDe: ValorDe;
+  aoMudarValorDe: (de: ValorDe) => void;
+  comando: Comando;
 }) {
-  const comando = useBaixaDeDivida();
-  const avisar = useAvisar();
-  const [numero, setNumero] = useState(abertas[0]?.numero ?? 1);
-  const [forma, setForma] = useState<FormaPagamento>('pix');
-  const parcela = abertas.find((p) => p.numero === numero);
-  const noCartao = forma === 'cartao';
-
-  async function aoEnviar(form: HTMLFormElement) {
-    const campos: Record<string, string> = {};
-    const valor = lerValor(texto(form, 'valor'), campos);
-    const data = texto(form, 'data');
-    if (!data) campos.data = 'Escolha a data.';
-    const cartao = noCartao ? Number(texto(form, 'cartao_id')) : 0;
-    if (noCartao && !cartao) campos.cartao_id = 'Escolha o cartão.';
-    if (Object.keys(campos).length > 0 || valor === null) return comando.recusar(campos);
-
-    const r = await comando.pagarParcela(divida.id, {
-      numero_parcela: numero,
-      data,
-      valor_centavos: valor,
-      forma_pagamento: forma,
-      ...(cartao ? { cartao_id: cartao } : {}),
-    });
-    if (!r) return;
-    aoFechar();
-    avisar({ texto: `${divida.descricao}: ${numero}ª parcela paga`, operacaoId: r.operacao_id });
-  }
-
+  const { inicial } = useRascunho();
+  const campoValor = campoDoValor(valorDe);
+  const valorAtual = plano?.[campoValor];
   return (
-    <Formulario comando={comando} botao="Marcar como paga" aoEnviar={(f) => void aoEnviar(f)}>
-      <Campo rotulo="Parcela" nome="numero_parcela" comando={comando}>
-        <select value={numero} onChange={(e) => setNumero(Number(e.target.value))}>
-          {abertas.map((p) => (
-            <option key={p.numero} value={p.numero}>
-              {nomeDaParcela(p)}
-            </option>
-          ))}
-        </select>
-      </Campo>
+    <>
+      <input type="hidden" name="valor_de" value={valorDe} />
+      <div className="seg" role="group" aria-label="O valor é">
+        <button type="button" aria-pressed={valorDe === 'total'} onClick={() => aoMudarValorDe('total')}>
+          Valor total
+        </button>
+        <button type="button" aria-pressed={valorDe === 'parcela'} onClick={() => aoMudarValorDe('parcela')}>
+          Valor da parcela
+        </button>
+      </div>
       <div className="duas">
-        <Campo rotulo="Valor (R$)" nome="valor_centavos" comando={comando}>
-          {/* Trocar de parcela recomeça o campo com o valor dela. */}
+        <Campo
+          rotulo={valorDe === 'total' ? 'Total (R$)' : 'Cada parcela (R$)'}
+          nome={campoValor}
+          comando={comando}
+        >
           <input
-            key={numero}
-            name="valor"
+            // Editando, trocar de total para parcela troca também o valor que já estava lá.
+            key={plano ? valorDe : 'novo'}
+            name={campoValor}
             inputMode="decimal"
+            placeholder="0,00"
             autoComplete="off"
-            defaultValue={parcela && noCampo(parcela.valor_centavos)}
+            defaultValue={inicial(campoValor, valorAtual === undefined ? '' : noCampo(valorAtual))}
           />
         </Campo>
-        <Campo rotulo="Data" nome="data" comando={comando}>
-          <input name="data" type="date" defaultValue={hojeEmSaoPaulo(new Date())} />
+        <Campo rotulo="Parcelas" nome="numero_parcelas" comando={comando}>
+          <input
+            name="numero_parcelas"
+            inputMode="numeric"
+            placeholder="Ex.: 3"
+            autoComplete="off"
+            defaultValue={inicial('numero_parcelas', String(plano?.numero_parcelas ?? ''))}
+          />
         </Campo>
       </div>
-      <CampoForma comando={comando} forma={forma} aoMudar={setForma} />
-      {noCartao && <CampoCartao comando={comando} />}
-      <p className="fraco">
-        Já veio do banco? Em Lançamentos, toque nele e ligue à dívida, para não contar duas vezes.
-      </p>
-    </Formulario>
+      <Campo rotulo="Mês da 1ª parcela" nome="primeiro_mes" comando={comando}>
+        <input
+          name="primeiro_mes"
+          type="month"
+          defaultValue={inicial('primeiro_mes', plano?.primeiro_mes ?? mesDe(hojeEmSaoPaulo(new Date())))}
+        />
+      </Campo>
+    </>
   );
 }
 
@@ -229,11 +233,10 @@ function FormDivida({ divida, aoFechar }: { divida?: Divida; aoFechar: () => voi
   const comando = useMudarDividas();
   const avisar = useAvisar();
   const { inicial } = useRascunho();
-  const [valorDe, setValorDe] = useState(() =>
+  const [valorDe, setValorDe] = useState<ValorDe>(() =>
     inicial('valor_de', 'total') === 'parcela' ? 'parcela' : 'total',
   );
-  const campoValor = valorDe === 'total' ? 'total_centavos' : 'valor_parcela_centavos';
-  const valorAtual = divida?.[campoValor];
+  const valorAtual = divida?.[campoDoValor(valorDe)];
 
   async function aoEnviar(form: HTMLFormElement) {
     const campos: Record<string, string> = {};
@@ -242,17 +245,7 @@ function FormDivida({ divida, aoFechar }: { divida?: Divida; aoFechar: () => voi
     const descricao = texto(form, 'descricao').trim();
     if (!descricao) campos.descricao = 'Diga o que é.';
     const motivo = texto(form, 'motivo').trim() || null;
-    const valor = lerValor(texto(form, campoValor), campos, campoValor);
-    const n = lerInteiro(
-      texto(form, 'numero_parcelas'),
-      'numero_parcelas',
-      campos,
-      1,
-      72,
-      'Use de 1 a 72 parcelas.',
-    );
-    const primeiroMes = texto(form, 'primeiro_mes');
-    if (!primeiroMes) campos.primeiro_mes = 'Escolha o mês.';
+    const { valor, n, primeiroMes } = lerParcelas(form, valorDe, campos);
     if (Object.keys(campos).length > 0 || valor === null || n === null) return comando.recusar(campos);
 
     const quanto = valorDe === 'total' ? { total_centavos: valor } : { valor_parcela_centavos: valor };
@@ -294,57 +287,10 @@ function FormDivida({ divida, aoFechar }: { divida?: Divida; aoFechar: () => voi
           defaultValue={inicial('descricao', divida?.descricao ?? '')}
         />
       </Campo>
-      <input type="hidden" name="valor_de" value={valorDe} />
-      <div className="seg" role="group" aria-label="O valor é">
-        <button type="button" aria-pressed={valorDe === 'total'} onClick={() => setValorDe('total')}>
-          Valor total
-        </button>
-        <button type="button" aria-pressed={valorDe === 'parcela'} onClick={() => setValorDe('parcela')}>
-          Valor da parcela
-        </button>
-      </div>
-      <div className="duas">
-        <Campo
-          rotulo={valorDe === 'total' ? 'Total (R$)' : 'Cada parcela (R$)'}
-          nome={campoValor}
-          comando={comando}
-        >
-          <input
-            // Editando, trocar de total para parcela troca também o valor que já estava lá.
-            key={divida ? valorDe : 'novo'}
-            name={campoValor}
-            inputMode="decimal"
-            placeholder="0,00"
-            autoComplete="off"
-            defaultValue={inicial(campoValor, valorAtual === undefined ? '' : noCampo(valorAtual))}
-          />
-        </Campo>
-        <Campo rotulo="Parcelas" nome="numero_parcelas" comando={comando}>
-          <input
-            name="numero_parcelas"
-            inputMode="numeric"
-            placeholder="Ex.: 3"
-            autoComplete="off"
-            defaultValue={inicial('numero_parcelas', String(divida?.numero_parcelas ?? ''))}
-          />
-        </Campo>
-      </div>
-      <Campo rotulo="Mês da 1ª parcela" nome="primeiro_mes" comando={comando}>
-        <input
-          name="primeiro_mes"
-          type="month"
-          defaultValue={inicial('primeiro_mes', divida?.primeiro_mes ?? mesDe(hojeEmSaoPaulo(new Date())))}
-        />
-      </Campo>
+      <CamposDasParcelas plano={divida} valorDe={valorDe} aoMudarValorDe={setValorDe} comando={comando} />
       <Campo rotulo="Por quê (opcional)" nome="motivo" comando={comando}>
         <input name="motivo" autoComplete="off" defaultValue={inicial('motivo', divida?.motivo ?? '')} />
       </Campo>
     </Formulario>
-  );
-}
-
-function soOQueMudou(antes: Divida, dados: EdicaoDaDivida): EdicaoDaDivida {
-  return Object.fromEntries(
-    Object.entries(dados).filter(([campo, valor]) => antes[campo as keyof Divida] !== valor),
   );
 }

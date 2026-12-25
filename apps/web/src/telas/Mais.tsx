@@ -14,8 +14,10 @@ import {
   useContasFixas,
   useContasFuturas,
   useDividas,
+  useValoresAReceber,
   useEntradas,
 } from '../leituras';
+import { AReceber } from './AReceber';
 import { AjustesDaRevisao } from './AjustesDaRevisao';
 import { AjustesDaSobra } from './AjustesDaSobra';
 import { AjustesDoGuardado } from './AjustesDoGuardado';
@@ -24,7 +26,7 @@ import { Cartoes, Parcelados } from './Cartoes';
 import { Dividas } from './Dividas';
 import { EntradasEContas } from './EntradasEContas';
 
-type Dentro = 'banco' | 'entradas-e-contas' | 'cartoes' | 'parcelados' | 'dividas';
+type Dentro = 'banco' | 'entradas-e-contas' | 'cartoes' | 'parcelados' | 'dividas' | 'a-receber';
 
 export function Mais() {
   const dentro = useCamada<Dentro>();
@@ -34,6 +36,7 @@ export function Mais() {
   if (dentro.aberta === 'cartoes') return <Cartoes aoVoltar={dentro.fechar} />;
   if (dentro.aberta === 'parcelados') return <Parcelados aoVoltar={dentro.fechar} />;
   if (dentro.aberta === 'dividas') return <Dividas aoVoltar={dentro.fechar} />;
+  if (dentro.aberta === 'a-receber') return <AReceber aoVoltar={dentro.fechar} />;
 
   return (
     <main className="app">
@@ -96,6 +99,7 @@ function Cadastros({ aoAbrir }: { aoAbrir: (d: Dentro) => void }) {
   const cartoes = useCartoes();
   const compras = useComprasParceladas();
   const dividas = useDividas();
+  const aReceber = useValoresAReceber();
   return (
     <div className="card menu">
       <LinhaDoMenu
@@ -126,6 +130,12 @@ function Cadastros({ aoAbrir }: { aoAbrir: (d: Dentro) => void }) {
         icone={ICONE.pessoa}
         quantos={dividas.data?.length}
         aoTocar={() => aoAbrir('dividas')}
+      />
+      <LinhaDoMenu
+        rotulo="A receber"
+        icone={ICONE.pessoa}
+        quantos={aReceber.data?.length}
+        aoTocar={() => aoAbrir('a-receber')}
       />
     </div>
   );

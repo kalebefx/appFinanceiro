@@ -22,6 +22,7 @@ function lancamento(sentido: 'entra' | 'sai', data: Data, valor_centavos: number
     divida_id: null,
     desejo_id: null,
     conta_futura_id: null,
+    valor_a_receber_id: null,
     fatura_cartao_id: null,
     fatura_mes: null,
     motivo_fora: null,
@@ -55,6 +56,7 @@ function dados(hoje: Data, livres: number[], mais: Partial<DadosSobra> = {}): Da
     desejos: [],
     excluidos: [],
     reservas: [],
+    valores_a_receber: [],
     guardado_inicial: null,
     ajustes: livres.map((livre, i) => ({
       desde_mes: somarMeses(hoje.slice(0, 7), i),

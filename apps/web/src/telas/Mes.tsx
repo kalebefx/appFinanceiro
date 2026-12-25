@@ -178,6 +178,7 @@ const ICONE_DA_LINHA: Record<LinhaMes['tipo'], string> = {
   parcela: ICONE.camadas,
   divida: ICONE.pessoa,
   conta_futura: ICONE.cal,
+  a_receber: ICONE.pessoa,
   desejo: ICONE.presente,
   guardado: ICONE.camadas,
   fatura_sem_registro: ICONE.cartao,
@@ -199,7 +200,9 @@ function Linha({
   aoAbrir: (qual: QualLinha) => void;
 }) {
   const { detalhe, selo, destaque } = descrever(linha);
-  const entra = linha.tipo === 'entrada' || linha.tipo === 'guardado';
+  const entra = linha.tipo === 'entrada' || linha.tipo === 'guardado' || linha.tipo === 'a_receber';
+  // Não conta na sobra (RN05, RN07): fica sem o verde de "entrou".
+  const conta = linha.estado !== 'incerto' && linha.estado !== 'a_receber';
   const valor = linha.tipo === 'dia_a_dia' ? diaADia : (linha.real_centavos ?? linha.previsto_centavos);
   const icone = ICONE_DA_LINHA[linha.tipo];
   const conteudo = (
@@ -212,10 +215,7 @@ function Linha({
         <small>{detalhe}</small>
       </span>
       <span className="val">
-        {/* Entrada incerta não conta na sobra (RN05): fica sem o verde de "entrou". */}
-        <b className={entra && linha.estado !== 'incerto' ? 'pos' : undefined}>
-          {entra ? formatarReais(valor) : saida(valor)}
-        </b>
+        <b className={entra && conta ? 'pos' : undefined}>{entra ? formatarReais(valor) : saida(valor)}</b>
         {selo && <span className={destaque ? 'selo voce' : 'selo neu'}>{selo}</span>}
       </span>
     </>
@@ -246,6 +246,11 @@ function descrever(linha: LinhaMes): { detalhe: string; selo: string | null; des
     return { detalhe: 'Pagamento da fatura sem compra registrada', selo: 'a conferir', destaque: true };
   }
   if (linha.tipo === 'guardado') return { detalhe: 'Separado para cobrir este mês', selo: null };
+  if (linha.tipo === 'a_receber') {
+    if (linha.estado === 'real') return { detalhe: 'Recebida', selo: null };
+    if (linha.estado === 'previsto') return { detalhe: 'Conta como certo', selo: 'a receber' };
+    return { detalhe: 'Só conta quando entrar', selo: 'a receber' };
+  }
   const entrada = linha.tipo === 'entrada';
   switch (linha.estado as string) {
     case 'a_conferir':

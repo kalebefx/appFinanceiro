@@ -194,6 +194,7 @@ export function lancamento(parcial: Record<string, unknown> = {}) {
     divida_id: null,
     desejo_id: null,
     conta_futura_id: null,
+    valor_a_receber_id: null,
     ...parcial,
   };
 }
@@ -250,6 +251,31 @@ export function divida(parcial: Record<string, unknown> = {}) {
       { numero: 1, mes: '2026-12', valor_centavos: 3334, paga: false, lancamento_id: null },
       { numero: 2, mes: '2027-01', valor_centavos: 3333, paga: false, lancamento_id: null },
       { numero: 3, mes: '2027-02', valor_centavos: 3333, paga: false, lancamento_id: null },
+    ],
+    ...parcial,
+  };
+}
+
+/** Um valor a receber (RN07): o João deve R$ 600 em 3x e já pagou R$ 150 da 1ª. */
+export function aReceber(parcial: Record<string, unknown> = {}) {
+  return {
+    id: 6,
+    criado_em: '2026-12-10T12:00:00.000Z',
+    pessoa: 'João',
+    descricao: 'Som',
+    motivo: null,
+    total_centavos: 60000,
+    numero_parcelas: 3,
+    valor_parcela_centavos: 20000,
+    primeira_parcela_centavos: 20000,
+    primeiro_mes: '2026-12',
+    conta_como_certo: 0,
+    documento: null,
+    excluido_em: null,
+    parcelas: [
+      { numero: 1, mes: '2026-12', valor_centavos: 20000, recebido_centavos: 15000, falta_centavos: 5000 },
+      { numero: 2, mes: '2027-01', valor_centavos: 20000, recebido_centavos: 0, falta_centavos: 20000 },
+      { numero: 3, mes: '2027-02', valor_centavos: 20000, recebido_centavos: 0, falta_centavos: 20000 },
     ],
     ...parcial,
   };

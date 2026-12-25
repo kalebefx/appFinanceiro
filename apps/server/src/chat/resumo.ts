@@ -53,6 +53,15 @@ export function montarResumo(db: Banco, hoje: Data): string {
       `SELECT id, pessoa, descricao, numero_parcelas, valor_parcela_centavos, primeiro_mes
          FROM divida WHERE excluido_em IS NULL ORDER BY id`,
     ),
+    // Só o carnê: a parcela do cartão sai na fatura e não se marca à mão.
+    compras_parceladas: ler(
+      `SELECT id, descricao, numero_parcelas, valor_parcela_centavos, primeiro_mes
+         FROM compra_parcelada WHERE excluido_em IS NULL AND cartao_id IS NULL ORDER BY id`,
+    ),
+    valores_a_receber: ler(
+      `SELECT id, pessoa, descricao, numero_parcelas, valor_parcela_centavos, primeiro_mes
+         FROM valor_a_receber WHERE excluido_em IS NULL ORDER BY id`,
+    ),
     desejos: ler(
       `SELECT id, descricao, mes, numero_parcelas, valor_parcela_centavos
          FROM desejo WHERE situacao = 'planejado' AND excluido_em IS NULL ORDER BY mes, id`,

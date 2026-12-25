@@ -146,17 +146,6 @@ export function pagamentosQueSeRepetem(db: Banco, ate: Data): Repetido<Movimento
     )
     .pluck()
     .all(`${somarMeses(mesDe(ate), -2)}-01`, ate) as number[];
-  const nomes = new Map(
-    (
-      db.$client
-        .prepare(
-          `SELECT l.id, b.nome_contraparte AS nome FROM lancamento l
-             JOIN lancamento_bruto b ON b.id = l.lancamento_bruto_id
-            WHERE b.id IN (SELECT value FROM json_each(?))`,
-        )
-        .all(JSON.stringify(brutos)) as { id: number; nome: string | null }[]
-    ).map((l) => [l.id, l.nome]),
-  );
   // Também se repetem, e não são conta fixa: a parcela do cartão (RN09) e a fatura de um cartão ainda não cadastrado,
   // que contaria junto com as compras dela (RN10).
   const soltos = lerNovos(db, brutos).filter(
@@ -169,7 +158,7 @@ export function pagamentosQueSeRepetem(db: Banco, ate: Data): Repetido<Movimento
         data: n.data,
         valor_centavos: n.valor_centavos,
         descricao: n.descricao_banco,
-        nome: nomes.get(n.id) ?? null,
+        nome: n.nome_contraparte,
         documento: n.documento_contraparte,
         categoria: n.categoria_pluggy,
       }),

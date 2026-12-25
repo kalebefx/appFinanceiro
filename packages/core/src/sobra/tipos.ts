@@ -56,6 +56,17 @@ export interface DividaSobra {
   primeiro_mes: Mes;
 }
 
+/** RN07: o que alguém deve à pessoa. Só conta quando entra, a não ser que ela marque "conta como certo". */
+export interface ValorAReceberSobra {
+  id: number;
+  descricao: string;
+  numero_parcelas: number;
+  valor_parcela_centavos: Centavos;
+  primeira_parcela_centavos: Centavos;
+  primeiro_mes: Mes;
+  conta_como_certo: boolean;
+}
+
 /** RN12: gasto único com data (IPVA, matrícula). Pesa no mês do vencimento até ser paga. */
 export interface ContaFuturaSobra {
   id: number;
@@ -109,6 +120,8 @@ export interface LancamentoSobra {
   desejo_id: number | null;
   // A conta futura que este lançamento pagou (RN12): conta no mês em que o dinheiro saiu.
   conta_futura_id: number | null;
+  // A parcela de um valor a receber que este dinheiro pagou, inteira ou em parte (RN07), com o numero_parcela.
+  valor_a_receber_id: number | null;
   // Pagamento de fatura (RN10): o cartão e o mês da fatura, que é o mes_caixa das compras dela.
   fatura_cartao_id: number | null;
   fatura_mes: Mes | null;
@@ -146,6 +159,7 @@ export interface DadosSobra {
   desejos: DesejoSobra[];
   excluidos: ExcluidoSobra[];
   reservas: ReservaSobra[];
+  valores_a_receber: ValorAReceberSobra[];
   guardado_inicial: GuardadoInicialSobra | null;
 }
 
@@ -174,6 +188,7 @@ export interface LinhaMes {
     | 'parcela'
     | 'divida'
     | 'conta_futura'
+    | 'a_receber'
     | 'desejo'
     | 'guardado'
     | 'fatura_sem_registro'
@@ -181,7 +196,7 @@ export interface LinhaMes {
   descricao: string;
   previsto_centavos: Centavos;
   real_centavos: Centavos | null;
-  estado: 'previsto' | 'real' | 'atrasado' | 'incerto' | 'a_conferir';
+  estado: 'previsto' | 'real' | 'atrasado' | 'a_receber' | 'incerto' | 'a_conferir';
   // A entrada, a conta fixa, a compra parcelada, a dívida, a conta futura, o desejo ou a reserva do Guardado da linha; na fatura sem registro, o pagamento.
   // `null` no dia a dia e no cadastro excluído: não há cadastro para abrir.
   ligado_a: number | null;

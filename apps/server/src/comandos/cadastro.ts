@@ -150,6 +150,7 @@ export interface DefinicaoCadastro<T extends object> {
     | 'cartao_id'
     | 'compra_parcelada_id'
     | 'divida_id'
+    | 'valor_a_receber_id'
     | 'desejo_id'
     | 'conta_futura_id';
   /**

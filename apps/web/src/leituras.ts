@@ -43,7 +43,8 @@ export interface CompraParcelada {
   categoria_id: number | null;
   numero_parcelas: number;
   primeiro_mes: Mes;
-  parcelas: Parcela[];
+  /** Cada uma diz se já foi paga: só o carnê se marca à mão, a do cartão sai na fatura. */
+  parcelas: ParcelaDaDivida[];
 }
 
 export interface Lancamento {
@@ -353,6 +354,27 @@ export interface Divida {
   primeira_parcela_centavos: Centavos;
   primeiro_mes: Mes;
   parcelas: ParcelaDaDivida[];
+}
+
+export interface ParcelaAReceber extends Parcela {
+  recebido_centavos: Centavos;
+  /** O que ainda falta dela; 0 na recebida (RN07). */
+  falta_centavos: Centavos;
+}
+
+/** O que alguém deve à pessoa (RF52). */
+export interface ValorAReceber extends Omit<Divida, 'parcelas'> {
+  conta_como_certo: 0 | 1;
+  /** O CPF de quem deve, só dígitos: a busca reconhece o Pix por ele (RF54). */
+  documento: string | null;
+  parcelas: ParcelaAReceber[];
+}
+
+export function useValoresAReceber() {
+  return useQuery({
+    queryKey: ['valores-a-receber'],
+    queryFn: () => pedir<ValorAReceber[]>('GET', '/api/v1/valores-a-receber'),
+  });
 }
 
 export function useDividas() {

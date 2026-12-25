@@ -30,6 +30,7 @@ function dados(parcial: Partial<DadosSobra> = {}): DadosSobra {
     desejos: [],
     excluidos: [],
     reservas: [],
+    valores_a_receber: [],
     guardado_inicial: null,
     ajustes: [
       {
@@ -85,6 +86,7 @@ function lancamento(parcial: Partial<LancamentoSobra> = {}): LancamentoSobra {
     divida_id: null,
     desejo_id: null,
     conta_futura_id: null,
+    valor_a_receber_id: null,
     fatura_cartao_id: null,
     fatura_mes: null,
     motivo_fora: null,

@@ -2,8 +2,8 @@
 // `useComando` com as rotas dele e as leituras que ele deixa velhas: serve direto no `Formulario`, e as
 // funções devolvem a resposta (com a operação do Desfazer) ou `null`, com o erro em `erro`.
 import type { Centavos, Data, Mes } from '@appfinanceiro/core';
-import { useComando, type RespostaDeMudanca } from './comando';
-import type { CompraParcelada, Desejo, Divida, Lancamento } from './leituras';
+import { useComando, type Leitura, type RespostaDeMudanca } from './comando';
+import type { CompraParcelada, Desejo, Divida, Lancamento, ValorAReceber } from './leituras';
 
 /** O valor como a pessoa fala: o total ou a parcela. As parcelas quem calcula é o servidor (RN09). */
 type Valor = { total_centavos: Centavos } | { valor_parcela_centavos: Centavos };
@@ -37,7 +37,7 @@ export type EdicaoDaDivida = Partial<
 
 export type FormaPagamento = 'pix' | 'debito' | 'cartao' | 'dinheiro' | 'outro';
 
-/** "Comprei". Desejo parcelado, por enquanto, só com `cartao`; o `cartao_id` vem junto com ele, e só com ele. */
+/** "Comprei". O `cartao_id` vem junto com a forma `cartao`, e só com ela. */
 export interface CompraDoDesejo {
   data: Data;
   forma_pagamento: FormaPagamento;
@@ -103,22 +103,51 @@ export interface PagamentoDeParcela {
   cartao_id?: number;
 }
 
-/** A baixa de uma parcela de dívida. Relê a revisão: ligar um lançamento responde a pergunta aberta dele. */
-export function useBaixaDeDivida() {
-  const comando = useComando(['dividas', 'mes', 'lancamentos', 'revisao']);
+/** O que se paga ou se recebe em parcelas, com a leitura de cada um. O parcelado é só o carnê. */
+export type TipoDeParcela = 'divida' | 'compra_parcelada' | 'valor_a_receber';
+const LEITURA_DO_TIPO: Record<TipoDeParcela, Leitura> = {
+  divida: 'dividas',
+  compra_parcelada: 'compras-parceladas',
+  valor_a_receber: 'valores-a-receber',
+};
+
+/** A baixa de uma parcela. Relê a revisão: ligar um lançamento responde a pergunta aberta dele. */
+export function useBaixaDeParcela(tipo: TipoDeParcela) {
+  const comando = useComando([LEITURA_DO_TIPO[tipo], 'mes', 'lancamentos', 'revisao']);
   const darBaixa = (corpo: object) =>
-    comando.executar<RespostaDeMudanca<Lancamento>>('POST', '/api/v1/baixas', { tipo: 'divida', ...corpo });
+    comando.executar<RespostaDeMudanca<Lancamento>>('POST', '/api/v1/baixas', { tipo, ...corpo });
   return {
     ...comando,
     /** "Paguei esta parcela": cria o lançamento. */
-    pagarParcela: (dividaId: number, pagamento: PagamentoDeParcela = {}) =>
-      darBaixa({ id: dividaId, ...pagamento }),
-    /** "É parcela de uma dívida": liga o lançamento que já existe, com o valor, a data e a forma dele. */
-    ligarLancamento: (dividaId: number, lancamentoId: number, numeroParcela?: number) =>
+    pagarParcela: (id: number, pagamento: PagamentoDeParcela = {}) => darBaixa({ id, ...pagamento }),
+    /** "É parcela de…": liga o lançamento que já existe, com o valor, a data e a forma dele. */
+    ligarLancamento: (id: number, lancamentoId: number, numeroParcela?: number) =>
       darBaixa({
-        id: dividaId,
+        id,
         lancamento_id: lancamentoId,
         ...(numeroParcela === undefined ? {} : { numero_parcela: numeroParcela }),
       }),
+  };
+}
+
+export type DadosAReceber = DadosDaDivida & { conta_como_certo?: 0 | 1; documento?: string | null };
+
+export type NovoAReceber = DadosAReceber & Valor;
+
+export type EdicaoAReceber = Partial<
+  DadosAReceber & { total_centavos: Centavos; valor_parcela_centavos: Centavos }
+>;
+
+/** Valores a receber (RF52): `pessoa` é quem deve. */
+export function useMudarAReceber() {
+  const comando = useComando(['valores-a-receber', 'mes']);
+  return {
+    ...comando,
+    cadastrar: (valor: NovoAReceber) =>
+      comando.executar<RespostaDeMudanca<ValorAReceber>>('POST', '/api/v1/valores-a-receber', valor),
+    editar: (id: number, campos: EdicaoAReceber) =>
+      comando.executar<RespostaDeMudanca<ValorAReceber>>('PATCH', `/api/v1/valores-a-receber/${id}`, campos),
+    excluir: (id: number) =>
+      comando.executar<RespostaDeMudanca<ValorAReceber | null>>('DELETE', `/api/v1/valores-a-receber/${id}`),
   };
 }

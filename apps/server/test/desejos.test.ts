@@ -165,20 +165,21 @@ describe('"Comprei" e "Desisti" (RF25, RN04)', () => {
     expect(excluiu.item?.['excluido_em']).not.toBeNull();
   });
 
-  test('RN09 comprar parcelado sem cartão dá VALIDACAO: parcelado, por enquanto, só no cartão', async () => {
+  test('RN09 comprar parcelado sem cartão vira carnê, a partir do mês do desejo ou do da compra', async () => {
     const p = await prepararComRelogio(AGORA);
-    const item = await desejo(p, { valor_parcela_centavos: 30000, numero_parcelas: 3 });
-    for (const forma of ['outro', 'pix']) {
-      const resposta = await p.mudar('POST', `/api/v1/desejos/${item.id}/comprar`, {
-        data: '2026-12-18',
-        forma_pagamento: forma,
-      });
-      expect(resposta.status).toBe(400);
-      const erro = await erroDe(resposta);
-      expect(erro.mensagem).toBe('Parcelado, por enquanto, só no cartão.');
-      expect(erro.campos).toHaveProperty('forma_pagamento');
+    for (const [mes, primeiro_mes] of [
+      ['2027-02', '2027-02'],
+      ['2026-12', '2027-01'],
+    ]) {
+      const item = await desejo(p, { valor_parcela_centavos: 30000, numero_parcelas: 3, mes });
+      const { compra_parcelada } = await json<{ compra_parcelada: Item }>(
+        await p.mudar('POST', `/api/v1/desejos/${item.id}/comprar`, {
+          data: primeiro_mes === '2027-01' ? '2027-01-05' : '2026-12-18',
+          forma_pagamento: 'outro',
+        }),
+      );
+      expect(compra_parcelada).toMatchObject({ cartao_id: null, primeiro_mes, numero_parcelas: 3 });
     }
-    expect(p.db.$client.prepare('SELECT count(*) AS n FROM compra_parcelada').get()).toEqual({ n: 0 });
   });
 
   test('RF25 comprar com o preço real: à vista vira o valor do gasto, parcelado é dividido (RN09)', async () => {

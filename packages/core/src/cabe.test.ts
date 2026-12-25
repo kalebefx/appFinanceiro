@@ -30,6 +30,7 @@ function dadosComLivre(livres: number[]): DadosSobra {
     desejos: [],
     excluidos: [],
     reservas: [],
+    valores_a_receber: [],
     guardado_inicial: null,
     ajustes: livres.map((livre, i) => ({
       desde_mes: somarMeses('2027-01', i),

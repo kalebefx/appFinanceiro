@@ -550,14 +550,14 @@ export function ferramentaCadastrar(ctx: Acoes) {
 export function ferramentaDarBaixa(ctx: Acoes) {
   return tool({
     description:
-      'Marca como paga uma conta fixa, uma conta futura ou uma parcela de dívida, ou como recebida uma entrada que já está cadastrada.',
+      'Marca como pago ou recebido o que já está cadastrado: uma conta, uma entrada ou uma parcela.',
     inputSchema: z.strictObject({
-      tipo: umDe(['entrada', 'conta_fixa', 'conta_futura', 'divida']),
+      tipo: umDe(['entrada', 'conta_fixa', 'conta_futura', 'compra_parcelada', 'divida', 'valor_a_receber']),
       id: idDe('o id').describe('O id do resumo, na lista daquele tipo. Nunca invente.'),
       mes: mes.nullish().describe('entrada e conta_fixa: o mês, se não for o da data. AAAA-MM.'),
       numero_parcela: idDe('o número da parcela')
         .nullish()
-        .describe('dívida: qual parcela. Sem ele, a primeira em aberto.'),
+        .describe('Qual parcela. Sem ele, a primeira em aberto.'),
       valor_centavos: centavos.nullish().describe('Só se a pessoa disser um valor.'),
       data: dataDita,
       forma_pagamento: umDe(FORMAS_PAGAMENTO).nullish().describe('Só se a pessoa disser.'),
@@ -574,20 +574,23 @@ export function ferramentaDarBaixa(ctx: Acoes) {
         (c) => previsto[c] === valor,
       );
       if (valor !== undefined && !gravado && !valorFoiDito(ctx.ditos, valor)) {
-        const verbo = entrada.tipo === 'entrada' ? 'Recebi' : 'Paguei';
+        const recebeu = entrada.tipo === 'entrada' || entrada.tipo === 'valor_a_receber';
+        const verbo = recebeu ? 'Recebi' : 'Paguei';
         const quanto = `${formatarReais(valor)} de ${nome}`;
         await ctx.emitir(
-          confirmar(
-            `Marcar ${quanto} como ${entrada.tipo === 'entrada' ? 'recebido' : 'pago'}?`,
-            `${verbo} ${quanto}`,
-          ),
+          confirmar(`Marcar ${quanto} como ${recebeu ? 'recebido' : 'pago'}?`, `${verbo} ${quanto}`),
         );
         return { feito: false };
       }
       if (corpo.cartao_id !== undefined && corpo.forma_pagamento === undefined) {
         corpo = { ...corpo, forma_pagamento: 'cartao' };
       }
-      if (corpo.forma_pagamento === 'cartao' && corpo.cartao_id === undefined && corpo.tipo !== 'entrada') {
+      if (
+        corpo.forma_pagamento === 'cartao' &&
+        corpo.cartao_id === undefined &&
+        corpo.tipo !== 'entrada' &&
+        corpo.tipo !== 'valor_a_receber'
+      ) {
         const cartao = cartaoOuPergunta(ctx.db, 'esse pagamento', 'Falta marcar como pago.');
         if (typeof cartao !== 'number') {
           await ctx.emitir(cartao);

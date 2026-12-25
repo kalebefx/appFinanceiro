@@ -165,8 +165,7 @@ export interface ResultadoCompra {
  * "Comprei" (RF25, RN04): à vista, cria o lançamento ligado ao desejo, no mês da data (no cartão, o da fatura,
  * RN08); parcelado, cria a compra parcelada ligada, com o 1º mês igual. O `valor_centavos` é o total pago de
  * verdade (no parcelado, dividido como na RN09). O desejo vira `comprado`. Tudo numa operação só, com um Desfazer.
- * Parcelado só no cartão, por enquanto: a compra parcelada sem cartão (carnê) ainda não recebe o pagamento de
- * cada parcela, e contaria duas vezes.
+ * No carnê, a 1ª parcela fica no mês do desejo, ou no da compra se ele já passou; cada uma recebe a baixa dela.
  */
 export function comandoComprarDesejo(id: number, momento: Momento): Comando<CompraDoDesejo, ResultadoCompra> {
   return {
@@ -177,13 +176,10 @@ export function comandoComprarDesejo(id: number, momento: Momento): Comando<Comp
       conferirAlcance('data', b.data, momento.hoje);
       const desejo = planejado(tx, id);
       const n = desejo['numero_parcelas'] as number;
-      if (n > 1 && b.forma_pagamento !== 'cartao') {
-        throw new ErroApi('VALIDACAO', 'Parcelado, por enquanto, só no cartão.', {
-          forma_pagamento: 'parcelado, por enquanto, só no cartão',
-        });
-      }
       const cartao = b.cartao_id ?? null;
-      const mesDoGasto = cartao === null ? mesDe(b.data) : mesDaFatura(b.data, cartaoDe(tx, cartao));
+      const mesDaCompra = cartao === null ? mesDe(b.data) : mesDaFatura(b.data, cartaoDe(tx, cartao));
+      const mesDoDesejo = String(desejo['mes']);
+      const mesDoGasto = n > 1 && cartao === null && mesDoDesejo > mesDaCompra ? mesDoDesejo : mesDaCompra;
       let valor = desejo['valor_parcela_centavos'] as number;
       let primeira = desejo['primeira_parcela_centavos'] as number;
       if (b.valor_centavos !== undefined) {

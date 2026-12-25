@@ -5,7 +5,13 @@ import { diaADia } from './dia-a-dia';
 import { ehEstorno } from './estorno';
 import { parteSemRegistro } from './fatura';
 import { calcularFolga, situacaoDoMes } from './folga';
-import { contasFuturasDoMes, desejosDoMes, dividasPrevistas, parcelasPrevistas } from './parcelas';
+import {
+  aReceberDoMes,
+  contasFuturasDoMes,
+  desejosDoMes,
+  dividasPrevistas,
+  parcelasPrevistas,
+} from './parcelas';
 import type {
   AjusteSobra,
   ContaFixaSobra,
@@ -62,7 +68,8 @@ function semLigacao(l: LancamentoSobra): boolean {
     l.compra_parcelada_id === null &&
     l.divida_id === null &&
     l.desejo_id === null &&
-    l.conta_futura_id === null
+    l.conta_futura_id === null &&
+    l.valor_a_receber_id === null
   );
 }
 
@@ -108,7 +115,7 @@ function linhasSemPrevisao(
 
 type Momento = 'fechado' | 'atual' | 'futuro';
 
-// O que se paga em parcelas: a compra parcelada (RN09) ou a dívida (RN11).
+// O que se paga em parcelas: a compra parcelada (RN09) ou a dívida (RN11); e o que se recebe assim (RN07).
 type Plano = Pick<
   DividaSobra,
   | 'id'
@@ -122,7 +129,7 @@ type Plano = Pick<
 // As parcelas pagas no mês: os lançamentos agrupados por parcela, cada grupo numa linha com o real.
 function linhasDasPagas(
   pagos: LancamentoSobra[],
-  tipo: 'parcela' | 'divida',
+  tipo: 'parcela' | 'divida' | 'a_receber',
   idDe: (l: LancamentoSobra) => number | null,
   planos: Plano[],
   semPlano: string,
@@ -213,6 +220,30 @@ function montarMes(
   }
 
   linhas.push(...linhasSemPrevisao(dados, 'entrada', entrou, linhas));
+
+  // Valores a receber (RN07): o que entrou já está em somar(entrou), no mês em que entrou. O que falta aparece no mês da
+  // parcela, sem contar; "conta como certo" conta até o mês fechar, como a entrada certa (RN05).
+  linhas.push(
+    ...linhasDasPagas(
+      entrou.filter((l) => l.valor_a_receber_id !== null),
+      'a_receber',
+      (l) => l.valor_a_receber_id,
+      dados.valores_a_receber,
+      'Valor recebido',
+    ),
+  );
+  for (const { valor, parcela, falta_centavos } of aReceberDoMes(dados, mes)) {
+    const conta = valor.conta_como_certo && momento !== 'fechado';
+    if (conta) entradas += falta_centavos;
+    linhas.push({
+      tipo: 'a_receber',
+      descricao: `${valor.descricao} (${parcela.numero}/${valor.numero_parcelas})`,
+      previsto_centavos: falta_centavos,
+      real_centavos: null,
+      estado: conta ? 'previsto' : 'a_receber',
+      ligado_a: valor.id,
+    });
+  }
 
   // Contas fixas (RN03, RN24): paga conta o real; ativa e não paga conta o previsto; pausada só o que foi pago.
   let fixas = somar(pagoEmFixa);

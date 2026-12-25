@@ -16,6 +16,7 @@ import { ligarParcelas } from './parcelas';
 import { perguntarEntradasAtrasadas } from './atrasadas';
 import { perguntarContasSumidas } from './sumidas';
 import { avisarPulados } from './pulados';
+import { avisarCertoQueNaoVeio, reconhecerQuemPagou } from './a-receber';
 import { avisarDiaADiaLonge } from './dia-a-dia-longe';
 import { perguntarContasNovas } from './fixa-nova';
 import { avisarGuardadoLonge } from './guardado-longe';
@@ -111,6 +112,7 @@ function processar(db: Banco, lidas: ContaLida[], execucaoId: number, agora: str
     separarTransferencias(db, aDecidir, conhecidos, execucaoId);
     ligarParcelas(db, aDecidir, conhecidos, execucaoId);
     aplicarRegras(db, conhecidos.regras, aDecidir, execucaoId);
+    reconhecerQuemPagou(db, aDecidir, execucaoId);
     brutosDaBusca.push(...aDecidir);
     marcarSumidos(
       db,
@@ -130,6 +132,7 @@ function processar(db: Banco, lidas: ContaLida[], execucaoId: number, agora: str
   perguntarContasNovas(db, hoje, execucaoId);
   avisarGuardadoLonge(db, hoje, execucaoId);
   avisarDiaADiaLonge(db, hoje, execucaoId);
+  avisarCertoQueNaoVeio(db, hoje, execucaoId);
   return novos;
 }
 

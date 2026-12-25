@@ -12,17 +12,44 @@ import { centavos, conferirAlcance, data, itemAtivo, mes, mesEscrito, umDe } fro
 import type { Comando, Linha } from './executar';
 import { cartaoDe } from './cartoes';
 import { pagamentoDaFutura } from './contas-futuras';
-import { parcelasDaDivida, parcelasPagas } from './dividas';
+import { parcelasDaDivida } from './dividas';
+import { parcelasPagas } from './parcela-paga';
+import { parcelasAReceber } from './valores-a-receber';
 import { fecharPerguntaDaPrevisao } from './pergunta-da-previsao';
 import { idDe, lerLancamento, travasDoCartao, type OrigemAMao } from './lancamentos';
 
-const TIPOS_BAIXA = ['entrada', 'conta_fixa', 'conta_futura', 'divida'] as const;
+const TIPOS_BAIXA = [
+  'entrada',
+  'conta_fixa',
+  'conta_futura',
+  'compra_parcelada',
+  'divida',
+  'valor_a_receber',
+] as const;
+
+const EM_PARCELAS: readonly (typeof TIPOS_BAIXA)[number][] = [
+  'compra_parcelada',
+  'divida',
+  'valor_a_receber',
+];
 
 const COMO = {
   entrada: { tabela: 'entrada', coluna: 'entrada_id', sentido: 'entra', verbo: 'Recebeu' },
   conta_fixa: { tabela: 'conta_fixa', coluna: 'conta_fixa_id', sentido: 'sai', verbo: 'Pagou' },
   conta_futura: { tabela: 'conta_futura', coluna: 'conta_futura_id', sentido: 'sai', verbo: 'Pagou' },
+  compra_parcelada: {
+    tabela: 'compra_parcelada',
+    coluna: 'compra_parcelada_id',
+    sentido: 'sai',
+    verbo: 'Pagou',
+  },
   divida: { tabela: 'divida', coluna: 'divida_id', sentido: 'sai', verbo: 'Pagou' },
+  valor_a_receber: {
+    tabela: 'valor_a_receber',
+    coluna: 'valor_a_receber_id',
+    sentido: 'entra',
+    verbo: 'Recebeu',
+  },
 } as const;
 
 const baixa = z
@@ -38,19 +65,19 @@ const baixa = z
     lancamento_id: idDe('o lançamento').optional(),
   })
   .superRefine((b, ctx) => {
-    // A parcela da dívida tem o mês dela: vale o número da parcela, não o mês.
-    if (b.tipo === 'divida' && b.mes !== undefined) {
-      ctx.addIssue({ code: 'custom', path: ['mes'], message: 'na dívida, vale o numero_parcela' });
+    // A parcela tem o mês dela: vale o número da parcela, não o mês.
+    if (EM_PARCELAS.includes(b.tipo) && b.mes !== undefined) {
+      ctx.addIssue({ code: 'custom', path: ['mes'], message: 'na parcela, vale o numero_parcela' });
     }
     // A conta futura conta quando o dinheiro sai (RN12): o mês é o da data, ou o da fatura no cartão.
     if (b.tipo === 'conta_futura' && b.mes !== undefined) {
       ctx.addIssue({ code: 'custom', path: ['mes'], message: 'na conta futura, vale a data do pagamento' });
     }
-    if (b.tipo !== 'divida' && b.numero_parcela !== undefined) {
+    if (!EM_PARCELAS.includes(b.tipo) && b.numero_parcela !== undefined) {
       ctx.addIssue({
         code: 'custom',
         path: ['numero_parcela'],
-        message: 'o número da parcela é só da dívida',
+        message: 'o número da parcela é só do que se paga ou recebe em parcelas',
       });
     }
     if (b.lancamento_id === undefined) {
@@ -140,11 +167,17 @@ function alvoDaFutura(tx: Banco, b: Baixa, conta: Linha, dataDoDinheiro: string,
   };
 }
 
-/** A parcela da dívida (RF20, RN11): a pedida, ou a primeira em aberto. Parcela já paga dá `CONFLITO`. */
-function alvoDaDivida(tx: Banco, b: Baixa, divida: Linha): Alvo {
-  const parcelas = parcelasDaDivida(divida);
-  const pagas = parcelasPagas(tx, b.id);
-  const nome = String(divida['descricao']);
+/**
+ * A parcela da dívida (RF20, RN11) ou do carnê (RN09): a pedida, ou a primeira em aberto. Parcela já paga dá
+ * `CONFLITO`. A do cartão sai na fatura: marcar à mão contaria duas vezes quando a compra chegasse do banco.
+ */
+function alvoDaParcela(tx: Banco, b: Baixa, item: Linha, existente?: Linha): Alvo {
+  if (b.tipo === 'compra_parcelada' && item['cartao_id'] !== null) {
+    throw new ErroApi('CONFLITO', 'Essa compra é no cartão: a parcela já sai na fatura.');
+  }
+  const parcelas = parcelasDaDivida(item);
+  const pagas = parcelasPagas(tx, b.id, b.tipo === 'compra_parcelada' ? 'compra_parcelada_id' : 'divida_id');
+  const nome = String(item['descricao']);
   const parcela =
     b.numero_parcela === undefined
       ? parcelas.find((p) => !pagas.has(p.numero))
@@ -154,7 +187,7 @@ function alvoDaDivida(tx: Banco, b: Baixa, divida: Linha): Alvo {
       throw new ErroApi('CONFLITO', `Todas as parcelas de ${nome} já foram pagas.`);
     }
     throw new ErroApi('VALIDACAO', 'Algum dado não está certo. Confira os campos.', {
-      numero_parcela: `essa dívida tem ${parcelas.length} parcelas`,
+      numero_parcela: `são ${parcelas.length} parcelas`,
     });
   }
   if (pagas.has(parcela.numero)) {
@@ -167,6 +200,40 @@ function alvoDaDivida(tx: Banco, b: Baixa, divida: Linha): Alvo {
     mes: parcela.mes,
     nome: `${nome} (${parcela.numero}/${parcelas.length})`,
     valor_centavos: parcela.valor_centavos,
+    colunas: {
+      numero_parcela: parcela.numero,
+      ...(item['categoria_id'] && !existente?.['categoria_id']
+        ? { categoria_id: item['categoria_id'], categoria_definida_por: 'pessoa' }
+        : {}),
+    },
+  };
+}
+
+/** A parcela de quem deve à pessoa (RN07): o que falta dela, no mês em que o dinheiro entrou. */
+function alvoAReceber(tx: Banco, b: Baixa, valor: Linha, dataDoDinheiro: string, existente?: Linha): Alvo {
+  const parcelas = parcelasAReceber(tx, valor);
+  const nome = String(valor['descricao']);
+  const parcela =
+    b.numero_parcela === undefined
+      ? parcelas.find((p) => p.falta_centavos > 0)
+      : parcelas[b.numero_parcela - 1];
+  if (!parcela && b.numero_parcela !== undefined) {
+    throw new ErroApi('VALIDACAO', 'Algum dado não está certo. Confira os campos.', {
+      numero_parcela: `são ${parcelas.length} parcelas`,
+    });
+  }
+  if (!parcela || parcela.falta_centavos === 0) {
+    throw new ErroApi(
+      'CONFLITO',
+      parcela
+        ? `A parcela ${parcela.numero} de ${nome} já foi recebida. Desfaça o recebimento antes.`
+        : `Todas as parcelas de ${nome} já foram recebidas.`,
+    );
+  }
+  return {
+    mes: existente ? String(existente['mes_caixa']) : mesDe(dataDoDinheiro),
+    nome: `${nome} (${parcela.numero}/${parcelas.length})`,
+    valor_centavos: parcela.falta_centavos,
     colunas: { numero_parcela: parcela.numero },
   };
 }
@@ -183,11 +250,13 @@ export function comandoDarBaixa(hoje: Data, origem: OrigemAMao = 'tela'): Comand
       const existente = b.lancamento_id === undefined ? undefined : lerLancamento(tx, b.lancamento_id);
       const dataDoDinheiro = existente ? String(existente['data']) : (b.data ?? hoje);
       const alvo =
-        b.tipo === 'divida'
-          ? alvoDaDivida(tx, b, previsao)
-          : b.tipo === 'conta_futura'
-            ? alvoDaFutura(tx, b, previsao, dataDoDinheiro, existente)
-            : alvoDaPrevisao(tx, b, previsao, dataDoDinheiro);
+        b.tipo === 'divida' || b.tipo === 'compra_parcelada'
+          ? alvoDaParcela(tx, b, previsao, existente)
+          : b.tipo === 'valor_a_receber'
+            ? alvoAReceber(tx, b, previsao, dataDoDinheiro, existente)
+            : b.tipo === 'conta_futura'
+              ? alvoDaFutura(tx, b, previsao, dataDoDinheiro, existente)
+              : alvoDaPrevisao(tx, b, previsao, dataDoDinheiro);
       const descricao = `${como.verbo} ${alvo.nome}`;
       if (b.tipo === 'entrada' || b.tipo === 'conta_fixa') {
         fecharPerguntaDaPrevisao(reg, tx, { tipo: b.tipo, id: b.id, mes: alvo.mes }, descricao);

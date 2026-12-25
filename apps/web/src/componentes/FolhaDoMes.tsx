@@ -152,8 +152,8 @@ function ContaDoMes({ resumo, linhas }: { resumo: ResumoMes; linhas: LinhaMes[] 
   const falta = resumo.livre_centavos < 0;
   const nomes = (...tipos: LinhaMes['tipo'][]) =>
     linhas
-      // A entrada incerta não está no "Entra" (RN05): o nome dela também não.
-      .filter((l) => tipos.includes(l.tipo) && l.estado !== 'incerto')
+      // A entrada incerta e o que ainda falta receber não estão no "Entra" (RN05, RN07): o nome deles também não.
+      .filter((l) => tipos.includes(l.tipo) && l.estado !== 'incerto' && l.estado !== 'a_receber')
       .map((l) => l.descricao)
       .join(', ');
   const fixas = linhas.filter((l) => l.tipo === 'conta_fixa').length;
@@ -169,7 +169,11 @@ function ContaDoMes({ resumo, linhas }: { resumo: ResumoMes; linhas: LinhaMes[] 
       <Fita resumo={resumo} />
       <h4 className="fm-titulo">De onde vem</h4>
       <ul className="card menu fm-lista">
-        <Linha rotulo="Entra" valor={entrada(resumo.entradas_certas_centavos)} nota={nomes('entrada')} />
+        <Linha
+          rotulo="Entra"
+          valor={entrada(resumo.entradas_certas_centavos)}
+          nota={nomes('entrada', 'a_receber')}
+        />
         <Linha
           rotulo="Contas fixas"
           valor={saida(resumo.fixas_centavos)}

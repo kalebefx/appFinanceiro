@@ -486,7 +486,7 @@ function OsMesesDoDesejo({
   );
 }
 
-/** "Comprei" (RF25). Parcelado, por enquanto, só no cartão (docs/api.md, bloco 5): a forma nem é perguntada. */
+/** "Comprei" (RF25). Parcelado fora do cartão é carnê: cada parcela se marca em Ajustes, Parcelados (RN09). */
 function FormComprei({ desejo, aoFechar }: { desejo: DesejoDaLista; aoFechar: () => void }) {
   const comando = useComprarDesejo();
   const avisar = useAvisar();
@@ -526,7 +526,10 @@ function FormComprei({ desejo, aoFechar }: { desejo: DesejoDaLista; aoFechar: ()
         </Campo>
       </div>
       <p className="fraco">Sem o valor, vale o preço do desejo.</p>
-      {!parcelado && <CampoForma comando={comando} forma={forma} aoMudar={setForma} />}
+      <CampoForma comando={comando} forma={forma} aoMudar={setForma} />
+      {parcelado && !noCartao && (
+        <p className="fraco">Fora do cartão, vira carnê: marque cada parcela paga em Ajustes, Parcelados.</p>
+      )}
       {noCartao && <CampoCartao comando={comando} />}
     </Formulario>
   );
