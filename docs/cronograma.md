@@ -95,7 +95,7 @@ Plano detalhado (13 tarefas, escrito em 16/12/2026 a pedido do amigo; o amigo ap
 - Servidor do amigo no ar, com o Meu Pluggy dele.
 - **31/12: tag `v1.0.0`.**
 
-**Conferência de 25/12/2026:** tipos, lint, testes, build e ponta a ponta passam na `main`. Falta um pedaço do Essencial: a revisão do dia não avisa a entrada atrasada (RF06). O dia a dia da entrega até 31/12 e esse card estão, como proposta, em `docs/superpowers/plans/2026-12-25-fim-da-v01-e-janeiro.md`.
+**Conferência de 25/12/2026:** tipos, lint, testes, build e ponta a ponta passam na `main`. Faltava um pedaço do Essencial: a revisão do dia não avisava a entrada atrasada (RF06); pronto no mesmo dia na branch `feat/s03-entrada-atrasada`, falta o PR. O dia a dia da entrega até 31/12 e esse card estão, como proposta, em `docs/superpowers/plans/2026-12-25-fim-da-v01-e-janeiro.md`.
 
 ## Depois da V01 (janeiro de 2027)
 

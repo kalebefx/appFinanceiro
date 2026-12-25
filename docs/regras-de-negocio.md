@@ -47,6 +47,7 @@ Os valores dos exemplos são de mentira. Cada regra fecha com o "sim" de Kalebe,
 - **Por quê:** freela incerto contando como certo cria um "cabe" falso. Salário que atrasa dois dias quase sempre vem; tirá-lo da conta faria o mês todo virar "não cabe" à toa.
 - **Exemplo:** salário de R$ 3.000, previsto do dia 1 ao 5. No dia 7 não caiu: aparece "atrasado" e continua contando R$ 3.000. Freela incerto de R$ 400 só soma quando o banco mostrar o depósito.
 - **Casos difíceis:** a empresa avisou que o salário sai no dia 15: a pessoa informa a data nova e ele para de aparecer como atrasado.
+- **Como a revisão avisa (25/12/2026, card 1 do plano do fim da V01):** depois de uma busca que deu certo, a entrada certa que passou da janela vira uma pergunta, com três botões. "Já recebi" dá a baixa: liga o depósito solto de valor parecido (até 10%), se o banco trouxe um, ou anota o valor previsto. "Ainda vem" pergunta de novo em 5 dias. "Não vai vir" tira da conta naquele mês. Se o dinheiro aparece ou a pessoa marca na tela, a pergunta fecha sozinha. Não pergunta de entrada cadastrada depois do fim da janela, nem de janela que começou antes da data de início do banco ligado: o dinheiro pode ter caído sem o app ver. A janela que acaba no fim do mês é perguntada nos 7 primeiros dias do mês seguinte.
 
 ### RN06 · O lançamento real assume o mês da previsão (aprovada em 12/12/2026)
 - **Regra:** quando um lançamento do banco dá baixa numa previsão (entrada ou conta fixa), ele conta no mês da previsão, mesmo que tenha caído até 7 dias antes da janela.

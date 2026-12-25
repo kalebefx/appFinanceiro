@@ -10,6 +10,7 @@ import { ErroApi } from '../../erros';
 import { itemAtivo, mes as esquemaMes } from '../../comandos/cadastro';
 import { executarComando, type Comando } from '../../comandos/executar';
 import { lerLancamento } from '../../comandos/lancamentos';
+import { fecharPerguntaDaPrevisao } from '../../comandos/pergunta-da-previsao';
 import { normalizarTexto } from '../texto';
 import { diasEntre, maiorData, somarDias } from './datas';
 import { perguntarUmaVez } from './pergunta';
@@ -72,6 +73,7 @@ const comandoBaixaAutomatica: Comando<
       ligacao_definida_por: 'regra',
       mes_caixa: mes,
     });
+    fecharPerguntaDaPrevisao(reg, tx, { tipo, id: previsao_id, mes }, 'Apareceu no banco');
     return {
       descricao: `${String(previsao['nome'])} ${formatarReais(Number(l['valor_centavos']))}: ${COMO[tipo].feito}`,
       resultado: null,
