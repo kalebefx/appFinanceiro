@@ -415,7 +415,7 @@ CHECK `(papel = 'pessoa') = (chave IS NOT NULL)`: só a mensagem da pessoa tem c
 | mes | TEXT | não | | mês |
 | resposta | TEXT | não | | |
 | respondida_em | TEXT | não | | |
-| perguntar_de_novo_em | TEXT | não | | carimbo de hora ("Ainda vou pagar": 5 dias depois, RN24) |
+| perguntar_de_novo_em | TEXT | não | | dia `AAAA-MM-DD`, de São Paulo ("Ainda vou pagar" e "Ainda vem": 5 dias depois, RN24 e RN05) |
 | criada_por | TEXT | sim | | IN ('busca','ia') |
 
 CHECK `(resposta IS NULL) = (respondida_em IS NULL)`.
