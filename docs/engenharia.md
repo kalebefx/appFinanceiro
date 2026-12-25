@@ -159,7 +159,9 @@ Como usar:
 
 ---
 
-## Onde paramos e como continuar (22/12/2026)
+## Onde paramos e como continuar (25/12/2026)
+
+**Plano novo, em proposta:** [fim da V01 e as sprints de janeiro](superpowers/plans/2026-12-25-fim-da-v01-e-janeiro.md), escrito em 25/12/2026 a pedido do amigo. Traz a entrega dia a dia até 31/12, o aviso da entrada atrasada que falta no Essencial (RF06) e as sprints S04 a S07. O amigo aprovou em 25/12/2026; falta o "sim" de Kalebe.
 
 **Para continuar agora: [`docs/continuar-s03.md`](continuar-s03.md)**, com o que está pronto, o que falta até a `v1.0.0` e quem faz cada parte.
 
