@@ -16,6 +16,7 @@ import { Voltar } from '../componentes/Voltar';
 import { mensagemDe } from '../consultas';
 import { dataCurta, diaDoCarimbo, quando } from '../formatar';
 import { useBanco, useEstado, type Conexao } from '../leituras';
+import { Comeco } from './Comeco';
 
 const MUDA_BANCO: readonly Leitura[] = ['banco'];
 
@@ -58,6 +59,7 @@ export function Banco({ aoVoltar }: { aoVoltar: () => void }) {
         ) : (
           <>
             <AtualizarAgora />
+            <Comeco />
             {banco.data.map((c) => (
               <CartaoDaConexao key={c.id} conexao={c} />
             ))}

@@ -206,7 +206,7 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Regra:** quando o mesmo pagamento aparece 2 meses seguidos perto do mesmo dia, a revisão pergunta uma vez se é conta fixa (RF67). "Mesmo pagamento" = mesmo documento ou nome, valor até 10% diferente e dia até 3 dias de diferença. Um "não" fica guardado e a pergunta não volta.
 - **Por quê:** a pessoa não precisa lembrar de cadastrar tudo no começo; o app percebe sozinho. Perguntar de novo depois de um "não" seria chato.
 - **Exemplo:** Pix de R$ 90 para ACADEMIA no dia 8 de janeiro e R$ 90 no dia 9 de fevereiro → "Vi um Pix de R$ 90 para ACADEMIA todo dia 8. É conta fixa?"
-- **Casos difíceis:** mercado toda semana no mesmo lugar não é conta fixa: aparece várias vezes no mês, não uma. Só pergunta quando o pagamento aparece uma vez em cada mês.
+- **Casos difíceis:** mercado toda semana no mesmo lugar não é conta fixa: aparece várias vezes no mês, não uma. Só pergunta quando o pagamento aparece uma vez em cada mês. A parcela do cartão, a parcela de uma dívida cadastrada e o pagamento da fatura também se repetem, e não viram pergunta: já estão na conta de outro jeito (25/12/2026). Se a pessoa cadastrou a conta à mão, sem documento, a pergunta vira "É a conta fixa Academia?", para não nascer outra igual.
 
 ### RN26 · Quem definiu cada campo (aprovada em 12/12/2026)
 - **Regra:** cada campo guarda quem o definiu. A ordem de força é: pessoa > regra aprendida > Pluggy > IA. Reprocessar nunca sobrescreve o que veio de alguém mais forte; a resposta da IA que chega depois de a pessoa já ter classificado é descartada.

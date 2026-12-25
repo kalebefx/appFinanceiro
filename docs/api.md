@@ -229,8 +229,8 @@ Rotas próprias:
 | `POST /api/v1/banco/atualizar` | "Atualizar agora" | → `202 { execucao_id }` | `CONFLITO` (busca rodando), `BANCO_FORA` | RF66 |
 | `GET /api/v1/banco/conexoes/{id}/renovar` | Endereço para renovar a autorização no Meu Pluggy | → `{ url }` | `NAO_ENCONTRADO` | RF59 |
 | `GET /api/v1/estado` | O que o app checa ao abrir | → `{ ultima_busca, ultima_revisao, ultimo_backup, ultima_restauracao, ia: { situacao, pedidos_hoje, limite_dia }, avisos: [...] }` | — | RF39, RF44, RNF11 |
-| `GET /api/v1/comeco/sugestoes` | Seu começo: o que o histórico do banco sugere | → `{ salario, dia_a_dia_centavos, contas_fixas: [...], guardado_inicial_centavos }` | `BANCO_FORA` | RF63, RF64 |
-| `POST /api/v1/comeco/confirmar` | Confirmar os itens escolhidos, de uma vez | `{ itens: [...] }` → muda dado (um Desfazer volta tudo) | — | RF64 |
+| `GET /api/v1/comeco/sugestoes` | Seu começo: o que o histórico do banco sugere | → `{ salario, dia_a_dia_centavos, dia_a_dia_meses, contas_fixas: [...], guardado_inicial_centavos }` | `BANCO_FORA`, `CONFLITO` (nenhum banco ligado) | RF63, RF64 |
+| `POST /api/v1/comeco/confirmar` | Confirmar os itens escolhidos, de uma vez | `{ itens: [...] }` → muda dado (um Desfazer volta tudo) | `CONFLITO` (já cadastrado) | RF64 |
 | `GET /api/v1/revisao?dia=` | A revisão do dia | → `{ feito: [{ operacao_id, descricao, quem }], perguntas: [...], ia_pausada, a_conferir }` | — | RF27, RF46 |
 | `POST /api/v1/perguntas/{id}/responder` | Tocar num botão da revisão | `{ resposta }` → muda dado (aplica a resposta) | `NAO_ENCONTRADO`, `CONFLITO` (já respondida) | RF28, RF67, RF68, RN24, RN25 |
 | `POST /api/v1/revisao/tudo-certo` | "Está tudo certo": confere o que a revisão mostrou | `{ dia }` → muda dado | — | RF27 |
@@ -240,6 +240,12 @@ Rotas próprias:
 - **"Atualizar agora" responde na hora e a busca roda por trás.** O app acompanha pelo `GET /api/v1/estado`.
   *Por quê:* a busca pode levar mais que o tempo de uma requisição; e a trava única (seção 5.7) vira o `409 CONFLITO` se já houver uma rodando.
   - Detalhes decididos na Tarefa 9 da S02 (16/12/2026): a resposta é `202 { execucao_id }`, sem `Chave-Comando` (a trava da busca já impede a repetida). Com uma busca rodando, a do agendador ou outro toque, `409 CONFLITO` "Já tem uma busca no banco rodando. Espere ela terminar.". Depois de cada busca, com ou sem erro, roda a revisão do dia (Tarefa 10).
+- **Seu começo e o histórico** (S06, 25/12/2026; RF45, RF63, RF64):
+  - `GET /comeco/sugestoes` lê do banco, na hora, até 12 meses de cada conta ligada. Nada é gravado, vai para o log ou para a IA. Ficam de fora a transferência entre contas da pessoa (RN19), o pagamento da fatura (RN10) e a parcela do cartão (RN09).
+  - `salario` é o maior recebimento que se repete 2 meses seguidos (a conta da RN25); `contas_fixas`, os pagamentos que se repetem; `dia_a_dia_centavos`, a média dos últimos 3 meses inteiros do que não se repete, em reais inteiros, com `dia_a_dia_meses` dizendo quantos meses havia. O que já está cadastrado não é sugerido, e o item sem sugestão vem `null`.
+  - `POST /comeco/confirmar` `{ itens }`, cada um com `item`: `salario` e `conta_fixa` (os campos da sugestão, com o valor ajustado), `dia_a_dia` e `guardado` (`{ valor_centavos }`) → `201 { operacao_id, confirmados }`. O que já caiu neste mês no banco dá a baixa na previsão nova, no mesmo comando: solto, contaria duas vezes.
+  - O `sugestao_dia_a_dia_centavos` do `GET /ajustes` é a mesma média, só com os meses que o app acompanhou inteiros, sem ler o banco.
+- **Conta fixa nova** (S06; RF67, RN25): a pergunta `fixa_nova` tem as opções "Sim, é conta fixa" e "Não", e nasce uma vez por quem recebe. "Sim" cadastra a conta deste mês em diante; se a pessoa já a tinha cadastrado à mão, com valor e dia parecidos, a conta dela só aprende quem recebe.
 - **Responder uma pergunta aplica a resposta no mesmo comando.** "Pausei" pausa a fixa; "Sim, é conta fixa" cria a `conta_fixa`; "Comida" classifica e cria a `regra_aprendida`. Tudo com um Desfazer só.
   *Por quê:* a pessoa toca um botão e acabou; sem passo extra (RNF07).
 - **Ligar o banco pelo id do item, copiado do Meu Pluggy** (plano da S02, decisão 2, 15/12/2026). Detalhes decididos na Tarefa 5 da S02 (15/12/2026):

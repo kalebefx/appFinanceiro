@@ -3489,6 +3489,57 @@
               }
             }
           ]
+        },
+        {
+          "name": "POST /desejos/{id}/usar-guardado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Chave-Comando",
+                "value": "{{chaveComando}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/desejos/1/usar-guardado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "desejos",
+                "1",
+                "usar-guardado"
+              ]
+            },
+            "description": "Usa o Guardado num desejo que já está na lista (RN16). O valor é o guardado_necessario_centavos do cabe dele.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor_centavos\": 20000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Resposta sem erro', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 202, 204]));",
+                  "if (pm.response.code >= 400) { pm.test('Erro no formato combinado', () => { const j = pm.response.json(); pm.expect(j.erro).to.include.keys('codigo','mensagem'); }); }"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -3805,7 +3856,7 @@
             "description": "Confirmar os itens escolhidos, de uma vez",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"itens\": [\n    {\n      \"tipo\": \"entrada\",\n      \"dados\": {\n        \"nome\": \"Salário\",\n        \"valor_centavos\": 300000\n      }\n    }\n  ]\n}",
+              "raw": "{\n  \"itens\": [\n    {\n      \"item\": \"salario\",\n      \"nome\": \"EMPRESA LTDA\",\n      \"valor_centavos\": 300000,\n      \"dia_inicio\": 5,\n      \"dia_fim\": 7,\n      \"documento\": \"99888777000166\",\n      \"nome_extrato\": null\n    },\n    {\n      \"item\": \"dia_a_dia\",\n      \"valor_centavos\": 120000\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"

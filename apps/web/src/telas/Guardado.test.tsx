@@ -64,6 +64,16 @@ test('RN17 Ajustes: um toque usa o saldo do banco, e o Guardado aceita negativo'
   expect(mudanca(chamadas)?.corpo).toEqual({ valor_centavos: -5000, mes_inicio: '2026-12' });
 });
 
+test('RN17 um valor digitado errado não é salvo como R$ 0', async () => {
+  const { chamadas } = abrir('mais', { 'GET /api/v1/guardado': { status: 200, corpo: guardadoFalso() } });
+  fireEvent.click(await screen.findByRole('button', { name: /^Guardado.*Diga quanto/ }));
+  const folha = within(await screen.findByRole('dialog', { name: 'Guardado' }));
+  fireEvent.change(folha.getByLabelText('Quanto você tinha (R$)'), { target: { value: 'mil' } });
+  fireEvent.click(folha.getByRole('button', { name: 'Salvar' }));
+  expect(await folha.findByText('Use o formato 19,90.')).toBeTruthy();
+  expect(mudanca(chamadas)).toBeUndefined();
+});
+
 test('RN18 Ajustes mostra o que está separado, e "Devolver" tem Desfazer', async () => {
   abrir('mais', {
     'GET /api/v1/guardado': {

@@ -121,6 +121,13 @@ const corpo = z.object({
     .max(100, 'escolha até 100 itens'),
 });
 
+/** O item sem o nome do tipo, que é só do pedido. */
+function semItem<T extends { item: string }>(i: T): Omit<T, 'item'> {
+  const campos: Omit<T, 'item'> & { item?: string } = { ...i };
+  delete campos.item;
+  return campos;
+}
+
 function conferirSeEhNovo(
   tx: Banco,
   tabela: 'entrada' | 'conta_fixa',
@@ -151,7 +158,7 @@ export function comandoConfirmarComeco(
             tx,
           );
         } else if (i.item === 'salario') {
-          const { item: _, ...campos } = i;
+          const campos = semItem(i);
           conferirSeEhNovo(tx, 'entrada', i);
           const { resultado } = comandoCriar(cadastroEntradas, momento).executar(
             reg,
@@ -165,7 +172,7 @@ export function comandoConfirmarComeco(
           );
           ligarSoltoDoMes(reg, tx, 'entrada', resultado['id'] as number, momento.hoje);
         } else {
-          const { item: _, ...campos } = i;
+          const campos = semItem(i);
           conferirSeEhNovo(tx, 'conta_fixa', i);
           const { resultado } = comandoCriar(cadastroContasFixas, momento).executar(reg, campos, tx);
           ligarSoltoDoMes(reg, tx, 'conta_fixa', resultado['id'] as number, momento.hoje);

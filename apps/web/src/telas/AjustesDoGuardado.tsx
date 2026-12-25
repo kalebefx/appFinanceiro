@@ -117,7 +117,13 @@ function Reservas({ guardado: g }: { guardado: Guardado }) {
   );
 }
 
-const comSinal = (c: Centavos) => (c < 0 ? `-${noCampo(-c)}` : noCampo(c));
+export const comSinal = (c: Centavos) => (c < 0 ? `-${noCampo(-c)}` : noCampo(c));
+
+/** "-50" → -5000; o resto como o `lerValorOuZero`. */
+export function lerComSinal(digitado: string, campo: string, campos: Record<string, string>): Centavos {
+  const lido = lerValorOuZero(digitado.replace(/^\s*[-−]/, ''), campo, campos);
+  return /^\s*[-−]/.test(digitado) && lido !== 0 ? -lido : lido;
+}
 
 function FormGuardado({ guardado: g, aoFechar }: { guardado: Guardado; aoFechar: () => void }) {
   const comando = useComando(['guardado', 'mes']);
@@ -134,10 +140,8 @@ function FormGuardado({ guardado: g, aoFechar }: { guardado: Guardado; aoFechar:
   async function aoEnviar() {
     const campos: Record<string, string> = {};
     // Pode ser negativo: a conta no cheque especial (RN17).
-    const negativo = /^\s*[-−]/.test(valor);
-    const lido = lerValorOuZero(valor.replace(/^\s*[-−]/, ''), 'valor_centavos', campos);
+    const valor_centavos = lerComSinal(valor, 'valor_centavos', campos);
     if (Object.keys(campos).length > 0) return comando.recusar(campos);
-    const valor_centavos = negativo && lido !== 0 ? -lido : lido;
     if (valor_centavos === g.inicial_centavos && mes === g.mes_inicio) return aoFechar();
     const r = await comando.executar<RespostaDeMudanca>('PUT', '/api/v1/guardado-inicial', {
       valor_centavos,
