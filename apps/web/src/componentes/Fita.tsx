@@ -24,9 +24,10 @@ export function Fita({ resumo }: { resumo: ResumoMes }) {
         {resumo.desejos_centavos > 0 && <i className="des" style={{ flexGrow: resumo.desejos_centavos }} />}
         {livre > 0 && <i className="liv" style={{ flexGrow: livre }} />}
         {falta && (
-          // O tracinho vermelho marca onde acabam as entradas; o que passa dele é o que falta.
+          // O tracinho vermelho marca onde acabam as entradas e o que veio do Guardado; o que passa dele é o que falta.
           <span className="regua" aria-hidden="true">
             <span style={{ flexGrow: resumo.entradas_certas_centavos }} />
+            {resumo.guardado_centavos > 0 && <span style={{ flexGrow: resumo.guardado_centavos }} />}
             <b className="teto" />
             <span style={{ flexGrow: -livre }} />
           </span>

@@ -11,6 +11,7 @@ import {
 import { z } from 'zod';
 import type { Banco } from '../db/abrir';
 import { ErroApi } from '../erros';
+import { reservasParaODesejo } from '../sobra/cabe';
 import { lerGuardado, type GuardadoApi } from '../sobra/guardado';
 import { carregarDadosSobra } from '../sobra/carregar';
 import {
@@ -83,10 +84,10 @@ export function reservarParaODesejo(
   reg: Registro,
   tx: Banco,
   desejoId: number,
-  necessarias: readonly ReservaNecessaria[],
   confirmado: number,
   hoje: Data,
 ): void {
+  const necessarias = reservasParaODesejo(tx, desejoId, hoje);
   const total = necessarias.reduce((soma, r) => soma + r.valor_centavos, 0);
   if (total !== confirmado) {
     throw new ErroApi('CONFLITO', 'A conta mudou desde essa resposta. Pergunte "cabe?" de novo.');

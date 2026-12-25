@@ -167,6 +167,23 @@ export function useAjustes() {
   });
 }
 
+/** O Guardado (RN17, RN18). Os números vêm `null` enquanto a pessoa não disse quanto tinha no começo. */
+export interface Guardado {
+  valor_centavos: Centavos | null;
+  inicial_centavos: Centavos | null;
+  mes_inicio: Mes | null;
+  reservas: { id: number; mes: Mes; valor_centavos: Centavos; desejo_id: number | null }[];
+  /** O saldo do banco no começo deste mês; `null` sem banco ligado. */
+  sugestao_inicial_centavos: Centavos | null;
+}
+
+export function useGuardado() {
+  return useQuery({
+    queryKey: ['guardado'],
+    queryFn: () => pedir<Guardado>('GET', '/api/v1/guardado'),
+  });
+}
+
 export function useCategorias() {
   return useQuery({
     queryKey: ['categorias'],
@@ -284,7 +301,13 @@ export interface Desejo {
 /** O desejo como a lista traz. As respostas das mudanças não têm estes dois: a lista é lida de novo. */
 export interface DesejoDaLista extends Desejo {
   /** Se cabe no mês dele, com os outros desejos na conta; `null` fora do planejado ou com o mês passado. */
-  cabe: { resposta: RespostaCabe; mes_que_aperta: Mes | null; motivo: string | null } | null;
+  cabe: {
+    resposta: RespostaCabe;
+    mes_que_aperta: Mes | null;
+    motivo: string | null;
+    /** Com `cabe_com_guardado`, quanto usar dele ao todo (RN16); senão, `null`. */
+    guardado_necessario_centavos: Centavos | null;
+  } | null;
   /** Planejado para um mês que já passou: está fora da conta e pede outro mês. */
   mes_passou: boolean;
 }

@@ -154,13 +154,19 @@ export function responderOndeCabe(db: Banco, desejoId: number, hoje: Data): MesO
   }));
 }
 
+/** Quanto falta reservar para o desejo caber no mês dele (RN16): vazio quando cabe, ou o Guardado não cobre. */
+export function reservasParaODesejo(db: Banco, id: number, hoje: Data): ReservaNecessaria[] {
+  const situacao = situacaoDosDesejos(carregarDadosSobra(db, hoje)).find((d) => d.id === id);
+  return situacao?.reservas_necessarias ?? [];
+}
+
 /** Se o desejo cabe no mês dele, para o selo da lista. O `motivo` é o mesmo do "Mudar de mês". */
 export interface CabeNoMes {
   resposta: RespostaCabe;
   mes_que_aperta: Mes | null;
   motivo: string | null;
-  /** Com `cabe_com_guardado`, quanto reservar em cada mês (RN16). */
-  reservas_necessarias: ReservaNecessaria[];
+  /** Com `cabe_com_guardado`, quanto usar dele ao todo (RN16); senão, `null`. */
+  guardado_necessario_centavos: Centavos | null;
 }
 
 /**
@@ -179,7 +185,7 @@ export function comCabeNoMes(db: Banco, desejos: Linha[], hoje: Data): Linha[] {
         resposta,
         mes_que_aperta,
         motivo: motivo(resposta, mes_que_aperta, reservas_necessarias, hoje),
-        reservas_necessarias,
+        guardado_necessario_centavos: totalNecessario(reservas_necessarias),
       });
     }
   }

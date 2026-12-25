@@ -228,3 +228,21 @@ test('RN17 longe mais de R$ 100 do saldo real, a revisão avisa uma vez; a reser
     'O banco mostra R$ 100,01 a mais que o Guardado do app. Dá para acertar o valor em Ajustes.',
   ]);
 });
+
+test('RN16 usar o Guardado num desejo que já está na lista: o valor que ela mostra, e nenhum outro', async () => {
+  const p = await preparar(100000);
+  const { item } = await p.certo('POST', '/api/v1/desejos', TV);
+  const [naLista] = await json<{ cabe: { guardado_necessario_centavos: number; motivo: string } }[]>(
+    await p.ler('/api/v1/desejos'),
+  );
+  expect(naLista?.cabe).toMatchObject({
+    guardado_necessario_centavos: 20000,
+    motivo: 'usando R$ 200 do Guardado',
+  });
+  const caminho = `/api/v1/desejos/${item.id}/usar-guardado`;
+  expect((await p.mudar('POST', caminho, { valor_centavos: 100 })).status).toBe(409);
+  await p.certo('POST', caminho, { valor_centavos: 20000 });
+  expect(await p.livres()).toEqual([0, 30000, 30000]);
+  // Já coberto: não há mais o que reservar.
+  expect((await p.mudar('POST', caminho, { valor_centavos: 20000 })).status).toBe(409);
+});

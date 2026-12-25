@@ -193,6 +193,9 @@ function ContaDoMes({ resumo, linhas }: { resumo: ResumoMes; linhas: LinhaMes[] 
         {resumo.desejos_centavos > 0 && (
           <Linha rotulo="Desejos" valor={saida(resumo.desejos_centavos)} nota={nomes('desejo')} />
         )}
+        {resumo.guardado_centavos > 0 && (
+          <Linha rotulo="Do Guardado" valor={entrada(resumo.guardado_centavos)} />
+        )}
         {resumo.buraco_anterior_centavos < 0 && (
           <Linha rotulo="Faltou no mês anterior" valor={saida(-resumo.buraco_anterior_centavos)} />
         )}

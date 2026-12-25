@@ -37,6 +37,7 @@ export type Leitura =
   | 'contas-fixas'
   | 'contas-futuras'
   | 'ajustes'
+  | 'guardado'
   | 'desejos'
   | 'dividas'
   | 'mensagens'
@@ -44,11 +45,11 @@ export type Leitura =
 
 /**
  * Marca as leituras como velhas. Quem muda o mês muda também os desejos: o "cabe" da lista sai da mesma conta
- * (`GET /desejos`), e apagar o gasto de um desejo comprado devolve o desejo para a lista.
+ * (`GET /desejos`), o Guardado soma os meses fechados (RN17), e apagar o gasto de um desejo comprado devolve o desejo para a lista.
  */
 export function reler(cliente: QueryClient, leituras: readonly Leitura[]): void {
   const raizes = new Set(leituras);
-  if (raizes.has('mes')) raizes.add('desejos');
+  if (raizes.has('mes')) raizes.add('desejos').add('guardado');
   for (const raiz of raizes) void cliente.invalidateQueries({ queryKey: [raiz] });
 }
 

@@ -155,6 +155,9 @@ export function NovoDesejo({ aoFechar, aoGuardar }: { aoFechar: () => void; aoGu
   // e a sobra serem os dele.
   const primeiro = mes === O_PRIMEIRO ? (cabe.resposta?.primeiro_mes_que_cabe ?? null) : null;
   const outroMes = primeiro !== null && primeiro !== atual;
+  // RN16: antes de esperar outro mês, dá para usar o Guardado. Nada é reservado sem o toque da pessoa.
+  const usavel = mes === O_PRIMEIRO ? null : (cabe.resposta?.guardado_necessario_centavos ?? null);
+  const [querUsar, setQuerUsar] = useState<number | null>(null);
   const noPrimeiro = useCabe(pedido && outroMes ? { ...pedido, mes: primeiro } : null);
 
   async function aoEnviar(form: HTMLFormElement) {
@@ -176,6 +179,7 @@ export function NovoDesejo({ aoFechar, aoGuardar }: { aoFechar: () => void; aoGu
       mes: escolhido,
       total_centavos: total,
       ...(n > 1 ? { numero_parcelas: n } : {}),
+      ...(usavel !== null && querUsar === usavel ? { usar_guardado_centavos: usavel } : {}),
     });
     if (!r) return;
     aoFechar();
@@ -240,6 +244,24 @@ export function NovoDesejo({ aoFechar, aoGuardar }: { aoFechar: () => void; aoGu
           temPedido={pedido !== null}
           hoje={hoje}
         />
+        {usavel !== null ? (
+          <label className="chk">
+            <input
+              type="checkbox"
+              checked={querUsar === usavel}
+              onChange={(e) => setQuerUsar(e.target.checked ? usavel : null)}
+            />
+            <span>Usar {formatarReais(usavel)} do Guardado</span>
+          </label>
+        ) : (
+          mes === O_PRIMEIRO &&
+          cabe.resposta?.resposta === 'cabe_com_guardado' && (
+            <button type="button" className="btn sec" onClick={() => setMes(atual)}>
+              Em {mesNaFrase(atual, hoje)}, cabe usando{' '}
+              {formatarReais(cabe.resposta.guardado_necessario_centavos ?? 0)} do Guardado
+            </button>
+          )
+        )}
       </Formulario>
     </Folha>
   );
@@ -294,6 +316,12 @@ function fraseDoCabe(r: RespostaCabeApi, mes: Mes, hoje: Data): string {
   const falta = sobra
     ? `em ${nomeDoOlhado} faltariam ${reaisSemSinal(sobra.livre_depois_centavos)}`
     : `${nomeDoOlhado} não aguenta`;
+  if (r.resposta === 'cabe_com_guardado' && r.guardado_necessario_centavos !== null) {
+    const sem = r.primeiro_mes_que_cabe
+      ? ` Sem ele, o primeiro mês em que cabe é ${mesNaFrase(r.primeiro_mes_que_cabe, hoje)}.`
+      : '';
+    return `Cabe em ${nome} usando ${formatarReais(r.guardado_necessario_centavos)} do Guardado: ${falta}.${sem}`;
+  }
   const saida = r.primeiro_mes_que_cabe
     ? `O primeiro mês em que cabe é ${mesNaFrase(r.primeiro_mes_que_cabe, hoje)}.`
     : 'Nenhum dos próximos 12 meses aguenta.';
@@ -325,6 +353,14 @@ function FolhaDoDesejo({
     if (!r) return;
     aoFechar();
     avisar({ texto: `${d.descricao}: saiu da lista`, operacaoId: r.operacao_id });
+  }
+
+  const aUsar = d.cabe?.guardado_necessario_centavos ?? 0;
+  async function usarGuardado() {
+    const r = await comando.usarGuardado(d.id, aUsar);
+    if (!r) return;
+    aoFechar();
+    avisar({ texto: `${formatarReais(aUsar)} do Guardado para ${d.descricao}`, operacaoId: r.operacao_id });
   }
 
   async function mudarPara(mes: Mes) {
@@ -368,6 +404,17 @@ function FolhaDoDesejo({
           <button type="button" className="btn" disabled={desligado} onClick={() => setPasso('comprei')}>
             Comprei
           </button>
+          {aUsar > 0 && (
+            <button
+              type="button"
+              className="btn sec"
+              disabled={desligado}
+              aria-busy={comando.executando}
+              onClick={() => void usarGuardado()}
+            >
+              Usar {formatarReais(aUsar)} do Guardado
+            </button>
+          )}
           <button type="button" className="btn sec" disabled={desligado} onClick={() => setPasso('mudar')}>
             Mudar de mês
           </button>

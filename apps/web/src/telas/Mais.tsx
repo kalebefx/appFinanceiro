@@ -18,6 +18,7 @@ import {
 } from '../leituras';
 import { AjustesDaRevisao } from './AjustesDaRevisao';
 import { AjustesDaSobra } from './AjustesDaSobra';
+import { AjustesDoGuardado } from './AjustesDoGuardado';
 import { Banco } from './Banco';
 import { Cartoes, Parcelados } from './Cartoes';
 import { Dividas } from './Dividas';
@@ -47,6 +48,7 @@ export function Mais() {
       <h2>Cadastros</h2>
       <Cadastros aoAbrir={dentro.abrir} />
       <AjustesDaSobra />
+      <AjustesDoGuardado />
       <AjustesDaRevisao />
       <Conta />
     </main>

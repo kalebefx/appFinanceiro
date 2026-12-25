@@ -62,6 +62,7 @@ export function CartaoDoChat({
 const ETIQUETA = {
   cabe: { classe: 'etq', texto: 'Cabe' },
   apertado: { classe: 'etq warn', texto: 'Aperta' },
+  cabe_com_guardado: { classe: 'etq', texto: 'Cabe' },
   nao_cabe: { classe: 'etq bad', texto: 'Não cabe' },
 } as const;
 
@@ -74,12 +75,8 @@ function CartaoCabe({
   origem: OrigemDoCartao;
   aoVerOAno: () => void;
 }) {
-  const { pedido, resultado: r } = cartao;
-  // No cartão de crédito o pedido não diz o mês: é o primeiro em que a compra muda a sobra.
-  const daCompra =
-    pedido.mes ??
-    r.meses.find((m) => m.livre_depois_centavos !== m.livre_antes_centavos)?.mes ??
-    r.meses[0]?.mes;
+  const { resultado: r } = cartao;
+  const daCompra = mesDoCartao(cartao);
   const foco = r.mes_que_aperta ?? daCompra;
   const linha = r.meses.find((m) => m.mes === foco);
   const doTitulo = r.resposta === 'apertado' ? foco : daCompra;
@@ -94,12 +91,17 @@ function CartaoCabe({
       <p className="veredito">
         <span className={etiqueta.classe}>{etiqueta.texto}</span>
         {doTitulo && ` em ${em(doTitulo)}`}
+        {r.guardado_necessario_centavos !== null &&
+          ` usando ${formatarReais(r.guardado_necessario_centavos)} do Guardado`}
       </p>
       {linha && <p>{oQueMuda(linha)}</p>}
       {r.resposta === 'nao_cabe' && (
         <p>
           {primeiro ? `O primeiro mês em que cabe é ${em(primeiro)}.` : 'Nos próximos 12 meses, não cabe.'}
         </p>
+      )}
+      {r.resposta === 'cabe_com_guardado' && primeiro && (
+        <p>Sem o Guardado, o primeiro mês em que cabe é {em(primeiro)}.</p>
       )}
       <BarrasDoCabe meses={r.meses} foco={foco} />
       <Guardar cartao={cartao} origem={origem}>
@@ -108,6 +110,15 @@ function CartaoCabe({
         </button>
       </Guardar>
     </div>
+  );
+}
+
+/** O mês da compra. No cartão de crédito o pedido não diz: é o primeiro em que a compra muda a sobra. */
+function mesDoCartao({ pedido, resultado: r }: Cartao<'cabe'>): Mes | undefined {
+  return (
+    pedido.mes ??
+    r.meses.find((m) => m.livre_depois_centavos !== m.livre_antes_centavos)?.mes ??
+    r.meses[0]?.mes
   );
 }
 
@@ -184,7 +195,13 @@ function Guardar({
   const podeGuardar =
     mes !== null && pedido.desejo_id === undefined && mes >= mesDe(hojeEmSaoPaulo(new Date()));
 
-  async function guardar(noMes: Mes) {
+  const agora = mesDe(hojeEmSaoPaulo(new Date()));
+  const usar = cartao.resultado.guardado_necessario_centavos;
+  const mesDaCompra = mesDoCartao(cartao);
+  const podeUsar =
+    usar !== null && mesDaCompra !== undefined && pedido.desejo_id === undefined && mesDaCompra >= agora;
+
+  async function guardar(noMes: Mes, usando: number | null = null) {
     const r = await desejos.guardar({
       descricao: cartao.descricao,
       mes: noMes,
@@ -195,6 +212,7 @@ function Guardar({
       ...(origem.mensagemId === null
         ? {}
         : { cartao: { mensagem_id: origem.mensagemId, posicao: origem.posicao } }),
+      ...(usando === null ? {} : { usar_guardado_centavos: usando }),
     });
     if (r) setAqui({ mes: noMes, operacao_id: r.operacao_id });
   }
@@ -210,10 +228,21 @@ function Guardar({
         />
       )}
       <div className="respostas">
-        {podeGuardar && !guardado && (
+        {podeUsar && !guardado && (
           <button
             type="button"
             className="resp pri"
+            disabled={desejos.executando || !desejos.conectado || origem.mensagemId === null}
+            aria-busy={desejos.executando}
+            onClick={() => void guardar(mesDaCompra, usar)}
+          >
+            Usar o Guardado e guardar em {em(mesDaCompra)}
+          </button>
+        )}
+        {podeGuardar && !guardado && (
+          <button
+            type="button"
+            className={podeUsar ? 'resp' : 'resp pri'}
             disabled={desejos.executando || !desejos.conectado || origem.mensagemId === null}
             aria-busy={desejos.executando}
             onClick={() => void guardar(mes)}

@@ -235,18 +235,18 @@ describe('GET /desejos: se cada um cabe no mês dele (RF22, RF23)', () => {
     }
     const itens = await lista(p);
     expect(itens.map((d) => d.cabe)).toEqual([
-      { resposta: 'cabe', mes_que_aperta: null, motivo: null, reservas_necessarias: [] },
+      { resposta: 'cabe', mes_que_aperta: null, motivo: null, guardado_necessario_centavos: null },
       {
         resposta: 'apertado',
         mes_que_aperta: '2027-03',
         motivo: 'fica apertado em março de 2027',
-        reservas_necessarias: [],
+        guardado_necessario_centavos: null,
       },
       {
         resposta: 'nao_cabe',
         mes_que_aperta: '2027-05',
         motivo: 'Maio de 2027 não aguenta',
-        reservas_necessarias: [],
+        guardado_necessario_centavos: null,
       },
     ]);
     expect(itens.map((d) => d.mes_passou)).toEqual([false, false, false]);

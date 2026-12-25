@@ -10,6 +10,7 @@ export const SELO_DO_MES: Record<Situacao, { classe: string; texto: string }> = 
 const SELO_DO_CABE: Record<RespostaCabe, { classe: string; texto: string }> = {
   cabe: SELO_DO_MES.cabe,
   apertado: SELO_DO_MES.apertado,
+  cabe_com_guardado: { classe: 'selo', texto: 'com o Guardado' },
   nao_cabe: { classe: 'selo bad', texto: 'não cabe' },
 };
 

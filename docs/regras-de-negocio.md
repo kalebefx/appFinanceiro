@@ -130,10 +130,9 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Por quê:** "não cabe" para quem tem dinheiro guardado é mentira. Mas usar o guardado precisa ser escolha da pessoa, nunca automático.
 - **Exemplo:** livre de R$ 300 e uma TV de R$ 500 → −R$ 200. Guardado de R$ 1.000 → "Cabe usando R$ 200 do Guardado".
 - **Casos difíceis:** Guardado zero ou negativo (cheque especial) → a resposta é só "Não cabe", com o primeiro mês em que cabe.
+- **Na conta (25/12/2026, S05):** no parcelado, soma o que falta em cada mês das parcelas. Mês coberto não passa buraco para o seguinte (RN14), então a mesma falta não é cobrada duas vezes. Um mês que já estava negativo sem relação com a compra não entra. O que já está reservado não cobre outra compra.
 
 ## Grupo 5 · Guardado
-
-- **Na conta (25/12/2026, S05):** no parcelado, soma o que falta em cada mês das parcelas. Mês coberto não passa buraco para o seguinte (RN14), então a mesma falta não é cobrada duas vezes. Um mês que já estava negativo sem relação com a compra não entra. O que já está reservado não cobre outra compra.
 
 ### RN17 · Como o Guardado é calculado (aprovada em 12/12/2026)
 - **Regra:** Guardado = valor inicial + sobras reais dos meses fechados − o que está reservado em meses abertos. É calculado na hora pela mesma função da sobra, nunca gravado. O valor inicial vem do "Seu começo": o app sugere pelos saldos das contas (pode ser negativo) e a pessoa confirma.

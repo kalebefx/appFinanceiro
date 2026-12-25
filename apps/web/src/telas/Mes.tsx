@@ -21,6 +21,7 @@ import { mesComoTitulo, nomeDoMes, reaisSemSinal, saida } from '../formatar';
 import { useContasFixas, useEntradas, useMes } from '../leituras';
 import { FolhaDaFutura, type QualLinha } from './ContaFutura';
 import { FolhaDaPrevisao } from './Previsao';
+import { SaidasDoMes } from './SaidasDoMes';
 
 /** O mês escolhido no Seu ano, com o carregando e o erro dele. */
 export function MesEscolhido({ mes, aoCadastrar }: { mes: Mes; aoCadastrar: () => void }) {
@@ -106,6 +107,7 @@ export function Conteudo({
         <p className="grande">{reaisSemSinal(detalhe.livre_centavos)}</p>
         <p className="rot">{falta ? 'faltam neste mês' : 'livres depois das contas'}</p>
         <Fita resumo={detalhe} />
+        {falta && mes >= mesDe(hoje) && <SaidasDoMes detalhe={detalhe} />}
         <details>
           <summary>
             Ver a conta de {nome}
@@ -125,6 +127,9 @@ export function Conteudo({
           <LinhaDaConta rotulo="Dia a dia" valor={saida(detalhe.dia_a_dia_centavos)} />
           {detalhe.desejos_centavos > 0 && (
             <LinhaDaConta rotulo="Desejos" valor={saida(detalhe.desejos_centavos)} />
+          )}
+          {detalhe.guardado_centavos > 0 && (
+            <LinhaDaConta rotulo="Do Guardado" valor={`+ ${formatarReais(detalhe.guardado_centavos)}`} />
           )}
           {detalhe.buraco_anterior_centavos < 0 && (
             <LinhaDaConta rotulo="Faltou no mês anterior" valor={saida(-detalhe.buraco_anterior_centavos)} />
@@ -174,6 +179,7 @@ const ICONE_DA_LINHA: Record<LinhaMes['tipo'], string> = {
   divida: ICONE.pessoa,
   conta_futura: ICONE.cal,
   desejo: ICONE.presente,
+  guardado: ICONE.camadas,
   fatura_sem_registro: ICONE.cartao,
   dia_a_dia: ICONE.sacola,
 };
@@ -193,7 +199,7 @@ function Linha({
   aoAbrir: (qual: QualLinha) => void;
 }) {
   const { detalhe, selo, destaque } = descrever(linha);
-  const entra = linha.tipo === 'entrada';
+  const entra = linha.tipo === 'entrada' || linha.tipo === 'guardado';
   const valor = linha.tipo === 'dia_a_dia' ? diaADia : (linha.real_centavos ?? linha.previsto_centavos);
   const icone = ICONE_DA_LINHA[linha.tipo];
   const conteudo = (
@@ -239,6 +245,7 @@ function descrever(linha: LinhaMes): { detalhe: string; selo: string | null; des
     // RN10: a parte do pagamento da fatura que nenhuma compra explica.
     return { detalhe: 'Pagamento da fatura sem compra registrada', selo: 'a conferir', destaque: true };
   }
+  if (linha.tipo === 'guardado') return { detalhe: 'Separado para cobrir este mês', selo: null };
   const entrada = linha.tipo === 'entrada';
   switch (linha.estado as string) {
     case 'a_conferir':

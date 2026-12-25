@@ -15,6 +15,8 @@ export type NovoDesejo = {
   numero_parcelas?: number;
   /** Guardado por um cartão do chat: a mensagem e a posição dele nela. O mesmo cartão não guarda duas vezes. */
   cartao?: { mensagem_id: number; posicao: number };
+  /** O valor do Guardado que a pessoa viu e confirmou (RN16): reserva junto, com um Desfazer só. */
+  usar_guardado_centavos?: Centavos;
 } & Valor;
 
 interface DadosDaDivida {
@@ -50,7 +52,7 @@ export interface DesejoComprado extends RespostaDeMudanca<Desejo> {
   compra_parcelada: Omit<CompraParcelada, 'parcelas'> | null;
 }
 
-/** Guardar, "Mudar de mês" e "Desistir". */
+/** Guardar, "Mudar de mês", usar o Guardado e "Desistir". */
 export function useMudarDesejos() {
   const comando = useComando(['desejos', 'mes', 'mensagens']);
   return {
@@ -59,6 +61,10 @@ export function useMudarDesejos() {
       comando.executar<RespostaDeMudanca<Desejo>>('POST', '/api/v1/desejos', desejo),
     mudarDeMes: (id: number, mes: Mes) =>
       comando.executar<RespostaDeMudanca<Desejo>>('PATCH', `/api/v1/desejos/${id}`, { mes }),
+    usarGuardado: (id: number, valor_centavos: Centavos) =>
+      comando.executar<RespostaDeMudanca<Desejo>>('POST', `/api/v1/desejos/${id}/usar-guardado`, {
+        valor_centavos,
+      }),
     desistir: (id: number) =>
       comando.executar<RespostaDeMudanca<Desejo>>('POST', `/api/v1/desejos/${id}/desistir`),
   };

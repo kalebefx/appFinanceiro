@@ -4,7 +4,12 @@ import { hojeEmSaoPaulo } from '@appfinanceiro/core';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { itemAtivo, listar } from '../comandos/cadastro';
-import { cadastroDesejos, comandoComprarDesejo, comandoDesistirDoDesejo } from '../comandos/desejos';
+import {
+  cadastroDesejos,
+  comandoComprarDesejo,
+  comandoDesistirDoDesejo,
+  comandoUsarGuardadoNoDesejo,
+} from '../comandos/desejos';
 import { executarComando } from '../comandos/executar';
 import type { Banco } from '../db/abrir';
 import { comCabeNoMes, responderOndeCabe } from '../sobra/cabe';
@@ -39,6 +44,13 @@ export function rotasDesejos(db: Banco, relogio: () => Date): Hono {
     const id = lerId(c, 'id');
     const chave = lerChave(c);
     const r = executarComando(db, comandoDesistirDoDesejo(id, momentoDe(relogio)), {}, pessoa(chave));
+    return c.json({ operacao_id: r.operacao_id, item: r.resultado });
+  });
+
+  rotas.post('/:id/usar-guardado', async (c) => {
+    const comando = comandoUsarGuardadoNoDesejo(lerId(c, 'id'), momentoDe(relogio));
+    const chave = lerChave(c);
+    const r = executarComando(db, comando, await lerCorpo(c, z.unknown()), pessoa(chave));
     return c.json({ operacao_id: r.operacao_id, item: r.resultado });
   });
 

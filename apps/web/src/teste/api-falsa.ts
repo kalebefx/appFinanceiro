@@ -124,6 +124,7 @@ export function detalheDoMes(parcial: Partial<DetalheMes> = {}): DetalheMes {
     dia_a_dia_centavos: 100000,
     desejos_centavos: 0,
     buraco_anterior_centavos: 0,
+    guardado_centavos: 0,
     livre_centavos: 42000,
     folga_centavos: 15000,
     situacao: 'cabe',
@@ -212,8 +213,20 @@ export function desejo(parcial: Record<string, unknown> = {}) {
     situacao: 'planejado',
     situacao_em: null,
     excluido_em: null,
-    cabe: { resposta: 'cabe', mes_que_aperta: null, motivo: null },
+    cabe: { resposta: 'cabe', mes_que_aperta: null, motivo: null, guardado_necessario_centavos: null },
     mes_passou: false,
+    ...parcial,
+  };
+}
+
+/** O `GET /api/v1/guardado` de quem ainda não disse quanto tem. */
+export function guardadoFalso(parcial: Record<string, unknown> = {}) {
+  return {
+    valor_centavos: null,
+    inicial_centavos: null,
+    mes_inicio: null,
+    reservas: [],
+    sugestao_inicial_centavos: null,
     ...parcial,
   };
 }
@@ -299,6 +312,7 @@ export function respostaDoCabe(parcial: Partial<RespostaCabeApi> = {}): Resposta
     mes_que_aperta: null,
     primeiro_mes_que_cabe: '2026-12',
     guardado_necessario_centavos: null,
+    reservas_necessarias: [],
     meses: DOZE_MESES.map((mes) => ({
       mes,
       livre_antes_centavos: 42000,
@@ -376,6 +390,7 @@ export const ROTAS_DA_S03: Record<string, Rota> = {
       : { status: 200, corpo: { operacao_id: 109, item: lancamento({ ...ligado, id: lancamento_id }) } };
   },
   'GET /api/v1/contas-futuras': { status: 200, corpo: [] },
+  'GET /api/v1/guardado': { status: 200, corpo: guardadoFalso() },
   'GET /api/v1/mensagens': { status: 200, corpo: { itens: [], proximo_cursor: null } },
   'POST /api/v1/mensagens': fluxoDoChat([
     { tipo: 'texto', texto: 'Pronto.' },

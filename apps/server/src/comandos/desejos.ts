@@ -7,7 +7,6 @@ import { temCartaoCabe } from '../chat/historico';
 import type { Banco } from '../db/abrir';
 import { FORMAS_PAGAMENTO } from '../db/schema';
 import { ErroApi } from '../erros';
-import { responderCabe } from '../sobra/cabe';
 import {
   centavos,
   conferirAlcance,
@@ -126,19 +125,7 @@ export const cadastroDesejos: DefinicaoCadastro<CorpoDesejo> = {
   completar: (c, tx, momento) => ({ ...montarDesejo(c, null, momento.hoje), ...doCartao(c.cartao, tx) }),
   aoCriar(reg, id, { hoje }, c, tx) {
     if (c.usar_guardado_centavos === undefined) return;
-    const desejo = itemAtivo(tx, 'desejo', id);
-    const { reservas_necessarias } = responderCabe(
-      tx,
-      {
-        numero_parcelas: desejo['numero_parcelas'] as number,
-        valor_parcela_centavos: desejo['valor_parcela_centavos'] as number,
-        primeira_parcela_centavos: desejo['primeira_parcela_centavos'] as number,
-        mes: c.mes,
-        desejo_id: id,
-      },
-      hoje,
-    );
-    reservarParaODesejo(reg, tx, id, reservas_necessarias, c.usar_guardado_centavos, hoje);
+    reservarParaODesejo(reg, tx, id, c.usar_guardado_centavos, hoje);
   },
   // Outro mês ou outro valor é outra conta: o que estava reservado volta para o Guardado, e a pessoa decide de novo.
   depoisDeEditar(reg, antes, depois, tx) {
@@ -275,6 +262,28 @@ export function comandoDesistirDoDesejo(id: number, momento: Momento): Comando<R
       return {
         descricao: `Desistiu do desejo ${String(desejo['descricao'])}`,
         resultado: itemAtivo(tx, 'desejo', id),
+      };
+    },
+  };
+}
+
+const usoDoGuardado = z.object({ valor_centavos: centavos });
+
+/** "Usar R$ 200 do Guardado" num desejo que já está na lista (RN16): o mesmo que o `usar_guardado_centavos` ao criar. */
+export function comandoUsarGuardadoNoDesejo(
+  id: number,
+  { hoje }: Momento,
+): Comando<z.infer<typeof usoDoGuardado>, Linha> {
+  return {
+    nome: 'usar_guardado_no_desejo',
+    alvo: id,
+    esquema: usoDoGuardado,
+    executar(reg, { valor_centavos }, tx) {
+      const desejo = planejado(tx, id);
+      reservarParaODesejo(reg, tx, id, valor_centavos, hoje);
+      return {
+        descricao: `Usou ${formatarReais(valor_centavos)} do Guardado para ${String(desejo['descricao'])}`,
+        resultado: desejo,
       };
     },
   };
