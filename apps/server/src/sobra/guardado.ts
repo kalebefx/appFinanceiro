@@ -28,13 +28,14 @@ interface Contas {
 /**
  * O saldo das contas no começo do mês de hoje: o saldo de agora menos o que andou neste mês. O mês ainda está aberto,
  * e o resultado dele só entra no Guardado quando fechar; sem tirar, contaria duas vezes (RN17). O que a pessoa anotou
- * à mão antes de ligar o banco também andou neste mês. `null` sem conta ligada, ou com o saldo de alguma por chegar.
+ * à mão antes de ligar o banco também andou neste mês. `null` sem conta ligada, ou com alguma ainda sem
+ * a primeira busca (é ela que grava o saldo inicial): sem os lançamentos, o saldo de hoje passaria pelo do começo.
  */
 export function saldoNoComecoDoMes(db: Banco, hoje: Data): Centavos | null {
   const inicio = `${mesDe(hoje)}-01`;
   const c = db.$client
     .prepare(
-      `SELECT count(*) AS contas, coalesce(sum(c.saldo_centavos IS NULL), 0) AS sem_saldo,
+      `SELECT count(*) AS contas, coalesce(sum(c.saldo_centavos IS NULL OR c.saldo_inicial_centavos IS NULL), 0) AS sem_saldo,
               coalesce(sum(c.saldo_centavos), 0) AS saldo, min(p.data_inicio) AS desde
          FROM conta_banco c JOIN conexao_pluggy p ON p.id = c.conexao_id
         WHERE c.tipo = 'conta' AND p.excluido_em IS NULL`,

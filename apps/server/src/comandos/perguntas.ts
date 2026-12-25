@@ -1,19 +1,26 @@
 // Responder uma pergunta da revisão (RF28; docs/api.md, bloco 6): o botão aplica a resposta no mesmo comando,
 // com um Desfazer só. A resposta tem de ser uma das opções; pergunta respondida não muda mais.
-import { diaNoMes, type Data } from '@appfinanceiro/core';
+import { diaNoMes, mesDe, type Data } from '@appfinanceiro/core';
 import { z } from 'zod';
 import { ligarFaturaDaPessoa } from '../banco/esteira/fatura';
 import { juntarNoDoBanco } from '../banco/esteira/lancado-a-mao';
 import { RESPOSTAS_DA_ATRASADA } from '../banco/esteira/atrasadas';
 import { RESPOSTAS_DA_PAUSADA } from '../banco/esteira/baixa';
 import { somarDias } from '../banco/esteira/datas';
+import {
+  contaFixaDo,
+  fixaCadastrada,
+  pagamentosQueSeRepetem,
+  RESPOSTAS_DA_FIXA_NOVA,
+} from '../banco/esteira/fixa-nova';
 import { ensinarRegra } from '../banco/esteira/regras';
 import { RESPOSTAS_DA_SUMIDA } from '../banco/esteira/sumidas';
 import type { Banco } from '../db/abrir';
 import { ErroApi } from '../erros';
 import { comandoDarBaixa } from './baixas';
-import { itemAtivo } from './cadastro';
-import { comandoMudarStatus, contaAtivaEm } from './contas-fixas';
+import { comandoCriar, comandoEditar, itemAtivo } from './cadastro';
+import { cadastroContasFixas, comandoMudarStatus, contaAtivaEm } from './contas-fixas';
+import { ligarSoltoDoMes } from './ligar-soltos';
 import { comandoMarcarExcecao } from './entradas';
 import { paraJuntar } from './revisao';
 import type { Comando, Linha, Registro } from './executar';
@@ -192,6 +199,30 @@ const responderVoltou: Aplicar = (reg, tx, p, resposta, hoje) => {
   comandoDarBaixa(hoje).executar(reg, { tipo: 'conta_fixa', id, mes, lancamento_id }, tx);
 };
 
+/**
+ * "É conta fixa?" (RF67, RN25): cadastra a conta, ou ensina à que a pessoa cadastrou à mão quem recebe. Vale deste mês
+ * em diante, e o pagamento que já caiu neste mês dá a baixa. "Não" só fecha: a chave da pergunta guarda a resposta.
+ */
+const responderFixaNova: Aplicar = (reg, tx, p, resposta, hoje) => {
+  if (resposta !== RESPOSTAS_DA_FIXA_NOVA.sim) return;
+  const l = lancamentoDa(tx, p);
+  const repetido = pagamentosQueSeRepetem(tx, String(l['data'])).find((r) => r.ultimo.id === l['id']);
+  if (!repetido) throw new ErroApi('CONFLITO', 'Esse pagamento já foi ligado ou tirado da conta.');
+  const campos = contaFixaDo(repetido);
+  const momento = { agora: new Date().toISOString(), hoje, mes: mesDe(hoje) };
+  let id = p.conta_fixa_id;
+  if (id === null) {
+    if (fixaCadastrada(tx, repetido)?.ja_reconhece) {
+      throw new ErroApi('CONFLITO', 'Essa conta fixa já está cadastrada.');
+    }
+    id = comandoCriar(cadastroContasFixas, momento).executar(reg, campos, tx).resultado['id'] as number;
+  } else {
+    const { documento, nome_extrato } = campos;
+    comandoEditar(cadastroContasFixas, id, momento).executar(reg, { documento, nome_extrato }, tx);
+  }
+  ligarSoltoDoMes(reg, tx, 'conta_fixa', id, hoje);
+};
+
 const APLICAR: Partial<Record<string, Aplicar>> = {
   categoria: responderCategoria,
   ligacao: responderLigacao,
@@ -200,6 +231,7 @@ const APLICAR: Partial<Record<string, Aplicar>> = {
   entrada_atrasada: responderAtrasada,
   fixa_sumiu: responderSumida,
   fixa_voltou: responderVoltou,
+  fixa_nova: responderFixaNova,
   aviso: () => undefined, // "Ok" só fecha.
 };
 

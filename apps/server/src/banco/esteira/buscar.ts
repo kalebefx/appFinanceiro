@@ -16,6 +16,8 @@ import { ligarParcelas } from './parcelas';
 import { perguntarEntradasAtrasadas } from './atrasadas';
 import { perguntarContasSumidas } from './sumidas';
 import { avisarPulados } from './pulados';
+import { avisarDiaADiaLonge } from './dia-a-dia-longe';
+import { perguntarContasNovas } from './fixa-nova';
 import { avisarGuardadoLonge } from './guardado-longe';
 import { juntarRepetidos } from './repetidos';
 import { aplicarRegras } from './regras';
@@ -125,7 +127,9 @@ function processar(db: Banco, lidas: ContaLida[], execucaoId: number, agora: str
   // Por último: o que esta busca trouxe já deu baixa, e só o que falta de verdade vira pergunta (RN05, RN24).
   perguntarEntradasAtrasadas(db, hoje, execucaoId);
   perguntarContasSumidas(db, hoje, execucaoId);
+  perguntarContasNovas(db, hoje, execucaoId);
   avisarGuardadoLonge(db, hoje, execucaoId);
+  avisarDiaADiaLonge(db, hoje, execucaoId);
   return novos;
 }
 

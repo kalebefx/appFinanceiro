@@ -54,7 +54,7 @@ export interface Previsoes {
 
 const chaveDaBaixa = (tipo: TipoPrevisao, id: number, mes: Mes) => `${tipo}:${id}:${mes}`;
 
-const comandoBaixaAutomatica: Comando<
+export const baixaDaRegra: Comando<
   { lancamento_id: number; tipo: TipoPrevisao; previsao_id: number; mes: string },
   null
 > = {
@@ -200,7 +200,7 @@ export function baixaAutomatica(db: Banco, previsoes: Previsoes, l: DoBanco, exe
   if (unico) {
     executarComando(
       db,
-      comandoBaixaAutomatica,
+      baixaDaRegra,
       { lancamento_id: l.id, tipo: unico.previsao.tipo, previsao_id: unico.previsao.id, mes: unico.mes },
       { chave: `busca:${execucaoId}:baixa:${l.id}`, quem: 'busca' },
     );

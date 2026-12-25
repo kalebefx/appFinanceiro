@@ -20,8 +20,8 @@ import { momentoDe } from './cadastros';
 import { rodarBusca, type ConfigBusca } from '../rotinas/busca';
 import { lerChave, lerCorpo, lerId } from './corpo';
 
-const NAO_CONFIGURADO = 'O banco não está configurado neste servidor.';
-const PLUGGY_FORA = 'O Meu Pluggy não respondeu. Tente de novo em alguns minutos.';
+export const NAO_CONFIGURADO = 'O banco não está configurado neste servidor.';
+export const PLUGGY_FORA = 'O Meu Pluggy não respondeu. Tente de novo em alguns minutos.';
 const ITEM_NAO_ACHADO = 'Não achei esse banco no Meu Pluggy. Confira o id copiado.';
 
 /** Até o endereço certo ser conferido com a conta do Meu Pluggy (docs/api.md, pontos decididos, item 3). */

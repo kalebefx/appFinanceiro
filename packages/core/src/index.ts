@@ -51,6 +51,7 @@ export { comprasDaFatura, parteSemRegistro } from './sobra/fatura';
 export { calcularMeses, detalharMes, fixaAtiva } from './sobra/calcular';
 export { contasFuturasDoMes, desejosDoMes, dividasPrevistas } from './sobra/parcelas';
 export { type Guardado, guardado } from './guardado';
+export { type Movimento, type Repetido, mediaDoDiaADia, repetidos } from './historico';
 export {
   type CompraPensada,
   type RespostaCabe,
