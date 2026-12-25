@@ -196,6 +196,10 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Por quê:** academia que a pessoa trancou não pode continuar comendo a sobra dos próximos meses. E guardar a data de cada mudança mantém o histórico certo.
 - **Exemplo:** academia de R$ 90 no dia 8. Dia 13, sem pagamento: a revisão pergunta, a pessoa toca "Pausei" → os R$ 90 saem deste mês e dos seguintes.
 - **Casos difíceis:** a pessoa pausa em março e o banco traz em abril um pagamento atrasado de março. Como está fora da janela da RN23, a revisão pergunta "É o pagamento de março?"; com o "sim", dá baixa em março e a conta continua pausada. Antes da pergunta da revisão, a tela do mês já mostra a fixa ativa que passou do vencimento sem pagamento como "Já venceu, ainda não paga", com o selo âmbar "venceu", e ela continua contando (14/12/2026).
+- **Como é feito (25/12/2026, cards 4.5 e 4.6 da S04):**
+  - Só pergunta "vencia dia 8 e não apareceu" depois de uma busca que deu certo, e uma vez por conta e mês. Não pergunta se a conta foi cadastrada depois do vencimento, se o banco foi ligado depois dele, ou se já há um "é a Academia?" sem resposta (RN23). Do mês passado, só até 7 dias depois do dia de perguntar.
+  - O pagamento de uma conta pausada, na janela da RN23 de um mês pausado, pergunta "[Reativar] [Foi só este mês]". Fora da janela, com a pausa neste mês ou no anterior, pergunta se é o do mês da pausa. Até a resposta, conta no dia a dia. As duas respostas ligam o pagamento à conta, no mês dele.
+  - Pausar pela folha da conta responde a pergunta aberta daquele mês em diante.
 
 ### RN25 · Conta fixa nova (aprovada em 12/12/2026)
 - **Regra:** quando o mesmo pagamento aparece 2 meses seguidos perto do mesmo dia, a revisão pergunta uma vez se é conta fixa (RF67). "Mesmo pagamento" = mesmo documento ou nome, valor até 10% diferente e dia até 3 dias de diferença. Um "não" fica guardado e a pergunta não volta.

@@ -21,7 +21,7 @@ export const RESPOSTAS_DA_ATRASADA = {
 } as const;
 
 /** Do mês passado, só a janela que acabou há poucos dias (o salário do dia 28 ao 31). */
-const DIAS_DO_MES_PASSADO = 7;
+export const DIAS_DO_MES_PASSADO = 7;
 
 interface EntradaCerta {
   id: number;
@@ -36,12 +36,32 @@ interface EntradaCerta {
 
 const diaEMes = (data: Data) => `${data.slice(8, 10)}/${data.slice(5, 7)}`;
 
-export function perguntarEntradasAtrasadas(db: Banco, hoje: Data, execucaoId: number): void {
-  // O banco só mostra o que veio depois da data de início: antes dela, o dinheiro pode ter caído sem o app ver.
-  const bancoDesde = db.$client
+/** O banco só mostra o que veio depois da data de início: antes dela, o dinheiro pode ter andado sem o app ver. */
+export function bancoLigadoDesde(db: Banco): Data | null {
+  return db.$client
     .prepare('SELECT min(data_inicio) FROM conexao_pluggy WHERE excluido_em IS NULL')
     .pluck()
     .get() as Data | null;
+}
+
+/** Chegou um lançamento parecido, e "é o Salário?" ainda não tem resposta (RN23): "não apareceu" seria mentira. */
+export function esperandoResposta(
+  db: Banco,
+  coluna: 'entrada_id' | 'conta_fixa_id',
+  id: number,
+  mes: Mes,
+): boolean {
+  return (
+    db.$client
+      .prepare(
+        `SELECT 1 FROM pergunta WHERE tipo = 'ligacao' AND resposta IS NULL AND ${coluna} = ? AND mes = ? LIMIT 1`,
+      )
+      .get(id, mes) !== undefined
+  );
+}
+
+export function perguntarEntradasAtrasadas(db: Banco, hoje: Data, execucaoId: number): void {
+  const bancoDesde = bancoLigadoDesde(db);
   if (bancoDesde === null) return;
 
   const entradas = db.$client
@@ -69,7 +89,7 @@ export function perguntarEntradasAtrasadas(db: Banco, hoje: Data, execucaoId: nu
       if (bancoDesde > diaNoMes(mes, e.dia_inicio ?? 1)) continue;
       // Cadastrada depois da janela: a pessoa sabe o que já caiu.
       if (hojeEmSaoPaulo(new Date(e.criado_em)) > fim) continue;
-      if (caiu.get(e.id, mes)) continue;
+      if (caiu.get(e.id, mes) || esperandoResposta(db, 'entrada_id', e.id, mes)) continue;
       perguntarUmaVez(
         db,
         {

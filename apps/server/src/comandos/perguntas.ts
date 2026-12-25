@@ -5,12 +5,15 @@ import { z } from 'zod';
 import { ligarFaturaDaPessoa } from '../banco/esteira/fatura';
 import { juntarNoDoBanco } from '../banco/esteira/lancado-a-mao';
 import { RESPOSTAS_DA_ATRASADA } from '../banco/esteira/atrasadas';
+import { RESPOSTAS_DA_PAUSADA } from '../banco/esteira/baixa';
 import { somarDias } from '../banco/esteira/datas';
 import { ensinarRegra } from '../banco/esteira/regras';
+import { RESPOSTAS_DA_SUMIDA } from '../banco/esteira/sumidas';
 import type { Banco } from '../db/abrir';
 import { ErroApi } from '../erros';
 import { comandoDarBaixa } from './baixas';
 import { itemAtivo } from './cadastro';
+import { comandoMudarStatus, contaAtivaEm } from './contas-fixas';
 import { comandoMarcarExcecao } from './entradas';
 import { paraJuntar } from './revisao';
 import type { Comando, Linha, Registro } from './executar';
@@ -159,12 +162,44 @@ const responderAtrasada: Aplicar = (reg, tx, p, resposta, hoje) => {
   );
 };
 
+/** "Academia vencia dia 8 e não apareceu" (RF68, RN24): pausa deste mês em diante, dá a baixa ou espera 5 dias. */
+const responderSumida: Aplicar = (reg, tx, p, resposta, hoje) => {
+  const { conta_fixa_id: id, mes } = p;
+  if (id === null || mes === null) throw new Error(`A pergunta ${p.id} não tem a conta fixa.`);
+  if (resposta === RESPOSTAS_DA_SUMIDA.vouPagar) return somarDias(hoje, DIAS_PARA_PERGUNTAR_DE_NOVO);
+  if (resposta === RESPOSTAS_DA_SUMIDA.pausei) {
+    comandoMudarStatus(id, 'pausada', hoje).executar(reg, { desde_mes: mes }, tx);
+    return;
+  }
+  const vencimento = diaNoMes(mes, itemAtivo(tx, 'conta_fixa', id)['dia_vencimento'] as number);
+  comandoDarBaixa(hoje).executar(
+    reg,
+    { tipo: 'conta_fixa', id, mes, data: vencimento < hoje ? vencimento : hoje },
+    tx,
+  );
+};
+
+/** Pagamento de uma conta pausada (RN24): conta nela, naquele mês; "Reativar" também a deixa ativa dali em diante. */
+const responderVoltou: Aplicar = (reg, tx, p, resposta, hoje) => {
+  const { conta_fixa_id: id, mes, lancamento_id } = p;
+  if (id === null || mes === null || lancamento_id === null) {
+    throw new Error(`A pergunta ${p.id} não tem a conta fixa e o lançamento.`);
+  }
+  // Ela pode já ter sido reativada pela folha da conta.
+  if (resposta === RESPOSTAS_DA_PAUSADA.reativar && !contaAtivaEm(tx, id, mes)) {
+    comandoMudarStatus(id, 'ativa', hoje).executar(reg, { desde_mes: mes }, tx);
+  }
+  comandoDarBaixa(hoje).executar(reg, { tipo: 'conta_fixa', id, mes, lancamento_id }, tx);
+};
+
 const APLICAR: Partial<Record<string, Aplicar>> = {
   categoria: responderCategoria,
   ligacao: responderLigacao,
   juntar: responderJuntar,
   transferencia_propria: responderTransferencia,
   entrada_atrasada: responderAtrasada,
+  fixa_sumiu: responderSumida,
+  fixa_voltou: responderVoltou,
   aviso: () => undefined, // "Ok" só fecha.
 };
 

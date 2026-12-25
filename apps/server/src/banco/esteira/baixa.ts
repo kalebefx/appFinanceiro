@@ -7,7 +7,7 @@ import { diaNoMes, fixaAtiva, formatarReais, mesDe, somarMeses, type Mes } from 
 import { z } from 'zod';
 import type { Banco } from '../../db/abrir';
 import { ErroApi } from '../../erros';
-import { itemAtivo, mes as esquemaMes } from '../../comandos/cadastro';
+import { itemAtivo, mes as esquemaMes, mesEscrito } from '../../comandos/cadastro';
 import { executarComando, type Comando } from '../../comandos/executar';
 import { lerLancamento } from '../../comandos/lancamentos';
 import { fecharPerguntaDaPrevisao } from '../../comandos/pergunta-da-previsao';
@@ -42,6 +42,8 @@ interface Previsao {
   /** A data nova que a pessoa informou para a entrada, por mês (RN05): a janela vai até ela. */
   datasNovas: Map<string, string>;
   valeNoMes: (mes: Mes) => boolean;
+  /** Só na conta fixa: cada mudança de status (RN24). */
+  status: { status: 'ativa' | 'pausada'; desde_mes: string }[];
 }
 
 export interface Previsoes {
@@ -137,6 +139,7 @@ export function carregarPrevisoes(db: Banco): Previsoes {
       p.tipo === 'conta_fixa'
         ? (mes) => fixaAtiva({ status: status.get(p.id) ?? [] }, mes)
         : (mes) => p.recorrente === 1 || p.mes === mes,
+    status: (p.tipo === 'conta_fixa' && status.get(p.id)) || [],
   }));
 
   const comBaixa = new Set(
@@ -165,11 +168,11 @@ function reconhece(p: Previsao, l: DoBanco): boolean {
  * esticada até a data nova que a pessoa informou) com 7 dias de folga para cada lado, num mês em que ela vale e ainda não tem baixa. Se dois meses servem,
  * fica o de janela mais perto da data.
  */
-function mesDaPrevisao(p: Previsao, l: DoBanco, comBaixa: Set<string>): Mes | undefined {
+function mesDaPrevisao(p: Previsao, l: DoBanco, comBaixa: Set<string>, vale = p.valeNoMes): Mes | undefined {
   let escolhido: Mes | undefined;
   let menor = Infinity;
   for (const mes of [-1, 0, 1].map((n) => somarMeses(mesDe(l.data), n))) {
-    if (!p.valeNoMes(mes) || comBaixa.has(chaveDaBaixa(p.tipo, p.id, mes))) continue;
+    if (!vale(mes) || comBaixa.has(chaveDaBaixa(p.tipo, p.id, mes))) continue;
     const inicio = diaNoMes(mes, p.diaInicio);
     const fim = maiorData(diaNoMes(mes, p.diaFim), p.datasNovas.get(mes) ?? '');
     if (l.data < somarDias(inicio, -DIAS_DA_JANELA) || l.data > somarDias(fim, DIAS_DA_JANELA)) continue;
@@ -190,7 +193,7 @@ export function baixaAutomatica(db: Banco, previsoes: Previsoes, l: DoBanco, exe
       const mes = mesDaPrevisao(p, l, previsoes.comBaixa);
       return mes === undefined ? [] : [{ previsao: p, mes }];
     });
-  if (candidatos.length === 0) return;
+  if (candidatos.length === 0) return pagouPausada(db, previsoes, l, execucaoId);
 
   const certos = candidatos.filter((c) => naTolerancia(c.previsao, l.valor_centavos));
   const unico = certos.length === 1 ? certos[0] : undefined;
@@ -226,6 +229,71 @@ export function baixaAutomatica(db: Banco, previsoes: Previsoes, l: DoBanco, exe
       lancamento_id: l.id,
       [COMO[primeira.previsao.tipo].coluna]: primeira.previsao.id,
       mes: primeira.mes,
+    },
+    execucaoId,
+  );
+}
+
+export const RESPOSTAS_DA_PAUSADA = { reativar: 'Reativar', soEsteMes: 'Foi só este mês' } as const;
+
+/**
+ * RN24: o pagamento de uma conta fixa pausada. Na janela de um mês em que ela está pausada, "[Reativar] [Foi só este
+ * mês]". Fora da janela, com a pausa recente, pode ser o atrasado do mês em que ela pausou: "é o pagamento de março?",
+ * que com o "Sim" dá baixa em março e deixa a conta pausada. Até a resposta, o gasto conta no dia a dia.
+ */
+function pagouPausada(db: Banco, previsoes: Previsoes, l: DoBanco, execucaoId: number): void {
+  const mesDoGasto = mesDe(l.data);
+  const pausadas = previsoes.lista
+    .filter((p) => p.tipo === 'conta_fixa' && reconhece(p, l) && !p.valeNoMes(mesDoGasto))
+    // Antes do primeiro status a conta ainda não existia: não está pausada.
+    .filter((p) => p.status.some((s) => s.desde_mes <= mesDoGasto))
+    .sort(
+      (a, b) => Math.abs(a.valor_centavos - l.valor_centavos) - Math.abs(b.valor_centavos - l.valor_centavos),
+    );
+  const [conta] = pausadas;
+  if (!conta) return;
+  const temBaixa = (mes: Mes) => previsoes.comBaixa.has(chaveDaBaixa('conta_fixa', conta.id, mes));
+  const valor = `${l.descricao}, ${formatarReais(l.valor_centavos)}`;
+  const daConta = { lancamento_id: l.id, conta_fixa_id: conta.id };
+
+  const naJanela = mesDaPrevisao(conta, l, previsoes.comBaixa, (mes) => !conta.valeNoMes(mes));
+  const pausadaDesde = conta.status
+    .filter((s) => s.status === 'pausada' && s.desde_mes <= mesDoGasto)
+    .map((s) => s.desde_mes)
+    .sort()
+    .at(-1);
+  if (
+    naJanela === undefined &&
+    pausadaDesde !== undefined &&
+    pausadaDesde >= somarMeses(mesDoGasto, -1) &&
+    !temBaixa(pausadaDesde)
+  ) {
+    perguntarUmaVez(
+      db,
+      {
+        tipo: 'ligacao',
+        texto: `${valor}: é o pagamento de ${conta.nome} de ${mesEscrito(pausadaDesde)}? A conta está pausada.`,
+        opcoes: ['Sim', 'Não'],
+        chave: `ligacao:${l.id}`,
+        ...daConta,
+        mes: pausadaDesde,
+      },
+      execucaoId,
+    );
+    return;
+  }
+
+  const mes = naJanela ?? mesDoGasto;
+  if (temBaixa(mes)) return;
+  perguntarUmaVez(
+    db,
+    {
+      tipo: 'fixa_voltou',
+      texto: `${valor}: ${conta.nome} está pausada, e apareceu um pagamento.`,
+      opcoes: Object.values(RESPOSTAS_DA_PAUSADA),
+      chave: `fixa_voltou:${l.id}`,
+      ...daConta,
+      mes,
     },
     execucaoId,
   );

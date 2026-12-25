@@ -14,6 +14,7 @@ import { ligarPagamentosDeFatura } from './fatura';
 import { interpretar } from './interpretar';
 import { ligarParcelas } from './parcelas';
 import { perguntarEntradasAtrasadas } from './atrasadas';
+import { perguntarContasSumidas } from './sumidas';
 import { avisarPulados } from './pulados';
 import { juntarRepetidos } from './repetidos';
 import { aplicarRegras } from './regras';
@@ -120,8 +121,9 @@ function processar(db: Banco, lidas: ContaLida[], execucaoId: number, agora: str
   // A fatura depois de todas as contas: o total de cada fatura já tem as compras que chegaram nesta busca.
   const hoje = hojeEmSaoPaulo(new Date(agora));
   ligarPagamentosDeFatura(db, brutosDaBusca, conhecidos, execucaoId, hoje);
-  // Por último: o que esta busca trouxe já deu baixa, e só o que falta de verdade vira pergunta (RN05).
+  // Por último: o que esta busca trouxe já deu baixa, e só o que falta de verdade vira pergunta (RN05, RN24).
   perguntarEntradasAtrasadas(db, hoje, execucaoId);
+  perguntarContasSumidas(db, hoje, execucaoId);
   return novos;
 }
 

@@ -21,6 +21,7 @@ import {
   type DefinicaoCadastro,
 } from './cadastro';
 import type { Comando, Linha } from './executar';
+import { fecharSumidasDesde } from './pergunta-da-previsao';
 
 const campos = z.object({
   nome: texto,
@@ -45,6 +46,9 @@ const statusDe = (tx: Banco, id: number) =>
   tx.$client
     .prepare('SELECT id, status, desde_mes FROM conta_fixa_status WHERE conta_fixa_id = ? ORDER BY desde_mes')
     .all(id) as (MudancaDeStatus & { id: number })[];
+
+export const contaAtivaEm = (tx: Banco, id: number, noMes: Mes) =>
+  fixaAtiva({ status: statusDe(tx, id) }, noMes);
 
 export const cadastroContasFixas: DefinicaoCadastro<ContaFixa> = {
   recurso: 'contas-fixas',
@@ -89,6 +93,7 @@ export function comandoMudarStatus(
       const doMes = historico.find((s) => s.desde_mes === desde_mes);
       if (doMes) reg.atualizar('conta_fixa_status', doMes.id, { status });
       else reg.inserir('conta_fixa_status', { conta_fixa_id: id, status, desde_mes });
+      if (status === 'pausada') fecharSumidasDesde(reg, tx, id, desde_mes);
       return {
         descricao: `${status === 'ativa' ? 'Reativou' : 'Pausou'} ${nome} a partir de ${mesEscrito(desde_mes)}`,
         resultado: itemParaApi(cadastroContasFixas, tx, itemAtivo(tx, 'conta_fixa', id)),

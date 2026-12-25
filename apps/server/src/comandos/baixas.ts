@@ -75,7 +75,9 @@ export interface ResultadoBaixa {
 
 function perguntasDeLigacaoAbertas(tx: Banco, lancamentoId: number): number[] {
   return tx.$client
-    .prepare("SELECT id FROM pergunta WHERE lancamento_id = ? AND tipo = 'ligacao' AND resposta IS NULL")
+    .prepare(
+      "SELECT id FROM pergunta WHERE lancamento_id = ? AND tipo IN ('ligacao', 'fixa_voltou') AND resposta IS NULL",
+    )
     .pluck()
     .all(lancamentoId) as number[];
 }
