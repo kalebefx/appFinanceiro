@@ -108,6 +108,15 @@ Plano detalhado (13 tarefas, escrito em 16/12/2026 a pedido do amigo; o amigo ap
 | S06 | 18/01 → 24/01 | Seu começo, média do dia a dia e conta fixa nova (RF64, RF63, RF67) · `v1.3.0` |
 | S07 | 25/01 → 31/01 | Valores a receber, fatura prevista e carnê (RF52–RF54, RF17) · `v1.4.0` |
 
+**Andamento (25/12/2026):** o código da S04 à S07 foi adiantado, a pedido do amigo, em branches empilhadas que ainda não foram enviadas ao GitHub (de `feat/s04-banco-de-janeiro` a `feat/s07-a-receber`). Tipos, lint, testes, build e ponta a ponta passam. **Falta:**
+
+- o "sim" de Kalebe ao plano, e os PRs, com a revisão de cada um;
+- a **fatura prevista** (RF17, card 7.3), que espera o teste com cartão de verdade (Tarefa 0 da S02);
+- os **consertos do uso real** (card 4.1), que esperam a dupla usando o app;
+- conferir com o banco de verdade: nada disso rodou com dado real.
+
+As sprints, as datas e as tags continuam as da tabela: a `v1.0.0` sai antes.
+
 - **Importante:** RF15 (contas futuras), RF17 (fatura prevista), RF47 (mês negativo com saída), RF52–RF54 (valores a receber), RF63 (sugestão do valor pela média), RF64 (Seu começo), RF67 (conta fixa nova), RF68 (conta fixa ativa ou pausada).
 - **Se der tempo:** RF19 e RF51 (juros), RF24 (arrastar no PC), RF49 (sugerir o próximo desejo), RF58 ("faltam 27 dias"), RNF02 (animações caprichadas).
 

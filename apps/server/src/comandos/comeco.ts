@@ -3,7 +3,7 @@
 import { mediaDoDiaADia, mesDe, repetidos, type Data } from '@appfinanceiro/core';
 import { z } from 'zod';
 import type { Historico } from '../banco/historico';
-import { contaFixaDo, ehParcelaDeDivida, fixaCadastrada } from '../banco/esteira/fixa-nova';
+import { contaFixaDo, ehParcelaCadastrada, fixaCadastrada } from '../banco/esteira/fixa-nova';
 import type { Banco } from '../db/abrir';
 import { ErroApi } from '../erros';
 import { saldoNoComecoDoMes } from '../sobra/guardado';
@@ -92,7 +92,7 @@ export function sugestoesDoComeco(db: Banco, historico: Historico, hoje: Data): 
     dia_a_dia_centavos: temDiaADia ? null : media?.valor_centavos || null,
     dia_a_dia_meses: media?.meses ?? 0,
     contas_fixas: saidas
-      .filter((r) => !fixaCadastrada(db, r) && !ehParcelaDeDivida(db, r.valor_centavos))
+      .filter((r) => !fixaCadastrada(db, r) && !ehParcelaCadastrada(db, r.valor_centavos))
       .map(contaFixaDo)
       .sort((a, b) => a.dia_vencimento - b.dia_vencimento),
     guardado_inicial_centavos: temGuardado ? null : saldoNoComecoDoMes(db, hoje),

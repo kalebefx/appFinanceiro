@@ -169,6 +169,21 @@ test('RN25 mercado toda semana, transferência própria, fatura, parcela e dívi
   expect(await p.perguntas('fixa_nova')).toEqual([]);
 });
 
+test('RN09 RN25 a parcela do carnê, que já conta como parcela, não vira pergunta de conta fixa', async () => {
+  const p = await preparar('2027-01-20', '2027-01-01');
+  await p.certo('POST', '/api/v1/compras-parceladas', {
+    descricao: 'Sofá',
+    total_centavos: 150000,
+    numero_parcelas: 10,
+    primeiro_mes: '2027-01',
+  });
+  const loja = { documento: '3'.repeat(14), nome: 'LOJA DE MOVEIS', descricao: 'Boleto' };
+  p.chega(tx('2027-01-10', -15000, loja), tx('2027-02-10', -15000, loja));
+  await p.buscar('2027-02-10');
+  expect(await p.perguntas('fixa_nova')).toEqual([]);
+  expect((await p.sugestoes()).contas_fixas).toEqual([]);
+});
+
 test('RF63 o dia a dia: a média dos meses inteiros vira sugestão, e longe do reservado avisa uma vez por mês', async () => {
   const p = await preparar('2027-01-02', '2027-01-01');
   await p.certo('PUT', '/api/v1/ajustes', { dia_a_dia_centavos: 50000 });

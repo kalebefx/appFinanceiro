@@ -204,6 +204,17 @@ async function comBanco(inicial?: number) {
   };
 }
 
+test('RN17 a conta que saiu do banco ligado não entra no saldo sugerido', async () => {
+  const p = await comBanco();
+  p.db.$client
+    .prepare(
+      `INSERT INTO conta_banco (criado_em, conexao_id, conta_id_pluggy, tipo, nome, saldo_centavos, saldo_inicial_centavos, excluido_em)
+       SELECT criado_em, conexao_id, 'conta-velha', 'conta', 'Velha', 99900, 99900, criado_em FROM conta_banco LIMIT 1`,
+    )
+    .run();
+  expect(await p.guardado()).toMatchObject({ sugestao_inicial_centavos: 50000 });
+});
+
 test('RN17 a sugestão é o saldo no começo do mês: o que andou em janeiro não conta duas vezes', async () => {
   const p = await comBanco();
   expect(await p.guardado()).toMatchObject({

@@ -124,13 +124,16 @@ export function fixaCadastrada(
   return parecida ? { ja_reconhece: false, id: parecida.id, nome: parecida.nome } : null;
 }
 
-/** A parcela de uma dívida também se repete todo mês, e já está na conta como dívida. */
-export function ehParcelaDeDivida(db: Banco, valor: number): boolean {
+/** A parcela de uma dívida (RN11) ou de um carnê (RN09) também se repete todo mês, e já está na conta. */
+export function ehParcelaCadastrada(db: Banco, valor: number): boolean {
   return (
     db.$client
       .prepare(
-        `SELECT 1 FROM divida WHERE excluido_em IS NULL
-          AND abs(valor_parcela_centavos - ?) * 10 <= valor_parcela_centavos LIMIT 1`,
+        `SELECT 1 FROM (
+           SELECT valor_parcela_centavos AS parcela FROM divida WHERE excluido_em IS NULL
+           UNION ALL
+           SELECT valor_parcela_centavos FROM compra_parcelada WHERE excluido_em IS NULL AND cartao_id IS NULL
+         ) WHERE abs(parcela - ?) * 10 <= parcela LIMIT 1`,
       )
       .get(valor) !== undefined
   );
@@ -170,7 +173,7 @@ export function pagamentosQueSeRepetem(db: Banco, ate: Data): Repetido<Movimento
 export function perguntarContasNovas(db: Banco, hoje: Data, execucaoId: number): void {
   for (const r of pagamentosQueSeRepetem(db, hoje)) {
     const cadastrada = fixaCadastrada(db, r);
-    if (cadastrada?.ja_reconhece || ehParcelaDeDivida(db, r.valor_centavos)) continue;
+    if (cadastrada?.ja_reconhece || ehParcelaCadastrada(db, r.valor_centavos)) continue;
     perguntarUmaVez(
       db,
       {

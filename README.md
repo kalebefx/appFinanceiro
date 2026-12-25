@@ -52,7 +52,7 @@ Antes de abrir um PR, os mesmos passos do CI: `pnpm typecheck`, `pnpm lint`, `pn
 ## Onde paramos (25/12/2026)
 
 - **Para continuar: `docs/continuar-s03.md`**, com o que falta até a `v1.0.0`.
-- **Plano novo, em proposta:** `docs/superpowers/plans/2026-12-25-fim-da-v01-e-janeiro.md`, com a entrega dia a dia até 31/12 e as sprints de janeiro (S04 a S07). O amigo aprovou em 25/12/2026; falta o "sim" de Kalebe.
+- **Plano novo, em proposta:** `docs/superpowers/plans/2026-12-25-fim-da-v01-e-janeiro.md`, com a entrega dia a dia até 31/12 e as sprints de janeiro (S04 a S07). O amigo aprovou em 25/12/2026; falta o "sim" de Kalebe. O código da S04 à S07 já foi adiantado, em branches locais, sem PR: ver `docs/cronograma.md`, "Depois da V01".
 - Começamos a engenharia em etapas, uma por vez: ver `docs/engenharia.md`.
 - Etapa 1 (escopo da V01) fechada: o sistema fica no ar num servidor grátis da Oracle, é usado principalmente como app no celular (Android) e já traz os gastos do banco (Meu Pluggy). Detalhes no topo de `docs/requisitos.md`.
 - Etapa 2 (requisitos da V01) fechada: nenhuma proposta pendente e cada requisito com prioridade.

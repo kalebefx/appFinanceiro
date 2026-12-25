@@ -38,7 +38,7 @@ export function saldoNoComecoDoMes(db: Banco, hoje: Data): Centavos | null {
       `SELECT count(*) AS contas, coalesce(sum(c.saldo_centavos IS NULL OR c.saldo_inicial_centavos IS NULL), 0) AS sem_saldo,
               coalesce(sum(c.saldo_centavos), 0) AS saldo, min(p.data_inicio) AS desde
          FROM conta_banco c JOIN conexao_pluggy p ON p.id = c.conexao_id
-        WHERE c.tipo = 'conta' AND p.excluido_em IS NULL`,
+        WHERE c.tipo = 'conta' AND c.excluido_em IS NULL AND p.excluido_em IS NULL`,
     )
     .get() as Contas;
   if (c.contas === 0 || c.sem_saldo > 0) return null;
@@ -49,7 +49,7 @@ export function saldoNoComecoDoMes(db: Banco, hoje: Data): Centavos | null {
          FROM lancamento_bruto b
          JOIN conta_banco c ON c.id = b.conta_banco_id
          JOIN conexao_pluggy p ON p.id = c.conexao_id
-        WHERE c.tipo = 'conta' AND p.excluido_em IS NULL AND b.pendente = 0 AND b.sumiu_em IS NULL
+        WHERE c.tipo = 'conta' AND c.excluido_em IS NULL AND p.excluido_em IS NULL AND b.pendente = 0 AND b.sumiu_em IS NULL
           AND b.data_hora_pluggy >= ?`,
     )
     .all(inicio) as { quando: string; valor: number }[];

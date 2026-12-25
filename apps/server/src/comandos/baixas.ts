@@ -1,5 +1,5 @@
-// Baixa à mão (RF03, RF20; docs/api.md, bloco 4): "recebi" ou "paguei" uma previsão: entrada, conta fixa conta
-// futura ou parcela de dívida (a saída pode ser paga no cartão, com o `cartao_id`). Sem `lancamento_id`, cria o
+// Baixa à mão (RF03, RF20; docs/api.md, bloco 4): "recebi" ou "paguei" uma previsão: entrada, conta fixa, conta
+// futura ou parcela (a saída pode ser paga no cartão, com o `cartao_id`). Sem `lancamento_id`, cria o
 // lançamento ligado; com, liga o que já existe. Nos dois casos o lançamento assume o mês da previsão
 // (RN06), mesmo com a data em outro mês; na conta futura, vale o mês em que o dinheiro saiu (RN12). A dívida não tem baixa automática pelo banco (decisão 7 da S03):
 // é sempre por aqui, com o `numero_parcela` ou, sem ele, a primeira parcela em aberto.
