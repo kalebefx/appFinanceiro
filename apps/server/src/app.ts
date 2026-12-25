@@ -23,6 +23,7 @@ import { rotasDesejos } from './rotas/desejos';
 import { rotasContasFixas } from './rotas/contas-fixas';
 import { rotasEntradas } from './rotas/entradas';
 import { rotasEstado, type IaDoServidor } from './rotas/estado';
+import { rotasGuardado } from './rotas/guardado';
 import { rotasLancamentos } from './rotas/lancamentos';
 import { rotasMensagens } from './rotas/mensagens';
 import { rotasMeses } from './rotas/meses';
@@ -111,6 +112,7 @@ export function criarApp(db: Banco, opcoes: OpcoesApp = {}): App {
   app.route('/api/v1/contas-futuras', rotasDeCadastro(db, relogio, cadastroContasFuturas));
   app.route('/api/v1/desejos', rotasDesejos(db, relogio));
   app.route('/api/v1/ajustes', rotasAjustes(db, relogio));
+  app.route('/api/v1', rotasGuardado(db, relogio));
   app.route('/api/v1/lancamentos', rotasLancamentos(db, relogio));
   app.route('/api/v1/baixas', rotasBaixas(db, relogio));
   app.route('/api/v1/meses', rotasMeses(db, relogio));

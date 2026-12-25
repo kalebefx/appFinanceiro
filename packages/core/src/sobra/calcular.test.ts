@@ -29,6 +29,8 @@ function dados(parcial: Partial<DadosSobra> = {}): DadosSobra {
     contas_futuras: [],
     desejos: [],
     excluidos: [],
+    reservas: [],
+    guardado_inicial: null,
     ajustes: [
       {
         desde_mes: '2026-01',
@@ -111,6 +113,7 @@ describe('RN02 o livre do mês', () => {
       dia_a_dia_centavos: 100000,
       desejos_centavos: 0,
       buraco_anterior_centavos: 0,
+      guardado_centavos: 0,
       livre_centavos: 80000,
       folga_centavos: 15000,
       situacao: 'cabe',
@@ -551,6 +554,7 @@ describe('meses e datas', () => {
       fixas_centavos: 125000,
       dia_a_dia_centavos: 30000,
       buraco_anterior_centavos: 0,
+      guardado_centavos: 0,
       livre_centavos: 125000,
       folga_centavos: 14000,
       situacao: 'cabe',
@@ -837,6 +841,7 @@ describe('RN09 parcelas', () => {
       dia_a_dia_centavos: 100000,
       desejos_centavos: 0,
       buraco_anterior_centavos: 0,
+      guardado_centavos: 0,
       livre_centavos: 50000,
       folga_centavos: 15000,
       situacao: 'cabe',

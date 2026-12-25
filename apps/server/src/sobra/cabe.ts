@@ -3,6 +3,7 @@
 // A rota e a ferramenta do chat usam as mesmas funções.
 import {
   cabe,
+  formatarReais,
   mesDaFatura,
   mesDe,
   ondeCabe,
@@ -12,6 +13,7 @@ import {
   type Data,
   type Mes,
   type RespostaCabe,
+  type ReservaNecessaria,
   type ResultadoCabe,
 } from '@appfinanceiro/core';
 import { z } from 'zod';
@@ -36,16 +38,26 @@ export const pedidoCabe = z.object({
 
 export type PedidoCabe = z.infer<typeof pedidoCabe>;
 
-/** O Guardado ficou para janeiro (decisão 1 da S03): o "cabe?" da V01 não diz quanto dele precisaria. */
-export type RespostaCabeApi = ResultadoCabe & { guardado_necessario_centavos: null };
+/** Com `cabe_com_guardado`, quanto usar dele ao todo (RN16); nas outras respostas, `null`. */
+export type RespostaCabeApi = ResultadoCabe & { guardado_necessario_centavos: Centavos | null };
+
+/** A soma do que falta em cada mês; `null` quando não falta nada, ou o Guardado não cobre. */
+function totalNecessario(reservas: readonly ReservaNecessaria[]): Centavos | null {
+  return reservas.length === 0 ? null : reservas.reduce((soma, r) => soma + r.valor_centavos, 0);
+}
 
 function invalido(campo: string, mensagem: string): ErroApi {
   return new ErroApi('VALIDACAO', INVALIDO, { [campo]: mensagem });
 }
 
-/** Os dados da sobra sem o desejo `id`: reavaliar um desejo não pode contar ele duas vezes. */
+/** Os dados da sobra sem o desejo `id` e sem o que está reservado para ele: reavaliar não pode contar duas vezes. */
 function semODesejo(dados: DadosSobra, id: number | undefined): DadosSobra {
-  return id === undefined ? dados : { ...dados, desejos: dados.desejos.filter((d) => d.id !== id) };
+  if (id === undefined) return dados;
+  return {
+    ...dados,
+    desejos: dados.desejos.filter((d) => d.id !== id),
+    reservas: dados.reservas.filter((r) => r.desejo_id !== id),
+  };
 }
 
 /**
@@ -78,7 +90,7 @@ export function responderCabe(db: Banco, pedido: PedidoCabe, hoje: Data): Respos
     primeira_parcela_centavos: primeira,
     mes: mesDaCompra,
   });
-  return { ...resultado, guardado_necessario_centavos: null };
+  return { ...resultado, guardado_necessario_centavos: totalNecessario(resultado.reservas_necessarias) };
 }
 
 const NOMES_DOS_MESES = [
@@ -103,7 +115,14 @@ function nomeDoMes(m: Mes, hoje: Data): string {
 }
 
 /** Por que não cabe, em poucas palavras: `null` quando cabe. */
-function motivo(resposta: RespostaCabe, mesQueAperta: Mes | null, hoje: Data): string | null {
+function motivo(
+  resposta: RespostaCabe,
+  mesQueAperta: Mes | null,
+  reservas: readonly ReservaNecessaria[],
+  hoje: Data,
+): string | null {
+  const usar = totalNecessario(reservas);
+  if (usar !== null) return `usando ${formatarReais(usar)} do Guardado`;
   if (resposta === 'cabe' || mesQueAperta === null) return null;
   const nome = nomeDoMes(mesQueAperta, hoje);
   return resposta === 'apertado'
@@ -128,7 +147,11 @@ export function responderOndeCabe(db: Banco, desejoId: number, hoje: Data): MesO
     numero_parcelas: desejo['numero_parcelas'] as number,
     valor_parcela_centavos: desejo['valor_parcela_centavos'] as Centavos,
     primeira_parcela_centavos: desejo['primeira_parcela_centavos'] as Centavos,
-  }).map((m) => ({ mes: m.mes, resposta: m.resposta, motivo: motivo(m.resposta, m.mes_que_aperta, hoje) }));
+  }).map((m) => ({
+    mes: m.mes,
+    resposta: m.resposta,
+    motivo: motivo(m.resposta, m.mes_que_aperta, m.reservas_necessarias, hoje),
+  }));
 }
 
 /** Se o desejo cabe no mês dele, para o selo da lista. O `motivo` é o mesmo do "Mudar de mês". */
@@ -136,6 +159,8 @@ export interface CabeNoMes {
   resposta: RespostaCabe;
   mes_que_aperta: Mes | null;
   motivo: string | null;
+  /** Com `cabe_com_guardado`, quanto reservar em cada mês (RN16). */
+  reservas_necessarias: ReservaNecessaria[];
 }
 
 /**
@@ -148,8 +173,14 @@ export function comCabeNoMes(db: Banco, desejos: Linha[], hoje: Data): Linha[] {
   const passou = (d: Linha) => planejado(d) && String(d['mes']) < mesDe(hoje);
   const respostas = new Map<unknown, CabeNoMes>();
   if (desejos.some((d) => planejado(d) && !passou(d))) {
-    for (const { id, resposta, mes_que_aperta } of situacaoDosDesejos(carregarDadosSobra(db, hoje))) {
-      respostas.set(id, { resposta, mes_que_aperta, motivo: motivo(resposta, mes_que_aperta, hoje) });
+    for (const d of situacaoDosDesejos(carregarDadosSobra(db, hoje))) {
+      const { id, resposta, mes_que_aperta, reservas_necessarias } = d;
+      respostas.set(id, {
+        resposta,
+        mes_que_aperta,
+        motivo: motivo(resposta, mes_que_aperta, reservas_necessarias, hoje),
+        reservas_necessarias,
+      });
     }
   }
   return desejos.map((d) => ({ ...d, mes_passou: passou(d), cabe: respostas.get(d['id']) ?? null }));

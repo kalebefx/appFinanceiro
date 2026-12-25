@@ -7,6 +7,7 @@ import { temCartaoCabe } from '../chat/historico';
 import type { Banco } from '../db/abrir';
 import { FORMAS_PAGAMENTO } from '../db/schema';
 import { ErroApi } from '../erros';
+import { responderCabe } from '../sobra/cabe';
 import {
   centavos,
   conferirAlcance,
@@ -24,6 +25,7 @@ import {
 } from './cadastro';
 import { cartaoDe } from './cartoes';
 import { cadastroComprasParceladas } from './compras-parceladas';
+import { reservarParaODesejo, soltarReservasDoDesejo } from './guardado';
 import { INVALIDO, parcelas, valoresDasParcelas } from './dividas';
 import type { Comando, Linha } from './executar';
 import { idDe, lerLancamento, travasDoCartao } from './lancamentos';
@@ -45,6 +47,8 @@ const corpoCriar = corpo.extend({
       posicao: z.number({ error: 'informe a posição do cartão' }).int().nonnegative(),
     })
     .optional(),
+  /** "Usar R$ 200 do Guardado" (RN16): o valor que a pessoa viu e confirmou. Reserva junto, com um Desfazer só. */
+  usar_guardado_centavos: centavos.optional(),
 });
 
 export type CorpoDesejo = z.infer<typeof corpoCriar>;
@@ -120,6 +124,30 @@ export const cadastroDesejos: DefinicaoCadastro<CorpoDesejo> = {
     tx.$client.prepare('SELECT 1 FROM compra_parcelada WHERE desejo_id = ?').get(linha['id']) !== undefined,
   ordem: 'mes, id',
   completar: (c, tx, momento) => ({ ...montarDesejo(c, null, momento.hoje), ...doCartao(c.cartao, tx) }),
+  aoCriar(reg, id, { hoje }, c, tx) {
+    if (c.usar_guardado_centavos === undefined) return;
+    const desejo = itemAtivo(tx, 'desejo', id);
+    const { reservas_necessarias } = responderCabe(
+      tx,
+      {
+        numero_parcelas: desejo['numero_parcelas'] as number,
+        valor_parcela_centavos: desejo['valor_parcela_centavos'] as number,
+        primeira_parcela_centavos: desejo['primeira_parcela_centavos'] as number,
+        mes: c.mes,
+        desejo_id: id,
+      },
+      hoje,
+    );
+    reservarParaODesejo(reg, tx, id, reservas_necessarias, c.usar_guardado_centavos, hoje);
+  },
+  // Outro mês ou outro valor é outra conta: o que estava reservado volta para o Guardado, e a pessoa decide de novo.
+  depoisDeEditar(reg, antes, depois, tx) {
+    const mudou = ['mes', 'numero_parcelas', 'valor_parcela_centavos', 'primeira_parcela_centavos'].some(
+      (campo) => antes[campo] !== depois[campo],
+    );
+    if (mudou) soltarReservasDoDesejo(reg, tx, depois['id'] as number);
+  },
+  antesDeExcluir: (reg, atual, tx) => soltarReservasDoDesejo(reg, tx, atual['id'] as number),
   editar(atual, c, tx, momento) {
     planejado(tx, atual['id'] as number);
     return montarDesejo(c, atual, momento.hoje);
@@ -217,6 +245,8 @@ export function comandoComprarDesejo(id: number, momento: Momento): Comando<Comp
           itemAtivo(tx, 'compra_parcelada', compraId),
         );
       }
+      // Comprado em outro mês, o que estava reservado não cobre mais nada ali: volta para o Guardado (RN18).
+      if (mesDoGasto !== desejo['mes']) soltarReservasDoDesejo(reg, tx, id);
       reg.atualizar('desejo', id, { situacao: 'comprado', situacao_em: momento.agora });
 
       const total = primeira + (n - 1) * valor;
@@ -240,6 +270,7 @@ export function comandoDesistirDoDesejo(id: number, momento: Momento): Comando<R
     esquema: z.object({}),
     executar(reg, _entrada, tx) {
       const desejo = planejado(tx, id);
+      soltarReservasDoDesejo(reg, tx, id);
       reg.atualizar('desejo', id, { situacao: 'desistiu', situacao_em: momento.agora });
       return {
         descricao: `Desistiu do desejo ${String(desejo['descricao'])}`,

@@ -1,7 +1,7 @@
 // O resumo dos dados que vai em cada mensagem (docs/agente.md, itens 8 e 10): os 12 meses, os cadastros com o `id`,
 // para as ferramentas, e os últimos gastos. A IA não recebe tudo: o detalhe ela busca com uma ferramenta. Os números
 // vêm do packages/core, e todo texto vai embalado (docs/seguranca-e-operacao.md, bloco 5).
-import { calcularMeses, fixaAtiva, mesDe, somarMeses, type Data } from '@appfinanceiro/core';
+import { calcularMeses, fixaAtiva, guardado, mesDe, somarMeses, type Data } from '@appfinanceiro/core';
 import type { Banco } from '../db/abrir';
 import { embalar, jsonDeDados } from '../ia/embalar';
 import { carregarDadosSobra } from '../sobra/carregar';
@@ -85,6 +85,8 @@ export function montarResumo(db: Banco, hoje: Data): string {
       livre_centavos: m.livre_centavos,
       situacao: m.situacao,
     })),
+    // Sem o valor inicial, `null`: a pessoa ainda não disse quanto tem guardado.
+    guardado_centavos: guardado(dados)?.valor_centavos ?? null,
     ...Object.fromEntries(
       Object.entries(listas).map(([nome, itens]) => [
         nome,

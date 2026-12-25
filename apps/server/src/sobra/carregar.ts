@@ -13,7 +13,9 @@ import type {
   EntradaSobra,
   ExcecaoSobra,
   ExcluidoSobra,
+  GuardadoInicialSobra,
   LancamentoSobra,
+  ReservaSobra,
 } from '@appfinanceiro/core';
 import type { Banco } from '../db/abrir';
 
@@ -131,6 +133,13 @@ export function carregarDadosSobra(db: Banco, hoje: Data): DadosSobra {
        FROM ajuste_sobra ORDER BY desde_mes`,
   );
 
+  const reservas = ler<ReservaSobra>(
+    'SELECT id, mes, valor_centavos, desejo_id FROM reserva_guardado ORDER BY mes, id',
+  );
+  const [guardado_inicial = null] = ler<GuardadoInicialSobra>(
+    'SELECT valor_centavos, mes_inicio FROM guardado_inicial',
+  );
+
   return {
     hoje,
     entradas,
@@ -144,6 +153,8 @@ export function carregarDadosSobra(db: Banco, hoje: Data): DadosSobra {
     contas_futuras,
     desejos,
     excluidos,
+    reservas,
+    guardado_inicial,
   };
 }
 

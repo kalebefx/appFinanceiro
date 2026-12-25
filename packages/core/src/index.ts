@@ -37,8 +37,10 @@ export type {
   EntradaSobra,
   ExcecaoSobra,
   ExcluidoSobra,
+  GuardadoInicialSobra,
   LancamentoSobra,
   LinhaMes,
+  ReservaSobra,
   ResumoMes,
   Situacao,
 } from './sobra/tipos';
@@ -48,9 +50,11 @@ export { ehEstorno } from './sobra/estorno';
 export { comprasDaFatura, parteSemRegistro } from './sobra/fatura';
 export { calcularMeses, detalharMes, fixaAtiva } from './sobra/calcular';
 export { contasFuturasDoMes, desejosDoMes, dividasPrevistas } from './sobra/parcelas';
+export { type Guardado, guardado } from './guardado';
 export {
   type CompraPensada,
   type RespostaCabe,
+  type ReservaNecessaria,
   type ResultadoCabe,
   type SituacaoDoDesejo,
   cabe,

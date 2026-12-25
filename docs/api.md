@@ -72,10 +72,10 @@ Tudo aqui é resultado da mesma função pura de `packages/core` (seção 5.7 do
 
 | Rota | Para quê | Corpo → resposta | Erros | Atende |
 | --- | --- | --- | --- | --- |
-| `GET /api/v1/meses?de=&ate=` | Os blocos do "Seu ano" (padrão: mês atual + 11) | → `[{ mes, entradas_certas_centavos, fixas_centavos, parcelas_centavos, futuras_centavos, dia_a_dia_centavos, desejos_centavos, buraco_anterior_centavos, livre_centavos, folga_centavos, situacao }]`, com `situacao` = `cabe`, `apertado` ou `negativo` | — | RF20, RF21, RF53, RN02–RN04, RN13, RN14 |
+| `GET /api/v1/meses?de=&ate=` | Os blocos do "Seu ano" (padrão: mês atual + 11) | → `[{ mes, entradas_certas_centavos, fixas_centavos, parcelas_centavos, futuras_centavos, dia_a_dia_centavos, desejos_centavos, buraco_anterior_centavos, guardado_centavos, livre_centavos, folga_centavos, situacao }]`, com `situacao` = `cabe`, `apertado` ou `negativo` | — | RF20, RF21, RF53, RN02–RN04, RN13, RN14 |
 | `GET /api/v1/meses/{mes}` | O mês em detalhe: cada linha prevista ou real | → `{ ...resumo, linhas: [{ tipo, descricao, previsto_centavos, real_centavos, estado, ligado_a }] }`, com `tipo` = `entrada`, `conta_fixa`, `parcela`, `fatura_sem_registro` ou `dia_a_dia` e `estado` = `previsto`, `real`, `atrasado`, `a_receber`, `incerto` ou `a_conferir` (conta fixa do mês atual que passou do vencimento sem pagamento vem `atrasado`, 14/12/2026; `parcela`, `fatura_sem_registro` e `a_conferir` desde a S02, 15/12/2026) | `NAO_ENCONTRADO` | RF05, RF06, RF17, RN03, RN05, RN07 |
-| `POST /api/v1/cabe` | Responder "cabe?" sem gravar | `{ numero_parcelas, valor_parcela_centavos, primeira_parcela_centavos?, mes?, cartao_id?, desejo_id? }` → `{ resposta, mes_que_aperta, primeiro_mes_que_cabe, guardado_necessario_centavos, meses: [{ mes, livre_antes_centavos, livre_depois_centavos, situacao }] }`, com `resposta` = `cabe`, `apertado`, `cabe_com_guardado` ou `nao_cabe` | — | RF22, RF23, RF29, RN13–RN16 |
-| `GET /api/v1/guardado` | Quanto há guardado | → `{ valor_centavos, inicial_centavos, mes_inicio, reservas: [...], diferenca_saldo_centavos }` | — | RN17 |
+| `POST /api/v1/cabe` | Responder "cabe?" sem gravar | `{ numero_parcelas, valor_parcela_centavos, primeira_parcela_centavos?, mes?, cartao_id?, desejo_id? }` → `{ resposta, mes_que_aperta, primeiro_mes_que_cabe, guardado_necessario_centavos, reservas_necessarias: [{ mes, valor_centavos }], meses: [{ mes, livre_antes_centavos, livre_depois_centavos, situacao }] }`, com `resposta` = `cabe`, `apertado`, `cabe_com_guardado` ou `nao_cabe` | — | RF22, RF23, RF29, RN13–RN16 |
+| `GET /api/v1/guardado` | Quanto há guardado | → `{ valor_centavos, inicial_centavos, mes_inicio, meses_fechados_centavos, reservado_centavos, reservas: [{ id, mes, valor_centavos, desejo_id }], sugestao_inicial_centavos, diferenca_saldo_centavos }` | — | RN17 |
 | `PUT /api/v1/guardado-inicial` | Definir o valor inicial (Seu começo, Ajustes) | `{ valor_centavos, mes_inicio }` → muda dado | — | RF64, RN17 |
 | `POST /api/v1/reservas` | Cobrir um mês ou um desejo com o Guardado | `{ mes, valor_centavos, desejo_id? }` → muda dado | `CONFLITO` (Guardado não cobre) | RF47, RN16, RN18 |
 | `DELETE /api/v1/reservas/{id}` | Tirar a reserva | → muda dado | `NAO_ENCONTRADO` | RN18 |
@@ -92,11 +92,22 @@ Tudo aqui é resultado da mesma função pura de `packages/core` (seção 5.7 do
   *Por quê:* a conta anda mês a mês desde hoje, por causa do buraco que passa adiante (RN14); um mês em 9999 viraria milhares de meses calculados num pedido só.
 - **O "cabe?" na S03 (18/12/2026, Tarefa 5):**
   - `POST /cabe` só lê: não pede a `Chave-Comando` e não grava operação. `numero_parcelas` vai de 1 a 72. Sem `mes`, vale o mês de hoje; com `cartao_id`, o mês da fatura de uma compra feita hoje (RN08), e mandar o `mes` junto dá `VALIDACAO` no `mes`. Sem `primeira_parcela_centavos`, ela é igual à parcela; à vista com as duas diferentes dá `VALIDACAO`. Com `desejo_id`, o desejo sai da conta antes, para não contar duas vezes. `400 VALIDACAO`: mês que já passou (nunca um erro interno), mês a mais de 10 anos, cartão ou desejo que não existe.
-  - A `resposta` da V01 é `cabe`, `apertado` ou `nao_cabe`, e o `guardado_necessario_centavos` vem sempre `null`: o `cabe_com_guardado` chega com o Guardado, em janeiro (decisão 1 do plano da S03). `meses` vai do mês de hoje até 11 meses depois, ou até a última parcela.
+  - O `cabe_com_guardado` chegou na S05 (abaixo). `meses` vai do mês de hoje até 11 meses depois, ou até a última parcela.
   - A conta é o `cabe` do `packages/core`; o servidor só lê os dados e tira o desejo avaliado (`responderCabe`, a mesma função da ferramenta `cabe` do chat).
   - `GET /meses/{mes}` ganha as linhas `divida` (`ligado_a` = a dívida) e `desejo` (`ligado_a` = o desejo). O desejo comprado à vista vem pelo real, com o nome do desejo.
   - A entrada ou conta fixa excluída com o mês já recebido ou pago vem em `GET /meses/{mes}` com o nome dela, `estado` = `real` e `ligado_a` = `null`: não há mais cadastro para abrir (RN03, 23/12/2026).
   *Por quê:* o mês que já passou não tem como receber compra nova, e o core recusa; a rota responde antes, com o campo certo.
+
+- **O Guardado na S05 (25/12/2026, cards 5.1 a 5.5):**
+  - Sem o valor inicial, os cinco números do `GET /guardado` vêm `null`, e o "cabe?" responde como antes. O `mes_inicio` é o mês de hoje ou um que já passou, e o valor pode ser negativo.
+    *Por quê:* inventar R$ 0 daria um "não cabe" falso.
+  - A `sugestao_inicial_centavos` é o saldo das contas **no começo do mês de hoje**: o saldo de agora menos o que andou no mês. A `diferenca_saldo_centavos` compara esse saldo com o Guardado antes das reservas. As duas vêm `null` sem conta ligada.
+    *Por quê:* o mês atual só entra no Guardado quando fecha; com o saldo de hoje, ele contaria duas vezes (RN17).
+  - `cabe_com_guardado`: o `guardado_necessario_centavos` é a soma das `reservas_necessarias`, o que falta em cada mês que a compra deixou abaixo de zero. O `primeiro_mes_que_cabe` continua sendo o primeiro mês em que cabe **sem** o Guardado. Nas outras respostas, `null` e lista vazia. O `onde-cabe` e o `cabe` do `GET /desejos` usam a mesma conta, com o `motivo` "usando R$ 200 do Guardado".
+  - `POST /desejos` aceita `usar_guardado_centavos`, o valor que a pessoa viu e confirmou: guarda o desejo e reserva, numa operação só. O servidor calcula de novo, e valor diferente dá `409 CONFLITO`, sem gravar nada.
+  - `POST /reservas` responde 201, com o `mes` de hoje em diante (`400 VALIDACAO`); sem valor inicial ou acima do que há, `409 CONFLITO`. Mudar o mês ou o valor do desejo, desistir, excluir ou comprar em outro mês devolve a reserva dele ao Guardado, no mesmo comando.
+  - `GET /meses` ganha o `guardado_centavos` (zero no mês fechado, RN18), e `GET /meses/{mes}`, uma linha `guardado` por reserva (`ligado_a` = a reserva).
+  - Se o Guardado se afasta mais de R$ 100 do saldo, a busca do banco deixa um `aviso` na revisão, uma vez para cada valor inicial.
 
 ## Bloco 4 · Lançamentos (aprovado em 12/12/2026)
 

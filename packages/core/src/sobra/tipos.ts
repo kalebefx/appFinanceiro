@@ -64,6 +64,20 @@ export interface ContaFuturaSobra {
   vencimento: Data;
 }
 
+/** RN18: a parte do Guardado separada para cobrir um mês. Quando ele fecha, deixa de contar. */
+export interface ReservaSobra {
+  id: number;
+  mes: Mes;
+  valor_centavos: Centavos;
+  desejo_id: number | null;
+}
+
+/** RN17: quanto havia guardado no começo do `mes_inicio`. */
+export interface GuardadoInicialSobra {
+  valor_centavos: Centavos;
+  mes_inicio: Mes;
+}
+
 /** Só os desejos ainda planejados: o comprado já é lançamento ou compra parcelada. */
 export interface DesejoSobra {
   id: number;
@@ -131,6 +145,8 @@ export interface DadosSobra {
   contas_futuras: ContaFuturaSobra[];
   desejos: DesejoSobra[];
   excluidos: ExcluidoSobra[];
+  reservas: ReservaSobra[];
+  guardado_inicial: GuardadoInicialSobra | null;
 }
 
 export type Situacao = 'cabe' | 'apertado' | 'negativo';
@@ -144,6 +160,8 @@ export interface ResumoMes {
   dia_a_dia_centavos: Centavos;
   desejos_centavos: Centavos;
   buraco_anterior_centavos: Centavos;
+  /** O que veio do Guardado para cobrir este mês (RN18). Zero no mês fechado. */
+  guardado_centavos: Centavos;
   livre_centavos: Centavos;
   folga_centavos: Centavos;
   situacao: Situacao;
@@ -157,13 +175,14 @@ export interface LinhaMes {
     | 'divida'
     | 'conta_futura'
     | 'desejo'
+    | 'guardado'
     | 'fatura_sem_registro'
     | 'dia_a_dia';
   descricao: string;
   previsto_centavos: Centavos;
   real_centavos: Centavos | null;
   estado: 'previsto' | 'real' | 'atrasado' | 'incerto' | 'a_conferir';
-  // A entrada, a conta fixa, a compra parcelada, a dívida, a conta futura ou o desejo da linha; na fatura sem registro, o pagamento.
+  // A entrada, a conta fixa, a compra parcelada, a dívida, a conta futura, o desejo ou a reserva do Guardado da linha; na fatura sem registro, o pagamento.
   // `null` no dia a dia e no cadastro excluído: não há cadastro para abrir.
   ligado_a: number | null;
 }

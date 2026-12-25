@@ -160,7 +160,7 @@ function linhasDasPagas(
 function montarMes(
   dados: DadosSobra,
   mes: Mes,
-): Omit<DetalheMes, 'buraco_anterior_centavos' | 'livre_centavos' | 'situacao'> {
+): Omit<DetalheMes, 'buraco_anterior_centavos' | 'guardado_centavos' | 'livre_centavos' | 'situacao'> {
   const mesDeHoje = mesDe(dados.hoje);
   const momento: Momento = mes < mesDeHoje ? 'fechado' : mes === mesDeHoje ? 'atual' : 'futuro';
   const ajuste = ajusteDoMes(dados.ajustes, mes);
@@ -397,6 +397,9 @@ function montarMes(
 // RN02: livre = entradas certas − fixas − parcelas − futuras − dia a dia − desejos, mais o buraco anterior (RN14).
 function fecharMes(dados: DadosSobra, mes: Mes, buraco: Centavos): DetalheMes {
   const m = montarMes(dados, mes);
+  // RN18: no mês fechado vale só o resultado real, e a reserva some.
+  const reservas = mes >= mesDe(dados.hoje) ? dados.reservas.filter((r) => r.mes === mes) : [];
+  const doGuardado = reservas.reduce((soma, r) => soma + r.valor_centavos, 0);
   const livre =
     m.entradas_certas_centavos -
     m.fixas_centavos -
@@ -404,6 +407,7 @@ function fecharMes(dados: DadosSobra, mes: Mes, buraco: Centavos): DetalheMes {
     m.futuras_centavos -
     m.dia_a_dia_centavos -
     m.desejos_centavos +
+    doGuardado +
     buraco;
   // Nunca errar calado: acima do maior inteiro exato do JavaScript, a soma perderia centavos.
   for (const total of [
@@ -415,6 +419,7 @@ function fecharMes(dados: DadosSobra, mes: Mes, buraco: Centavos): DetalheMes {
     m.desejos_centavos,
     m.folga_centavos,
     buraco,
+    doGuardado,
     livre,
   ]) {
     if (!Number.isSafeInteger(total)) {
@@ -430,10 +435,21 @@ function fecharMes(dados: DadosSobra, mes: Mes, buraco: Centavos): DetalheMes {
     dia_a_dia_centavos: m.dia_a_dia_centavos,
     desejos_centavos: m.desejos_centavos,
     buraco_anterior_centavos: buraco,
+    guardado_centavos: doGuardado,
     livre_centavos: livre,
     folga_centavos: m.folga_centavos,
     situacao: situacaoDoMes(livre, m.folga_centavos),
-    linhas: m.linhas,
+    linhas: [
+      ...m.linhas,
+      ...reservas.map((r): LinhaMes => ({
+        tipo: 'guardado',
+        descricao: 'Do Guardado',
+        previsto_centavos: r.valor_centavos,
+        real_centavos: null,
+        estado: 'previsto',
+        ligado_a: r.id,
+      })),
+    ],
   };
 }
 
