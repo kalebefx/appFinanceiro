@@ -43,6 +43,7 @@ const ALUGUEL: ContaFixa = {
   valor_varia: 0,
   dia_vencimento: 10,
   nome_extrato: 'PIX IMOBILIARIA SOL',
+  status: [{ status: 'ativa', desde_mes: '2026-11' }],
 };
 
 /** O mês com o salário na situação dada (o Aluguel vem previsto). */
@@ -392,4 +393,28 @@ test('sem nada cadastrado, a lista diz isso', async () => {
     'GET /api/v1/contas-fixas': { status: 200, corpo: [] },
   });
   expect(await screen.findByText('Nenhuma entrada ou conta ainda.')).toBeTruthy();
+});
+
+test('RN24 pausar vale do mês aberto em diante; a pausada, em Ajustes, pode voltar', async () => {
+  let conta = ALUGUEL;
+  const { chamadas } = await abrir({
+    'GET /api/v1/contas-fixas': () => ({ status: 200, corpo: [conta] }),
+    'POST /api/v1/contas-fixas/1/pausar': () => {
+      conta = { ...ALUGUEL, status: [...ALUGUEL.status, { status: 'pausada', desde_mes: '2026-12' }] };
+      return { status: 200, corpo: { operacao_id: 40, item: conta } };
+    },
+    'POST /api/v1/contas-fixas/1/reativar': { status: 200, corpo: { operacao_id: 41, item: ALUGUEL } },
+    'GET /api/v1/compras-parceladas': { status: 200, corpo: [] },
+    'GET /api/v1/banco': { status: 200, corpo: [] },
+  });
+  const folha = await abrirLinha('Aluguel');
+  fireEvent.click(folha.getByRole('button', { name: 'Pausar' }));
+  expect(await screen.findByText('Aluguel: pausada a partir de dezembro')).toBeTruthy();
+  expect(mudanca(chamadas)?.corpo).toEqual({ desde_mes: '2026-12' });
+
+  fireEvent.click(screen.getByRole('button', { name: 'Ajustes' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Entradas e contas/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /Aluguel.*pausada/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Reativar' }));
+  expect(await screen.findByText('Aluguel: ativa a partir de dezembro')).toBeTruthy();
 });

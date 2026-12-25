@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { FORMAS_PAGAMENTO } from '../db/schema';
 import type { Banco } from '../db/abrir';
 import { ErroApi } from '../erros';
-import { centavos, conferirAlcance, data, itemAtivo, mes, umDe } from './cadastro';
+import { centavos, conferirAlcance, data, itemAtivo, mes, mesEscrito, umDe } from './cadastro';
 import type { Comando, Linha } from './executar';
 import { cartaoDe } from './cartoes';
 import { pagamentoDaFutura } from './contas-futuras';
@@ -71,11 +71,6 @@ export interface ResultadoBaixa {
   item: Linha;
   /** `true` quando a baixa criou o lançamento; `false` quando ligou um que já existia. */
   criado: boolean;
-}
-
-function mesEscrito(m: string): string {
-  const [ano, numero] = m.split('-');
-  return `${numero ?? ''}/${ano ?? ''}`;
 }
 
 function perguntasDeLigacaoAbertas(tx: Banco, lancamentoId: number): number[] {

@@ -78,6 +78,12 @@ export function conferirAlcance(campo: string, dataOuMes: string | undefined, ho
   }
 }
 
+/** "03/2027", para as mensagens. */
+export function mesEscrito(m: string): string {
+  const [ano, numero] = m.split('-');
+  return `${numero ?? ''}/${ano ?? ''}`;
+}
+
 export const simNao = z.union([z.literal(0), z.literal(1)], { error: 'use 1 para sim e 0 para não' });
 
 export const soDigitos = z

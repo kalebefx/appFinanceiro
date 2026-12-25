@@ -160,8 +160,8 @@ Rotas próprias:
 
 | Rota | Para quê | Corpo → resposta | Erros | Atende |
 | --- | --- | --- | --- | --- |
-| `POST /api/v1/contas-fixas/{id}/pausar` **(ainda não existe: janeiro, RF68)** | Pausar | `{ desde_mes }` → muda dado | `CONFLITO` (já pausada) | RF68, RN24 |
-| `POST /api/v1/contas-fixas/{id}/reativar` **(ainda não existe: janeiro, RF68)** | Reativar | `{ desde_mes }` → muda dado | `CONFLITO` (já ativa) | RF68, RN24 |
+| `POST /api/v1/contas-fixas/{id}/pausar` | Pausar a partir do mês. O `item` das contas fixas traz o `status`: cada mudança, com o `desde_mes` | `{ desde_mes }` → muda dado | `CONFLITO` (já pausada) | RF68, RN24 |
+| `POST /api/v1/contas-fixas/{id}/reativar` | Reativar a partir do mês | `{ desde_mes }` → muda dado | `CONFLITO` (já ativa) | RF68, RN24 |
 | `POST /api/v1/entradas/{id}/excecoes` | "Não vai vir" ou "data nova" neste mês | `{ mes, tipo, data_nova? }` → muda dado | `NAO_ENCONTRADO` | RF06, RN05 |
 | `DELETE /api/v1/entradas/{id}/excecoes/{excecao_id}` | Tirar a exceção | → muda dado | `NAO_ENCONTRADO` | RN05 |
 | `GET /api/v1/cartoes/{id}/faturas?mes=` | A fatura prevista do cartão no mês | → `{ mes, vencimento, compras: [...], parcelas: [...], total_centavos, pago_centavos, sem_registro_centavos }` | `NAO_ENCONTRADO` | RF17, RN08, RN10 |

@@ -112,6 +112,8 @@ export interface ContaFixa {
   valor_varia: 0 | 1;
   dia_vencimento: number;
   nome_extrato: string | null;
+  /** Cada mudança, da mais antiga para a mais nova (RN24): o `fixaAtiva` do core diz como está num mês. */
+  status: { status: 'ativa' | 'pausada'; desde_mes: Mes }[];
 }
 
 /** O gasto único com data: o IPVA, a matrícula (RF15). */

@@ -1,6 +1,6 @@
 // "Entradas e contas", em Ajustes (RF01, RF06, RF07, RF15): tudo o que está cadastrado, também o que não tem linha no
 // mês (a entrada que não vem, a de um mês só). Tocar abre a mesma folha do Seu ano.
-import { hojeEmSaoPaulo, mesDe, type Mes } from '@appfinanceiro/core';
+import { fixaAtiva, hojeEmSaoPaulo, mesDe, type Mes } from '@appfinanceiro/core';
 import { useAvisar } from '../componentes/Aviso';
 import { useCamada } from '../componentes/Folha';
 import { ICONE } from '../componentes/Icone';
@@ -69,7 +69,7 @@ export function EntradasEContas({ aoVoltar }: { aoVoltar: () => void }) {
                 key={c.id}
                 icone={ICONE.cal}
                 titulo={c.nome}
-                detalhe={detalheDaConta(c)}
+                detalhe={`${detalheDaConta(c)}${fixaAtiva(c, mesDeHoje) ? '' : ' · pausada'}`}
                 aoTocar={() => folha.abrir({ tipo: 'conta_fixa', id: c.id, nome: c.nome, mes: mesDeHoje })}
               />
             ))}
