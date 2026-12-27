@@ -188,6 +188,7 @@ function montarMes(
 
   // Entradas (RN03, RN05): o real vale quando caiu; senão, certa vale o previsto e incerta vale 0.
   let entradas = somar(entrou);
+  const avulsas = new Set(entrou.filter(semLigacao));
   for (const e of dados.entradas.filter((e) => entradaNoMes(e, mes))) {
     const excecao = dados.excecoes.find((x) => x.entrada_id === e.id && x.mes === mes);
     if (excecao?.tipo === 'nao_vai_vir' && !entrou.some((l) => l.entrada_id === e.id)) continue;
@@ -195,6 +196,7 @@ function montarMes(
     // O "a conferir" já está em somar(entrou): vira o real da linha, sem somar de novo.
     const aConferir = ligados.length === 0 ? ocupantes(entrou, 'entrada', e.id) : [];
     if (aConferir.length > 0) ligados = aConferir;
+    for (const l of aConferir) avulsas.delete(l);
     const real = ligados.length > 0 ? somar(ligados) : null;
     // Mês fechado mostra só o que aconteceu: a entrada pode nem existir ainda naquele mês.
     if (real === null && momento === 'fechado') continue;
@@ -220,6 +222,18 @@ function montarMes(
   }
 
   linhas.push(...linhasSemPrevisao(dados, 'entrada', entrou, linhas));
+  // A entrada sem cadastro já está no total: a linha é o que faz a soma fechar (RN03).
+  if (avulsas.size > 0) {
+    const real = somar([...avulsas]);
+    linhas.push({
+      tipo: 'entrada',
+      descricao: 'Outras entradas',
+      previsto_centavos: real,
+      real_centavos: real,
+      estado: 'real',
+      ligado_a: null,
+    });
+  }
 
   // Valores a receber (RN07): o que entrou já está em somar(entrou), no mês em que entrou. O que falta aparece no mês da
   // parcela, sem contar; "conta como certo" conta até o mês fechar, como a entrada certa (RN05).

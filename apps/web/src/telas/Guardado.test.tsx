@@ -178,6 +178,22 @@ test('RF47 sem Guardado que cubra nem desejo para mover, o mês negativo não pr
   expect(screen.queryByRole('group', { name: 'O que dá para fazer' })).toBeNull();
 });
 
+test('RN14, RN18 com a falta vinda do mês anterior, o Guardado começa por ele', async () => {
+  const corpo = detalheDoMes({ ...NEGATIVO, mes: '2027-02', buraco_anterior_centavos: -50000 });
+  abrir('ano', {
+    'GET /api/v1/meses/*': { status: 200, corpo },
+    'GET /api/v1/desejos': { status: 200, corpo: [] },
+    'GET /api/v1/guardado': { status: 200, corpo: MIL },
+  });
+  const saidas = within(await screen.findByRole('group', { name: 'O que dá para fazer' }));
+  expect(
+    saidas.getByText(
+      'Este mês já começa com a falta de janeiro de 2027. Para usar o Guardado, cubra janeiro de 2027 primeiro.',
+    ),
+  ).toBeTruthy();
+  expect(saidas.queryByRole('button')).toBeNull();
+});
+
 test('RN16 o cartão do chat responde "Cabe usando", e o toque guarda o desejo com o Guardado', async () => {
   const { chamadas } = abrir('chat', {
     'POST /api/v1/mensagens': fluxoDoChat([

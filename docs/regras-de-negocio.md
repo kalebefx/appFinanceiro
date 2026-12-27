@@ -32,7 +32,7 @@ Os valores dos exemplos são de mentira. Cada regra fecha com o "sim" de Kalebe,
 - **Por quê:** o número fica certo todo dia, sem esperar o mês acabar.
 - **Exemplo:** luz prevista em R$ 130 e paga por R$ 143 → conta R$ 143. Internet de R$ 120 ainda não paga → conta R$ 120 previstos.
 - **Casos difíceis:** o banco trouxe R$ 180 para "CEMIG", mas o pagamento ainda não foi ligado à conta de luz. Sem a regra, contariam R$ 180 + R$ 130 previstos; com ela, os R$ 180 ocupam o lugar dos R$ 130 até a conferência. Se a luz já tem baixa de verdade, os R$ 180 contam como gasto avulso. Conta fixa pausada e entrada marcada "não vai vir" não são previsões pendentes: nada ocupa o lugar delas (decisão de 15/12/2026).
-- **Editar ou excluir o que já aconteceu (22/12/2026, QA de uso da S03):** o real fica como está. O valor novo de uma entrada ou conta fixa vale para os meses sem pagamento, e a excluída deixa na conta o que já caiu ou já foi pago, com linha própria no "Linha a linha": o nome dela e o valor real, para a soma das linhas fechar com o total (23/12/2026). A entrada de um mês só que já caiu não muda de mês: o bico de R$ 500 recebido em dezembro e passado para janeiro contaria R$ 1.000.
+- **Editar ou excluir o que já aconteceu (22/12/2026, QA de uso da S03):** o real fica como está. O valor novo de uma entrada ou conta fixa vale para os meses sem pagamento, e a excluída deixa na conta o que já caiu ou já foi pago, com linha própria no "Linha a linha": o nome dela e o valor real, para a soma das linhas fechar com o total (23/12/2026). A entrada sem cadastro aparece somada na linha "Outras entradas", pelo mesmo motivo (26/12/2026). A entrada de um mês só que já caiu não muda de mês: o bico de R$ 500 recebido em dezembro e passado para janeiro contaria R$ 1.000.
 
 ### RN04 · O dia a dia (aprovada em 12/12/2026)
 - **Regra:** o dia a dia do mês vale o maior entre o valor reservado e "o já gasto + o ritmo normal dos dias que faltam" (ritmo normal = reservado ÷ dias do mês).
@@ -146,6 +146,7 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Por quê:** se a reserva fosse descontada e o mês fechasse negativo também, o mesmo dinheiro sairia duas vezes do Guardado.
 - **Exemplo:** fevereiro previsto em −R$ 200; a pessoa reserva R$ 200 do Guardado. Fevereiro fecha com −R$ 150 de verdade: o Guardado cai R$ 150, e não R$ 200 nem R$ 350.
 - **Casos difíceis:** fevereiro fecha com +R$ 80, mesmo com a reserva: o Guardado sobe R$ 80, e a reserva some.
+- **Falta que vem de antes (26/12/2026):** fevereiro em −R$ 500 e março, sozinho, em −R$ 200: março mostra −R$ 700 (RN14), mas a tela não oferece reservar R$ 700 nele, e sim cobrir fevereiro primeiro. Reservados em março, os R$ 500 sairiam do Guardado de novo quando fevereiro fechasse.
 
 ## Grupo 6 · Não contar duas vezes
 

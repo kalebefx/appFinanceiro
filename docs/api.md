@@ -96,6 +96,7 @@ Tudo aqui é resultado da mesma função pura de `packages/core` (seção 5.7 do
   - A conta é o `cabe` do `packages/core`; o servidor só lê os dados e tira o desejo avaliado (`responderCabe`, a mesma função da ferramenta `cabe` do chat).
   - `GET /meses/{mes}` ganha as linhas `divida` (`ligado_a` = a dívida) e `desejo` (`ligado_a` = o desejo). O desejo comprado à vista vem pelo real, com o nome do desejo.
   - A entrada ou conta fixa excluída com o mês já recebido ou pago vem em `GET /meses/{mes}` com o nome dela, `estado` = `real` e `ligado_a` = `null`: não há mais cadastro para abrir (RN03, 23/12/2026).
+  - As entradas sem cadastro do mês vêm somadas numa linha `entrada` com a descrição "Outras entradas", `estado` = `real` e `ligado_a` = `null` (RN03, 26/12/2026).
   *Por quê:* o mês que já passou não tem como receber compra nova, e o core recusa; a rota responde antes, com o campo certo.
 
 - **O Guardado na S05 (25/12/2026, cards 5.1 a 5.5):**
