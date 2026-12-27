@@ -131,7 +131,7 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Por quê:** "não cabe" para quem tem dinheiro guardado é mentira. Mas usar o guardado precisa ser escolha da pessoa, nunca automático.
 - **Exemplo:** livre de R$ 300 e uma TV de R$ 500 → −R$ 200. Guardado de R$ 1.000 → "Cabe usando R$ 200 do Guardado".
 - **Casos difíceis:** Guardado zero ou negativo (cheque especial) → a resposta é só "Não cabe", com o primeiro mês em que cabe.
-- **Na conta (25/12/2026, S05):** no parcelado, soma o que falta em cada mês das parcelas. Mês coberto não passa buraco para o seguinte (RN14), então a mesma falta não é cobrada duas vezes. Um mês que já estava negativo sem relação com a compra não entra. O que já está reservado não cobre outra compra.
+- **Na conta (25/12/2026, S05):** no parcelado, soma o que falta em cada mês das parcelas. Mês coberto não passa buraco para o seguinte (RN14), então a mesma falta não é cobrada duas vezes. Um mês que já estava negativo sem relação com a compra não entra. O que já está reservado não cobre outra compra. Confirmada a reserva, o desejo deixa de dizer "não cabe": um mês seguinte ainda negativo, mas melhor do que sem ele, não conta contra (26/12/2026).
 
 ## Grupo 5 · Guardado
 

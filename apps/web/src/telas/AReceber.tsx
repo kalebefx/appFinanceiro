@@ -170,7 +170,7 @@ function FormAReceber({ valor: atual, aoFechar }: { valor?: ValorAReceber; aoFec
     const descricao = texto(form, 'descricao').trim();
     if (!descricao) campos.descricao = 'Diga o que é.';
     const digitos = texto(form, 'documento').replace(/[.\-/\s]/g, '');
-    if (digitos && !/^(\d{11}|\d{14})$/.test(digitos)) campos.documento = 'Use os 11 números do CPF.';
+    if (digitos && !/^(\d{11}|\d{14})$/.test(digitos)) campos.documento = 'Use os 11 números do CPF ou os 14 do CNPJ.';
     const { valor, n, primeiroMes } = lerParcelas(form, valorDe, campos);
     if (Object.keys(campos).length > 0 || valor === null || n === null) return comando.recusar(campos);
 
@@ -229,7 +229,7 @@ function FormAReceber({ valor: atual, aoFechar }: { valor?: ValorAReceber; aoFec
         />
         <span>Conta como certo: já entra na sobra dos meses</span>
       </label>
-      <Campo rotulo="CPF de quem deve (opcional)" nome="documento" comando={comando}>
+      <Campo rotulo="CPF ou CNPJ de quem deve (opcional)" nome="documento" comando={comando}>
         <input
           name="documento"
           inputMode="numeric"
@@ -237,7 +237,7 @@ function FormAReceber({ valor: atual, aoFechar }: { valor?: ValorAReceber; aoFec
           defaultValue={inicial('documento', atual?.documento ?? '')}
         />
       </Campo>
-      <p className="fraco">Com o CPF, o Pix dessa pessoa é reconhecido sozinho.</p>
+      <p className="fraco">Com ele, o Pix de quem deve é reconhecido sozinho.</p>
       <Campo rotulo="Por quê (opcional)" nome="motivo" comando={comando}>
         <input name="motivo" autoComplete="off" defaultValue={inicial('motivo', atual?.motivo ?? '')} />
       </Campo>

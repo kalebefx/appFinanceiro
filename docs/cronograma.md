@@ -114,7 +114,7 @@ Plano detalhado (13 tarefas, escrito em 16/12/2026 a pedido do amigo; o amigo ap
 - os **consertos do uso real** (card 4.1), que esperam a dupla usando o app;
 - conferir com o banco de verdade: nada disso rodou com dado real.
 
-A `v1.0.0` já sai com essas funções. As datas da tabela viram prazo para testar e consertar cada parte com o uso real. As contas externas (servidor, chaves e banco) ficam para o final, a pedido de Kalebe.
+A `v1.0.0` já sai com essas funções. **QA de janeiro em 26/12/2026:** milhares de situações inventadas na conta e mais de 3 mil comandos no servidor, com o Desfazer. Achou um erro, no Guardado (`docs/aprendizados/erros-que-cometemos.md`), já consertado. As datas da tabela viram prazo para testar e consertar cada parte com o uso real. As contas externas (servidor, chaves e banco) ficam para o final, a pedido de Kalebe.
 
 - **Importante:** RF15 (contas futuras), RF17 (fatura prevista), RF47 (mês negativo com saída), RF52–RF54 (valores a receber), RF63 (sugestão do valor pela média), RF64 (Seu começo), RF67 (conta fixa nova), RF68 (conta fixa ativa ou pausada).
 - **Se der tempo:** RF19 e RF51 (juros), RF24 (arrastar no PC), RF49 (sugerir o próximo desejo), RF58 ("faltam 27 dias"), RNF02 (animações caprichadas).

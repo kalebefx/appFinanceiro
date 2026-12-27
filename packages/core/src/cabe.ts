@@ -218,8 +218,10 @@ export function situacaoDosDesejos(dados: DadosSobra): SituacaoDoDesejo[] {
         buracoSem;
       livresSem.push(livreSem);
       buracoSem = Math.min(livreSem, 0);
-      // Como no `avaliar`: só pesa o mês que o desejo mexeu.
-      if (livreSem === m.livre_centavos) continue;
+      // Só pesa o mês que o desejo piorou. O que a reserva dele melhorou não é motivo para "não cabe" (RN16, RN18);
+      // no mês de uma parcela, ainda diz se ficou apertado.
+      const piorou = m.livre_centavos < livreSem;
+      if (!piorou && (m.livre_centavos < 0 || !m.parcelas.has(id))) continue;
       const r = RESPOSTA[m.situacao];
       if (PESO[r] > PESO[resposta]) {
         resposta = r;
