@@ -193,6 +193,26 @@ describe('cabe usando o Guardado', () => {
     expect(cabe(d, aVista(50000, '2027-01')).resposta).toBe('nao_cabe');
   });
 
+  test('RN16, RN18 num mês que já estava negativo, depois de reservar o que o app pediu, o desejo cabe', () => {
+    // Janeiro em −R$ 100 e fevereiro em −R$ 200: a TV de R$ 300 em janeiro pede R$ 400 do Guardado.
+    const sem = dados('2027-01-10', [-10000, -20000, 50000], {
+      guardado_inicial: inicial(100000, '2027-01'),
+    });
+    const r = cabe(sem, aVista(30000, '2027-01'));
+    expect(r).toMatchObject({
+      resposta: 'cabe_com_guardado',
+      reservas_necessarias: [{ mes: '2027-01', valor_centavos: 40000 }],
+    });
+    // Outro desejo, em fevereiro, faz a lista olhar também esse mês: negativo, mas melhor do que sem a TV.
+    const tv = { id: 7, descricao: 'TV', ...aVista(30000, '2027-01') };
+    const livro = { id: 8, descricao: 'Livro', ...aVista(1000, '2027-02') };
+    const com = { ...sem, desejos: [tv, livro], reservas: [reserva('2027-01', 40000, 7)] };
+    expect(situacaoDosDesejos(com).find((d) => d.id === 7)).toMatchObject({
+      resposta: 'apertado',
+      reservas_necessarias: [],
+    });
+  });
+
   test('RN16 o desejo da lista e o "Mudar de mês" dão a mesma resposta do "cabe?"', () => {
     const desejo = {
       id: 7,
