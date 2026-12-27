@@ -478,3 +478,4 @@ Decisão tomada ao fechar as pendências das telas (23/12/2026), também fácil 
 - **O plano do fim da V01 e de janeiro está aprovado,** com as 6 decisões dele (`docs/superpowers/plans/2026-12-25-fim-da-v01-e-janeiro.md`). O amigo já tinha aprovado em 25/12.
 - **O código da S04 à S07 entra na `main` antes da `v1.0.0`.** Motivo: ainda não há servidor nem dado real, e o trabalho segue numa base só. Em troca, há mais para testar no celular antes da entrega.
 - **As contas externas ficam para o final:** servidor, chaves e banco de verdade. Até lá, segue o desenvolvimento.
+- **O "Cabe usando o Guardado" não cobra a falta de um mês anterior (RN16):** o app manda cobrir aquele mês primeiro. Motivo: reservada no mês da compra, a mesma falta sairia do Guardado duas vezes.

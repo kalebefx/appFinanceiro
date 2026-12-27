@@ -322,6 +322,10 @@ function fraseDoCabe(r: RespostaCabeApi, mes: Mes, hoje: Data): string {
       : '';
     return `Cabe em ${nome} usando ${formatarReais(r.guardado_necessario_centavos)} do Guardado: ${falta}.${sem}`;
   }
+  if (r.cobrir_antes !== null) {
+    const antes = mesNaFrase(r.cobrir_antes, hoje);
+    return `Não cabe: ${falta}, com a falta que já vem de ${antes}. Cubra ${antes} com o Guardado primeiro e veja de novo.`;
+  }
   const saida = r.primeiro_mes_que_cabe
     ? `O primeiro mês em que cabe é ${mesNaFrase(r.primeiro_mes_que_cabe, hoje)}.`
     : 'Nenhum dos próximos 12 meses aguenta.';

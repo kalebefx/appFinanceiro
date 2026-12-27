@@ -49,10 +49,11 @@ Precisa de Node 24.22.1 ou mais novo (o `pluggy-sdk` pede; o `.npmrc` tem `engin
 
 Antes de abrir um PR, os mesmos passos do CI: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build` e `pnpm e2e` (na primeira vez, instale o navegador do teste com `pnpm --filter @appfinanceiro/web exec playwright install chromium`). O `pnpm e2e` sobe o servidor do teste (`apps/server/test/e2e/servidor.ts`), com o Meu Pluggy de mentira, ligado só por `E2E_PLUGGY_FALSO=1` e fora do build. Com as portas 3000 ou 5173 ocupadas, use `E2E_PORTA_API` e `E2E_PORTA_TELA`.
 
-## Onde paramos (25/12/2026)
+## Onde paramos (26/12/2026)
 
 - **Para continuar: `docs/continuar-s03.md`**, com o que falta até a `v1.0.0`.
 - **Plano aprovado pelos dois:** `docs/superpowers/plans/2026-12-25-fim-da-v01-e-janeiro.md`, com a entrega dia a dia até 31/12 e as sprints de janeiro (S04 a S07). Kalebe aprovou em 26/12/2026. O código da S04 à S07 já foi adiantado e entrou na `main` pelo [PR 61](https://github.com/kalebefx/appFinanceiro/pull/61): ver `docs/cronograma.md`, "Depois da V01".
+- O QA de janeiro, em 26/12/2026, consertou o uso do Guardado (RN16, RN18) e deu linha própria à entrada sem cadastro (RN03).
 - Começamos a engenharia em etapas, uma por vez: ver `docs/engenharia.md`.
 - Etapa 1 (escopo da V01) fechada: o sistema fica no ar num servidor grátis da Oracle, é usado principalmente como app no celular (Android) e já traz os gastos do banco (Meu Pluggy). Detalhes no topo de `docs/requisitos.md`.
 - Etapa 2 (requisitos da V01) fechada: nenhuma proposta pendente e cada requisito com prioridade.
