@@ -2,7 +2,7 @@
 
 > **Para quem executa:** cada card de código é uma branch e um PR, seguindo a skill `.claude/skills/appfinanceiro-dev`, com os testes escritos antes (superpowers:test-driven-development). Os passos usam caixas (`- [ ]`) para acompanhar.
 
-**Status:** escrito em 25/12/2026, a pedido do amigo, que aprovou no mesmo dia ao mandar executar. **Falta o "sim" de Kalebe**, na Review de 27/12: até lá, o código fica em branches, fora da `main`.
+**Status:** escrito em 25/12/2026, a pedido do amigo, que aprovou no mesmo dia ao mandar executar. **Kalebe aprovou em 26/12/2026**, junto com a entrada do código da S04 à S07 na `main` ([PR 61](https://github.com/kalebefx/appFinanceiro/pull/61)).
 
 **Meta:** pôr a `v1.0.0` no ar até 31/12 com o que falta do Essencial, e entregar o Importante em quatro sprints de janeiro, cada uma com uma versão que os dois usam.
 

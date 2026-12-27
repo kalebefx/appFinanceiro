@@ -472,3 +472,9 @@ Decisões tomadas ao consertar o QA (22/12/2026), também fáceis de trocar. **F
 Decisão tomada ao fechar as pendências das telas (23/12/2026), também fácil de trocar. **Falta o "sim" da dupla:**
 
 - **O formulário guarda um rascunho no aparelho.** Fechar o app no meio não perde o que foi digitado: ele volta ao reabrir a mesma folha, por até 24 horas. Some ao salvar, ao fechar a folha (também pelo "voltar" ou tocando fora) e quando a sessão acaba, por "Sair" ou por vencer. Ao corrigir um cadastro, só vale se os dados dele não mudaram. Vale para gasto, entrada, conta fixa, desejo, dívida, cartão, parcelado e a correção de um lançamento. Ficam de fora as confirmações ("Recebi", "Paguei", "Comprei"), o dia a dia e a folga, e ligar um banco.
+
+## Decisões de Kalebe em 26/12/2026
+
+- **O plano do fim da V01 e de janeiro está aprovado,** com as 6 decisões dele (`docs/superpowers/plans/2026-12-25-fim-da-v01-e-janeiro.md`). O amigo já tinha aprovado em 25/12.
+- **O código da S04 à S07 entra na `main` antes da `v1.0.0`.** Motivo: ainda não há servidor nem dado real, e o trabalho segue numa base só. Em troca, há mais para testar no celular antes da entrega.
+- **As contas externas ficam para o final:** servidor, chaves e banco de verdade. Até lá, segue o desenvolvimento.

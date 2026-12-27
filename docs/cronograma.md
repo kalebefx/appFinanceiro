@@ -95,11 +95,11 @@ Plano detalhado (13 tarefas, escrito em 16/12/2026 a pedido do amigo; o amigo ap
 - Servidor do amigo no ar, com o Meu Pluggy dele.
 - **31/12: tag `v1.0.0`.**
 
-**Conferência de 25/12/2026:** tipos, lint, testes, build e ponta a ponta passam na `main`. Faltava um pedaço do Essencial: a revisão do dia não avisava a entrada atrasada (RF06); pronto no mesmo dia na branch `feat/s03-entrada-atrasada`, falta o PR. O dia a dia da entrega até 31/12 e esse card estão, como proposta, em `docs/superpowers/plans/2026-12-25-fim-da-v01-e-janeiro.md`.
+**Conferência de 25/12/2026:** tipos, lint, testes, build e ponta a ponta passam na `main`. Faltava um pedaço do Essencial: a revisão do dia não avisava a entrada atrasada (RF06); entrou em 26/12 pelo [PR 60](https://github.com/kalebefx/appFinanceiro/pull/60). O dia a dia da entrega até 31/12 e esse card estão em `docs/superpowers/plans/2026-12-25-fim-da-v01-e-janeiro.md`.
 
 ## Depois da V01 (janeiro de 2027)
 
-**Proposta de 25/12/2026, aprovada pelo amigo; falta o "sim" de Kalebe:** plano em `docs/superpowers/plans/2026-12-25-fim-da-v01-e-janeiro.md`. Se a `v1.0.0` não sair até 31/12, a semana de 04/01 vira a entrega, e as sprints abaixo andam uma semana.
+**Aprovado pelo amigo em 25/12/2026 e por Kalebe em 26/12/2026:** plano em `docs/superpowers/plans/2026-12-25-fim-da-v01-e-janeiro.md`. Se a `v1.0.0` não sair até 31/12, a semana de 04/01 vira a entrega, e as sprints abaixo andam uma semana.
 
 | Sprint | Período | Marco no fim |
 | --- | --- | --- |
@@ -108,14 +108,13 @@ Plano detalhado (13 tarefas, escrito em 16/12/2026 a pedido do amigo; o amigo ap
 | S06 | 18/01 → 24/01 | Seu começo, média do dia a dia e conta fixa nova (RF64, RF63, RF67) · `v1.3.0` |
 | S07 | 25/01 → 31/01 | Valores a receber, fatura prevista e carnê (RF52–RF54, RF17) · `v1.4.0` |
 
-**Andamento (25/12/2026):** o código da S04 à S07 foi adiantado, a pedido do amigo, em branches empilhadas (de `feat/s04-banco-de-janeiro` a `feat/s07-a-receber`). Em 26/12/2026 elas foram juntadas com a `main` na branch `integra/janeiro`, para entrar num PR só. Tipos, lint, testes, build e ponta a ponta passam. **Falta:**
+**Andamento (25/12/2026):** o código da S04 à S07 foi adiantado, a pedido do amigo, em branches empilhadas (de `feat/s04-banco-de-janeiro` a `feat/s07-a-receber`). Em 26/12/2026 entrou tudo na `main` num PR só ([PR 61](https://github.com/kalebefx/appFinanceiro/pull/61)). Tipos, lint, testes, build e ponta a ponta passam. **Falta:**
 
-- o "sim" de Kalebe ao plano, para o PR entrar na `main`;
 - a **fatura prevista** (RF17, card 7.3), que espera o teste com cartão de verdade (Tarefa 0 da S02);
 - os **consertos do uso real** (card 4.1), que esperam a dupla usando o app;
 - conferir com o banco de verdade: nada disso rodou com dado real.
 
-As sprints, as datas e as tags continuam as da tabela: a `v1.0.0` sai antes.
+A `v1.0.0` já sai com essas funções. As datas da tabela viram prazo para testar e consertar cada parte com o uso real. As contas externas (servidor, chaves e banco) ficam para o final, a pedido de Kalebe.
 
 - **Importante:** RF15 (contas futuras), RF17 (fatura prevista), RF47 (mês negativo com saída), RF52–RF54 (valores a receber), RF63 (sugestão do valor pela média), RF64 (Seu começo), RF67 (conta fixa nova), RF68 (conta fixa ativa ou pausada).
 - **Se der tempo:** RF19 e RF51 (juros), RF24 (arrastar no PC), RF49 (sugerir o próximo desejo), RF58 ("faltam 27 dias"), RNF02 (animações caprichadas).
