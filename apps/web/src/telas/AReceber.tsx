@@ -170,7 +170,8 @@ function FormAReceber({ valor: atual, aoFechar }: { valor?: ValorAReceber; aoFec
     const descricao = texto(form, 'descricao').trim();
     if (!descricao) campos.descricao = 'Diga o que é.';
     const digitos = texto(form, 'documento').replace(/[.\-/\s]/g, '');
-    if (digitos && !/^(\d{11}|\d{14})$/.test(digitos)) campos.documento = 'Use os 11 números do CPF ou os 14 do CNPJ.';
+    if (digitos && !/^(\d{11}|\d{14})$/.test(digitos))
+      campos.documento = 'Use os 11 números do CPF ou os 14 do CNPJ.';
     const { valor, n, primeiroMes } = lerParcelas(form, valorDe, campos);
     if (Object.keys(campos).length > 0 || valor === null || n === null) return comando.recusar(campos);
 

@@ -69,10 +69,10 @@ test('RF52 cadastrar quem te deve, com o CPF só em números e o "conta como cer
   preencher('O que é', 'Som');
   preencher('Total (R$)', '600');
   preencher('Parcelas', '3');
-  preencher('CPF de quem deve (opcional)', '123');
+  preencher('CPF ou CNPJ de quem deve (opcional)', '123');
   fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
   expect(await screen.findByText('Use os 11 números do CPF ou os 14 do CNPJ.')).toBeTruthy();
-  preencher('CPF de quem deve (opcional)', '987.654.321-00');
+  preencher('CPF ou CNPJ de quem deve (opcional)', '987.654.321-00');
   fireEvent.click(screen.getByLabelText(/^Conta como certo/));
   fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
   expect(await screen.findByText('Som: 3 × R$ 200')).toBeTruthy();

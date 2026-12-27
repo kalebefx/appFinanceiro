@@ -195,7 +195,9 @@ describe('cabe usando o Guardado', () => {
 
   test('RN16, RN18 num mês que já estava negativo, depois de reservar o que o app pediu, o desejo cabe', () => {
     // Janeiro em −R$ 100 e fevereiro em −R$ 200: a TV de R$ 300 em janeiro pede R$ 400 do Guardado.
-    const sem = dados('2027-01-10', [-10000, -20000, 50000], { guardado_inicial: inicial(100000, '2027-01') });
+    const sem = dados('2027-01-10', [-10000, -20000, 50000], {
+      guardado_inicial: inicial(100000, '2027-01'),
+    });
     const r = cabe(sem, aVista(30000, '2027-01'));
     expect(r).toMatchObject({
       resposta: 'cabe_com_guardado',
