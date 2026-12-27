@@ -1,4 +1,4 @@
-# Continuar a S03 — passagem (22/12/2026)
+# Continuar a S03 — passagem (atualizada em 27/12/2026)
 
 Leia antes de abrir o Claude Code em outro computador. Mostra onde a V01 está e o que falta até a `v1.0.0` (meta: 31/12/2026).
 
@@ -25,7 +25,7 @@ As telas, o ponta a ponta e os consertos do QA entraram pelo [PR 56](https://git
 
 Ficou anotado, sem travar a entrega:
 
-- **Data, categoria e forma de pagamento** que a IA escolhe não são conferidas com a frase, como o valor é. O "Desfazer" e o "Trocar categoria" estão no próprio cartão.
+- **A forma de pagamento** que a IA escolhe não é conferida com a frase. O valor, o dia e a categoria dita já são (27/12/2026, [PR 65](https://github.com/kalebefx/appFinanceiro/pull/65)). O "Desfazer" e o "Trocar categoria" estão no próprio cartão.
 - **Pausar e reativar uma conta fixa** (RF68) é do Importante: fica para janeiro. O código já está pronto na `main` (26/12/2026, [PR 61](https://github.com/kalebefx/appFinanceiro/pull/61)).
 
 ## 4. O que só a dupla pode fazer
