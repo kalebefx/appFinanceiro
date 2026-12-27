@@ -17,8 +17,8 @@ export interface PedidoCabe {
   desejo_id?: number;
 }
 
-/** O Guardado fica para janeiro (decisão 1 da S03): por enquanto, sempre `null`. */
-export type RespostaCabeApi = ResultadoCabe & { guardado_necessario_centavos: null };
+/** Com `cabe_com_guardado`, quanto usar dele ao todo (RN16); nas outras respostas, `null`. */
+export type RespostaCabeApi = ResultadoCabe & { guardado_necessario_centavos: Centavos | null };
 
 export const ESPERA_AO_DIGITAR_MS = 400;
 

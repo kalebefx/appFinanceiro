@@ -19,6 +19,7 @@ import {
   type Cartao,
   type CompraParcelada,
 } from '../leituras';
+import { FormDaParcela, nomeDaParcela } from './Pagamento';
 
 /** O que a folha mostra: o formulário novo ou um item (para ver, editar ou excluir). */
 export type NaFolha = { novo: true } | { id: number };
@@ -364,28 +365,62 @@ export function Parcelados({ aoVoltar }: { aoVoltar: () => void }) {
         </Folha>
       )}
       {aberta && (
-        <Folha rotulo={aberta.descricao} aoFechar={folha.fechar}>
-          <CabDaFolha titulo={aberta.descricao} aoFechar={folha.fechar} />
-          <p className="sub">{detalheDaCompra(aberta, cartoes.data)}</p>
+        <FolhaDaCompra
+          key={aberta.id}
+          compra={aberta}
+          detalhe={detalheDaCompra(aberta, cartoes.data)}
+          aoFechar={folha.fechar}
+        />
+      )}
+    </>
+  );
+}
+
+/** A compra aberta. O carnê (sem cartão) se marca à mão, parcela por parcela (RN09); a do cartão sai na fatura. */
+function FolhaDaCompra({
+  compra: c,
+  detalhe,
+  aoFechar,
+}: {
+  compra: CompraParcelada;
+  detalhe: string;
+  aoFechar: () => void;
+}) {
+  const [pagando, setPagando] = useState(false);
+  const abertas = c.parcelas.filter((p) => !p.paga);
+  return (
+    <Folha rotulo={c.descricao} aoFechar={aoFechar} focar={pagando}>
+      {pagando && <Voltar aoVoltar={() => setPagando(false)} />}
+      <CabDaFolha titulo={c.descricao} aoFechar={aoFechar} />
+      {pagando ? (
+        <FormDaParcela tipo="compra_parcelada" plano={c} abertas={abertas} aoFechar={aoFechar} />
+      ) : (
+        <>
+          <p className="sub">{detalhe}</p>
+          {c.cartao_id === null && abertas.length > 0 && (
+            <button type="button" className="btn" onClick={() => setPagando(true)}>
+              Paguei esta parcela
+            </button>
+          )}
           <div className="card menu">
-            {aberta.parcelas.map((p) => (
+            {c.parcelas.map((p) => (
               <div key={p.numero} className="conta parcela">
                 <span>
-                  {p.numero}ª · {mesPorExtenso(p.mes)}
+                  {nomeDaParcela(p)} {p.paga && <span className="selo">paga</span>}
                 </span>
                 <span>{formatarReais(p.valor_centavos)}</span>
               </div>
             ))}
           </div>
           <BotaoExcluir
-            caminho={`/api/v1/compras-parceladas/${aberta.id}`}
+            caminho={`/api/v1/compras-parceladas/${c.id}`}
             invalida={MUDA_COMPRA}
-            texto={`${aberta.descricao} excluída`}
-            aoFechar={folha.fechar}
+            texto={`${c.descricao} excluída`}
+            aoFechar={aoFechar}
           />
-        </Folha>
+        </>
       )}
-    </>
+    </Folha>
   );
 }
 

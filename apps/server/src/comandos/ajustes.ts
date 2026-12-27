@@ -15,8 +15,6 @@ export interface Ajustes {
   dia_a_dia_centavos: number | null;
   folga_pct_centesimos: number;
   folga_minima_centavos: number;
-  /** A sugestão pela média do banco (RF63) chega na S02, com o banco ligado. */
-  sugestao_dia_a_dia_centavos: number | null;
 }
 
 interface LinhaAjuste {
@@ -41,7 +39,6 @@ export function lerAjustes(tx: Banco, mes: string): Ajustes {
     dia_a_dia_centavos: linha?.dia_a_dia_centavos ?? null,
     folga_pct_centesimos: linha?.folga_pct_centesimos ?? FOLGA_PCT_PADRAO,
     folga_minima_centavos: linha?.folga_minima_centavos ?? FOLGA_MINIMA_PADRAO,
-    sugestao_dia_a_dia_centavos: null,
   };
 }
 

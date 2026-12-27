@@ -1,10 +1,11 @@
 // Lê do banco o que a conta da sobra precisa (design 5.7): os cadastros sem `excluido_em` (cartões, compras
-// parceladas, dívidas e desejos planejados também), o nome das entradas e contas fixas excluídas, as exceções, os lançamentos e os ajustes. A conta em si fica toda no packages/core; aqui só se lê e se dá forma.
+// parceladas, dívidas, contas futuras e desejos planejados também), o nome das entradas e contas excluídas, as exceções, os lançamentos e os ajustes. A conta em si fica toda no packages/core; aqui só se lê e se dá forma.
 import type {
   AjusteSobra,
   CartaoSobra,
   CompraParceladaSobra,
   ContaFixaSobra,
+  ContaFuturaSobra,
   DadosSobra,
   Data,
   DesejoSobra,
@@ -12,7 +13,10 @@ import type {
   EntradaSobra,
   ExcecaoSobra,
   ExcluidoSobra,
+  GuardadoInicialSobra,
   LancamentoSobra,
+  ReservaSobra,
+  ValorAReceberSobra,
 } from '@appfinanceiro/core';
 import type { Banco } from '../db/abrir';
 
@@ -86,7 +90,7 @@ export function carregarDadosSobra(db: Banco, hoje: Data): DadosSobra {
   const ocupacoes = lerOcupacoes(db);
   const lancamentos: LancamentoSobra[] = ler<LinhaLancamento>(
     `SELECT id, sentido, valor_centavos, data, mes_caixa, estado, entrada_id, conta_fixa_id, cartao_id,
-            compra_parcelada_id, numero_parcela, divida_id, desejo_id, fatura_cartao_id, fatura_mes, motivo_fora
+            compra_parcelada_id, numero_parcela, divida_id, desejo_id, conta_futura_id, valor_a_receber_id, fatura_cartao_id, fatura_mes, motivo_fora
        FROM lancamento ORDER BY data, id`,
   ).map((l) => ({ ...l, ocupa: ocupaDe(l, ocupacoes) }));
 
@@ -105,6 +109,17 @@ export function carregarDadosSobra(db: Banco, hoje: Data): DadosSobra {
        FROM divida WHERE excluido_em IS NULL ORDER BY id`,
   );
 
+  const contas_futuras = ler<ContaFuturaSobra>(
+    `SELECT id, descricao, valor_centavos, vencimento
+       FROM conta_futura WHERE excluido_em IS NULL ORDER BY vencimento, id`,
+  );
+
+  const valores_a_receber = ler<Omit<ValorAReceberSobra, 'conta_como_certo'> & { conta_como_certo: number }>(
+    `SELECT id, descricao, numero_parcelas, valor_parcela_centavos, primeira_parcela_centavos, primeiro_mes,
+            conta_como_certo
+       FROM valor_a_receber WHERE excluido_em IS NULL ORDER BY id`,
+  ).map((v): ValorAReceberSobra => ({ ...v, conta_como_certo: v.conta_como_certo === 1 }));
+
   // Só os planejados: o comprado já é lançamento ou compra parcelada, e o desistido não conta.
   const desejos = ler<DesejoSobra>(
     `SELECT id, descricao, numero_parcelas, valor_parcela_centavos, primeira_parcela_centavos, mes
@@ -115,12 +130,21 @@ export function carregarDadosSobra(db: Banco, hoje: Data): DadosSobra {
   const excluidos = ler<ExcluidoSobra>(
     `SELECT 'entrada' AS tipo, id, nome, valor_centavos FROM entrada WHERE excluido_em IS NOT NULL
       UNION ALL
-     SELECT 'conta_fixa', id, nome, valor_centavos FROM conta_fixa WHERE excluido_em IS NOT NULL`,
+     SELECT 'conta_fixa', id, nome, valor_centavos FROM conta_fixa WHERE excluido_em IS NOT NULL
+      UNION ALL
+     SELECT 'conta_futura', id, descricao, valor_centavos FROM conta_futura WHERE excluido_em IS NOT NULL`,
   );
 
   const ajustes = ler<AjusteSobra>(
     `SELECT desde_mes, dia_a_dia_centavos, folga_pct_centesimos, folga_minima_centavos
        FROM ajuste_sobra ORDER BY desde_mes`,
+  );
+
+  const reservas = ler<ReservaSobra>(
+    'SELECT id, mes, valor_centavos, desejo_id FROM reserva_guardado ORDER BY mes, id',
+  );
+  const [guardado_inicial = null] = ler<GuardadoInicialSobra>(
+    'SELECT valor_centavos, mes_inicio FROM guardado_inicial',
   );
 
   return {
@@ -133,8 +157,12 @@ export function carregarDadosSobra(db: Banco, hoje: Data): DadosSobra {
     cartoes,
     compras_parceladas,
     dividas,
+    valores_a_receber,
+    contas_futuras,
     desejos,
     excluidos,
+    reservas,
+    guardado_inicial,
   };
 }
 
@@ -174,7 +202,9 @@ export function ocupaDe(
     l.conta_fixa_id !== null ||
     l.compra_parcelada_id !== null ||
     l.divida_id !== null ||
+    l.valor_a_receber_id !== null ||
     l.desejo_id !== null ||
+    l.conta_futura_id !== null ||
     l.fatura_cartao_id !== null;
   return ligado ? null : (ocupacoes.get(l.id) ?? null);
 }

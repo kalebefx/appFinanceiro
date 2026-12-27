@@ -78,6 +78,12 @@ export function conferirAlcance(campo: string, dataOuMes: string | undefined, ho
   }
 }
 
+/** "03/2027", para as mensagens. */
+export function mesEscrito(m: string): string {
+  const [ano, numero] = m.split('-');
+  return `${numero ?? ''}/${ano ?? ''}`;
+}
+
 export const simNao = z.union([z.literal(0), z.literal(1)], { error: 'use 1 para sim e 0 para não' });
 
 export const soDigitos = z
@@ -144,7 +150,9 @@ export interface DefinicaoCadastro<T extends object> {
     | 'cartao_id'
     | 'compra_parcelada_id'
     | 'divida_id'
-    | 'desejo_id';
+    | 'valor_a_receber_id'
+    | 'desejo_id'
+    | 'conta_futura_id';
   /**
    * Itens que nunca são apagados de vez, mesmo sem lançamento (ex.: as categorias de começo, com `codigo`,
    * ou o cartão com compra parcelada ligada).
@@ -169,7 +177,9 @@ export interface DefinicaoCadastro<T extends object> {
    */
   depoisDeExcluir?: (reg: Registro, antes: Linha, tx: Banco) => void;
   /** O que mais nasce junto, no mesmo comando (ex.: o status da conta fixa). */
-  aoCriar?: (reg: Registro, id: number, momento: Momento) => void;
+  aoCriar?: (reg: Registro, id: number, momento: Momento, entrada: T, tx: Banco) => void;
+  /** Antes de apagar ou marcar: o que aponta para ele e o banco não deixaria órfão. */
+  antesDeExcluir?: (reg: Registro, atual: Linha, tx: Banco) => void;
   /** O item como a API devolve (ex.: a entrada com as exceções). */
   paraApi?: (linha: Linha, tx: Banco) => Linha;
 }
@@ -238,7 +248,7 @@ export function comandoCriar<T extends object>(
       const linha = def.completar ? def.completar(entrada, tx, momento) : (entrada as Linha);
       def.conferir?.(linha, tx, null);
       const id = reg.inserir(def.tabela, linha);
-      def.aoCriar?.(reg, id, momento);
+      def.aoCriar?.(reg, id, momento, entrada, tx);
       const item = itemParaApi(def, tx, itemAtivo(tx, def.tabela, id));
       return { descricao: `Cadastrou ${def.oQue} ${nomeDe(item)}`, resultado: item };
     },
@@ -300,6 +310,7 @@ export function comandoExcluir<T extends object>(
         .prepare(`SELECT 1 FROM lancamento WHERE "${def.colunaNoLancamento}" = ? LIMIT 1`)
         .get(id);
       const descricao = `Excluiu ${def.oQue} ${nomeDe(atual)}`;
+      def.antesDeExcluir?.(reg, atual, tx);
       const soMarcar = Boolean(ligado) || (def.soMarcarExcluido?.(atual, tx) ?? false);
       if (soMarcar) reg.atualizar(def.tabela, id, { excluido_em: momento.agora });
       else reg.apagar(def.tabela, id);

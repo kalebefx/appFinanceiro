@@ -26,8 +26,12 @@ function dadosComLivre(livres: number[]): DadosSobra {
     cartoes: [],
     compras_parceladas: [],
     dividas: [],
+    contas_futuras: [],
     desejos: [],
     excluidos: [],
+    reservas: [],
+    valores_a_receber: [],
+    guardado_inicial: null,
     ajustes: livres.map((livre, i) => ({
       desde_mes: somarMeses('2027-01', i),
       dia_a_dia_centavos: 300000 - livre,
@@ -51,6 +55,15 @@ const monitor: CompraPensada = {
 };
 
 describe('cabe', () => {
+  test('RN13 o "cabe?" de março enxerga o IPVA de R$ 900', () => {
+    const d: DadosSobra = {
+      ...dadosComLivre([100000]),
+      contas_futuras: [{ id: 1, descricao: 'IPVA', valor_centavos: 90000, vencimento: '2027-03-15' }],
+    };
+    expect(cabe(d, aVista(50000, '2027-02')).resposta).toBe('cabe');
+    expect(cabe(d, aVista(50000, '2027-03')).resposta).toBe('nao_cabe');
+  });
+
   test.each([
     [30000, 'cabe', 20000],
     [40000, 'apertado', 10000],
@@ -125,7 +138,7 @@ describe('cabe', () => {
       primeira_parcela_centavos: 33334,
       mes: '2027-01',
     });
-    expect(r).toMatchObject({ resposta: 'apertado', mes_que_aperta: '2027-01' });
+    expect(r).toMatchObject({ resposta: 'apertado', mes_que_aperta: '2027-01', reservas_necessarias: [] });
     expect(r.meses.slice(0, 3).map((m) => m.livre_depois_centavos)).toEqual([14999, 15000, 15000]);
   });
 
@@ -156,12 +169,17 @@ describe('ondeCabe', () => {
     const r = ondeCabe(dadosComLivre(livresDoMonitor), monitor);
     expect(r).toHaveLength(12);
     expect(r.slice(0, 4)).toEqual([
-      { mes: '2027-01', resposta: 'nao_cabe', mes_que_aperta: '2027-03' },
-      { mes: '2027-02', resposta: 'nao_cabe', mes_que_aperta: '2027-03' },
-      { mes: '2027-03', resposta: 'nao_cabe', mes_que_aperta: '2027-03' },
-      { mes: '2027-04', resposta: 'cabe', mes_que_aperta: null },
+      { mes: '2027-01', resposta: 'nao_cabe', mes_que_aperta: '2027-03', reservas_necessarias: [] },
+      { mes: '2027-02', resposta: 'nao_cabe', mes_que_aperta: '2027-03', reservas_necessarias: [] },
+      { mes: '2027-03', resposta: 'nao_cabe', mes_que_aperta: '2027-03', reservas_necessarias: [] },
+      { mes: '2027-04', resposta: 'cabe', mes_que_aperta: null, reservas_necessarias: [] },
     ]);
-    expect(r.at(-1)).toEqual({ mes: '2027-12', resposta: 'cabe', mes_que_aperta: null });
+    expect(r.at(-1)).toEqual({
+      mes: '2027-12',
+      resposta: 'cabe',
+      mes_que_aperta: null,
+      reservas_necessarias: [],
+    });
   });
 });
 
@@ -183,15 +201,17 @@ describe('situacaoDosDesejos', () => {
       desejos: [desejo(1, '2027-01', 30000), desejo(2, '2027-02', 40000), desejo(3, '2027-03', 55000)],
     };
     expect(situacaoDosDesejos(dados)).toEqual([
-      { id: 1, resposta: 'cabe', mes_que_aperta: null },
-      { id: 2, resposta: 'apertado', mes_que_aperta: '2027-02' },
-      { id: 3, resposta: 'nao_cabe', mes_que_aperta: '2027-03' },
+      { id: 1, resposta: 'cabe', mes_que_aperta: null, reservas_necessarias: [] },
+      { id: 2, resposta: 'apertado', mes_que_aperta: '2027-02', reservas_necessarias: [] },
+      { id: 3, resposta: 'nao_cabe', mes_que_aperta: '2027-03', reservas_necessarias: [] },
     ]);
   });
 
   test('RF23 parcelado vale a pior resposta e diz o primeiro mês que aperta', () => {
     const dados = { ...dadosComLivre(livresDoMonitor), desejos: [desejo(1, '2027-01', 30000, 3)] };
-    expect(situacaoDosDesejos(dados)).toEqual([{ id: 1, resposta: 'nao_cabe', mes_que_aperta: '2027-03' }]);
+    expect(situacaoDosDesejos(dados)).toEqual([
+      { id: 1, resposta: 'nao_cabe', mes_que_aperta: '2027-03', reservas_necessarias: [] },
+    ]);
   });
 
   test('dois desejos que só não cabem juntos: os dois dizem que não cabe', () => {
@@ -230,15 +250,21 @@ describe('situacaoDosDesejos', () => {
           desejos: Array.from({ length: 1 + sorteia(5) }, (_, i) =>
             desejo(i + 1, somarMeses('2027-01', sorteia(14)), 1 + sorteia(40000), 1 + sorteia(15)),
           ),
+          guardado_inicial: { valor_centavos: sorteia(200000), mes_inicio: '2027-01' },
         };
         const esperado = dados.desejos.map((d) => {
           const r = cabe({ ...dados, desejos: dados.desejos.filter((x) => x !== d) }, d);
           vistas.add(r.resposta);
-          return { id: d.id, resposta: r.resposta, mes_que_aperta: r.mes_que_aperta };
+          return {
+            id: d.id,
+            resposta: r.resposta,
+            mes_que_aperta: r.mes_que_aperta,
+            reservas_necessarias: r.reservas_necessarias,
+          };
         });
         expect(situacaoDosDesejos(dados), `caso ${caso}`).toEqual(esperado);
       }
-      expect([...vistas].sort()).toEqual(['apertado', 'cabe', 'nao_cabe']);
+      expect([...vistas].sort()).toEqual(['apertado', 'cabe', 'cabe_com_guardado', 'nao_cabe']);
     },
   );
 });

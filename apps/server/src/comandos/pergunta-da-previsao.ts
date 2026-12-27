@@ -7,6 +7,19 @@ import type { Registro } from './executar';
 const COLUNA = { entrada: 'entrada_id', conta_fixa: 'conta_fixa_id' } as const;
 const TIPO = { entrada: 'entrada_atrasada', conta_fixa: 'fixa_sumiu' } as const;
 
+/** Pausar responde o "vencia dia 8 e não apareceu" daquele mês em diante (RN24). */
+export function fecharSumidasDesde(reg: Registro, tx: Banco, contaFixaId: number, desdeMes: Mes): void {
+  const abertas = tx.$client
+    .prepare(
+      "SELECT id FROM pergunta WHERE tipo = 'fixa_sumiu' AND conta_fixa_id = ? AND mes >= ? AND resposta IS NULL",
+    )
+    .pluck()
+    .all(contaFixaId, desdeMes) as number[];
+  for (const id of abertas) {
+    reg.atualizar('pergunta', id, { resposta: 'Pausou', respondida_em: new Date().toISOString() });
+  }
+}
+
 export function fecharPerguntaDaPrevisao(
   reg: Registro,
   tx: Banco,

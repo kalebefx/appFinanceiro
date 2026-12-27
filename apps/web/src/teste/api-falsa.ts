@@ -124,6 +124,7 @@ export function detalheDoMes(parcial: Partial<DetalheMes> = {}): DetalheMes {
     dia_a_dia_centavos: 100000,
     desejos_centavos: 0,
     buraco_anterior_centavos: 0,
+    guardado_centavos: 0,
     livre_centavos: 42000,
     folga_centavos: 15000,
     situacao: 'cabe',
@@ -192,6 +193,8 @@ export function lancamento(parcial: Record<string, unknown> = {}) {
     ligacao_definida_por: null,
     divida_id: null,
     desejo_id: null,
+    conta_futura_id: null,
+    valor_a_receber_id: null,
     ...parcial,
   };
 }
@@ -211,8 +214,20 @@ export function desejo(parcial: Record<string, unknown> = {}) {
     situacao: 'planejado',
     situacao_em: null,
     excluido_em: null,
-    cabe: { resposta: 'cabe', mes_que_aperta: null, motivo: null },
+    cabe: { resposta: 'cabe', mes_que_aperta: null, motivo: null, guardado_necessario_centavos: null },
     mes_passou: false,
+    ...parcial,
+  };
+}
+
+/** O `GET /api/v1/guardado` de quem ainda não disse quanto tem. */
+export function guardadoFalso(parcial: Record<string, unknown> = {}) {
+  return {
+    valor_centavos: null,
+    inicial_centavos: null,
+    mes_inicio: null,
+    reservas: [],
+    sugestao_inicial_centavos: null,
     ...parcial,
   };
 }
@@ -237,6 +252,45 @@ export function divida(parcial: Record<string, unknown> = {}) {
       { numero: 2, mes: '2027-01', valor_centavos: 3333, paga: false, lancamento_id: null },
       { numero: 3, mes: '2027-02', valor_centavos: 3333, paga: false, lancamento_id: null },
     ],
+    ...parcial,
+  };
+}
+
+/** Um valor a receber (RN07): o João deve R$ 600 em 3x e já pagou R$ 150 da 1ª. */
+export function aReceber(parcial: Record<string, unknown> = {}) {
+  return {
+    id: 6,
+    criado_em: '2026-12-10T12:00:00.000Z',
+    pessoa: 'João',
+    descricao: 'Som',
+    motivo: null,
+    total_centavos: 60000,
+    numero_parcelas: 3,
+    valor_parcela_centavos: 20000,
+    primeira_parcela_centavos: 20000,
+    primeiro_mes: '2026-12',
+    conta_como_certo: 0,
+    documento: null,
+    excluido_em: null,
+    parcelas: [
+      { numero: 1, mes: '2026-12', valor_centavos: 20000, recebido_centavos: 15000, falta_centavos: 5000 },
+      { numero: 2, mes: '2027-01', valor_centavos: 20000, recebido_centavos: 0, falta_centavos: 20000 },
+      { numero: 3, mes: '2027-02', valor_centavos: 20000, recebido_centavos: 0, falta_centavos: 20000 },
+    ],
+    ...parcial,
+  };
+}
+
+/** Uma conta futura do `GET /api/v1/contas-futuras`: o IPVA de R$ 900, que vence em março. */
+export function contaFutura(parcial: Record<string, unknown> = {}) {
+  return {
+    id: 4,
+    descricao: 'IPVA',
+    valor_centavos: 90000,
+    vencimento: '2027-03-15',
+    categoria_id: null,
+    paga: false,
+    lancamento_id: null,
     ...parcial,
   };
 }
@@ -284,6 +338,7 @@ export function respostaDoCabe(parcial: Partial<RespostaCabeApi> = {}): Resposta
     mes_que_aperta: null,
     primeiro_mes_que_cabe: '2026-12',
     guardado_necessario_centavos: null,
+    reservas_necessarias: [],
     meses: DOZE_MESES.map((mes) => ({
       mes,
       livre_antes_centavos: 42000,
@@ -360,6 +415,8 @@ export const ROTAS_DA_S03: Record<string, Rota> = {
         }
       : { status: 200, corpo: { operacao_id: 109, item: lancamento({ ...ligado, id: lancamento_id }) } };
   },
+  'GET /api/v1/contas-futuras': { status: 200, corpo: [] },
+  'GET /api/v1/guardado': { status: 200, corpo: guardadoFalso() },
   'GET /api/v1/mensagens': { status: 200, corpo: { itens: [], proximo_cursor: null } },
   'POST /api/v1/mensagens': fluxoDoChat([
     { tipo: 'texto', texto: 'Pronto.' },

@@ -19,7 +19,9 @@ import { SeloDoMes } from '../componentes/Selo';
 import { mensagemDe } from '../consultas';
 import { mesComoTitulo, nomeDoMes, reaisSemSinal, saida } from '../formatar';
 import { useContasFixas, useEntradas, useMes } from '../leituras';
-import { FolhaDaPrevisao, type QualPrevisao } from './Previsao';
+import { FolhaDaFutura, type QualLinha } from './ContaFutura';
+import { FolhaDaPrevisao } from './Previsao';
+import { SaidasDoMes } from './SaidasDoMes';
 
 /** O mês escolhido no Seu ano, com o carregando e o erro dele. */
 export function MesEscolhido({ mes, aoCadastrar }: { mes: Mes; aoCadastrar: () => void }) {
@@ -72,7 +74,7 @@ export function Conteudo({
   mes: Mes;
   aoCadastrar: () => void;
 }) {
-  const folha = useCamada<QualPrevisao>();
+  const folha = useCamada<QualLinha>();
   // A entrada marcada "não vai vir" não tem linha no mês, mas já está cadastrada.
   const entradas = useEntradas();
   const contas = useContasFixas();
@@ -105,6 +107,7 @@ export function Conteudo({
         <p className="grande">{reaisSemSinal(detalhe.livre_centavos)}</p>
         <p className="rot">{falta ? 'faltam neste mês' : 'livres depois das contas'}</p>
         <Fita resumo={detalhe} />
+        {falta && mes >= mesDe(hoje) && <SaidasDoMes detalhe={detalhe} />}
         <details>
           <summary>
             Ver a conta de {nome}
@@ -124,6 +127,9 @@ export function Conteudo({
           <LinhaDaConta rotulo="Dia a dia" valor={saida(detalhe.dia_a_dia_centavos)} />
           {detalhe.desejos_centavos > 0 && (
             <LinhaDaConta rotulo="Desejos" valor={saida(detalhe.desejos_centavos)} />
+          )}
+          {detalhe.guardado_centavos > 0 && (
+            <LinhaDaConta rotulo="Do Guardado" valor={`+ ${formatarReais(detalhe.guardado_centavos)}`} />
           )}
           {detalhe.buraco_anterior_centavos < 0 && (
             <LinhaDaConta rotulo="Faltou no mês anterior" valor={saida(-detalhe.buraco_anterior_centavos)} />
@@ -147,7 +153,12 @@ export function Conteudo({
           />
         ))}
       </div>
-      {folha.aberta && <FolhaDaPrevisao qual={folha.aberta} mes={mes} aoFechar={folha.fechar} />}
+      {folha.aberta &&
+        (folha.aberta.tipo === 'conta_futura' ? (
+          <FolhaDaFutura id={folha.aberta.id} nome={folha.aberta.nome} aoFechar={folha.fechar} />
+        ) : (
+          <FolhaDaPrevisao qual={folha.aberta} mes={mes} aoFechar={folha.fechar} />
+        ))}
     </>
   );
 }
@@ -166,14 +177,17 @@ const ICONE_DA_LINHA: Record<LinhaMes['tipo'], string> = {
   conta_fixa: ICONE.cal,
   parcela: ICONE.camadas,
   divida: ICONE.pessoa,
+  conta_futura: ICONE.cal,
+  a_receber: ICONE.pessoa,
   desejo: ICONE.presente,
+  guardado: ICONE.camadas,
   fatura_sem_registro: ICONE.cartao,
   dia_a_dia: ICONE.sacola,
 };
 
 /**
- * `diaADia`: o que pesa na conta do mês (RN04), que não é só o reservado nem só o gasto. A entrada e a conta fixa são
- * botões, que abrem a folha delas, menos quando o cadastro foi excluído; as outras linhas têm a tela delas (Desejos,
+ * `diaADia`: o que pesa na conta do mês (RN04), que não é só o reservado nem só o gasto. A entrada, a conta fixa e a
+ * conta futura são botões, que abrem a folha delas, menos quando o cadastro foi excluído; as outras linhas têm a tela delas (Desejos,
  * Ajustes).
  */
 function Linha({
@@ -183,10 +197,12 @@ function Linha({
 }: {
   linha: LinhaMes;
   diaADia: Centavos;
-  aoAbrir: (qual: QualPrevisao) => void;
+  aoAbrir: (qual: QualLinha) => void;
 }) {
   const { detalhe, selo, destaque } = descrever(linha);
-  const entra = linha.tipo === 'entrada';
+  const entra = linha.tipo === 'entrada' || linha.tipo === 'guardado' || linha.tipo === 'a_receber';
+  // Não conta na sobra (RN05, RN07): fica sem o verde de "entrou".
+  const conta = linha.estado !== 'incerto' && linha.estado !== 'a_receber';
   const valor = linha.tipo === 'dia_a_dia' ? diaADia : (linha.real_centavos ?? linha.previsto_centavos);
   const icone = ICONE_DA_LINHA[linha.tipo];
   const conteudo = (
@@ -199,16 +215,13 @@ function Linha({
         <small>{detalhe}</small>
       </span>
       <span className="val">
-        {/* Entrada incerta não conta na sobra (RN05): fica sem o verde de "entrou". */}
-        <b className={entra && linha.estado !== 'incerto' ? 'pos' : undefined}>
-          {entra ? formatarReais(valor) : saida(valor)}
-        </b>
+        <b className={entra && conta ? 'pos' : undefined}>{entra ? formatarReais(valor) : saida(valor)}</b>
         {selo && <span className={destaque ? 'selo voce' : 'selo neu'}>{selo}</span>}
       </span>
     </>
   );
   const { tipo, ligado_a: id, descricao: nome } = linha;
-  if ((tipo !== 'entrada' && tipo !== 'conta_fixa') || id === null) {
+  if ((tipo !== 'entrada' && tipo !== 'conta_fixa' && tipo !== 'conta_futura') || id === null) {
     return <div className="item">{conteudo}</div>;
   }
   return (
@@ -231,6 +244,12 @@ function descrever(linha: LinhaMes): { detalhe: string; selo: string | null; des
   if (linha.tipo === 'fatura_sem_registro') {
     // RN10: a parte do pagamento da fatura que nenhuma compra explica.
     return { detalhe: 'Pagamento da fatura sem compra registrada', selo: 'a conferir', destaque: true };
+  }
+  if (linha.tipo === 'guardado') return { detalhe: 'Separado para cobrir este mês', selo: null };
+  if (linha.tipo === 'a_receber') {
+    if (linha.estado === 'real') return { detalhe: 'Recebida', selo: null };
+    if (linha.estado === 'previsto') return { detalhe: 'Conta como certo', selo: 'a receber' };
+    return { detalhe: 'Só conta quando entrar', selo: 'a receber' };
   }
   const entrada = linha.tipo === 'entrada';
   switch (linha.estado as string) {

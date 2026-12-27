@@ -15,7 +15,7 @@ import { CATEGORIA_PAGAMENTO_DE_CARTAO } from './fatura';
 import { confirmadoSolto, daBusca, lancamentoOuFalhar, lerNovos, type NovoDoBanco } from './novos';
 
 /** As categorias da Pluggy de transferência da mesma pessoa ("Same person transfer - PIX"...), a confirmar na Tarefa 0. */
-const CATEGORIA_MESMA_PESSOA = 'Same person transfer';
+export const CATEGORIA_MESMA_PESSOA = 'Same person transfer';
 
 /** O outro lado do mesmo dinheiro chega com a data a até 3 dias, o "data perto" da RN20 e da RN21. */
 const DIAS_ENTRE_OS_LADOS = 3;

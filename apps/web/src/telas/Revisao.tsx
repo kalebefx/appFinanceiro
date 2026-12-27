@@ -10,7 +10,7 @@ import { diaEMes } from '../formatar';
 import { useRevisao, type PerguntaDaRevisao, type Revisao as DadosDaRevisao } from '../leituras';
 
 // Responder, desfazer ou dar tudo por certo muda a revisão, o mês e a lista.
-const MUDA_REVISAO: readonly Leitura[] = ['revisao', 'mes', 'lancamentos', 'estado'];
+const MUDA_REVISAO: readonly Leitura[] = ['revisao', 'mes', 'lancamentos', 'estado', 'contas-fixas'];
 
 export function Revisao() {
   const hoje = hojeEmSaoPaulo(new Date());

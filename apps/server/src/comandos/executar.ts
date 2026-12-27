@@ -20,8 +20,12 @@ const TABELAS = {
   cartao: schema.cartao,
   compra_parcelada: schema.compra_parcelada,
   divida: schema.divida,
+  valor_a_receber: schema.valor_a_receber,
+  conta_futura: schema.conta_futura,
   desejo: schema.desejo,
   ajuste_sobra: schema.ajuste_sobra,
+  reserva_guardado: schema.reserva_guardado,
+  guardado_inicial: schema.guardado_inicial,
   lancamento: schema.lancamento,
   // Filha da lancamento em cascata: entra aqui para o Desfazer devolver as perguntas de um lançamento apagado.
   pergunta: schema.pergunta,

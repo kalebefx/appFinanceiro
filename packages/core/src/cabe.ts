@@ -2,11 +2,18 @@
 // que entra como um desejo a mais. Reavaliar um desejo que já existe é tirar ele de `dados.desejos` antes.
 import type { Centavos } from './dinheiro';
 import { type Mes, listaMeses, mesDe, somarMeses } from './datas';
+import { guardadoDisponivel } from './guardado';
 import { calcularMeses } from './sobra/calcular';
 import { desejosDoMes } from './sobra/parcelas';
 import type { DadosSobra, ResumoMes, Situacao } from './sobra/tipos';
 
-export type RespostaCabe = 'cabe' | 'apertado' | 'nao_cabe';
+export type RespostaCabe = 'cabe' | 'apertado' | 'cabe_com_guardado' | 'nao_cabe';
+
+/** O que falta para o livre do mês chegar a zero (RN16). */
+export interface ReservaNecessaria {
+  mes: Mes;
+  valor_centavos: Centavos;
+}
 
 export interface CompraPensada {
   numero_parcelas: number;
@@ -20,13 +27,44 @@ export interface ResultadoCabe {
   resposta: RespostaCabe;
   /** O primeiro mês com a pior resposta; `null` quando cabe. */
   mes_que_aperta: Mes | null;
-  /** O primeiro mês de início, do `mes` pedido até 11 meses depois de hoje, em que nada dá "não cabe". */
+  /** O primeiro mês de início, do `mes` pedido até 11 meses depois de hoje, em que cabe sem usar o Guardado. */
   primeiro_mes_que_cabe: Mes | null;
+  /** Só no `cabe_com_guardado`: quanto reservar em cada mês. Nada é reservado sem a pessoa confirmar (RN16). */
+  reservas_necessarias: ReservaNecessaria[];
   meses: { mes: Mes; livre_antes_centavos: Centavos; livre_depois_centavos: Centavos; situacao: Situacao }[];
 }
 
 const RESPOSTA: Record<Situacao, RespostaCabe> = { cabe: 'cabe', apertado: 'apertado', negativo: 'nao_cabe' };
-const PESO: Record<RespostaCabe, number> = { cabe: 0, apertado: 1, nao_cabe: 2 };
+const PESO: Record<RespostaCabe, number> = { cabe: 0, apertado: 1, cabe_com_guardado: 2, nao_cabe: 3 };
+
+/**
+ * RN16: quanto falta em cada mês que a compra deixou pior e abaixo de zero. Coberto um mês, o negativo dele não
+ * passa mais adiante (RN14), então o mesmo buraco não é cobrado duas vezes.
+ */
+function quantoFalta(meses: ResumoMes[], livreSem: Centavos[]): ReservaNecessaria[] {
+  const faltam: ReservaNecessaria[] = [];
+  let buraco = 0;
+  for (const [i, m] of meses.entries()) {
+    const livre = m.livre_centavos - m.buraco_anterior_centavos + buraco;
+    if (livre < 0 && livre < (livreSem[i] ?? 0)) {
+      faltam.push({ mes: m.mes, valor_centavos: -livre });
+      buraco = 0;
+    } else buraco = Math.min(livre, 0);
+  }
+  return faltam;
+}
+
+/** "Não cabe" vira "cabe usando o Guardado" quando ele cobre tudo o que falta (RN16). */
+function comGuardado(
+  resposta: RespostaCabe,
+  faltam: ReservaNecessaria[],
+  disponivel: Centavos,
+): { resposta: RespostaCabe; reservas_necessarias: ReservaNecessaria[] } {
+  const total = faltam.reduce((soma, f) => soma + f.valor_centavos, 0);
+  return resposta === 'nao_cabe' && total > 0 && total <= disponivel
+    ? { resposta: 'cabe_com_guardado', reservas_necessarias: faltam }
+    : { resposta, reservas_necessarias: [] };
+}
 
 // O último mês olhado: 11 meses à frente de hoje ou a última parcela, o que vier depois.
 function ultimoMes(dados: DadosSobra, compra: CompraPensada): Mes {
@@ -40,6 +78,7 @@ function avaliar(
   dados: DadosSobra,
   antes: ResumoMes[],
   compra: CompraPensada,
+  disponivel: Centavos,
 ): Omit<ResultadoCabe, 'primeiro_mes_que_cabe'> {
   const mesDeHoje = mesDe(dados.hoje);
   if (compra.mes < mesDeHoje) {
@@ -82,7 +121,11 @@ function avaliar(
       mesQueAperta = d.mes;
     }
   }
-  return { resposta, mes_que_aperta: mesQueAperta, meses };
+  const faltam = quantoFalta(
+    depois,
+    antes.map((m) => m.livre_centavos),
+  );
+  return { ...comGuardado(resposta, faltam, disponivel), mes_que_aperta: mesQueAperta, meses };
 }
 
 // A sobra sem a compra, longa o bastante para qualquer início até 11 meses à frente.
@@ -97,13 +140,13 @@ function sobraSemCompra(
 export function cabe(dados: DadosSobra, compra: CompraPensada): ResultadoCabe {
   const horizonte = somarMeses(mesDe(dados.hoje), 11);
   const antes = sobraSemCompra(dados, compra, compra.mes > horizonte ? compra.mes : horizonte);
-  const resultado = avaliar(dados, antes, compra);
+  const resultado = avaliar(dados, antes, compra, guardadoDisponivel(dados));
   // RN15: quando não cabe, o primeiro mês de início em que todas as parcelas cabem, mesmo apertado.
   const primeiro =
-    resultado.resposta !== 'nao_cabe'
+    PESO[resultado.resposta] < PESO.cabe_com_guardado
       ? compra.mes
       : (listaMeses(compra.mes, horizonte).find(
-          (mes) => avaliar(dados, antes, { ...compra, mes }).resposta !== 'nao_cabe',
+          (mes) => avaliar(dados, antes, { ...compra, mes }, 0).resposta !== 'nao_cabe',
         ) ?? null);
   return { ...resultado, primeiro_mes_que_cabe: primeiro };
 }
@@ -112,12 +155,18 @@ export function cabe(dados: DadosSobra, compra: CompraPensada): ResultadoCabe {
 export function ondeCabe(
   dados: DadosSobra,
   compra: Omit<CompraPensada, 'mes'>,
-): { mes: Mes; resposta: RespostaCabe; mes_que_aperta: Mes | null }[] {
+): ({ mes: Mes } & Omit<SituacaoDoDesejo, 'id'>)[] {
   const horizonte = somarMeses(mesDe(dados.hoje), 11);
   const antes = sobraSemCompra(dados, compra, horizonte);
+  const disponivel = guardadoDisponivel(dados);
   return listaMeses(mesDe(dados.hoje), horizonte).map((mes) => {
-    const { resposta, mes_que_aperta } = avaliar(dados, antes, { ...compra, mes });
-    return { mes, resposta, mes_que_aperta };
+    const { resposta, mes_que_aperta, reservas_necessarias } = avaliar(
+      dados,
+      antes,
+      { ...compra, mes },
+      disponivel,
+    );
+    return { mes, resposta, mes_que_aperta, reservas_necessarias };
   });
 }
 
@@ -126,12 +175,15 @@ export interface SituacaoDoDesejo {
   resposta: RespostaCabe;
   /** O primeiro mês com a pior resposta; `null` quando cabe. */
   mes_que_aperta: Mes | null;
+  /** Só no `cabe_com_guardado`: quanto reservar em cada mês (RN16). */
+  reservas_necessarias: ReservaNecessaria[];
 }
 
 /**
  * Se cada desejo planejado cabe no mês dele, com os outros desejos na conta: a mesma resposta do `cabe` sem o
  * próprio desejo. A sobra é calculada uma vez só. O livre sem um desejo sai dela, devolvendo a parcela de cada mês
- * e refazendo o negativo que passa adiante (RN14), porque o desejo só entra na conta por esses dois lugares.
+ * e refazendo o negativo que passa adiante (RN14), porque o desejo só entra na conta por esses dois lugares. O que
+ * já foi reservado do Guardado para ele sai junto: sem o desejo, a reserva também não existiria.
  * O desejo de um mês que já passou não está na conta, então não vem.
  */
 export function situacaoDosDesejos(dados: DadosSobra): SituacaoDoDesejo[] {
@@ -147,12 +199,24 @@ export function situacaoDosDesejos(dados: DadosSobra): SituacaoDoDesejo[] {
     parcelas: new Map(desejosDoMes(dados, m.mes).map((x) => [x.desejo.id, x.parcela.valor_centavos])),
   }));
 
+  const disponivel = guardadoDisponivel(dados);
   return planejados.map(({ id }) => {
+    const reservado = (mes: Mes) =>
+      dados.reservas
+        .filter((r) => r.desejo_id === id && r.mes === mes)
+        .reduce((soma, r) => soma + r.valor_centavos, 0);
+    const livresSem: Centavos[] = [];
     let resposta: RespostaCabe = 'cabe';
     let mesQueAperta: Mes | null = null;
     let buracoSem = 0;
     for (const m of meses) {
-      const livreSem = m.livre_centavos - m.buraco_anterior_centavos + (m.parcelas.get(id) ?? 0) + buracoSem;
+      const livreSem =
+        m.livre_centavos -
+        m.buraco_anterior_centavos +
+        (m.parcelas.get(id) ?? 0) -
+        reservado(m.mes) +
+        buracoSem;
+      livresSem.push(livreSem);
       buracoSem = Math.min(livreSem, 0);
       // Como no `avaliar`: só pesa o mês que o desejo mexeu.
       if (livreSem === m.livre_centavos) continue;
@@ -162,6 +226,10 @@ export function situacaoDosDesejos(dados: DadosSobra): SituacaoDoDesejo[] {
         mesQueAperta = m.mes;
       }
     }
-    return { id, resposta, mes_que_aperta: mesQueAperta };
+    return {
+      id,
+      ...comGuardado(resposta, quantoFalta(meses, livresSem), disponivel),
+      mes_que_aperta: mesQueAperta,
+    };
   });
 }

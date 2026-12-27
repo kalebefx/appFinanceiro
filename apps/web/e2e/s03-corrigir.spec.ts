@@ -129,7 +129,7 @@ test('não vai vir, outra data, recebi com outro valor, e corrigir o lançamento
 
   // Fora do mês, a entrada continua em Ajustes, e de lá ela volta.
   await irPara(page, 'Ajustes');
-  await page.getByRole('button', { name: /^Entradas e contas fixas/ }).click();
+  await page.getByRole('button', { name: /^Entradas e contas/ }).click();
   await linha.click();
   await folha.getByRole('button', { name: 'Vai vir neste mês' }).click();
   await expect.poll(() => sobra(page)).toBe(antes + 50_000);

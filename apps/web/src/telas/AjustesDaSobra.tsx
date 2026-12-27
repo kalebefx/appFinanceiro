@@ -54,8 +54,8 @@ export function AjustesDaSobra() {
   );
 }
 
-/** Aqui zero vale: sem dia a dia reservado, ou sem folga mínima. */
-function lerValorOuZero(digitado: string, campo: string, campos: Record<string, string>): Centavos {
+/** Aqui zero vale: sem dia a dia reservado, sem folga mínima ou sem nada guardado. */
+export function lerValorOuZero(digitado: string, campo: string, campos: Record<string, string>): Centavos {
   try {
     return emCentavos(digitado);
   } catch {

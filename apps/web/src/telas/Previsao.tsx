@@ -1,6 +1,6 @@
 // A folha de uma entrada ou conta fixa num mês (RF01, RF03, RF06, RF07; docs/api.md, blocos 4 e 5): "Recebi" ou
 // "Paguei", Editar, Excluir e, na entrada, "Não vai vir neste mês" e "Vem em outra data". Abre pela linha do Seu ano e por Ajustes.
-import { formatarReais, hojeEmSaoPaulo, type LinhaMes, type Mes } from '@appfinanceiro/core';
+import { fixaAtiva, formatarReais, hojeEmSaoPaulo, type LinhaMes, type Mes } from '@appfinanceiro/core';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useComando, type RespostaDeMudanca } from '../comando';
 import { useAvisar } from '../componentes/Aviso';
@@ -191,7 +191,7 @@ function Ver({
   const { tipo, item } = previsao;
   const t = TEXTOS[tipo];
   const hoje = hojeEmSaoPaulo(new Date());
-  const comando = useComando(['mes', 'entradas']);
+  const comando = useComando(['mes', t.recurso, 'revisao']);
   const desligado = comando.executando || !comando.conectado;
   const detalhe = useMes(mes);
   const linha = detalhe.data?.linhas.find((l) => l.tipo === tipo && l.ligado_a === item.id);
@@ -205,6 +205,22 @@ function Ver({
       : undefined;
   // "Chegou um lançamento parecido" (RN03): marcar aqui contaria o mesmo dinheiro duas vezes.
   const pendente = linha !== undefined && !naoVem && linha.estado !== 'real' && linha.estado !== 'a_conferir';
+
+  const pausada = previsao.tipo === 'conta_fixa' && !fixaAtiva(previsao.item, mes);
+
+  /** "Pausar" e "Reativar", do mês da folha em diante (RF68, RN24). */
+  async function mudarStatus() {
+    const r = await comando.executar<RespostaDeMudanca>(
+      'POST',
+      `/api/v1/contas-fixas/${item.id}/${pausada ? 'reativar' : 'pausar'}`,
+      { desde_mes: mes },
+    );
+    if (r)
+      aoTerminar(
+        `${item.nome}: ${pausada ? 'ativa' : 'pausada'} a partir de ${mesNaFrase(mes, hoje)}`,
+        r.operacao_id,
+      );
+  }
 
   /** "Não vai vir neste mês" e a volta (RF06, RN05). */
   async function marcar() {
@@ -228,7 +244,9 @@ function Ver({
             ? 'não vem. Está fora da conta do mês.'
             : novaData
               ? `vem em ${diaEMes(novaData)}.`
-              : situacao(tipo, linha)}
+              : pausada && !linha
+                ? 'pausada. Está fora da conta do mês.'
+                : situacao(tipo, linha)}
         </p>
       ) : (
         detalhe.isError && <p className="erro">{mensagemDe(detalhe.error)}</p>
@@ -255,6 +273,17 @@ function Ver({
       {tipo === 'entrada' && pendente && (
         <button type="button" className="btn sec" disabled={desligado} onClick={() => aoIrPara('data')}>
           Vem em outra data
+        </button>
+      )}
+      {tipo === 'conta_fixa' && (
+        <button
+          type="button"
+          className="btn sec"
+          disabled={desligado}
+          aria-busy={comando.executando}
+          onClick={() => void mudarStatus()}
+        >
+          {pausada ? 'Reativar' : 'Pausar'}
         </button>
       )}
       <button type="button" className="btn link" disabled={desligado} onClick={() => aoIrPara('excluir')}>

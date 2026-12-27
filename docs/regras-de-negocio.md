@@ -60,6 +60,7 @@ Os valores dos exemplos são de mentira. Cada regra fecha com o "sim" de Kalebe,
 - **Por quê:** dinheiro que alguém deve é o mais incerto de todos, porque depende da outra pessoa. Contar antes de cair cria um "cabe" falso. Quando é garantido (um acerto com a empresa), a pessoa precisa poder dizer isso.
 - **Exemplo:** o João deve R$ 600 em 3x de R$ 200, de janeiro a março. Janeiro mostra "a receber R$ 200", e o livre não muda. Caiu o Pix de R$ 200 do João: o livre de janeiro sobe R$ 200.
 - **Casos difíceis:** o João pagou R$ 150 de uma parcela de R$ 200. Contam os R$ 150 que entraram; os R$ 50 restantes continuam "a receber" no mesmo mês, sem contar.
+- **Como o app faz (25/12/2026, cards 7.1 e 7.2 da S07):** o dinheiro conta no mês em que entrou: a parcela de janeiro paga em fevereiro sobe o livre de fevereiro. O "conta como certo" conta até o mês fechar; se não veio, para de contar e a revisão avisa, uma vez por parcela. O Pix é marcado sozinho quando o documento é o de quem deve e o valor é o que falta da parcela (até 10% de diferença). Pelo nome, ou com outro valor, a revisão pergunta, e o "Sim" guarda o documento para a próxima vez. Com o documento cadastrado, nome parecido não vale.
 
 ## Grupo 3 · Cartão, parcelas, dívidas e contas futuras
 
@@ -79,7 +80,7 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Por quê:** quem parcela compromete os meses seguintes. Mostrar só o mês da compra faria março parecer livre sem estar. E a parcela no dia a dia contaria duas vezes.
 - **Exemplo:** fone de R$ 100 em 3x, comprado em 10/01, cartão que fecha 25 e vence 5: R$ 33,34 em fevereiro, R$ 33,33 em março e R$ 33,33 em abril (`3334`, `3333`, `3333`).
 - **Casos difíceis:** a pessoa cadastra o fone pelo chat e o banco traz a mesma compra depois. Não conta duas vezes: ver RN21. A parcela que já tem lançamento ligado conta pelo valor real no mês de caixa dele, e sai do mês em que estava prevista; em mês fechado, só conta a parcela que tem lançamento (decisão de 15/12/2026).
-- **Ponto aberto para janeiro (revisão do PR #53, 18/12/2026):** a compra parcelada sem cartão (carnê, boleto) ainda não recebe o pagamento de cada parcela (não há baixa de `compra_parcelada`): paga por Pix, a parcela conta no dia a dia e a prevista também. Por isso o desejo comprado parcelado, por enquanto, só vale no cartão.
+- **Carnê (25/12/2026, card 7.4 da S07; fecha o ponto aberto na revisão do PR #53):** a parcela da compra sem cartão recebe a baixa, à mão ou ligando o gasto que o banco trouxe, e conta no mês dela (RN06), sem contar de novo no dia a dia. A parcela do cartão não se marca à mão: ela já sai na fatura. O desejo parcelado pode ser comprado no carnê.
 - **Editar com parcela paga (22/12/2026, QA de uso da S03; vale também para a dívida, RN11):** os valores e o mês da 1ª parcela não mudam mais. Para mudar, a pessoa exclui e cadastra só o que falta; a parcela paga continua na conta. Nome e pessoa seguem editáveis, e uma parcela a mais do mesmo valor pode. Ex.: dívida de R$ 300 em 3x com R$ 100 pagos, editada para R$ 600, daria R$ 100 pagos + R$ 400 a pagar, e R$ 100 sumiriam. O certo: excluir e cadastrar R$ 500 em 2x.
 - **Parcela que vem do banco (16/12/2026, S02):** a compra no cartão com "parcela 3 de 5" liga na compra parcelada do mesmo cartão com o mesmo número de parcelas e o valor da parcela a até R$ 0,05; havendo mais de uma, a que tem aquela parcela no mês da compra. Sem nenhuma, a busca cria a compra, com o 1º mês contado para trás e todas as parcelas no valor que o banco mandou (o total não vem). As duas coisas têm Desfazer. A parcela pendente espera confirmar (com outro id, pela RN20; com o mesmo id, na busca em que confirma) e, até lá, conta como compra do cartão. Uma parcela já ligada não recebe outro lançamento: duas compras iguais no mesmo cartão ficam cada uma com a sua.
 
@@ -101,7 +102,8 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Regra:** conta única no futuro (IPVA, matrícula) pesa no mês do vencimento (RF15). Quando é paga, o valor real ocupa o lugar do previsto (RN03).
 - **Por quê:** é o tipo de gasto que pega a pessoa de surpresa. Aparecer com meses de antecedência é o que dá tempo de se planejar.
 - **Exemplo:** IPVA de R$ 900 com vencimento em março: março mostra −R$ 900 desde já. Pago em março por R$ 870 → conta R$ 870.
-- **Casos difíceis:** IPVA de março pago adiantado em janeiro: conta em janeiro, quando o dinheiro saiu, e sai de março. É diferente da RN06 de propósito: a RN06 existe porque salário e aluguel se repetem todo mês; conta única não se repete, então o mês real é o mais honesto.
+- **Casos difíceis:** IPVA de março pago adiantado em janeiro: conta em janeiro, quando o dinheiro saiu, e sai de março. É diferente da RN06 de propósito: a RN06 existe porque salário e aluguel se repetem todo mês; conta única não se repete, então o mês real é o mais honesto. Paga no cartão, vale o mês da fatura (RN08).
+- **Venceu e não foi paga (25/12/2026, decisão 4 do plano de janeiro):** quando o mês vira, ela passa a pesar no mês atual, como atrasada, até a pessoa pagar ou excluir. Presa no mês que fechou, sumiria da conta sem ninguém ver.
 
 ## Grupo 4 · "Cabe?"
 
@@ -129,6 +131,7 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Por quê:** "não cabe" para quem tem dinheiro guardado é mentira. Mas usar o guardado precisa ser escolha da pessoa, nunca automático.
 - **Exemplo:** livre de R$ 300 e uma TV de R$ 500 → −R$ 200. Guardado de R$ 1.000 → "Cabe usando R$ 200 do Guardado".
 - **Casos difíceis:** Guardado zero ou negativo (cheque especial) → a resposta é só "Não cabe", com o primeiro mês em que cabe.
+- **Na conta (25/12/2026, S05):** no parcelado, soma o que falta em cada mês das parcelas. Mês coberto não passa buraco para o seguinte (RN14), então a mesma falta não é cobrada duas vezes. Um mês que já estava negativo sem relação com a compra não entra. O que já está reservado não cobre outra compra.
 
 ## Grupo 5 · Guardado
 
@@ -195,12 +198,16 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Por quê:** academia que a pessoa trancou não pode continuar comendo a sobra dos próximos meses. E guardar a data de cada mudança mantém o histórico certo.
 - **Exemplo:** academia de R$ 90 no dia 8. Dia 13, sem pagamento: a revisão pergunta, a pessoa toca "Pausei" → os R$ 90 saem deste mês e dos seguintes.
 - **Casos difíceis:** a pessoa pausa em março e o banco traz em abril um pagamento atrasado de março. Como está fora da janela da RN23, a revisão pergunta "É o pagamento de março?"; com o "sim", dá baixa em março e a conta continua pausada. Antes da pergunta da revisão, a tela do mês já mostra a fixa ativa que passou do vencimento sem pagamento como "Já venceu, ainda não paga", com o selo âmbar "venceu", e ela continua contando (14/12/2026).
+- **Como é feito (25/12/2026, cards 4.5 e 4.6 da S04):**
+  - Só pergunta "vencia dia 8 e não apareceu" depois de uma busca que deu certo, e uma vez por conta e mês. Não pergunta se a conta foi cadastrada depois do vencimento, se o banco foi ligado depois dele, ou se já há um "é a Academia?" sem resposta (RN23). Do mês passado, só até 7 dias depois do dia de perguntar.
+  - O pagamento de uma conta pausada, na janela da RN23 de um mês pausado, pergunta "[Reativar] [Foi só este mês]". Fora da janela, com a pausa neste mês ou no anterior, pergunta se é o do mês da pausa. Até a resposta, conta no dia a dia. As duas respostas ligam o pagamento à conta, no mês dele.
+  - Pausar pela folha da conta responde a pergunta aberta daquele mês em diante.
 
 ### RN25 · Conta fixa nova (aprovada em 12/12/2026)
 - **Regra:** quando o mesmo pagamento aparece 2 meses seguidos perto do mesmo dia, a revisão pergunta uma vez se é conta fixa (RF67). "Mesmo pagamento" = mesmo documento ou nome, valor até 10% diferente e dia até 3 dias de diferença. Um "não" fica guardado e a pergunta não volta.
 - **Por quê:** a pessoa não precisa lembrar de cadastrar tudo no começo; o app percebe sozinho. Perguntar de novo depois de um "não" seria chato.
 - **Exemplo:** Pix de R$ 90 para ACADEMIA no dia 8 de janeiro e R$ 90 no dia 9 de fevereiro → "Vi um Pix de R$ 90 para ACADEMIA todo dia 8. É conta fixa?"
-- **Casos difíceis:** mercado toda semana no mesmo lugar não é conta fixa: aparece várias vezes no mês, não uma. Só pergunta quando o pagamento aparece uma vez em cada mês.
+- **Casos difíceis:** mercado toda semana no mesmo lugar não é conta fixa: aparece várias vezes no mês, não uma. Só pergunta quando o pagamento aparece uma vez em cada mês. A parcela do cartão, a parcela de uma dívida ou de um carnê cadastrado e o pagamento da fatura também se repetem, e não viram pergunta: já estão na conta de outro jeito (25/12/2026). Se a pessoa cadastrou a conta à mão, sem documento, a pergunta vira "É a conta fixa Academia?", para não nascer outra igual.
 
 ### RN26 · Quem definiu cada campo (aprovada em 12/12/2026)
 - **Regra:** cada campo guarda quem o definiu. A ordem de força é: pessoa > regra aprendida > Pluggy > IA. Reprocessar nunca sobrescreve o que veio de alguém mais forte; a resposta da IA que chega depois de a pessoa já ter classificado é descartada.

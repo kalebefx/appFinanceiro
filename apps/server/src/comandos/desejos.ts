@@ -24,6 +24,7 @@ import {
 } from './cadastro';
 import { cartaoDe } from './cartoes';
 import { cadastroComprasParceladas } from './compras-parceladas';
+import { reservarParaODesejo, soltarReservasDoDesejo } from './guardado';
 import { INVALIDO, parcelas, valoresDasParcelas } from './dividas';
 import type { Comando, Linha } from './executar';
 import { idDe, lerLancamento, travasDoCartao } from './lancamentos';
@@ -45,6 +46,8 @@ const corpoCriar = corpo.extend({
       posicao: z.number({ error: 'informe a posição do cartão' }).int().nonnegative(),
     })
     .optional(),
+  /** "Usar R$ 200 do Guardado" (RN16): o valor que a pessoa viu e confirmou. Reserva junto, com um Desfazer só. */
+  usar_guardado_centavos: centavos.optional(),
 });
 
 export type CorpoDesejo = z.infer<typeof corpoCriar>;
@@ -120,6 +123,18 @@ export const cadastroDesejos: DefinicaoCadastro<CorpoDesejo> = {
     tx.$client.prepare('SELECT 1 FROM compra_parcelada WHERE desejo_id = ?').get(linha['id']) !== undefined,
   ordem: 'mes, id',
   completar: (c, tx, momento) => ({ ...montarDesejo(c, null, momento.hoje), ...doCartao(c.cartao, tx) }),
+  aoCriar(reg, id, { hoje }, c, tx) {
+    if (c.usar_guardado_centavos === undefined) return;
+    reservarParaODesejo(reg, tx, id, c.usar_guardado_centavos, hoje);
+  },
+  // Outro mês ou outro valor é outra conta: o que estava reservado volta para o Guardado, e a pessoa decide de novo.
+  depoisDeEditar(reg, antes, depois, tx) {
+    const mudou = ['mes', 'numero_parcelas', 'valor_parcela_centavos', 'primeira_parcela_centavos'].some(
+      (campo) => antes[campo] !== depois[campo],
+    );
+    if (mudou) soltarReservasDoDesejo(reg, tx, depois['id'] as number);
+  },
+  antesDeExcluir: (reg, atual, tx) => soltarReservasDoDesejo(reg, tx, atual['id'] as number),
   editar(atual, c, tx, momento) {
     planejado(tx, atual['id'] as number);
     return montarDesejo(c, atual, momento.hoje);
@@ -150,8 +165,7 @@ export interface ResultadoCompra {
  * "Comprei" (RF25, RN04): à vista, cria o lançamento ligado ao desejo, no mês da data (no cartão, o da fatura,
  * RN08); parcelado, cria a compra parcelada ligada, com o 1º mês igual. O `valor_centavos` é o total pago de
  * verdade (no parcelado, dividido como na RN09). O desejo vira `comprado`. Tudo numa operação só, com um Desfazer.
- * Parcelado só no cartão, por enquanto: a compra parcelada sem cartão (carnê) ainda não recebe o pagamento de
- * cada parcela, e contaria duas vezes.
+ * No carnê, a 1ª parcela fica no mês do desejo, ou no da compra se ele já passou; cada uma recebe a baixa dela.
  */
 export function comandoComprarDesejo(id: number, momento: Momento): Comando<CompraDoDesejo, ResultadoCompra> {
   return {
@@ -162,13 +176,10 @@ export function comandoComprarDesejo(id: number, momento: Momento): Comando<Comp
       conferirAlcance('data', b.data, momento.hoje);
       const desejo = planejado(tx, id);
       const n = desejo['numero_parcelas'] as number;
-      if (n > 1 && b.forma_pagamento !== 'cartao') {
-        throw new ErroApi('VALIDACAO', 'Parcelado, por enquanto, só no cartão.', {
-          forma_pagamento: 'parcelado, por enquanto, só no cartão',
-        });
-      }
       const cartao = b.cartao_id ?? null;
-      const mesDoGasto = cartao === null ? mesDe(b.data) : mesDaFatura(b.data, cartaoDe(tx, cartao));
+      const mesDaCompra = cartao === null ? mesDe(b.data) : mesDaFatura(b.data, cartaoDe(tx, cartao));
+      const mesDoDesejo = String(desejo['mes']);
+      const mesDoGasto = n > 1 && cartao === null && mesDoDesejo > mesDaCompra ? mesDoDesejo : mesDaCompra;
       let valor = desejo['valor_parcela_centavos'] as number;
       let primeira = desejo['primeira_parcela_centavos'] as number;
       if (b.valor_centavos !== undefined) {
@@ -217,6 +228,8 @@ export function comandoComprarDesejo(id: number, momento: Momento): Comando<Comp
           itemAtivo(tx, 'compra_parcelada', compraId),
         );
       }
+      // Comprado em outro mês, o que estava reservado não cobre mais nada ali: volta para o Guardado (RN18).
+      if (mesDoGasto !== desejo['mes']) soltarReservasDoDesejo(reg, tx, id);
       reg.atualizar('desejo', id, { situacao: 'comprado', situacao_em: momento.agora });
 
       const total = primeira + (n - 1) * valor;
@@ -240,10 +253,33 @@ export function comandoDesistirDoDesejo(id: number, momento: Momento): Comando<R
     esquema: z.object({}),
     executar(reg, _entrada, tx) {
       const desejo = planejado(tx, id);
+      soltarReservasDoDesejo(reg, tx, id);
       reg.atualizar('desejo', id, { situacao: 'desistiu', situacao_em: momento.agora });
       return {
         descricao: `Desistiu do desejo ${String(desejo['descricao'])}`,
         resultado: itemAtivo(tx, 'desejo', id),
+      };
+    },
+  };
+}
+
+const usoDoGuardado = z.object({ valor_centavos: centavos });
+
+/** "Usar R$ 200 do Guardado" num desejo que já está na lista (RN16): o mesmo que o `usar_guardado_centavos` ao criar. */
+export function comandoUsarGuardadoNoDesejo(
+  id: number,
+  { hoje }: Momento,
+): Comando<z.infer<typeof usoDoGuardado>, Linha> {
+  return {
+    nome: 'usar_guardado_no_desejo',
+    alvo: id,
+    esquema: usoDoGuardado,
+    executar(reg, { valor_centavos }, tx) {
+      const desejo = planejado(tx, id);
+      reservarParaODesejo(reg, tx, id, valor_centavos, hoje);
+      return {
+        descricao: `Usou ${formatarReais(valor_centavos)} do Guardado para ${String(desejo['descricao'])}`,
+        resultado: desejo,
       };
     },
   };

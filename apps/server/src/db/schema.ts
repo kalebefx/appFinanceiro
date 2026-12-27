@@ -1,6 +1,7 @@
 // Tabelas conforme docs/diagramas/modelo-de-dados.md. A S01 trouxe os blocos 1, 2, 4 e 6 e o lançamento à mão;
 // a S02 traz o cartão e as parcelas (bloco 3), o banco (bloco 5) e a pergunta, a regra aprendida e o uso da IA (bloco 6);
-// a S03 traz a dívida (bloco 3), o desejo (bloco 4) e a mensagem do chat (bloco 6).
+// a S03 traz a dívida (bloco 3), o desejo (bloco 4) e a mensagem do chat (bloco 6); a S04 traz a conta futura, o
+// valor a receber (bloco 3), a reserva e o valor inicial do Guardado (bloco 4), numa migração só.
 // Nomes em português sem acento, dinheiro em centavos inteiros, data AAAA-MM-DD, mês AAAA-MM e
 // carimbo de hora (criado_em e toda coluna _em) em texto ISO UTC. Previsão, sobra e Guardado nunca são gravados.
 import { sql, type SQL } from 'drizzle-orm';
@@ -259,6 +260,57 @@ export const divida = sqliteTable(
   ],
 );
 
+/** Conta futura (RF15, RN12): um gasto certo com data, como o IPVA. Pesa no mês do vencimento desde já. */
+export const conta_futura = sqliteTable(
+  'conta_futura',
+  {
+    id: id(),
+    criado_em: criadoEm(),
+    descricao: text('descricao').notNull(),
+    valor_centavos: integer('valor_centavos').notNull(),
+    vencimento: text('vencimento').notNull(),
+    categoria_id: integer('categoria_id').references((): AnySQLiteColumn => categoria.id, {
+      onDelete: 'restrict',
+    }),
+    excluido_em: text('excluido_em'),
+  },
+  (t) => [
+    check('conta_futura_valor', sql`${t.valor_centavos} > 0`),
+    check('conta_futura_vencimento', ehData(t.vencimento)),
+  ],
+);
+
+/** Valor a receber (RF52 a RF54, RN07): o que uma pessoa deve à dona do app, em parcelas. */
+export const valor_a_receber = sqliteTable(
+  'valor_a_receber',
+  {
+    id: id(),
+    criado_em: criadoEm(),
+    // Quem deve.
+    pessoa: text('pessoa').notNull(),
+    descricao: text('descricao').notNull(),
+    motivo: text('motivo'),
+    total_centavos: integer('total_centavos').notNull(),
+    numero_parcelas: integer('numero_parcelas').notNull(),
+    valor_parcela_centavos: integer('valor_parcela_centavos').notNull(),
+    primeira_parcela_centavos: integer('primeira_parcela_centavos').notNull(),
+    primeiro_mes: text('primeiro_mes').notNull(),
+    conta_como_certo: integer('conta_como_certo').notNull().default(0),
+    // O CPF de quem deve, só dígitos: a revisão reconhece o Pix por ele.
+    documento: text('documento'),
+    excluido_em: text('excluido_em'),
+  },
+  (t) => [
+    check('valor_a_receber_total', sql`${t.total_centavos} > 0`),
+    check('valor_a_receber_numero_parcelas', sql`${t.numero_parcelas} >= 1`),
+    check('valor_a_receber_valor_parcela', sql`${t.valor_parcela_centavos} > 0`),
+    check('valor_a_receber_primeira_parcela', sql`${t.primeira_parcela_centavos} > 0`),
+    check('valor_a_receber_primeiro_mes', ehMes(t.primeiro_mes)),
+    check('valor_a_receber_certo', simNao(t.conta_como_certo)),
+    check('valor_a_receber_documento', soDigitos(t.documento)),
+  ],
+);
+
 // ---- Bloco 4 · Desejos, categorias e ajustes do mês ----
 
 // O desejo guarda o mês e as parcelas; a função da sobra monta os meses na hora (RN15).
@@ -339,6 +391,39 @@ export const ajuste_sobra = sqliteTable(
     check('ajuste_sobra_dia_a_dia', sql`${t.dia_a_dia_centavos} >= 0`),
     check('ajuste_sobra_folga_pct', sql`${t.folga_pct_centesimos} >= 0`),
     check('ajuste_sobra_folga_minima', sql`${t.folga_minima_centavos} >= 0`),
+  ],
+);
+
+/** O que a pessoa reservou do Guardado para um mês (RN16, RN18, RF47). Apagar é de vez: o registro devolve. */
+export const reserva_guardado = sqliteTable(
+  'reserva_guardado',
+  {
+    id: id(),
+    criado_em: criadoEm(),
+    mes: text('mes').notNull(),
+    valor_centavos: integer('valor_centavos').notNull(),
+    desejo_id: integer('desejo_id').references(() => desejo.id, { onDelete: 'restrict' }),
+  },
+  (t) => [
+    check('reserva_guardado_mes', ehMes(t.mes)),
+    check('reserva_guardado_valor', sql`${t.valor_centavos} > 0`),
+  ],
+);
+
+/** Quanto havia guardado no começo (RF64, RN17), uma linha só. O Guardado de hoje é sempre calculado. */
+export const guardado_inicial = sqliteTable(
+  'guardado_inicial',
+  {
+    id: id(),
+    criado_em: criadoEm(),
+    // Pode ser negativo: quem começa no cheque especial.
+    valor_centavos: integer('valor_centavos').notNull(),
+    // O primeiro mês cujo resultado entra no Guardado.
+    mes_inicio: text('mes_inicio').notNull(),
+  },
+  (t) => [
+    check('guardado_inicial_uma_linha', sql`${t.id} = 1`),
+    check('guardado_inicial_mes', ehMes(t.mes_inicio)),
   ],
 );
 
@@ -467,6 +552,11 @@ export const lancamento = sqliteTable(
     // comprado à vista. O desejo parcelado liga pela compra_parcelada.
     divida_id: integer('divida_id').references(() => divida.id, { onDelete: 'restrict' }),
     desejo_id: integer('desejo_id').references(() => desejo.id, { onDelete: 'restrict' }),
+    // Colunas da S04: a conta futura paga e a parcela recebida de um valor a receber (com numero_parcela).
+    conta_futura_id: integer('conta_futura_id').references(() => conta_futura.id, { onDelete: 'restrict' }),
+    valor_a_receber_id: integer('valor_a_receber_id').references(() => valor_a_receber.id, {
+      onDelete: 'restrict',
+    }),
   },
   (t) => [
     check('lancamento_origem', emLista(t.origem, ORIGENS)),
@@ -483,11 +573,10 @@ export const lancamento = sqliteTable(
     check('lancamento_estado_definido_por', emLista(t.estado_definido_por, DEFINIDO_POR)),
     check('lancamento_numero_parcela', sql`${t.numero_parcela} >= 1`),
     check('lancamento_fatura_mes', ehMes(t.fatura_mes)),
-    // Trava de uma ligação (bloco 5, item 4). valor_a_receber_id e conta_futura_id entram depois da V01,
-    // com as tabelas delas, e entram nesta soma.
+    // Trava de uma ligação (bloco 5, item 4).
     check(
       'lancamento_uma_ligacao',
-      sql`(${t.entrada_id} IS NOT NULL) + (${t.conta_fixa_id} IS NOT NULL) + (${t.compra_parcelada_id} IS NOT NULL) + (${t.divida_id} IS NOT NULL) + (${t.desejo_id} IS NOT NULL) + (${t.fatura_cartao_id} IS NOT NULL) <= 1`,
+      sql`(${t.entrada_id} IS NOT NULL) + (${t.conta_fixa_id} IS NOT NULL) + (${t.compra_parcelada_id} IS NOT NULL) + (${t.divida_id} IS NOT NULL) + (${t.desejo_id} IS NOT NULL) + (${t.fatura_cartao_id} IS NOT NULL) + (${t.conta_futura_id} IS NOT NULL) + (${t.valor_a_receber_id} IS NOT NULL) <= 1`,
     ),
     check('lancamento_entrada_entra', sql`${t.entrada_id} IS NULL OR ${t.sentido} = 'entra'`),
     check('lancamento_conta_fixa_sai', sql`${t.conta_fixa_id} IS NULL OR ${t.sentido} = 'sai'`),
@@ -495,13 +584,15 @@ export const lancamento = sqliteTable(
     check('lancamento_fatura_sai', sql`${t.fatura_cartao_id} IS NULL OR ${t.sentido} = 'sai'`),
     check('lancamento_divida_sai', sql`${t.divida_id} IS NULL OR ${t.sentido} = 'sai'`),
     check('lancamento_desejo_sai', sql`${t.desejo_id} IS NULL OR ${t.sentido} = 'sai'`),
+    check('lancamento_conta_futura_sai', sql`${t.conta_futura_id} IS NULL OR ${t.sentido} = 'sai'`),
+    check('lancamento_a_receber_entra', sql`${t.valor_a_receber_id} IS NULL OR ${t.sentido} = 'entra'`),
     check(
       'lancamento_ligacao_definida',
-      sql`(${t.ligacao_definida_por} IS NOT NULL) = (${t.entrada_id} IS NOT NULL OR ${t.conta_fixa_id} IS NOT NULL OR ${t.compra_parcelada_id} IS NOT NULL OR ${t.divida_id} IS NOT NULL OR ${t.desejo_id} IS NOT NULL OR ${t.fatura_cartao_id} IS NOT NULL)`,
+      sql`(${t.ligacao_definida_por} IS NOT NULL) = (${t.entrada_id} IS NOT NULL OR ${t.conta_fixa_id} IS NOT NULL OR ${t.compra_parcelada_id} IS NOT NULL OR ${t.divida_id} IS NOT NULL OR ${t.desejo_id} IS NOT NULL OR ${t.fatura_cartao_id} IS NOT NULL OR ${t.conta_futura_id} IS NOT NULL OR ${t.valor_a_receber_id} IS NOT NULL)`,
     ),
     check(
       'lancamento_parcela_tem_numero',
-      sql`(${t.numero_parcela} IS NOT NULL) = (${t.compra_parcelada_id} IS NOT NULL OR ${t.divida_id} IS NOT NULL)`,
+      sql`(${t.numero_parcela} IS NOT NULL) = (${t.compra_parcelada_id} IS NOT NULL OR ${t.divida_id} IS NOT NULL OR ${t.valor_a_receber_id} IS NOT NULL)`,
     ),
     check(
       'lancamento_fatura_tem_mes',

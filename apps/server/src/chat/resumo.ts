@@ -40,11 +40,27 @@ export function montarResumo(db: Banco, hoje: Data): string {
     contas_fixas: dados.contas_fixas
       .filter((f) => fixaAtiva(f, mes))
       .map(({ id, nome, valor_centavos, dia_vencimento }) => ({ id, nome, valor_centavos, dia_vencimento })),
+    // Só as que faltam pagar.
+    contas_futuras: ler(
+      `SELECT id, descricao, valor_centavos, vencimento FROM conta_futura c
+        WHERE excluido_em IS NULL AND NOT EXISTS
+          (SELECT 1 FROM lancamento l WHERE l.conta_futura_id = c.id AND l.estado = 'interpretado')
+        ORDER BY vencimento, id`,
+    ),
     cartoes: ler('SELECT id, apelido FROM cartao WHERE excluido_em IS NULL ORDER BY id'),
     categorias: ler('SELECT id, nome, tipo FROM categoria WHERE excluido_em IS NULL ORDER BY ordem, id'),
     dividas: ler(
       `SELECT id, pessoa, descricao, numero_parcelas, valor_parcela_centavos, primeiro_mes
          FROM divida WHERE excluido_em IS NULL ORDER BY id`,
+    ),
+    // Só o carnê: a parcela do cartão sai na fatura e não se marca à mão.
+    compras_parceladas: ler(
+      `SELECT id, descricao, numero_parcelas, valor_parcela_centavos, primeiro_mes
+         FROM compra_parcelada WHERE excluido_em IS NULL AND cartao_id IS NULL ORDER BY id`,
+    ),
+    valores_a_receber: ler(
+      `SELECT id, pessoa, descricao, numero_parcelas, valor_parcela_centavos, primeiro_mes
+         FROM valor_a_receber WHERE excluido_em IS NULL ORDER BY id`,
     ),
     desejos: ler(
       `SELECT id, descricao, mes, numero_parcelas, valor_parcela_centavos

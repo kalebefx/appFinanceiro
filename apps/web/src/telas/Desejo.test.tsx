@@ -329,7 +329,7 @@ test('RF25 comprei e desistir tiram da lista, com Desfazer', async () => {
   expect(await screen.findByText(/^Nenhum desejo por aqui/)).toBeTruthy();
 });
 
-test('RF25 desejo parcelado só vai no cartão: a tela nem pergunta a forma', async () => {
+test('RF25 desejo parcelado começa no cartão; fora dele, a tela avisa que vira carnê (RN09)', async () => {
   const { chamadas, folha } = await abrirDesejo({
     'GET /api/v1/desejos': {
       status: 200,
@@ -339,7 +339,11 @@ test('RF25 desejo parcelado só vai no cartão: a tela nem pergunta a forma', as
     },
   });
   fireEvent.click(folha.getByRole('button', { name: 'Comprei' }));
-  expect(folha.queryByLabelText('Forma de pagamento')).toBeNull();
+  const forma = folha.getByLabelText('Forma de pagamento') as HTMLSelectElement;
+  expect(forma.value).toBe('cartao');
+  fireEvent.change(forma, { target: { value: 'outro' } });
+  expect(folha.getByText(/vira carnê/)).toBeTruthy();
+  fireEvent.change(forma, { target: { value: 'cartao' } });
   await folha.findByRole('option', { name: 'Nubank' });
   preencher('Cartão', '3');
   fireEvent.click(folha.getByRole('button', { name: 'Marcar como comprado' }));

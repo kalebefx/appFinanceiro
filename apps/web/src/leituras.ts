@@ -43,7 +43,8 @@ export interface CompraParcelada {
   categoria_id: number | null;
   numero_parcelas: number;
   primeiro_mes: Mes;
-  parcelas: Parcela[];
+  /** Cada uma diz se já foi paga: só o carnê se marca à mão, a do cartão sai na fatura. */
+  parcelas: ParcelaDaDivida[];
 }
 
 export interface Lancamento {
@@ -112,6 +113,27 @@ export interface ContaFixa {
   valor_varia: 0 | 1;
   dia_vencimento: number;
   nome_extrato: string | null;
+  /** Cada mudança, da mais antiga para a mais nova (RN24): o `fixaAtiva` do core diz como está num mês. */
+  status: { status: 'ativa' | 'pausada'; desde_mes: Mes }[];
+}
+
+/** O gasto único com data: o IPVA, a matrícula (RF15). */
+export interface ContaFutura {
+  id: number;
+  descricao: string;
+  valor_centavos: Centavos;
+  vencimento: Data;
+  categoria_id: number | null;
+  paga: boolean;
+  /** O lançamento que pagou; `null` na que está em aberto. */
+  lancamento_id: number | null;
+}
+
+export function useContasFuturas() {
+  return useQuery({
+    queryKey: ['contas-futuras'],
+    queryFn: () => pedir<ContaFutura[]>('GET', '/api/v1/contas-futuras'),
+  });
 }
 
 export function useEntradas() {
@@ -143,6 +165,23 @@ export function useAjustes() {
   return useQuery({
     queryKey: ['ajustes'],
     queryFn: () => pedir<Ajustes>('GET', '/api/v1/ajustes'),
+  });
+}
+
+/** O Guardado (RN17, RN18). Os números vêm `null` enquanto a pessoa não disse quanto tinha no começo. */
+export interface Guardado {
+  valor_centavos: Centavos | null;
+  inicial_centavos: Centavos | null;
+  mes_inicio: Mes | null;
+  reservas: { id: number; mes: Mes; valor_centavos: Centavos; desejo_id: number | null }[];
+  /** O saldo do banco no começo deste mês; `null` sem banco ligado. */
+  sugestao_inicial_centavos: Centavos | null;
+}
+
+export function useGuardado() {
+  return useQuery({
+    queryKey: ['guardado'],
+    queryFn: () => pedir<Guardado>('GET', '/api/v1/guardado'),
   });
 }
 
@@ -263,7 +302,13 @@ export interface Desejo {
 /** O desejo como a lista traz. As respostas das mudanças não têm estes dois: a lista é lida de novo. */
 export interface DesejoDaLista extends Desejo {
   /** Se cabe no mês dele, com os outros desejos na conta; `null` fora do planejado ou com o mês passado. */
-  cabe: { resposta: RespostaCabe; mes_que_aperta: Mes | null; motivo: string | null } | null;
+  cabe: {
+    resposta: RespostaCabe;
+    mes_que_aperta: Mes | null;
+    motivo: string | null;
+    /** Com `cabe_com_guardado`, quanto usar dele ao todo (RN16); senão, `null`. */
+    guardado_necessario_centavos: Centavos | null;
+  } | null;
   /** Planejado para um mês que já passou: está fora da conta e pede outro mês. */
   mes_passou: boolean;
 }
@@ -309,6 +354,27 @@ export interface Divida {
   primeira_parcela_centavos: Centavos;
   primeiro_mes: Mes;
   parcelas: ParcelaDaDivida[];
+}
+
+export interface ParcelaAReceber extends Parcela {
+  recebido_centavos: Centavos;
+  /** O que ainda falta dela; 0 na recebida (RN07). */
+  falta_centavos: Centavos;
+}
+
+/** O que alguém deve à pessoa (RF52). */
+export interface ValorAReceber extends Omit<Divida, 'parcelas'> {
+  conta_como_certo: 0 | 1;
+  /** O CPF de quem deve, só dígitos: a busca reconhece o Pix por ele (RF54). */
+  documento: string | null;
+  parcelas: ParcelaAReceber[];
+}
+
+export function useValoresAReceber() {
+  return useQuery({
+    queryKey: ['valores-a-receber'],
+    queryFn: () => pedir<ValorAReceber[]>('GET', '/api/v1/valores-a-receber'),
+  });
 }
 
 export function useDividas() {

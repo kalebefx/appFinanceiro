@@ -18,7 +18,7 @@ import {
 } from './cadastro';
 import { MAXIMO_DE_PARCELAS } from './compras-parceladas';
 import type { Linha } from './executar';
-import { conferirParcelaPaga, mudaValores } from './parcela-paga';
+import { conferirParcelaPaga, mudaValores, parcelasPagas } from './parcela-paga';
 
 const PARCELAS = `use de 1 a ${MAXIMO_DE_PARCELAS} parcelas`;
 
@@ -77,18 +77,7 @@ export function valoresDasParcelas(
   return null;
 }
 
-/** As parcelas que já têm lançamento valendo: do número da parcela para o `id` do lançamento que a pagou. */
-export function parcelasPagas(tx: Banco, divida_id: number): Map<number, number> {
-  const pagas = tx.$client
-    .prepare(
-      `SELECT numero_parcela, id FROM lancamento WHERE divida_id = ? AND estado = 'interpretado' ORDER BY numero_parcela`,
-    )
-    .raw()
-    .all(divida_id) as [number, number][];
-  return new Map(pagas);
-}
-
-/** As parcelas da dívida (RN11), uma por mês a partir do `primeiro_mes`. */
+/** As parcelas da dívida, da compra (RN09) ou do valor a receber (RN07), uma por mês a partir do `primeiro_mes`. */
 export function parcelasDaDivida(linha: Linha) {
   return parcelasDe({
     numero_parcelas: linha['numero_parcelas'] as number,

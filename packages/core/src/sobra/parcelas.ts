@@ -1,6 +1,14 @@
 import { type Parcela, parcelasDe } from '../cartao';
 import { type Mes, mesDe } from '../datas';
-import type { CompraParceladaSobra, DadosSobra, DesejoSobra, DividaSobra } from './tipos';
+import type { Centavos } from '../dinheiro';
+import type {
+  CompraParceladaSobra,
+  ContaFuturaSobra,
+  DadosSobra,
+  DesejoSobra,
+  DividaSobra,
+  ValorAReceberSobra,
+} from './tipos';
 
 export interface ParcelaPrevista {
   compra: CompraParceladaSobra;
@@ -43,6 +51,42 @@ export function dividasPrevistas(dados: DadosSobra, mes: Mes): { divida: DividaS
     }
   }
   return previstas;
+}
+
+// RN07: o que ainda falta receber das parcelas do mês. Quem pagou só uma parte deixa o resto a receber.
+export function aReceberDoMes(
+  dados: DadosSobra,
+  mes: Mes,
+): { valor: ValorAReceberSobra; parcela: Parcela; falta_centavos: Centavos }[] {
+  const recebido = new Map<string, Centavos>();
+  for (const l of dados.lancamentos) {
+    if (l.estado !== 'interpretado' || l.valor_a_receber_id === null) continue;
+    const chave = `${l.valor_a_receber_id}:${l.numero_parcela}`;
+    recebido.set(chave, (recebido.get(chave) ?? 0) + l.valor_centavos);
+  }
+  return dados.valores_a_receber.flatMap((valor) =>
+    parcelasDe(valor)
+      .filter((p) => p.mes === mes)
+      .map((parcela) => ({
+        valor,
+        parcela,
+        falta_centavos: parcela.valor_centavos - (recebido.get(`${valor.id}:${parcela.numero}`) ?? 0),
+      }))
+      .filter((r) => r.falta_centavos > 0),
+  );
+}
+
+// RN12: as contas futuras em aberto que pesam no mês. A vencida e não paga passa para o mês de hoje, até a pessoa
+// pagar ou excluir: presa no mês fechado, ela sumiria da conta sem ninguém ver.
+export function contasFuturasDoMes(dados: DadosSobra, mes: Mes): ContaFuturaSobra[] {
+  const mesDeHoje = mesDe(dados.hoje);
+  const pagas = new Set(
+    dados.lancamentos.filter((l) => l.estado === 'interpretado').map((l) => l.conta_futura_id),
+  );
+  return dados.contas_futuras.filter((c) => {
+    const doVencimento = mesDe(c.vencimento);
+    return !pagas.has(c.id) && (doVencimento < mesDeHoje ? mesDeHoje : doVencimento) === mes;
+  });
 }
 
 // RF23: o desejo planejado pesa uma parcela por mês a partir do mês dele. Se esse mês já passou sem

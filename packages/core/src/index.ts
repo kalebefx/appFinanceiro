@@ -29,6 +29,7 @@ export type {
   CartaoSobra,
   CompraParceladaSobra,
   ContaFixaSobra,
+  ContaFuturaSobra,
   DadosSobra,
   DesejoSobra,
   DetalheMes,
@@ -36,20 +37,26 @@ export type {
   EntradaSobra,
   ExcecaoSobra,
   ExcluidoSobra,
+  GuardadoInicialSobra,
   LancamentoSobra,
   LinhaMes,
+  ReservaSobra,
   ResumoMes,
   Situacao,
+  ValorAReceberSobra,
 } from './sobra/tipos';
 export { calcularFolga, situacaoDoMes } from './sobra/folga';
 export { diaADia } from './sobra/dia-a-dia';
 export { ehEstorno } from './sobra/estorno';
 export { comprasDaFatura, parteSemRegistro } from './sobra/fatura';
 export { calcularMeses, detalharMes, fixaAtiva } from './sobra/calcular';
-export { desejosDoMes, dividasPrevistas } from './sobra/parcelas';
+export { aReceberDoMes, contasFuturasDoMes, desejosDoMes, dividasPrevistas } from './sobra/parcelas';
+export { type Guardado, guardado } from './guardado';
+export { type Movimento, type Repetido, mediaDoDiaADia, repetidos } from './historico';
 export {
   type CompraPensada,
   type RespostaCabe,
+  type ReservaNecessaria,
   type ResultadoCabe,
   type SituacaoDoDesejo,
   cabe,
