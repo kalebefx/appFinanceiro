@@ -26,7 +26,7 @@ As telas, o ponta a ponta e os consertos do QA entraram pelo [PR 56](https://git
 Ficou anotado, sem travar a entrega:
 
 - **Data, categoria e forma de pagamento** que a IA escolhe não são conferidas com a frase, como o valor é. O "Desfazer" e o "Trocar categoria" estão no próprio cartão.
-- **Pausar e reativar uma conta fixa** (RF68) é do Importante: fica para janeiro. O código já está pronto na branch `feat/s04-pausar-conta-fixa` (25/12/2026), sem PR.
+- **Pausar e reativar uma conta fixa** (RF68) é do Importante: fica para janeiro. O código já está pronto na branch `integra/janeiro` (26/12/2026).
 
 ## 4. O que só a dupla pode fazer
 

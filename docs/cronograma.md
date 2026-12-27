@@ -108,9 +108,9 @@ Plano detalhado (13 tarefas, escrito em 16/12/2026 a pedido do amigo; o amigo ap
 | S06 | 18/01 → 24/01 | Seu começo, média do dia a dia e conta fixa nova (RF64, RF63, RF67) · `v1.3.0` |
 | S07 | 25/01 → 31/01 | Valores a receber, fatura prevista e carnê (RF52–RF54, RF17) · `v1.4.0` |
 
-**Andamento (25/12/2026):** o código da S04 à S07 foi adiantado, a pedido do amigo, em branches empilhadas que ainda não foram enviadas ao GitHub (de `feat/s04-banco-de-janeiro` a `feat/s07-a-receber`). Tipos, lint, testes, build e ponta a ponta passam. **Falta:**
+**Andamento (25/12/2026):** o código da S04 à S07 foi adiantado, a pedido do amigo, em branches empilhadas (de `feat/s04-banco-de-janeiro` a `feat/s07-a-receber`). Em 26/12/2026 elas foram juntadas com a `main` na branch `integra/janeiro`, para entrar num PR só. Tipos, lint, testes, build e ponta a ponta passam. **Falta:**
 
-- o "sim" de Kalebe ao plano, e os PRs, com a revisão de cada um;
+- o "sim" de Kalebe ao plano, para o PR entrar na `main`;
 - a **fatura prevista** (RF17, card 7.3), que espera o teste com cartão de verdade (Tarefa 0 da S02);
 - os **consertos do uso real** (card 4.1), que esperam a dupla usando o app;
 - conferir com o banco de verdade: nada disso rodou com dado real.
