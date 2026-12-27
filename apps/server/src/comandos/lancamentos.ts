@@ -275,7 +275,8 @@ export function comandoExcluirLancamento(id: number): Comando<Record<string, nev
       const atual = lerLancamento(tx, id);
       const descricao = `Tirou ${resumo(atual)}`;
       if (atual['origem'] === 'banco') {
-        if (atual['estado'] === 'fora_da_conta')
+        // Também o pendente já juntado no confirmado e o que sumiu do banco: nenhum deles conta.
+        if (atual['estado'] !== 'interpretado')
           throw new ErroApi('CONFLITO', 'Esse lançamento já está fora da conta.');
         reg.atualizar('lancamento', id, {
           estado: 'fora_da_conta',

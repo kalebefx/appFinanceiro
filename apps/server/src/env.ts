@@ -45,7 +45,7 @@ const MODELO_PADRAO = 'openai/gpt-oss-120b';
 
 /**
  * O limite diário de pedidos à Groq (plano da S03, decisão 6), dividido pela revisão e pelo chat. Opcional: sem ele,
- * vale 1.000 até a Tarefa 0 conferir o número na Groq. Conferido mesmo sem a chave, para o erro aparecer cedo.
+ * vale 100, o que a página da Groq mostra para o modelo padrão (lida em 27/12/2026). Conferido mesmo sem a chave, para o erro aparecer cedo.
  */
 function lerPedidosDia(env: NodeJS.ProcessEnv): number {
   const valor = env['GROQ_PEDIDOS_DIA']?.trim();

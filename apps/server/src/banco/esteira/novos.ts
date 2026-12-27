@@ -105,6 +105,14 @@ export function lancamentoOuFalhar(tx: Banco, id: number): Linha {
   return linha;
 }
 
+/**
+ * SQL: nenhum destes comandos passou pelo lançamento `l`. O que a busca recolhe depois é recolhido uma vez só; o que
+ * a pessoa desfez fica desfeito (RN26).
+ */
+export const nuncaPassou = (comandos: string) =>
+  `NOT EXISTS (SELECT 1 FROM operacao_item i JOIN operacao o ON o.id = i.operacao_id
+    WHERE i.tabela = 'lancamento' AND i.registro_id = l.id AND o.comando IN (${comandos}))`;
+
 /** As perguntas ainda sem resposta de um lançamento. */
 export function perguntasAbertas(tx: Banco, lancamentoId: number): number[] {
   return tx.$client

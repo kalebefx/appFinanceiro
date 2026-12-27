@@ -17,11 +17,22 @@ export interface ContaDaBusca {
   data_inicio: Data;
 }
 
+/** O valor que o banco mudou num lançamento já lido, com sinal, como veio. */
+export interface ValorMudado {
+  bruto_id: number;
+  de: number;
+  para: number;
+}
+
 export interface Gravados {
   /** Os brutos que entraram agora, na ordem em que vieram. */
   novos: number[];
   /** Os que já existiam pendentes e chegaram confirmados com o mesmo id da Pluggy. */
   confirmados: number[];
+  /** Os que tinham sumido e o banco trouxe de novo (RN22). */
+  voltaram: number[];
+  /** Os que vieram com outro valor (RN20). */
+  mudados: ValorMudado[];
   /** Todo bruto desta conta que veio nesta busca, novo ou não. */
   vistos: Set<number>;
   /** Os que vieram sem id, data ou valor que se possa ler: ficam de fora, e a pessoa é avisada. */
@@ -47,8 +58,8 @@ function daParaLer(l: LancamentoPluggy, hoje: Data): boolean {
 }
 
 /**
- * Grava o bruto novo; o que já existe (mesmo id da Pluggy, RN20) só atualiza o "visto por último", o `pendente`
- * e o `dados_json`. Transação antes da `data_inicio` (no dia de São Paulo, RN27) não entra.
+ * Grava o bruto novo; o que já existe (mesmo id da Pluggy, RN20) só atualiza o "visto por último", o `pendente`,
+ * o valor e o `dados_json`, e deixa de estar sumido. Transação antes da `data_inicio` (no dia de São Paulo, RN27) não entra.
  */
 export function gravarBrutos(
   db: Banco,
@@ -59,14 +70,17 @@ export function gravarBrutos(
 ): Gravados {
   const novos: number[] = [];
   const confirmados: number[] = [];
+  const voltaram: number[] = [];
+  const mudados: ValorMudado[] = [];
   const vistos = new Set<number>();
   const pulados: LancamentoPluggy[] = [];
   const hoje = hojeEmSaoPaulo(new Date(agora));
   const existente = db.$client.prepare(
-    'SELECT id, pendente FROM lancamento_bruto WHERE transacao_id_pluggy = ?',
+    'SELECT id, pendente, valor_centavos, sumiu_em FROM lancamento_bruto WHERE transacao_id_pluggy = ?',
   );
   const atualizar = db.$client.prepare(
-    'UPDATE lancamento_bruto SET visto_por_ultimo_em = ?, pendente = ?, dados_json = ? WHERE id = ?',
+    `UPDATE lancamento_bruto
+     SET visto_por_ultimo_em = ?, pendente = ?, valor_centavos = ?, dados_json = ?, sumiu_em = NULL WHERE id = ?`,
   );
   const inserir = db.$client.prepare(
     `INSERT INTO lancamento_bruto (criado_em, conta_banco_id, execucao_id, transacao_id_pluggy, data_hora_pluggy,
@@ -89,9 +103,16 @@ export function gravarBrutos(
     const { data, colunas } = paraBruto(l);
     if (data < conta.data_inicio) continue;
 
-    const ja = existente.get(colunas.transacao_id_pluggy) as { id: number; pendente: number } | undefined;
+    const ja = existente.get(colunas.transacao_id_pluggy) as
+      { id: number; pendente: number; valor_centavos: number; sumiu_em: string | null } | undefined;
     if (ja) {
-      atualizar.run(agora, colunas.pendente, colunas.dados_json, ja.id);
+      const { pendente, valor_centavos, dados_json } = colunas;
+      // Trocar o sinal seria outro lançamento, não o mesmo com outro valor: fica o que já estava.
+      const mesmoSentido = ja.valor_centavos * valor_centavos >= 0;
+      const valor = mesmoSentido ? valor_centavos : ja.valor_centavos;
+      atualizar.run(agora, pendente, valor, dados_json, ja.id);
+      if (ja.sumiu_em !== null) voltaram.push(ja.id);
+      if (valor !== ja.valor_centavos) mudados.push({ bruto_id: ja.id, de: ja.valor_centavos, para: valor });
       if (ja.pendente === 1 && colunas.pendente === 0) confirmados.push(ja.id);
       vistos.add(ja.id);
       continue;
@@ -107,7 +128,7 @@ export function gravarBrutos(
     novos.push(id);
     vistos.add(id);
   }
-  return { novos, confirmados, vistos, pulados };
+  return { novos, confirmados, voltaram, mudados, vistos, pulados };
 }
 
 /** O saldo que a Pluggy informa, para a conferência diária e o aviso do Guardado (RN17). */

@@ -16,6 +16,7 @@ import { mascararCartao } from '../texto';
 import { eventoDaOperacao } from './acoes';
 import { barrar, type MotivoDaBarreira } from './barreira';
 import { lerDitos } from './ditos';
+import { lerFala } from './fala';
 import type { CartaoDoChat, Emitir, EventoDoChat } from './eventos';
 import { criarFerramentas, ENCERRAM, RESPONDEM_COM_NUMERO } from './ferramentas';
 import { comFreio, passarNoFreio, type Rodada } from './freio';
@@ -251,11 +252,19 @@ async function conversar(p: Pedido, eventos: readonly EventoDoChat[], mandar: Em
   const soltar = async () => {
     for (const evento of daFerramenta.splice(0)) await mandar(evento);
   };
+  const daPessoa = anteriores
+    .filter((m) => m.papel === 'pessoa')
+    .map((m) => ({ texto: m.texto, dia: hojeEmSaoPaulo(new Date(m.criado_em)) }));
+  const ultima = anteriores.at(-1);
+  const respondendo =
+    ultima !== undefined &&
+    eventosDe(ultima).some((e) => e.tipo === 'pergunta' && e.opcoes.includes(p.texto.trim()));
   const ferramentas = criarFerramentas({
     db,
     hoje,
     mensagemId,
-    ditos: lerDitos([...anteriores.filter((m) => m.papel === 'pessoa').map((m) => m.texto), p.texto]),
+    ditos: lerDitos([...daPessoa.map((m) => m.texto), p.texto]),
+    fala: lerFala(daPessoa, { texto: p.texto, dia: hoje }, respondendo),
     emitir: async (evento) => void daFerramenta.push(evento),
   });
 

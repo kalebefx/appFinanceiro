@@ -256,7 +256,7 @@ describe('.env', () => {
     expect(lerEnv({ ...COMPLETO, GROQ_API_KEY: 'chave-de-teste' }).ia).toEqual({
       chave: 'chave-de-teste',
       modelo: 'openai/gpt-oss-120b',
-      pedidosDia: 1000,
+      pedidosDia: 100,
     });
     expect(
       lerEnv({ ...COMPLETO, GROQ_API_KEY: 'chave-de-teste', GROQ_MODELO: 'outro-modelo' }).ia?.modelo,

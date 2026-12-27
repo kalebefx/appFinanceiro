@@ -35,6 +35,7 @@ import { CERTEZAS, FORMAS_PAGAMENTO, SENTIDOS, TIPOS_CONTA_FIXA, TIPOS_ENTRADA }
 import { ErroApi } from '../erros';
 import { nomeFoiDito, valorFoiDito } from './ditos';
 import type { Emitir, EventoDoChat } from './eventos';
+import { categoriaCorrigida, categoriaDita, diaFoiDito, diaProvavel } from './fala';
 import type { ContextoDasFerramentas } from './ferramentas';
 
 /** O que toda ferramenta que muda dado usa: o contexto e a porta dos comandos, com a chave de cada ação. */
@@ -81,7 +82,8 @@ export function semNulos<T extends object>(entrada: T): SemNulos<T> {
 //
 // O valor vem da IA, e ela erra ou inventa: só é gravado se a pessoa o escreveu na conversa (`ditos.ts`). Se não, nada
 // é gravado e o código pergunta. A opção tocada vira a próxima mensagem da pessoa, com o valor dentro: aí ele foi
-// dito, e o mesmo pedido passa. O valor que já está gravado (a conta prevista, o lançamento de agora) não precisa disso.
+// dito, e o mesmo pedido passa. O dia segue a mesma regra (`fala.ts`). O valor que já está gravado (a conta prevista,
+// o lançamento de agora) não precisa disso.
 
 const NAO = 'Não';
 
@@ -133,6 +135,14 @@ function comData<T extends { data?: string | undefined }>(campos: T, hoje: Data)
   return campos.data === undefined ? campos : { ...campos, data: dataDe(campos.data, hoje) };
 }
 
+const diaMes = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+
+/** "hoje" ou "dia 26/12", com o ano quando não é o de agora: do jeito que o `fala.ts` lê de volta na opção tocada. */
+function escreverDia(d: Data, hoje: Data): string {
+  if (d === hoje) return 'hoje';
+  return `dia ${diaMes(d)}${d.slice(0, 4) === hoje.slice(0, 4) ? '' : `/${d.slice(0, 4)}`}`;
+}
+
 // ---- O cartão que a pessoa não disse ----
 
 const SEM_CARTAO = 'Você ainda não cadastrou um cartão. Cadastre em Ajustes, em Cartões, e me conte de novo.';
@@ -178,8 +188,10 @@ type ItemDoLancar = z.infer<typeof itemDoLancar>;
 /** Um item conferido, pronto para virar operação. */
 interface Pronto {
   rodar: () => number;
-  /** A pessoa escreveu o valor dele? */
+  /** A pessoa escreveu o valor e o dia dele? */
   dito: boolean;
+  /** O dia para a pergunta: o que a pessoa disse, ou o da IA. */
+  dia: Data;
   /** "Mercado de R$ 30", para a pergunta. */
   nome: string;
   /** "R$ 30 em Mercado", para a opção. */
@@ -217,20 +229,27 @@ function prepararItem(
     if (typeof achado !== 'number') return achado;
     cartao = achado;
   }
-  const data = dataDe(i.data ?? 'hoje', ctx.hoje);
+  const data = i.data === undefined ? ctx.hoje : dataDe(i.data, ctx.hoje);
   const valor = formatarReais(valores.total_centavos);
   const vezes = parcelado ? ` em ${n}x` : '';
+  const diaDito = diaFoiDito(ctx.fala, data, ctx.hoje);
   const conferido = {
-    dito: valorFoiDito(ctx.ditos, i.valor_centavos ?? valores.valor_parcela_centavos, n),
+    dito: diaDito && valorFoiDito(ctx.ditos, i.valor_centavos ?? valores.valor_parcela_centavos, n),
+    dia: diaDito ? data : diaProvavel(ctx.fala, data),
     nome: `${item.descricao} de ${valor}${vezes}`,
     pedido:
       i.sentido === 'entra'
         ? `${valor} que recebi de ${item.descricao}`
         : `${valor}${vezes} em ${item.descricao}`,
   };
+  // A que a pessoa disse vale mais que a corrigida antes, e as duas mais que a da IA (RN26).
+  const categoria =
+    categoriaDita(ctx.db, ctx.fala, item.sentido) ??
+    categoriaCorrigida(ctx.db, item.descricao, item.sentido) ??
+    i.categoria_id;
   const comum = {
     descricao: i.descricao,
-    ...(i.categoria_id === undefined ? {} : { categoria_id: i.categoria_id }),
+    ...(categoria === undefined ? {} : { categoria_id: categoria }),
     ...(cartao === undefined ? {} : { cartao_id: cartao }),
   };
   if (parcelado) {
@@ -312,14 +331,13 @@ export function ferramentaLancar(ctx: Acoes) {
         }
         prontos.push(pronto);
       }
-      // Um valor que a pessoa não disse segura todos os itens, como a pergunta do cartão.
+      // Um valor ou um dia que a pessoa não disse segura todos os itens, como a pergunta do cartão.
       if (prontos.some((p) => !p.dito)) {
-        await ctx.emitir(
-          confirmar(
-            `Anotar ${emLista(prontos.map((p) => p.nome))}?`,
-            `Anotar ${emLista(prontos.map((p) => p.pedido))}`,
-          ),
-        );
+        // Com um dia que não é hoje, a opção diz o dia de cada um: nada fica para a IA adivinhar.
+        const comDia = prontos.some((p) => p.dia !== ctx.hoje);
+        const lista = (parte: 'nome' | 'pedido') =>
+          emLista(prontos.map((p) => (comDia ? `${p[parte]}, ${escreverDia(p.dia, ctx.hoje)}` : p[parte])));
+        await ctx.emitir(confirmar(`Anotar ${lista('nome')}?`, `Anotar ${lista('pedido')}`));
         return { feito: false };
       }
       const operacoes = ctx.db.$client.transaction(() =>
@@ -340,19 +358,27 @@ function lancamentoNaConta(db: Banco, id: number): Linha {
   return l;
 }
 
-/** O valor e o nome novos que a pessoa não escreveu. Iguais aos de agora não são mudança. */
+/** O valor, o nome e o dia novos que a pessoa não escreveu. Iguais aos de agora não são mudança. */
 function mudancasNaoDitas(
-  { ditos }: Acoes,
+  { ditos, fala, hoje }: Acoes,
   atual: Linha,
-  novo: { valor_centavos?: number | null | undefined; descricao?: string | null | undefined },
+  novo: {
+    valor_centavos?: number | undefined;
+    descricao?: string | undefined;
+    data?: Data | undefined;
+  },
 ): string[] {
-  const { valor_centavos: valor, descricao } = novo;
+  const { valor_centavos: valor, descricao, data: dia } = novo;
   return [
     ...(valor && valor !== atual['valor_centavos'] && !valorFoiDito(ditos, valor)
       ? [formatarReais(valor)]
       : []),
     ...(descricao && descricao !== atual['descricao'] && !nomeFoiDito(ditos, descricao)
       ? [`"${descricao}"`]
+      : []),
+    // Aqui nem "hoje" vale sem ser dito: ninguém pediu para mudar o dia.
+    ...(dia && dia !== atual['data'] && !fala.dias.has(dia)
+      ? [escreverDia(diaProvavel(fala, dia), hoje)]
       : []),
   ];
 }
@@ -373,7 +399,8 @@ export function ferramentaCorrigir(ctx: Acoes) {
       const atual = lancamentoNaConta(ctx.db, lancamento_id);
       const nome = String(atual['descricao']);
       if (await passouDoLimite(ctx, [nome])) return { feito: false };
-      const naoDitos = mudancasNaoDitas(ctx, atual, resto);
+      let campos = comData(semNulos(resto), ctx.hoje);
+      const naoDitos = mudancasNaoDitas(ctx, atual, campos);
       if (naoDitos.length > 0) {
         await ctx.emitir(
           confirmar(
@@ -383,7 +410,8 @@ export function ferramentaCorrigir(ctx: Acoes) {
         );
         return { feito: false };
       }
-      let campos = comData(semNulos(resto), ctx.hoje);
+      const dita = categoriaDita(ctx.db, ctx.fala, String(atual['sentido']));
+      if (dita !== undefined) campos = { ...campos, categoria_id: dita };
       if (campos.cartao_id !== undefined && campos.forma_pagamento === undefined) {
         campos = { ...campos, forma_pagamento: 'cartao' };
       }
@@ -405,8 +433,6 @@ export function ferramentaCorrigir(ctx: Acoes) {
     },
   });
 }
-
-const diaMes = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
 /** RNF05: só pergunta. A tela chama o DELETE /lancamentos/{id} quando a pessoa toca em Apagar (decisão 2). */
 export function ferramentaApagar({ db, emitir }: { db: Banco; emitir: Emitir }) {
@@ -573,10 +599,15 @@ export function ferramentaDarBaixa(ctx: Acoes) {
       const gravado = ['valor_centavos', 'valor_parcela_centavos', 'primeira_parcela_centavos'].some(
         (c) => previsto[c] === valor,
       );
-      if (valor !== undefined && !gravado && !valorFoiDito(ctx.ditos, valor)) {
+      const valorDito = valor === undefined || gravado || valorFoiDito(ctx.ditos, valor);
+      const dia = corpo.data ?? ctx.hoje;
+      const diaDito = diaFoiDito(ctx.fala, dia, ctx.hoje);
+      if (!valorDito || !diaDito) {
         const recebeu = entrada.tipo === 'entrada' || entrada.tipo === 'valor_a_receber';
         const verbo = recebeu ? 'Recebi' : 'Paguei';
-        const quanto = `${formatarReais(valor)} de ${nome}`;
+        const certo = diaDito ? dia : diaProvavel(ctx.fala, dia);
+        const quando = certo === ctx.hoje && diaDito ? '' : `, ${escreverDia(certo, ctx.hoje)}`;
+        const quanto = `${valor === undefined ? '' : `${formatarReais(valor)} de `}${nome}${quando}`;
         await ctx.emitir(
           confirmar(`Marcar ${quanto} como ${recebeu ? 'recebido' : 'pago'}?`, `${verbo} ${quanto}`),
         );

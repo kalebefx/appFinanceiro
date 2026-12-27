@@ -72,6 +72,68 @@ test('RF16 cadastra um cartão só com apelido e dias, nunca o número', async (
   });
 });
 
+const BANCO = [
+  {
+    id: 1,
+    banco_nome: 'Nubank',
+    contas: [
+      { id: 7, tipo: 'conta', nome: 'Conta corrente' },
+      { id: 8, tipo: 'cartao', nome: 'Ultravioleta' },
+      { id: 9, tipo: 'cartao', nome: 'Gold' },
+    ],
+  },
+];
+const opcoes = () =>
+  [...(screen.getByLabelText('Qual é no banco') as HTMLSelectElement).options].map((o) => o.text);
+
+test('RN08 o cartão novo diz qual é no banco, entre os que ainda estão livres', async () => {
+  const { chamadas } = await abrirEmMais('Cartões', {
+    'GET /api/v1/banco': { status: 200, corpo: BANCO },
+    'GET /api/v1/cartoes': { status: 200, corpo: [{ ...CARTOES[0], conta_banco_id: 9 }] },
+    'POST /api/v1/cartoes': { status: 201, corpo: { operacao_id: 20, item: { id: 4 } } },
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Adicionar' }));
+  await screen.findByLabelText('Qual é no banco');
+  // Nem a conta corrente, nem o cartão que já é do Nubank.
+  expect(opcoes()).toEqual(['Nenhum destes', 'Nubank · Ultravioleta']);
+  preencher('Apelido', 'Roxinho');
+  preencher('Fecha dia', '3');
+  preencher('Vence dia', '10');
+  preencher('Qual é no banco', '8');
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+  expect(await screen.findByText('Roxinho salvo')).toBeTruthy();
+  expect(chamadas.find((c) => c.metodo === 'POST')?.corpo).toMatchObject({ conta_banco_id: 8 });
+});
+
+test('RN08 editar mostra a ligação de agora e deixa tirar', async () => {
+  const { chamadas } = await abrirEmMais('Cartões', {
+    'GET /api/v1/banco': { status: 200, corpo: BANCO },
+    'GET /api/v1/cartoes': { status: 200, corpo: [{ ...CARTOES[0], conta_banco_id: 9 }] },
+    'PATCH /api/v1/cartoes/3': { status: 200, corpo: { operacao_id: 21, item: { id: 3 } } },
+  });
+  fireEvent.click(await screen.findByText('Nubank'));
+  fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+  expect(((await screen.findByLabelText('Qual é no banco')) as HTMLSelectElement).value).toBe('9');
+  preencher('Qual é no banco', '');
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+  expect(await screen.findByText('Nubank salvo')).toBeTruthy();
+  expect(chamadas.find((c) => c.metodo === 'PATCH')?.corpo).toMatchObject({ conta_banco_id: null });
+});
+
+test('banco fora do ar: o cartão salva sem mexer na ligação', async () => {
+  const { chamadas } = await abrirEmMais('Cartões', {
+    'GET /api/v1/banco': { status: 503, corpo: erro('BANCO_FORA', 'O banco não respondeu.') },
+    'GET /api/v1/cartoes': { status: 200, corpo: [{ ...CARTOES[0], conta_banco_id: 9 }] },
+    'PATCH /api/v1/cartoes/3': { status: 200, corpo: { operacao_id: 21, item: { id: 3 } } },
+  });
+  fireEvent.click(await screen.findByText('Nubank'));
+  fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+  expect(screen.queryByLabelText('Qual é no banco')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+  expect(await screen.findByText('Nubank salvo')).toBeTruthy();
+  expect(chamadas.find((c) => c.metodo === 'PATCH')?.corpo).not.toHaveProperty('conta_banco_id');
+});
+
 test('editar e excluir um cartão, com o erro do servidor no campo', async () => {
   const { chamadas } = await abrirEmMais('Cartões', {
     'PATCH /api/v1/cartoes/3': {

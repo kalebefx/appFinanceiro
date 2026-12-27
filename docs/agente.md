@@ -83,7 +83,7 @@ Resumo de hoje
 ## 9. Modelo de IA (aprovado em 12/12/2026)
 - Começa com um modelo **grátis**; troca depois conforme a qualidade.
 - No desenvolvimento, só dados de mentira, então qualquer modelo grátis serve.
-- Com dados reais, candidato: Groq (plano grátis, modelos abertos como o gpt-oss-120b, cerca de 1.000 pedidos por dia). Conferido na etapa 6: o contrato do Groq proíbe treinar com os dados. Antes de usar dados reais, ligar o "Zero Data Retention" e não usar modelo em beta (ver `docs/tech-stack.md`). O Gemini grátis fica fora para dados reais: pelos termos de 2024, o Google usa os dados do plano grátis para melhorar os produtos e pessoas podem ler.
+- Com dados reais, candidato: Groq (plano grátis, modelos abertos como o gpt-oss-120b; a página da Groq lida em 27/12/2026 mostra 100 pedidos por dia, a confirmar na conta de cada um). Conferido na etapa 6: o contrato do Groq proíbe treinar com os dados. Antes de usar dados reais, ligar o "Zero Data Retention" e não usar modelo em beta (ver `docs/tech-stack.md`). O Gemini grátis fica fora para dados reais: pelos termos de 2024, o Google usa os dados do plano grátis para melhorar os produtos e pessoas podem ler.
 - O app troca de IA por configuração (uma única "peça de IA" no código), sem mexer no resto.
 - Referência de custo pago (12/12/2026, dólar a R$ 5,73, com o item 10): só Haiku 5.5, cerca de R$ 3 a R$ 11 por mês por pessoa; Haiku nas classificações + Sonnet 5.5 no chat, cerca de R$ 30 a R$ 50.
 - Não dá para usar a assinatura do Claude (Pro/Max) no app: os termos da Anthropic só permitem chave de API para produtos próprios, e o uso indevido pode bloquear a conta.

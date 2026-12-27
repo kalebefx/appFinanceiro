@@ -8,9 +8,10 @@ import { z } from 'zod';
 import type { Banco } from '../../db/abrir';
 import { mes } from '../../comandos/cadastro';
 import { executarComando, type Comando } from '../../comandos/executar';
+import { mesPresoNaLigacao } from '../../comandos/cartoes';
 import type { CartaoConhecido, Conhecidos } from './conhecidos';
 import { CATEGORIA_PAGAMENTO_DE_CARTAO } from './fatura';
-import { daBusca, lancamentoOuFalhar, lerNovos, type NovoDoBanco } from './novos';
+import { daBusca, lancamentoOuFalhar, lerNovos, nuncaPassou, type NovoDoBanco } from './novos';
 
 const comandoCompraNoCartao: Comando<{ lancamento_id: number; cartao_id: number; mes_caixa: string }, null> =
   {
@@ -22,7 +23,12 @@ const comandoCompraNoCartao: Comando<{ lancamento_id: number; cartao_id: number;
     }),
     executar(reg, { lancamento_id, cartao_id, mes_caixa }, tx) {
       const l = lancamentoOuFalhar(tx, lancamento_id);
-      reg.atualizar('lancamento', lancamento_id, { forma_pagamento: 'cartao', cartao_id, mes_caixa });
+      reg.atualizar('lancamento', lancamento_id, {
+        forma_pagamento: 'cartao',
+        cartao_id,
+        // A que já é a baixa de uma previsão fica no mês dela (RN06).
+        ...(mesPresoNaLigacao(l) ? {} : { mes_caixa }),
+      });
       const valor = formatarReais(Number(l['valor_centavos']));
       return {
         descricao:
@@ -58,6 +64,23 @@ const chaveDoCadastro = (contaBancoId: number) => `cartao_sem_cadastro:${contaBa
 
 function mesDaCompra(compra: NovoDoBanco, cartao: CartaoConhecido): string {
   return compra.fatura_vencimento ? mesDe(compra.fatura_vencimento) : mesDaFatura(compra.data, cartao);
+}
+
+/**
+ * As compras da conta que chegaram antes de o cartão dela ser cadastrado, agora que ele existe. O banco é ligado
+ * primeiro e é a busca que pede o cadastro: sem recolher, a primeira fatura contaria a compra e o pagamento (RN10).
+ */
+export function comprasQueEsperavam(db: Banco, contaBancoId: number, conhecidos: Conhecidos): number[] {
+  if (!conhecidos.cartaoDaConta.has(contaBancoId)) return [];
+  return db.$client
+    .prepare(
+      `SELECT b.id FROM lancamento l JOIN lancamento_bruto b ON b.id = l.lancamento_bruto_id
+       WHERE b.conta_banco_id = ? AND l.estado = 'interpretado' AND l.cartao_id IS NULL
+         AND (l.sentido = 'sai' OR b.categoria_pluggy IS NOT ?) AND ${nuncaPassou("'compra_no_cartao'")}
+       ORDER BY b.id`,
+    )
+    .pluck()
+    .all(contaBancoId, CATEGORIA_PAGAMENTO_DE_CARTAO) as number[];
 }
 
 export function passarNoCartao(
