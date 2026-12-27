@@ -1,13 +1,17 @@
 // Responder uma pergunta da revisão (RF28; docs/api.md, bloco 6): o botão aplica a resposta no mesmo comando,
 // com um Desfazer só. A resposta tem de ser uma das opções; pergunta respondida não muda mais.
-import type { Data } from '@appfinanceiro/core';
+import { diaNoMes, type Data } from '@appfinanceiro/core';
 import { z } from 'zod';
 import { ligarFaturaDaPessoa } from '../banco/esteira/fatura';
 import { juntarNoDoBanco } from '../banco/esteira/lancado-a-mao';
+import { RESPOSTAS_DA_ATRASADA } from '../banco/esteira/atrasadas';
+import { somarDias } from '../banco/esteira/datas';
 import { ensinarRegra } from '../banco/esteira/regras';
 import type { Banco } from '../db/abrir';
 import { ErroApi } from '../erros';
 import { comandoDarBaixa } from './baixas';
+import { itemAtivo } from './cadastro';
+import { comandoMarcarExcecao } from './entradas';
 import { paraJuntar } from './revisao';
 import type { Comando, Linha, Registro } from './executar';
 import { lerLancamento } from './lancamentos';
@@ -25,7 +29,11 @@ interface Pergunta {
   resposta: string | null;
 }
 
-type Aplicar = (reg: Registro, tx: Banco, p: Pergunta, resposta: string, hoje: Data) => void;
+/** Devolve o dia de perguntar de novo, quando a resposta adia em vez de fechar; senão, nada. */
+type Aplicar = (reg: Registro, tx: Banco, p: Pergunta, resposta: string, hoje: Data) => Data | void;
+
+/** "Ainda vem" e "Ainda vou pagar" (RN05, RN24): a pergunta volta 5 dias depois. */
+const DIAS_PARA_PERGUNTAR_DE_NOVO = 5;
 
 const invalida = (mensagem: string) =>
   new ErroApi('VALIDACAO', 'Algum dado não está certo. Confira os campos.', { resposta: mensagem });
@@ -112,11 +120,51 @@ const responderTransferencia: Aplicar = (reg, tx, p, resposta) => {
   );
 };
 
+/**
+ * O depósito que o banco trouxe sem reconhecer (entrada sem documento nem nome do extrato): solto, de 7 dias antes
+ * da janela até hoje, com até 10% de diferença. "Já recebi" liga nele; criar outro contaria o dinheiro duas vezes.
+ */
+function depositoSolto(tx: Banco, entrada: Linha, mes: string, hoje: Data): number | undefined {
+  const valor = entrada['valor_centavos'] as number;
+  const desde = somarDias(diaNoMes(mes, (entrada['dia_inicio'] as number | null) ?? 1), -7);
+  return tx.$client
+    .prepare(
+      `SELECT id FROM lancamento
+        WHERE sentido = 'entra' AND estado = 'interpretado' AND ligacao_definida_por IS NULL
+          AND cartao_id IS NULL AND data BETWEEN ? AND ? AND abs(valor_centavos - ?) * 10 <= ?
+        ORDER BY abs(valor_centavos - ?), data, id LIMIT 1`,
+    )
+    .pluck()
+    .get(desde, hoje, valor, valor, valor) as number | undefined;
+}
+
+/** "Salário não caiu" (RF06, RN05): dá a baixa, espera mais 5 dias ou tira da conta daquele mês. */
+const responderAtrasada: Aplicar = (reg, tx, p, resposta, hoje) => {
+  if (p.entrada_id === null || p.mes === null) throw new Error(`A pergunta ${p.id} não tem a entrada.`);
+  if (resposta === RESPOSTAS_DA_ATRASADA.aindaVem) return somarDias(hoje, DIAS_PARA_PERGUNTAR_DE_NOVO);
+  if (resposta === RESPOSTAS_DA_ATRASADA.naoVem) {
+    comandoMarcarExcecao(p.entrada_id).executar(reg, { mes: p.mes, tipo: 'nao_vai_vir' }, tx);
+    return;
+  }
+  const solto = depositoSolto(tx, itemAtivo(tx, 'entrada', p.entrada_id), p.mes, hoje);
+  comandoDarBaixa(hoje).executar(
+    reg,
+    {
+      tipo: 'entrada',
+      id: p.entrada_id,
+      mes: p.mes,
+      ...(solto === undefined ? { data: hoje } : { lancamento_id: solto }),
+    },
+    tx,
+  );
+};
+
 const APLICAR: Partial<Record<string, Aplicar>> = {
   categoria: responderCategoria,
   ligacao: responderLigacao,
   juntar: responderJuntar,
   transferencia_propria: responderTransferencia,
+  entrada_atrasada: responderAtrasada,
   aviso: () => undefined, // "Ok" só fecha.
 };
 
@@ -137,8 +185,12 @@ export function comandoResponderPergunta(
         throw invalida('escolha uma das opções');
       const aplicar = APLICAR[p.tipo];
       if (!aplicar) throw new ErroApi('VALIDACAO', 'Essa pergunta ainda não pode ser respondida por aqui.');
-      aplicar(reg, tx, p, resposta, hoje);
-      reg.atualizar('pergunta', perguntaId, { resposta, respondida_em: new Date().toISOString() });
+      const deNovoEm = aplicar(reg, tx, p, resposta, hoje);
+      reg.atualizar(
+        'pergunta',
+        perguntaId,
+        deNovoEm ? { perguntar_de_novo_em: deNovoEm } : { resposta, respondida_em: new Date().toISOString() },
+      );
       return { descricao: `${p.texto} ${resposta}`, resultado: lerPergunta(tx, perguntaId) };
     },
   };

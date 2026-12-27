@@ -88,7 +88,7 @@ function paraConferir(db: Banco, agora: Date): number {
         WHERE resposta IS NULL AND (perguntar_de_novo_em IS NULL OR perguntar_de_novo_em <= ?)`,
     )
     .pluck()
-    .get(agora.toISOString()) as number;
+    .get(hojeEmSaoPaulo(agora)) as number;
   return perguntas + lancamentosAConferir(db).length;
 }
 

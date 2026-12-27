@@ -13,6 +13,7 @@ import { carregarConhecidos } from './conhecidos';
 import { ligarPagamentosDeFatura } from './fatura';
 import { interpretar } from './interpretar';
 import { ligarParcelas } from './parcelas';
+import { perguntarEntradasAtrasadas } from './atrasadas';
 import { avisarPulados } from './pulados';
 import { juntarRepetidos } from './repetidos';
 import { aplicarRegras } from './regras';
@@ -117,7 +118,10 @@ function processar(db: Banco, lidas: ContaLida[], execucaoId: number, agora: str
     if (lida.saldo !== null) conferirSaldo(db, lida.conta.id, lida.saldo, execucaoId);
   }
   // A fatura depois de todas as contas: o total de cada fatura já tem as compras que chegaram nesta busca.
-  ligarPagamentosDeFatura(db, brutosDaBusca, conhecidos, execucaoId, hojeEmSaoPaulo(new Date(agora)));
+  const hoje = hojeEmSaoPaulo(new Date(agora));
+  ligarPagamentosDeFatura(db, brutosDaBusca, conhecidos, execucaoId, hoje);
+  // Por último: o que esta busca trouxe já deu baixa, e só o que falta de verdade vira pergunta (RN05).
+  perguntarEntradasAtrasadas(db, hoje, execucaoId);
   return novos;
 }
 

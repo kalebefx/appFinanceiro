@@ -18,6 +18,7 @@ import {
   type DefinicaoCadastro,
 } from './cadastro';
 import type { Comando, Linha } from './executar';
+import { fecharPerguntaDaPrevisao } from './pergunta-da-previsao';
 
 const campos = z.object({
   nome: texto,
@@ -148,6 +149,7 @@ export function comandoMarcarExcecao(entradaId: number): Comando<NovaExcecao, Li
       }
 
       const oQue = e.tipo === 'nao_vai_vir' ? 'não vai vir' : `vem em ${e.data_nova ?? ''}`;
+      fecharPerguntaDaPrevisao(reg, tx, { tipo: 'entrada', id: entradaId, mes: e.mes }, `Marcou: ${oQue}`);
       return {
         descricao: `Marcou que ${String(dona['nome'])} ${oQue} em ${e.mes}`,
         resultado: tx.$client.prepare('SELECT * FROM excecao_mes WHERE id = ?').get(id) as Linha,

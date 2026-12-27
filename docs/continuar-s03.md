@@ -21,7 +21,9 @@ Leia antes de abrir o Claude Code em outro computador. Mostra onde a V01 está e
 
 ## 3. O que falta no código
 
-Do Essencial da V01, nada: as telas, o ponta a ponta e os consertos do QA entraram pelo [PR 56](https://github.com/kalebefx/appFinanceiro/pull/56). Ficou anotado, sem travar a entrega:
+As telas, o ponta a ponta e os consertos do QA entraram pelo [PR 56](https://github.com/kalebefx/appFinanceiro/pull/56). **Do Essencial faltava um pedaço, achado em 25/12/2026:** a revisão do dia não avisava a entrada atrasada (RF06, RN05). O código ficou pronto no mesmo dia, na branch `feat/s03-entrada-atrasada`, esperando PR. É o card 1 do plano `docs/superpowers/plans/2026-12-25-fim-da-v01-e-janeiro.md` (proposta), que traz também a ordem da entrega, dia a dia.
+
+Ficou anotado, sem travar a entrega:
 
 - **Data, categoria e forma de pagamento** que a IA escolhe não são conferidas com a frase, como o valor é. O "Desfazer" e o "Trocar categoria" estão no próprio cartão.
 - **Pausar e reativar uma conta fixa** (RF68) é do Importante: fica para janeiro.

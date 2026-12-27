@@ -12,6 +12,7 @@ import { centavos, conferirAlcance, data, itemAtivo, mes, umDe } from './cadastr
 import type { Comando, Linha } from './executar';
 import { cartaoDe } from './cartoes';
 import { parcelasDaDivida, parcelasPagas } from './dividas';
+import { fecharPerguntaDaPrevisao } from './pergunta-da-previsao';
 import { idDe, lerLancamento, travasDoCartao, type OrigemAMao } from './lancamentos';
 
 const TIPOS_BAIXA = ['entrada', 'conta_fixa', 'divida'] as const;
@@ -160,6 +161,9 @@ export function comandoDarBaixa(hoje: Data, origem: OrigemAMao = 'tela'): Comand
       const alvo =
         b.tipo === 'divida' ? alvoDaDivida(tx, b, previsao) : alvoDaPrevisao(tx, b, previsao, dataDoDinheiro);
       const descricao = `${como.verbo} ${alvo.nome}`;
+      if (b.tipo !== 'divida') {
+        fecharPerguntaDaPrevisao(reg, tx, { tipo: b.tipo, id: b.id, mes: alvo.mes }, descricao);
+      }
 
       if (existente) {
         if (existente['estado'] !== 'interpretado') {
