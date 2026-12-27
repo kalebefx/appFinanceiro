@@ -270,6 +270,54 @@ describe('RN03 cadastro excluído com o mês já pago', () => {
   });
 });
 
+describe('RN03 a entrada sem cadastro', () => {
+  const pix = (parcial: Partial<LancamentoSobra> = {}) =>
+    lancamento({ sentido: 'entra', valor_centavos: 5000, ...parcial });
+  const outras = (d: DadosSobra) =>
+    detalharMes(d, '2027-01').linhas.filter((l) => l.descricao === 'Outras entradas');
+
+  test('RN03 as avulsas do mês somam numa linha só, e o total não muda', () => {
+    const d = dados({
+      entradas: [entrada()],
+      lancamentos: [
+        lancamento({ sentido: 'entra', valor_centavos: 300000, entrada_id: 1 }),
+        pix(),
+        pix({ valor_centavos: 2000 }),
+        pix({ mes_caixa: '2026-12' }),
+        pix({ estado: 'fora_da_conta', motivo_fora: 'transferencia' }),
+      ],
+    });
+    expect(outras(d)).toEqual([
+      {
+        tipo: 'entrada',
+        descricao: 'Outras entradas',
+        previsto_centavos: 7000,
+        real_centavos: 7000,
+        estado: 'real',
+        ligado_a: null,
+      },
+    ]);
+    const detalhe = detalharMes(d, '2027-01');
+    expect(detalhe.entradas_certas_centavos).toBe(307000);
+    expect(
+      detalhe.linhas.filter((l) => l.tipo === 'entrada').reduce((t, l) => t + (l.real_centavos ?? 0), 0),
+    ).toBe(307000);
+  });
+
+  test('RN03 a que ocupa o lugar do salário fica na linha dele; com o salário já pago, é avulsa', () => {
+    const ocupa = pix({ valor_centavos: 299000, ocupa: { tipo: 'entrada', id: 1 } });
+    expect(outras(dados({ entradas: [entrada()], lancamentos: [ocupa] }))).toEqual([]);
+    const pago = lancamento({ sentido: 'entra', valor_centavos: 300000, entrada_id: 1 });
+    expect(outras(dados({ entradas: [entrada()], lancamentos: [pago, ocupa] }))).toMatchObject([
+      { real_centavos: 299000 },
+    ]);
+  });
+
+  test('RN08 o estorno no cartão não é entrada: não ganha linha', () => {
+    expect(outras(dados({ lancamentos: [pix({ cartao_id: 1 })] }))).toEqual([]);
+  });
+});
+
 describe('RN05 entrada certa, incerta e atrasada', () => {
   test('RN05 salário atrasado continua contando e aparece atrasado', () => {
     const d = dados({ hoje: '2027-01-07', entradas: [entrada()] });

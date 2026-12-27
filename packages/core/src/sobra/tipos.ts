@@ -198,7 +198,7 @@ export interface LinhaMes {
   real_centavos: Centavos | null;
   estado: 'previsto' | 'real' | 'atrasado' | 'a_receber' | 'incerto' | 'a_conferir';
   // A entrada, a conta fixa, a compra parcelada, a dívida, a conta futura, o desejo ou a reserva do Guardado da linha; na fatura sem registro, o pagamento.
-  // `null` no dia a dia e no cadastro excluído: não há cadastro para abrir.
+  // `null` no dia a dia, nas outras entradas e no cadastro excluído: não há cadastro para abrir.
   ligado_a: number | null;
 }
 
