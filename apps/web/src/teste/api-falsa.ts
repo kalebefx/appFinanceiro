@@ -339,6 +339,7 @@ export function respostaDoCabe(parcial: Partial<RespostaCabeApi> = {}): Resposta
     primeiro_mes_que_cabe: '2026-12',
     guardado_necessario_centavos: null,
     reservas_necessarias: [],
+    cobrir_antes: null,
     meses: DOZE_MESES.map((mes) => ({
       mes,
       livre_antes_centavos: 42000,

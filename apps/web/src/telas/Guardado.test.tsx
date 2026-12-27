@@ -29,6 +29,13 @@ const USANDO = respostaDoCabe({
   ),
 });
 
+const COBRIR_ANTES = {
+  resposta: 'nao_cabe' as const,
+  guardado_necessario_centavos: null,
+  reservas_necessarias: [],
+  cobrir_antes: '2026-11',
+};
+
 function abrir(aba: string, rotas: Record<string, Rota>) {
   window.history.replaceState(null, '', `/?aba=${aba}`);
   const api = instalarApiFalsa({
@@ -194,6 +201,24 @@ test('RN14, RN18 com a falta vinda do mês anterior, o Guardado começa por ele'
   expect(saidas.queryByRole('button')).toBeNull();
 });
 
+test('RN16 com a falta vinda de antes, o desejo novo diz qual mês cobrir e não oferece o Guardado', async () => {
+  abrir('ano', {
+    'GET /api/v1/desejos': { status: 200, corpo: [] },
+    'POST /api/v1/cabe': {
+      status: 200,
+      corpo: { ...USANDO, ...COBRIR_ANTES },
+    },
+  });
+  const folha = await novoDesejo();
+  fireEvent.change(folha.getByLabelText('Mês'), { target: { value: '2026-12' } });
+  expect(
+    await folha.findByText(
+      'Não cabe: em dezembro faltariam R$ 200, com a falta que já vem de novembro. Cubra novembro com o Guardado primeiro e veja de novo.',
+    ),
+  ).toBeTruthy();
+  expect(folha.queryByRole('checkbox')).toBeNull();
+});
+
 test('RN16 o cartão do chat responde "Cabe usando", e o toque guarda o desejo com o Guardado', async () => {
   const { chamadas } = abrir('chat', {
     'POST /api/v1/mensagens': fluxoDoChat([
@@ -228,4 +253,28 @@ test('RN16 o cartão do chat responde "Cabe usando", e o toque guarda o desejo c
     mes: '2026-12',
     usar_guardado_centavos: 20000,
   });
+});
+
+test('RN16 o cartão do chat diz qual mês cobrir antes, sem o botão do Guardado', async () => {
+  abrir('chat', {
+    'POST /api/v1/mensagens': fluxoDoChat([
+      {
+        tipo: 'cartao',
+        cartao: {
+          tipo: 'cabe',
+          descricao: 'TV',
+          pedido: { numero_parcelas: 1, valor_parcela_centavos: 62000, mes: '2026-12' },
+          total_centavos: 62000,
+          resultado: { ...USANDO, ...COBRIR_ANTES },
+        },
+      },
+      { tipo: 'fim', mensagem_id: 9 },
+    ]),
+  });
+  fireEvent.change(await screen.findByLabelText('Mensagem'), { target: { value: 'uma TV de 620 cabe?' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+  const cartao = await screen.findByRole('group', { name: 'Cabe? TV' });
+  expect(cartao.textContent).toContain('Não cabe em dezembro');
+  expect(cartao.textContent).toContain('Cubra esse mês com o Guardado primeiro e pergunte de novo.');
+  expect(within(cartao).queryByRole('button', { name: /Usar o Guardado/ })).toBeNull();
 });

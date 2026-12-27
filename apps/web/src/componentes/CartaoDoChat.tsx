@@ -95,6 +95,13 @@ function CartaoCabe({
           ` usando ${formatarReais(r.guardado_necessario_centavos)} do Guardado`}
       </p>
       {linha && <p>{oQueMuda(linha)}</p>}
+      {/* O cartão guardado antes desta regra não tem o `cobrir_antes`. */}
+      {r.cobrir_antes && (
+        <p>
+          Parte da falta já vem de {em(r.cobrir_antes)}. Cubra esse mês com o Guardado primeiro e pergunte de
+          novo.
+        </p>
+      )}
       {r.resposta === 'nao_cabe' && (
         <p>
           {primeiro ? `O primeiro mês em que cabe é ${em(primeiro)}.` : 'Nos próximos 12 meses, não cabe.'}

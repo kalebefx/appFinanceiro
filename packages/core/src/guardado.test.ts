@@ -213,6 +213,82 @@ describe('cabe usando o Guardado', () => {
     });
   });
 
+  describe('RN16 a falta que vem de antes da compra', () => {
+    // Fevereiro em −R$ 500 sem relação com a TV; março, sozinho, tem R$ 400 livres e aparece com −R$ 100.
+    const livres = [30000, -50000, 40000, 100000];
+    const tv = (mes: Mes) => ({ id: 7, descricao: 'TV', ...aVista(30000, mes) });
+
+    test('RN16 a TV de março não pede a falta de fevereiro: manda cobrir fevereiro antes', () => {
+      const esperado = { resposta: 'nao_cabe', reservas_necessarias: [], cobrir_antes: '2027-02' };
+      expect(cabe(com(50000, livres), aVista(30000, '2027-03'))).toMatchObject({
+        ...esperado,
+        mes_que_aperta: '2027-03',
+        primeiro_mes_que_cabe: '2027-04',
+      });
+      expect(ondeCabe(com(50000, livres), aVista(30000, '2027-03'))[2]).toMatchObject(esperado);
+      expect(situacaoDosDesejos(com(50000, livres, { desejos: [tv('2027-03')] }))[0]).toMatchObject(esperado);
+    });
+
+    test('RN16 com fevereiro coberto, a TV cabe em março sem usar o Guardado', () => {
+      const coberto = com(50000, livres, { reservas: [reserva('2027-02', 50000)] });
+      expect(cabe(coberto, aVista(30000, '2027-03'))).toMatchObject({
+        resposta: 'apertado',
+        reservas_necessarias: [],
+        cobrir_antes: null,
+      });
+    });
+
+    test('RN16 o Guardado que não dá para fevereiro e para a TV não promete saída', () => {
+      expect(cabe(com(49999, livres), aVista(30000, '2027-03'))).toMatchObject({
+        resposta: 'nao_cabe',
+        cobrir_antes: null,
+      });
+      // A TV de R$ 500 ainda pediria R$ 100 em março, além dos R$ 500 de fevereiro.
+      expect(cabe(com(59999, livres), aVista(50000, '2027-03')).cobrir_antes).toBeNull();
+      expect(cabe(com(60000, livres), aVista(50000, '2027-03')).cobrir_antes).toBe('2027-02');
+    });
+
+    test('RN16 com dois meses negativos seguidos antes, começa pelo primeiro', () => {
+      const d = com(100000, [-10000, -20000, 5000, 100000]);
+      expect(cabe(d, aVista(4000, '2027-03')).cobrir_antes).toBe('2027-01');
+    });
+  });
+
+  test('RN16 cobrindo cada mês que o app manda, a compra acaba cabendo, em 150 casos sorteados', () => {
+    let semente = 23;
+    const sorteia = (n: number) => {
+      semente = (semente * 48271) % 2147483647;
+      return semente % n;
+    };
+    let mandou = 0;
+    for (let caso = 0; caso < 150; caso++) {
+      let d = com(
+        sorteia(400000),
+        Array.from({ length: 8 }, () => sorteia(90000) - 40000),
+      );
+      const parcela = 1 + sorteia(40000);
+      const compra = {
+        numero_parcelas: 1 + sorteia(4),
+        valor_parcela_centavos: parcela,
+        primeira_parcela_centavos: parcela,
+        mes: somarMeses('2027-01', sorteia(8)),
+      };
+      let r = cabe(d, compra);
+      if (r.cobrir_antes === null) continue;
+      mandou++;
+      while (r.cobrir_antes !== null) {
+        const mes: Mes = r.cobrir_antes;
+        const m = detalharMes(d, mes);
+        const falta = m.buraco_anterior_centavos - m.livre_centavos;
+        expect(falta, `caso ${caso}, ${mes}`).toBeGreaterThan(0);
+        d = { ...d, reservas: [...d.reservas, reserva(mes, falta)] };
+        r = cabe(d, compra);
+      }
+      expect(r.resposta, `caso ${caso}`).not.toBe('nao_cabe');
+    }
+    expect(mandou).toBeGreaterThan(20);
+  });
+
   test('RN16 o desejo da lista e o "Mudar de mês" dão a mesma resposta do "cabe?"', () => {
     const desejo = {
       id: 7,
@@ -229,6 +305,7 @@ describe('cabe usando o Guardado', () => {
         resposta: 'cabe_com_guardado',
         mes_que_aperta: '2027-01',
         reservas_necessarias: [{ mes: '2027-01', valor_centavos: 20000 }],
+        cobrir_antes: null,
       },
     ]);
     expect(ondeCabe(com(100000), aVista(50000, '2027-01')).slice(0, 2)).toMatchObject([

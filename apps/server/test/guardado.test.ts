@@ -240,6 +240,34 @@ test('RN17 longe mais de R$ 100 do saldo real, a revisão avisa uma vez; a reser
   ]);
 });
 
+test('RN16 a falta de fevereiro não entra na TV de março: cobre fevereiro antes, e aí a TV cabe', async () => {
+  const p = await preparar(100000);
+  await p.certo('POST', '/api/v1/contas-futuras', {
+    descricao: 'IPVA',
+    valor_centavos: 80000,
+    vencimento: '2027-02-15',
+  });
+  expect(await p.livres()).toEqual([30000, -50000, -20000]);
+  expect(await p.cabe(20000, { mes: '2027-03' })).toMatchObject({
+    resposta: 'nao_cabe',
+    guardado_necessario_centavos: null,
+    cobrir_antes: '2027-02',
+  });
+  const { item } = await p.certo('POST', '/api/v1/desejos', {
+    descricao: 'TV',
+    mes: '2027-03',
+    total_centavos: 20000,
+  });
+  const naLista = async () =>
+    (await json<{ cabe: { resposta: string; motivo: string } }[]>(await p.ler('/api/v1/desejos')))[0]?.cabe;
+  expect((await naLista())?.motivo).toBe('cubra fevereiro com o Guardado primeiro');
+  const caminho = `/api/v1/desejos/${item.id}/usar-guardado`;
+  expect((await p.mudar('POST', caminho, { valor_centavos: 40000 })).status).toBe(409);
+  await p.certo('POST', '/api/v1/reservas', { mes: '2027-02', valor_centavos: 50000 });
+  expect(await p.livres()).toEqual([30000, 0, 10000]);
+  expect((await naLista())?.resposta).toBe('apertado');
+});
+
 test('RN16 usar o Guardado num desejo que já está na lista: o valor que ela mostra, e nenhum outro', async () => {
   const p = await preparar(100000);
   const { item } = await p.certo('POST', '/api/v1/desejos', TV);

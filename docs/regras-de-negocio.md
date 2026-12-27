@@ -132,6 +132,7 @@ Regras de cartão marcadas *(a confirmar com dados reais)* seguem a documentaç�
 - **Exemplo:** livre de R$ 300 e uma TV de R$ 500 → −R$ 200. Guardado de R$ 1.000 → "Cabe usando R$ 200 do Guardado".
 - **Casos difíceis:** Guardado zero ou negativo (cheque especial) → a resposta é só "Não cabe", com o primeiro mês em que cabe.
 - **Na conta (25/12/2026, S05):** no parcelado, soma o que falta em cada mês das parcelas. Mês coberto não passa buraco para o seguinte (RN14), então a mesma falta não é cobrada duas vezes. Um mês que já estava negativo sem relação com a compra não entra. O que já está reservado não cobre outra compra. Confirmada a reserva, o desejo deixa de dizer "não cabe": um mês seguinte ainda negativo, mas melhor do que sem ele, não conta contra (26/12/2026).
+- **Falta que vem de antes (aprovada por Kalebe em 26/12/2026):** a compra só pede do Guardado o que falta no próprio mês. Se o mês dela já recebe a falta de um mês anterior, negativo sem relação com a compra, a resposta é "Não cabe" com o mês a cobrir primeiro. Exemplo: fevereiro em −R$ 500, março com R$ 400 livres sozinho e uma TV de R$ 300 em março → "cubra fevereiro com o Guardado primeiro"; coberto fevereiro, a TV cabe sem usar o Guardado. O app só diz isso quando o Guardado dá para tudo. Por quê: reservada em março, a falta de fevereiro sairia do Guardado duas vezes (RN18).
 
 ## Grupo 5 · Guardado
 

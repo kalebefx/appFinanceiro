@@ -119,10 +119,12 @@ function motivo(
   resposta: RespostaCabe,
   mesQueAperta: Mes | null,
   reservas: readonly ReservaNecessaria[],
+  cobrirAntes: Mes | null,
   hoje: Data,
 ): string | null {
   const usar = totalNecessario(reservas);
   if (usar !== null) return `usando ${formatarReais(usar)} do Guardado`;
+  if (cobrirAntes !== null) return `cubra ${nomeDoMes(cobrirAntes, hoje)} com o Guardado primeiro`;
   if (resposta === 'cabe' || mesQueAperta === null) return null;
   const nome = nomeDoMes(mesQueAperta, hoje);
   return resposta === 'apertado'
@@ -150,7 +152,7 @@ export function responderOndeCabe(db: Banco, desejoId: number, hoje: Data): MesO
   }).map((m) => ({
     mes: m.mes,
     resposta: m.resposta,
-    motivo: motivo(m.resposta, m.mes_que_aperta, m.reservas_necessarias, hoje),
+    motivo: motivo(m.resposta, m.mes_que_aperta, m.reservas_necessarias, m.cobrir_antes, hoje),
   }));
 }
 
@@ -180,11 +182,11 @@ export function comCabeNoMes(db: Banco, desejos: Linha[], hoje: Data): Linha[] {
   const respostas = new Map<unknown, CabeNoMes>();
   if (desejos.some((d) => planejado(d) && !passou(d))) {
     for (const d of situacaoDosDesejos(carregarDadosSobra(db, hoje))) {
-      const { id, resposta, mes_que_aperta, reservas_necessarias } = d;
+      const { id, resposta, mes_que_aperta, reservas_necessarias, cobrir_antes } = d;
       respostas.set(id, {
         resposta,
         mes_que_aperta,
-        motivo: motivo(resposta, mes_que_aperta, reservas_necessarias, hoje),
+        motivo: motivo(resposta, mes_que_aperta, reservas_necessarias, cobrir_antes, hoje),
         guardado_necessario_centavos: totalNecessario(reservas_necessarias),
       });
     }
