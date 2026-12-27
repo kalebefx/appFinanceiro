@@ -13,6 +13,7 @@ import { Voltar } from '../componentes/Voltar';
 import { mensagemDe } from '../consultas';
 import { mesPorExtenso, resumoDasParcelas } from '../formatar';
 import {
+  useBanco,
   useCartoes,
   useCategorias,
   useComprasParceladas,
@@ -239,10 +240,27 @@ function FolhaDoCartao({ cartao, aoFechar }: { cartao: Cartao; aoFechar: () => v
   );
 }
 
+/** Os cartões que o banco mostrou e que ainda não são de outro cadastro. Sem banco ligado, nenhum. */
+function useCartoesDoBanco(cartao: Cartao | undefined): { id: number; nome: string }[] {
+  const conexoes = useBanco().data ?? [];
+  const usados = (useCartoes().data ?? []).filter((c) => c.id !== cartao?.id).map((c) => c.conta_banco_id);
+  return conexoes.flatMap((b) =>
+    b.contas
+      .filter((c) => c.tipo === 'cartao' && !usados.includes(c.id))
+      .map((c) => ({ id: c.id, nome: `${b.banco_nome} · ${c.nome}` })),
+  );
+}
+
 function FormCartao({ cartao, aoFechar }: { cartao?: Cartao; aoFechar: () => void }) {
   const comando = useComando(MUDA_CARTAO);
   const avisar = useAvisar();
   const { inicial } = useRascunho();
+  const doBanco = useCartoesDoBanco(cartao);
+  const [escolhida, setEscolhida] = useState(() =>
+    inicial('conta_banco_id', String(cartao?.conta_banco_id ?? '')),
+  );
+  // A conta do rascunho só vale se ainda está livre.
+  const contaBanco = doBanco.some((c) => String(c.id) === escolhida) ? escolhida : '';
 
   async function aoEnviar(form: HTMLFormElement) {
     const campos: Record<string, string> = {};
@@ -259,6 +277,8 @@ function FormCartao({ cartao, aoFechar }: { cartao?: Cartao; aoFechar: () => voi
       dia_fechamento: fechamento,
       dia_vencimento: vencimento,
       limite_centavos: limite,
+      // Sem o campo na tela (banco desligado ou fora do ar), a ligação fica como está.
+      ...(doBanco.length > 0 ? { conta_banco_id: contaBanco ? Number(contaBanco) : null } : {}),
     };
     const r = cartao
       ? await comando.executar<RespostaDeMudanca>('PATCH', `/api/v1/cartoes/${cartao.id}`, corpo)
@@ -308,6 +328,21 @@ function FormCartao({ cartao, aoFechar }: { cartao?: Cartao; aoFechar: () => voi
           )}
         />
       </Campo>
+      {doBanco.length > 0 && (
+        <>
+          <Campo rotulo="Qual é no banco" nome="conta_banco_id" comando={comando}>
+            <select name="conta_banco_id" value={contaBanco} onChange={(e) => setEscolhida(e.target.value)}>
+              <option value="">Nenhum destes</option>
+              {doBanco.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nome}
+                </option>
+              ))}
+            </select>
+          </Campo>
+          <p className="fraco">As compras que o banco já trouxe entram na fatura certa na próxima busca.</p>
+        </>
+      )}
       <p className="fraco">Nunca pedimos o número do cartão.</p>
     </Formulario>
   );

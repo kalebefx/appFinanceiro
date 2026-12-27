@@ -17,7 +17,7 @@ function textoDoAviso(l: Linha): string {
     : `A compra de ${valor} foi cancelada pelo banco.`;
 }
 
-const comandoMarcarSumiu: Comando<{ lancamento_id: number }, null> = {
+export const comandoMarcarSumiu: Comando<{ lancamento_id: number }, null> = {
   nome: 'marcar_sumiu',
   esquema: z.object({ lancamento_id: z.number().int().positive() }),
   executar(reg, { lancamento_id }, tx) {

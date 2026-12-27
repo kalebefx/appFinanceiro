@@ -137,12 +137,14 @@ export interface AjusteSobra {
   folga_minima_centavos: Centavos;
 }
 
-/** Entrada, conta fixa ou conta futura excluída: só dá nome ao que já caiu ou já foi pago nela (RN03). */
+/** O cadastro excluído: só dá nome ao que já caiu ou já foi pago nele (RN03). */
 export interface ExcluidoSobra {
-  tipo: 'entrada' | 'conta_fixa' | 'conta_futura';
+  tipo: 'entrada' | 'conta_fixa' | 'conta_futura' | 'compra_parcelada' | 'divida' | 'valor_a_receber';
   id: number;
   nome: string;
   valor_centavos: Centavos;
+  /** Só no que se paga ou recebe em parcelas. */
+  numero_parcelas?: number | null;
 }
 
 export interface DadosSobra {

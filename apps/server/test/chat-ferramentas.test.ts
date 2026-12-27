@@ -720,7 +720,7 @@ describe('refazer depois de o servidor parar (RN28)', () => {
   }
 
   test('RN28 a IA escolheria outra ação para a mesma mensagem: nada em dobro, e a pessoa vê o que ficou feito', async () => {
-    const { db, fechar } = await parouNoMeio([usa(lancar(MERCADO))]);
+    const { db, fechar } = await parouNoMeio([usa(lancar({ ...MERCADO, data: 'ontem' }))]);
     try {
       const antes = retrato(db);
       // Nesta tentativa ela trocaria a ordem, o valor e a ferramenta: não é nem chamada.
@@ -739,7 +739,7 @@ describe('refazer depois de o servidor parar (RN28)', () => {
   });
 
   test('RN28 o que a pessoa já desfez não volta como feito', async () => {
-    const { db, fechar } = await parouNoMeio([usa(lancar(MERCADO))]);
+    const { db, fechar } = await parouNoMeio([usa(lancar({ ...MERCADO, data: 'ontem' }))]);
     try {
       const { desfazer } = await import('../src/comandos/desfazer');
       const { id } = um(db, 'SELECT id FROM operacao WHERE mensagem_id IS NOT NULL') as { id: number };

@@ -26,6 +26,7 @@ import {
 } from './acoes';
 import { barrar } from './barreira';
 import type { Ditos } from './ditos';
+import type { Fala } from './fala';
 import { esquemaEnxuto } from './esquema';
 import type { Emitir, EventoDoChat } from './eventos';
 
@@ -36,6 +37,8 @@ export interface ContextoDasFerramentas {
   mensagemId: number;
   /** O que a pessoa escreveu nesta mensagem e nas anteriores do pedido: é o que confere os valores da IA. */
   ditos: Ditos;
+  /** Os dias e a mensagem de agora: conferem a data e a categoria. */
+  fala: Fala;
   emitir: Emitir;
 }
 

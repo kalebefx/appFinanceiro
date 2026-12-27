@@ -239,7 +239,7 @@ describe('uso da IA (GET /estado e GET /uso-ia)', () => {
   test('sem a chave da Groq, a IA fica pausada', async () => {
     const { app, cookie } = await criarAppDeTeste({ agora: () => AGORA });
     const estado = await json<{ ia: unknown }>(await pedir(app, 'GET', '/api/v1/estado', { cookie }));
-    expect(estado.ia).toEqual({ situacao: 'pausada', pedidos_hoje: 0, limite_dia: 1000 });
+    expect(estado.ia).toEqual({ situacao: 'pausada', pedidos_hoje: 0, limite_dia: 100 });
   });
 
   test('GET /uso-ia soma o mês e mostra cada dia', async () => {

@@ -3,8 +3,11 @@
 import type { Data, Mes } from '@appfinanceiro/core';
 import type { Banco } from '../db/abrir';
 
-/** O limite sem `GROQ_PEDIDOS_DIA` no .env, até a Tarefa 0 da S03 conferir o número na Groq. */
-export const LIMITE_PADRAO_PEDIDOS_DIA = 1000;
+/**
+ * O limite sem `GROQ_PEDIDOS_DIA` no .env: o que a página da Groq mostra para o `gpt-oss-120b` (27/12/2026). O da conta
+ * de cada um aparece em console.groq.com/settings/limits.
+ */
+export const LIMITE_PADRAO_PEDIDOS_DIA = 100;
 /** A partir de 80% do limite, o app avisa que está perto. */
 const PERTO = 0.8;
 

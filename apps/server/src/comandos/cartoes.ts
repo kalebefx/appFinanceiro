@@ -103,6 +103,8 @@ export const cadastroCartoes: DefinicaoCadastro<Cartao> = {
          UNION ALL SELECT 1 FROM lancamento WHERE fatura_cartao_id = ? LIMIT 1`,
       )
       .get(linha['id'], linha['id']) !== undefined,
+  // A conta do banco aceita um cartão só: o excluído a solta, para outro cadastro usar.
+  aoMarcarExcluido: { conta_banco_id: null },
   conferir(linha, tx, id) {
     const contaBanco = linha['conta_banco_id'];
     if (contaBanco === null || contaBanco === undefined) return;

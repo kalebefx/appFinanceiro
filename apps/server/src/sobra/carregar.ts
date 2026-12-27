@@ -128,11 +128,21 @@ export function carregarDadosSobra(db: Banco, hoje: Data): DadosSobra {
 
   // Só para dar nome ao que já caiu ou já foi pago (RN03): a previsão deles não conta.
   const excluidos = ler<ExcluidoSobra>(
-    `SELECT 'entrada' AS tipo, id, nome, valor_centavos FROM entrada WHERE excluido_em IS NOT NULL
+    `SELECT 'entrada' AS tipo, id, nome, valor_centavos, NULL AS numero_parcelas
+       FROM entrada WHERE excluido_em IS NOT NULL
       UNION ALL
-     SELECT 'conta_fixa', id, nome, valor_centavos FROM conta_fixa WHERE excluido_em IS NOT NULL
+     SELECT 'conta_fixa', id, nome, valor_centavos, NULL FROM conta_fixa WHERE excluido_em IS NOT NULL
       UNION ALL
-     SELECT 'conta_futura', id, descricao, valor_centavos FROM conta_futura WHERE excluido_em IS NOT NULL`,
+     SELECT 'conta_futura', id, descricao, valor_centavos, NULL FROM conta_futura WHERE excluido_em IS NOT NULL
+      UNION ALL
+     SELECT 'compra_parcelada', id, descricao, valor_parcela_centavos, numero_parcelas
+       FROM compra_parcelada WHERE excluido_em IS NOT NULL
+      UNION ALL
+     SELECT 'divida', id, descricao, valor_parcela_centavos, numero_parcelas
+       FROM divida WHERE excluido_em IS NOT NULL
+      UNION ALL
+     SELECT 'valor_a_receber', id, descricao, valor_parcela_centavos, numero_parcelas
+       FROM valor_a_receber WHERE excluido_em IS NOT NULL`,
   );
 
   const ajustes = ler<AjusteSobra>(

@@ -158,6 +158,8 @@ export interface DefinicaoCadastro<T extends object> {
    * ou o cartão com compra parcelada ligada).
    */
   soMarcarExcluido?: (linha: Linha, tx: Banco) => boolean;
+  /** O que o item solta ao ser só marcado como excluído (ex.: a conta do banco do cartão). */
+  aoMarcarExcluido?: Linha;
   /** A ordem da lista. */
   ordem: string;
   /** Completa a linha antes de gravar (valores padrão que dependem do banco). */
@@ -312,7 +314,7 @@ export function comandoExcluir<T extends object>(
       const descricao = `Excluiu ${def.oQue} ${nomeDe(atual)}`;
       def.antesDeExcluir?.(reg, atual, tx);
       const soMarcar = Boolean(ligado) || (def.soMarcarExcluido?.(atual, tx) ?? false);
-      if (soMarcar) reg.atualizar(def.tabela, id, { excluido_em: momento.agora });
+      if (soMarcar) reg.atualizar(def.tabela, id, { excluido_em: momento.agora, ...def.aoMarcarExcluido });
       else reg.apagar(def.tabela, id);
       def.depoisDeExcluir?.(reg, atual, tx);
       const depois = soMarcar ? lerItem(tx, def.tabela, id) : undefined;

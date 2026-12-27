@@ -84,7 +84,7 @@ function ocupantes(lancamentos: LancamentoSobra[], tipo: 'entrada' | 'conta_fixa
  */
 function linhasSemPrevisao(
   dados: DadosSobra,
-  tipo: ExcluidoSobra['tipo'],
+  tipo: 'entrada' | 'conta_fixa' | 'conta_futura',
   pagos: LancamentoSobra[],
   linhas: LinhaMes[],
 ): LinhaMes[] {
@@ -132,6 +132,7 @@ function linhasDasPagas(
   tipo: 'parcela' | 'divida' | 'a_receber',
   idDe: (l: LancamentoSobra) => number | null,
   planos: Plano[],
+  excluidos: ExcluidoSobra[],
   semPlano: string,
 ): LinhaMes[] {
   const grupos = new Map<string, LancamentoSobra[]>();
@@ -144,20 +145,23 @@ function linhasDasPagas(
     const [primeiro] = grupo;
     if (!primeiro) continue;
     const plano = planos.find((p) => p.id === idDe(primeiro));
+    // O plano excluído ainda dá o nome ao que já foi pago nele.
+    const excluido = plano ? undefined : excluidos.find((x) => x.id === idDe(primeiro));
+    const nome = plano?.descricao ?? excluido?.nome ?? semPlano;
+    const parcelas = plano?.numero_parcelas ?? excluido?.numero_parcelas ?? null;
     const prevista = plano && parcelasDe(plano).find((p) => p.numero === primeiro.numero_parcela);
     const real = somar(grupo);
     linhas.push({
       tipo,
       // Sem o número da parcela, a linha sai só com o nome, nunca "(null/3)".
-      descricao: !plano
-        ? semPlano
-        : primeiro.numero_parcela === null
-          ? plano.descricao
-          : `${plano.descricao} (${primeiro.numero_parcela}/${plano.numero_parcelas})`,
+      descricao:
+        primeiro.numero_parcela === null || parcelas === null
+          ? nome
+          : `${nome} (${primeiro.numero_parcela}/${parcelas})`,
       previsto_centavos: prevista?.valor_centavos ?? real,
       real_centavos: real,
       estado: 'real',
-      ligado_a: idDe(primeiro),
+      ligado_a: plano?.id ?? null,
     });
   }
   return linhas;
@@ -185,6 +189,7 @@ function montarMes(
   const ocupando = new Set<LancamentoSobra>();
 
   const linhas: LinhaMes[] = [];
+  const excluidos = (tipo: ExcluidoSobra['tipo']) => dados.excluidos.filter((x) => x.tipo === tipo);
 
   // Entradas (RN03, RN05): o real vale quando caiu; senão, certa vale o previsto e incerta vale 0.
   let entradas = somar(entrou);
@@ -243,6 +248,7 @@ function montarMes(
       'a_receber',
       (l) => l.valor_a_receber_id,
       dados.valores_a_receber,
+      excluidos('valor_a_receber'),
       'Valor recebido',
     ),
   );
@@ -298,6 +304,7 @@ function montarMes(
       'parcela',
       (l) => l.compra_parcelada_id,
       dados.compras_parceladas,
+      excluidos('compra_parcelada'),
       'Parcela',
     ),
   );
@@ -318,7 +325,16 @@ function montarMes(
   // Dívidas (RN11): a parcela soma em "parcelas do mês" (RN02), com as mesmas regras da compra parcelada.
   const pagoEmDivida = saiu.filter((l) => l.divida_id !== null);
   parcelas += somar(pagoEmDivida);
-  linhas.push(...linhasDasPagas(pagoEmDivida, 'divida', (l) => l.divida_id, dados.dividas, 'Dívida'));
+  linhas.push(
+    ...linhasDasPagas(
+      pagoEmDivida,
+      'divida',
+      (l) => l.divida_id,
+      dados.dividas,
+      excluidos('divida'),
+      'Dívida',
+    ),
+  );
   if (momento !== 'fechado') {
     for (const { divida, parcela } of dividasPrevistas(dados, mes)) {
       parcelas += parcela.valor_centavos;

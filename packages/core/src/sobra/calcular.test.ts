@@ -253,6 +253,30 @@ describe('RN03 cadastro excluído com o mês já pago', () => {
     },
   );
 
+  test('RN03 a parcela paga de um plano excluído mostra o nome e o número dela', () => {
+    const d: DadosSobra = {
+      ...base(),
+      excluidos: [
+        { tipo: 'compra_parcelada', id: 7, nome: 'Fone', valor_centavos: 5000, numero_parcelas: 3 },
+        { tipo: 'divida', id: 7, nome: 'Geladeira', valor_centavos: 10000, numero_parcelas: 4 },
+        { tipo: 'valor_a_receber', id: 7, nome: 'João', valor_centavos: 20000, numero_parcelas: 2 },
+      ],
+      lancamentos: [
+        lancamento({ valor_centavos: 5000, compra_parcelada_id: 7, numero_parcela: 2 }),
+        lancamento({ valor_centavos: 10000, divida_id: 7, numero_parcela: 1 }),
+        lancamento({ sentido: 'entra', valor_centavos: 20000, valor_a_receber_id: 7, numero_parcela: 2 }),
+      ].map((l) => ({ ...l, mes_caixa: '2027-01' })),
+    };
+    const pagas = detalharMes(d, '2027-01').linhas.filter((l) => l.real_centavos !== null);
+    expect(pagas.map((l) => [l.descricao, l.real_centavos, l.ligado_a])).toEqual(
+      expect.arrayContaining([
+        ['Fone (2/3)', 5000, null],
+        ['Geladeira (1/4)', 10000, null],
+        ['João (2/2)', 20000, null],
+      ]),
+    );
+  });
+
   test('RN03 o excluído sem nada pago no mês não aparece nem conta', () => {
     expect(detalharMes({ ...base(), excluidos }, '2027-01')).toEqual(detalharMes(base(), '2027-01'));
   });

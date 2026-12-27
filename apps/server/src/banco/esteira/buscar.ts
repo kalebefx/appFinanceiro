@@ -8,7 +8,7 @@ import type { Banco } from '../../db/abrir';
 import { ErroApi } from '../../erros';
 import { atualizarSaldo, gravarBrutos, type ContaDaBusca } from './bruto';
 import { inicioDaFaturaAberta, maiorData, menorData, somarDias } from './datas';
-import { passarNoCartao } from './cartao';
+import { comprasQueEsperavam, passarNoCartao } from './cartao';
 import { carregarConhecidos } from './conhecidos';
 import { ligarPagamentosDeFatura } from './fatura';
 import { interpretar } from './interpretar';
@@ -25,6 +25,7 @@ import { aplicarRegras } from './regras';
 import { conferirSaldo } from './saldo';
 import { marcarSumidos } from './sumiu';
 import { separarTransferencias } from './transferencia';
+import { corrigirValores, trazerDeVolta } from './voltou';
 
 /** RN22: a busca relê pelo menos os últimos 7 dias. */
 const DIAS_RELIDOS = 7;
@@ -102,12 +103,22 @@ function processar(db: Banco, lidas: ContaLida[], execucaoId: number, agora: str
     if (lida.saldo !== null) atualizarSaldo(db, lida.conta.id, lida.saldo, agora);
     const gravados = gravarBrutos(db, lida.conta, lida.lancamentos, execucaoId, agora);
     avisarPulados(db, lida.conta, gravados.pulados, execucaoId, agora);
+    trazerDeVolta(db, gravados.voltaram, execucaoId);
+    corrigirValores(db, gravados.mudados, execucaoId);
     novos += interpretar(db, gravados.novos, execucaoId);
     // Juntar antes de marcar o que sumiu: o pendente que voltou confirmado é juntado, não "sumiu".
     // E antes do cartão, da transferência e da parcela: a decisão fica no confirmado, não no pendente juntado.
     juntarRepetidos(db, gravados.novos, execucaoId);
     // O pendente que chegou confirmado com o mesmo id também passa pelos passos: só agora ele pode ser decidido.
-    const aDecidir = [...gravados.novos, ...gravados.confirmados];
+    // E o que voltou, e as compras que esperavam o cadastro do cartão.
+    const aDecidir = [
+      ...new Set([
+        ...comprasQueEsperavam(db, lida.conta.id, conhecidos),
+        ...gravados.novos,
+        ...gravados.confirmados,
+        ...gravados.voltaram,
+      ]),
+    ];
     passarNoCartao(db, aDecidir, conhecidos, execucaoId);
     separarTransferencias(db, aDecidir, conhecidos, execucaoId);
     ligarParcelas(db, aDecidir, conhecidos, execucaoId);
@@ -153,7 +164,10 @@ async function lerDaPluggy(
     )
     .all() as { id: number; item_id_pluggy: string; data_inicio: Data }[];
   const contasDaConexao = db.$client.prepare(
-    `SELECT id, conta_id_pluggy, tipo, saldo_em AS ligada_ou_lida_em FROM conta_banco
+    `SELECT id, conta_id_pluggy, tipo, saldo_em AS ligada_ou_lida_em,
+       (SELECT min(date(b.data_hora_pluggy)) FROM lancamento_bruto b
+         WHERE b.conta_banco_id = conta_banco.id AND b.sumiu_em >= ?) AS sumido_desde
+     FROM conta_banco
      WHERE conexao_id = ? AND excluido_em IS NULL ORDER BY id`,
   );
 
@@ -162,11 +176,16 @@ async function lerDaPluggy(
     const daPluggy = new Map<string, ContaPluggy>(
       (await pluggy.contas(conexao.item_id_pluggy)).map((c) => [c.id, c]),
     );
-    const contas = contasDaConexao.all(conexao.id) as Omit<ContaDaBusca, 'data_inicio'>[];
-    for (const c of contas) {
+    const contas = contasDaConexao.all(somarDias(hoje, -DIAS_RELIDOS), conexao.id) as (Omit<
+      ContaDaBusca,
+      'data_inicio'
+    > & { sumido_desde: Data | null })[];
+    for (const { sumido_desde, ...c } of contas) {
       const conta: ContaDaBusca = { ...c, data_inicio: conexao.data_inicio };
       const pluggyConta = daPluggy.get(conta.conta_id_pluggy);
-      const { desde, janela } = janelaDaConta(conta, pluggyConta, hoje, ultimaOk);
+      const { desde: daJanela, janela } = janelaDaConta(conta, pluggyConta, hoje, ultimaOk);
+      // O que sumiu nos últimos 7 dias é pedido de novo, mesmo fora da janela: pode ter sido uma falha do banco (RN22).
+      const desde = sumido_desde === null ? daJanela : menorData(daJanela, somarDias(sumido_desde, -1));
       const lancamentos = await pluggy.lancamentos(conta.conta_id_pluggy, desde);
       lidas.push({ conta, saldo: saldoLegivel(pluggyConta), desde, janela, lancamentos });
     }

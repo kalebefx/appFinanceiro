@@ -479,3 +479,10 @@ Decisão tomada ao fechar as pendências das telas (23/12/2026), também fácil 
 - **O código da S04 à S07 entra na `main` antes da `v1.0.0`.** Motivo: ainda não há servidor nem dado real, e o trabalho segue numa base só. Em troca, há mais para testar no celular antes da entrega.
 - **As contas externas ficam para o final:** servidor, chaves e banco de verdade. Até lá, segue o desenvolvimento.
 - **O "Cabe usando o Guardado" não cobra a falta de um mês anterior (RN16):** o app manda cobrir aquele mês primeiro. Motivo: reservada no mês da compra, a mesma falta sairia do Guardado duas vezes.
+
+## Mudanças em 27/12/2026
+
+- **A compra que chega antes do cadastro do cartão vai para a fatura depois (RN08).** Antes ela ficava no mês da data. Motivo: ligar o banco e só depois cadastrar o cartão é a ordem natural, e assim a primeira fatura contava duas vezes.
+- **O cadastro do cartão pergunta qual ele é no banco.** Sem isso, o cartão cadastrado pelo app nunca se ligava às compras do banco.
+- **O chat confere o dia, como já conferia o valor.** Um gasto no dia errado cai no mês errado sem ninguém ver.
+- **O limite diário da IA, sem configuração, passa de 1.000 para 100 pedidos.** É o número da página da Groq; o da conta de cada um ainda vai ser conferido.

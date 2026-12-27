@@ -23,7 +23,7 @@ import { executarComando, type Comando, type Registro } from '../../comandos/exe
 import { carregarDadosSobra } from '../../sobra/carregar';
 import type { CartaoConhecido, Conhecidos } from './conhecidos';
 import { diasEntre } from './datas';
-import { confirmadoSolto, daBusca, lancamentoOuFalhar, lerNovos } from './novos';
+import { confirmadoSolto, daBusca, lancamentoOuFalhar, lerNovos, nuncaPassou } from './novos';
 
 /** A categoria da Pluggy do pagamento de cartão, a confirmar com dados reais (Tarefa 0). */
 export const CATEGORIA_PAGAMENTO_DE_CARTAO = 'Credit card payment';
@@ -82,6 +82,15 @@ export function ligarFatura(
   };
 }
 
+/** A pergunta aberta com os cartões de antes sai quando a busca decide de novo. */
+function apagarPerguntaDoCartao(reg: Registro, tx: Banco, lancamentoId: number): void {
+  const aberta = tx.$client
+    .prepare('SELECT id FROM pergunta WHERE chave = ? AND resposta IS NULL')
+    .pluck()
+    .get(`fatura:${lancamentoId}`) as number | undefined;
+  if (aberta !== undefined) reg.apagar('pergunta', aberta);
+}
+
 const comandoLigarFatura: Comando<LigarFatura, null> = {
   nome: 'ligar_fatura',
   esquema: z.object({
@@ -90,7 +99,10 @@ const comandoLigarFatura: Comando<LigarFatura, null> = {
     fatura_mes: mes,
     sem_registro_centavos: z.number().int().min(0),
   }),
-  executar: (reg, entrada, tx) => ligarFatura(reg, tx, entrada, 'regra'),
+  executar(reg, entrada, tx) {
+    apagarPerguntaDoCartao(reg, tx, entrada.lancamento_id);
+    return ligarFatura(reg, tx, entrada, 'regra');
+  },
 };
 
 const comandoPerguntarCartao: Comando<{ lancamento_id: number; cartoes: string[] }, null> = {
@@ -99,6 +111,7 @@ const comandoPerguntarCartao: Comando<{ lancamento_id: number; cartoes: string[]
   executar(reg, { lancamento_id, cartoes }, tx) {
     const l = lancamentoOuFalhar(tx, lancamento_id);
     const valor = formatarReais(Number(l['valor_centavos']));
+    apagarPerguntaDoCartao(reg, tx, lancamento_id);
     reg.inserir('pergunta', {
       tipo: 'ligacao',
       texto: `O pagamento de fatura de ${valor} é de qual cartão?`,
@@ -175,6 +188,24 @@ function maisPerto(faturas: Fatura[], valor: number, total: (f: Fatura) => numbe
   return primeira.fatura;
 }
 
+/**
+ * Os pagamentos que chegaram antes de existir um cartão: a busca ainda não ligou nem perguntou de qual é. E os que têm
+ * a pergunta aberta com outros cartões: um saiu, mudou de nome ou foi cadastrado depois, e a resposta certa não está lá.
+ */
+function pagamentosQueEsperavam(db: Banco, cartoes: string[]): number[] {
+  return db.$client
+    .prepare(
+      `SELECT b.id FROM lancamento l JOIN lancamento_bruto b ON b.id = l.lancamento_bruto_id
+       WHERE b.categoria_pluggy = ? AND l.estado = 'interpretado' AND l.sentido = 'sai'
+         AND ${nuncaPassou("'ligar_fatura'")}
+         AND NOT EXISTS (SELECT 1 FROM pergunta p WHERE p.chave = 'fatura:' || l.id
+           AND (p.resposta IS NOT NULL OR p.opcoes_json = ?))
+       ORDER BY b.id`,
+    )
+    .pluck()
+    .all(CATEGORIA_PAGAMENTO_DE_CARTAO, JSON.stringify(cartoes)) as number[];
+}
+
 export function ligarPagamentosDeFatura(
   db: Banco,
   brutosNovos: number[],
@@ -183,7 +214,10 @@ export function ligarPagamentosDeFatura(
   hoje: Data,
 ): void {
   if (conhecidos.cartoes.length === 0) return;
-  const pagamentos = lerNovos(db, brutosNovos).filter(
+  const apelidos = conhecidos.cartoes.map((c) => c.apelido);
+  const pagamentos = lerNovos(db, [
+    ...new Set([...pagamentosQueEsperavam(db, apelidos), ...brutosNovos]),
+  ]).filter(
     (n) =>
       confirmadoSolto(n) &&
       n.tipo_conta === 'conta' &&
@@ -220,7 +254,7 @@ export function ligarPagamentosDeFatura(
       executarComando(
         db,
         comandoPerguntarCartao,
-        { lancamento_id: p.id, cartoes: conhecidos.cartoes.map((c) => c.apelido) },
+        { lancamento_id: p.id, cartoes: apelidos },
         daBusca(execucaoId, 'fatura_pergunta', p.id),
       );
     }
